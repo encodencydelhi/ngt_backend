@@ -30,20 +30,29 @@ import { generateOtp, sendOtpWhatsapp } from "../../utils/otpService.js";
 //     },
 //   });
 // };
-// Issue OTP, log it to the server terminal, and attempt WhatsApp delivery
+const isLocalEnv = () =>
+  process.env.NODE_ENV === "development" && !process.env.VERCEL;
+
+// Issue OTP; log it only in local development, and deliver via WhatsApp
 const issueAndDispatchOtp = async (user, ttlMinutes, actionLabel) => {
   const otp = generateOtp();
   user.otp = otp;
   user.otp_expires_at = new Date(Date.now() + ttlMinutes * 60 * 1000);
   await user.save();
 
-  console.log(`🔐 [${actionLabel}] OTP for ${user.username} (${user.mobile}): ${otp}`);
-
-  try {
-    await sendOtpWhatsapp(user.mobile, otp);
-  } catch (whatsappErr) {
-    console.warn("WhatsApp OTP delivery failed:", whatsappErr.message);
+  if (isLocalEnv()) {
+    console.log(
+      `🔐 [${actionLabel}] OTP for ${user.username} (${user.mobile}): ${otp}`,
+    );
+    try {
+      await sendOtpWhatsapp(user.mobile, otp);
+    } catch (whatsappErr) {
+      console.warn("WhatsApp OTP delivery failed:", whatsappErr.message);
+    }
+    return;
   }
+
+  await sendOtpWhatsapp(user.mobile, otp);
 };
 
 // ===============================
