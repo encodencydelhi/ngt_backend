@@ -30,6 +30,22 @@ import { generateOtp, sendOtpWhatsapp } from "../../utils/otpService.js";
 //     },
 //   });
 // };
+// Issue OTP, log it to the server terminal, and attempt WhatsApp delivery
+const issueAndDispatchOtp = async (user, ttlMinutes, actionLabel) => {
+  const otp = generateOtp();
+  user.otp = otp;
+  user.otp_expires_at = new Date(Date.now() + ttlMinutes * 60 * 1000);
+  await user.save();
+
+  console.log(`🔐 [${actionLabel}] OTP for ${user.username} (${user.mobile}): ${otp}`);
+
+  try {
+    await sendOtpWhatsapp(user.mobile, otp);
+  } catch (whatsappErr) {
+    console.warn("WhatsApp OTP delivery failed:", whatsappErr.message);
+  }
+};
+
 // ===============================
 // LOGIN → PASSWORD CHECK + SEND OTP
 // ===============================
@@ -59,16 +75,7 @@ export const loginWithPassword = async (req, res) => {
       return res.status(401).json({ message: "Invalid credentials" });
     }
 
-    // generate OTP
-    const otp = generateOtp();
-
-    // save otp + expiry (30 sec)
-    user.otp = otp;
-    user.otp_expires_at = new Date(Date.now() + 1 * 60 * 1000);
-    await user.save();
-
-    // send otp
-    await sendOtpWhatsapp(user.mobile, otp);
+    await issueAndDispatchOtp(user, 1, "LOGIN");
 
     res.json({
       success: true,
@@ -88,13 +95,7 @@ export const resendOtp = async (req, res) => {
     const user = await User.findById(user_id);
     if (!user) return res.status(404).json({ message: "User not found" });
 
-    const otp = generateOtp();
-
-    user.otp = otp;
-    user.otp_expires_at = new Date(Date.now() + 5 * 60 * 1000);
-    await user.save();
-
-    await sendOtpWhatsapp(user.mobile, otp);
+    await issueAndDispatchOtp(user, 5, "RESEND");
 
     res.json({
       success: true,
