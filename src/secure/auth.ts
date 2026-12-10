@@ -9,6 +9,7 @@ import { HttpError, cookie, parse } from "./http.ts";
 import { email, objectId, opaqueToken, text, totp } from "./validation.ts";
 import { ip, limit } from "./rate.ts";
 import { mail } from "./mail.ts";
+import { siteSettings, type StepUpAction } from "./siteSettings.ts";
 
 const minute = 60_000, hour = 60 * minute;
 const passwordInput = z.string().min(1).max(128);
@@ -22,7 +23,7 @@ const challengeError = () => new HttpError(401, "Verification required or expire
 const resetMessage = { message: "If the account exists, you will receive a reset code." };
 const refreshPath = "/api/v1/auth";
 
-export const modules = ["staff", "role", "audit", "donation", "contact", "csr", "support", "volunteer", "member", "legacy"] as const;
+export const modules = ["staff", "role", "audit", "donation", "contact", "csr", "support", "volunteer", "member", "legacy", "settings"] as const;
 export const operations = ["read", "create", "update", "archive", "restore", "export", "manage"] as const;
 export const permissions = modules.flatMap(module => operations.map(action => ({ _id: module + "." + action, key: module + "." + action, module, action, label: action })));
 export type Permission = `${typeof modules[number]}.${typeof operations[number]}`;
@@ -106,10 +107,12 @@ export function createAuth(config: Config) {
     next();
   };
 
-  function requirePermission(permission: Permission, fresh = false): RequestHandler[] {
+  // fresh: true always asks for a recent authenticator code; an action name asks only while that switch is on in Settings → Security.
+  function requirePermission(permission: Permission, fresh: boolean | StepUpAction = false): RequestHandler[] {
     return [authenticate, async (req, res, next) => {
       if (!(res.locals.permissions as string[]).includes(permission)) throw new HttpError(403, "Permission denied");
-      if (fresh && !(res.locals.session.freshUntil?.getTime() > Date.now())) throw new HttpError(403, "Fresh authenticator code required");
+      const needsCode = typeof fresh === "string" ? (await siteSettings(config)).security[fresh] : fresh;
+      if (needsCode && !(res.locals.session.freshUntil?.getTime() > Date.now())) throw new HttpError(403, "Fresh authenticator code required");
       if (permission.endsWith(".export")) await limit(req, "admin-export", res.locals.actor._id.toHexString(), 10, hour);
       next();
     }];

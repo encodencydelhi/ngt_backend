@@ -592,6 +592,64 @@ test("legacy accounts require an enrollment code and temporary passwords cannot 
   assert.equal((await post("/auth/login", { ...credentials, enrollmentToken })).status, 403);
 });
 
+test("site settings close forms, switch step-up per action and always need a fresh code to save", async () => {
+  const { roles, sessions } = await import("../src/secure/store.ts");
+  const jwt = (await import("jsonwebtoken")).default;
+  const staffId = new ObjectId(), sid = new ObjectId(), roleId = new ObjectId(), now = new Date(), until = new Date(Date.now() + 10 * 60_000);
+  await roles().insertOne({ _id: roleId, name: "Settings owner", slug: "SETTINGS_OWNER", status: "ACTIVE", createdAt: now, version: 0,
+    permissionIds: ["settings.read", "settings.manage", "contact.read", "contact.export", "contact.restore"] });
+  const { newTotp, packSecret } = await import("../src/secure/crypto.ts");
+  await staff().insertOne({ _id: staffId, first_name: "Settings", last_name: "Owner", username: "settings-owner", email: "settings@example.com",
+    mobile: "+919123456701", password: await hashPassword(password), status: "Active", roleId,
+    encryptedTotp: packSecret(newTotp(), config.DATA_ENCRYPTION_KEY, staffId.toHexString()), createdAt: now });
+  await sessions().insertOne({ _id: sid, staffId, credentialVersion: 0, createdAt: now, digest: raw(), expiresAt: until, idleUntil: until });
+  const token = jwt.sign({ sid: sid.toHexString() }, Buffer.from(config.ACCESS_TOKEN_KEY, "hex"), {
+    subject: staffId.toHexString(), algorithm: "HS256", issuer: "ngt-staff", audience: "ngt-admin", expiresIn: 600 });
+  const call = (path: string, method = "GET", body?: unknown) => fetch(base + path, { method,
+    headers: { Authorization: "Bearer " + token, Origin: admin, ...(body !== undefined && { "Content-Type": "application/json" }) },
+    body: body === undefined ? undefined : JSON.stringify(body) });
+  const fresh = (on: boolean) => sessions().updateOne({ _id: sid }, on ? { $set: { freshUntil: until } } : { $unset: { freshUntil: "" } });
+
+  // Defaults: every form open, every notification and every step-up switch on; the public view hides internal switches.
+  const publicView = await (await fetch(base + "/settings/public", { headers: { Origin: admin } })).json();
+  assert.deepEqual(Object.keys(publicView).sort(), ["forms", "general"]);
+  assert.equal(publicView.forms.contact, true);
+  const current = await (await call("/settings/admin")).json();
+  assert.equal(current.security.exportData, true);
+  assert.equal((await call("/forms/admin/contact/export")).status, 403);
+
+  // Saving always needs a fresh code, even with every step-up switch off.
+  const closed = { ...current, forms: { ...current.forms, contact: false }, security: { ...current.security, exportData: false } };
+  const denied = await call("/settings/admin", "PUT", closed);
+  assert.equal(denied.status, 403);
+  assert.equal((await denied.json()).message, "Fresh authenticator code required");
+  await fresh(true);
+  assert.equal((await call("/settings/admin", "PUT", { ...closed, general: { ...closed.general, supportEmail: "not-an-email" } })).status, 400);
+  const saved = await call("/settings/admin", "PUT", closed);
+  assert.equal(saved.status, 200);
+  const updated = await saved.json();
+  assert.equal(updated.version, current.version + 1);
+  assert.equal((await call("/settings/admin", "PUT", closed)).status, 409);
+
+  // Export now works without a fresh code; restoring an archived form still needs one.
+  await fresh(false);
+  assert.equal((await call("/forms/admin/contact/export")).status, 200);
+  assert.equal((await call("/forms/admin/contact/" + new ObjectId() + "/restore", "POST", { reason: "Check", version: 0 })).status, 403);
+
+  // A closed form issues no ticket and accepts no submission.
+  const ticket = await fetch(base + "/forms/contact/ticket", { headers: { Origin: admin } });
+  assert.equal(ticket.status, 403);
+  assert.match((await ticket.json()).message, /not accepting submissions/);
+  assert.equal((await post("/contact-enquiry", { guard: { formTicket: "1.x.y", website: "" },
+    fields: { name: "Aditi Sharma", email: "closed@example.com", enquiryType: "General Enquiry", message: "Closed form" } })).status, 403);
+  assert.equal((await fetch(base + "/forms/volunteer/ticket", { headers: { Origin: admin } })).status, 200);
+
+  // Restore the defaults for the remaining tests.
+  await fresh(true);
+  assert.equal((await call("/settings/admin", "PUT", { ...updated, forms: current.forms, security: current.security })).status, 200);
+  assert.equal((await fetch(base + "/forms/contact/ticket", { headers: { Origin: admin } })).status, 200);
+});
+
 test("authenticated staff continues after the anonymous IP budget is exhausted", async () => {
   const { counters } = await import("../src/secure/store.ts");
   const { sha256 } = await import("../src/secure/crypto.ts");

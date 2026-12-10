@@ -14,6 +14,7 @@ import { mail, sendLetter } from "./mail.ts";
 import { teamLetter, visitorLetter, type FormRecord } from "./emailTemplates.ts";
 import { alertTeam, sendWhatsApp, whatsappConfigured } from "./whatsapp.ts";
 import { formTeamWhatsApp, formVisitorWhatsApp, otpWhatsApp } from "./whatsappMessages.ts";
+import { contactPhone, siteSettings } from "./siteSettings.ts";
 
 export const kindSchema = z.enum(["contact", "csr", "support", "volunteer", "member"]);
 export type Kind = z.infer<typeof kindSchema>;
@@ -136,9 +137,15 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     } catch (error) { if (error instanceof HttpError) throw error; throw new HttpError(503, "Form verification temporarily unavailable"); }
   }
 
-  router.get("/forms/:kind/ticket", (req, res) => {
+  // A form switched off in Settings → Website Forms accepts nothing until it is switched on again.
+  async function ensureOpen(kind: Kind) {
+    if (!(await siteSettings(config)).forms[kind]) throw new HttpError(403, "This form is not accepting submissions right now. Please contact us by phone or email.");
+  }
+
+  router.get("/forms/:kind/ticket", async (req, res) => {
     const { kind } = parse(z.strictObject({ kind: kindSchema }), req.params);
     parse(empty, req.query);
+    await ensureOpen(kind);
     const hostname = origin(req), stamp = Date.now(), nonce = randomToken();
     res.json({ formTicket: stamp + "." + nonce + "." + hmac(key, "form:" + kind + ":" + hostname + ":" + stamp + ":" + nonce) });
   });
@@ -202,6 +209,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   });
 
   async function submit(req: Request, kind: Kind, fileIds?: ObjectId[], verifiedBot = false, attach?: () => Promise<ObjectId[]>) {
+    await ensureOpen(kind);
     const body = parse(z.strictObject({ guard: bot, fields: z.unknown() }), req.body);
     const { formTicket, website, turnstileToken } = body.guard;
     if (!verifiedBot) {
@@ -246,7 +254,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
         ...(kind === "support" && { emailProofDigest: sha256(String(emailProof)), mobileProofDigest: sha256(String(mobileProof)) }) });
       await audit(req, "FORM_SUBMITTED", kind, id.toHexString(), undefined, { reference });
       const saved = await forms().findOne({ _id: id });
-      if (saved) notify(saved);
+      if (saved) notify(saved).catch(() => console.warn(JSON.stringify({ event: "form_notify_unavailable", formId: saved._id })));
       return reference;
     } catch (error) {
       if (!await forms().findOne({ _id: id })) await dedup().updateOne({ _id: referenceKey, formId: id }, { $set: { expiresAt: new Date() } });
@@ -260,16 +268,20 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   }
 
   // Emails and WhatsApp messages go out after the record is safely stored and never delay or fail the submission.
-  function notify(row: FormRow) {
+  // Each channel can be switched off in Settings → Notifications.
+  async function notify(row: FormRow) {
+    const settings = await siteSettings(config);
+    const { teamEmail, teamWhatsApp, visitorEmail, visitorWhatsApp } = settings.notifications;
     const record = letterRecord(row);
     const team = row.kind === "csr" ? config.CSR_TEAM_EMAIL ?? config.FORM_NOTIFY_EMAIL : config.FORM_NOTIFY_EMAIL;
-    const jobs: Array<[string, Promise<unknown>]> = [["visitor", sendLetter(config, row.email, visitorLetter(record))]];
-    if (team) jobs.push(["team", sendLetter(config, team, teamLetter(record, config.ADMIN_ORIGIN))]);
+    const jobs: Array<[string, Promise<unknown>]> = [];
+    if (visitorEmail) jobs.push(["visitor", sendLetter(config, row.email, visitorLetter(record))]);
+    if (teamEmail && team) jobs.push(["team", sendLetter(config, team, teamLetter(record, config.ADMIN_ORIGIN))]);
     for (const [audience, job] of jobs) job.catch(() => console.warn(JSON.stringify({ event: "form_email_unavailable", audience, formId: row._id })));
-    alertTeam(config, formTeamWhatsApp(record, config.ADMIN_ORIGIN), "form:" + row.kind);
+    if (teamWhatsApp) alertTeam(config, formTeamWhatsApp(record, config.ADMIN_ORIGIN), "form:" + row.kind);
     // Confirmation on the mobile entered in the form (fixed text; see formVisitorWhatsApp). CSR has no mobile field.
-    const visitorText = formVisitorWhatsApp(record, config.WHATSAPP_CONTACT_PHONE);
-    if (visitorText && row.mobile) void sendWhatsApp(config, row.mobile, visitorText, "form:" + row.kind + ":visitor");
+    const visitorText = formVisitorWhatsApp(record, contactPhone(settings, config));
+    if (visitorWhatsApp && visitorText && row.mobile) void sendWhatsApp(config, row.mobile, visitorText, "form:" + row.kind + ":visitor");
   }
 
   const publicRoutes: Array<[string, Kind]> = [["/contact-enquiry", "contact"], ["/csr-partnerships/create", "csr"], ["/support/create", "support"], ["/volunteers/create", "volunteer"]];
@@ -292,7 +304,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
         forms().find(filter).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray()]);
       res.json({ total, items: items.map(item => show(item)) });
     });
-    router.get(prefix + "/export", ...auth.requirePermission((kind + ".export") as Permission, true), async (req, res) => {
+    router.get(prefix + "/export", ...auth.requirePermission((kind + ".export") as Permission, "exportData"), async (req, res) => {
       const query = parse(z.strictObject(pagination), req.query);
       const items = await forms().find({ kind, deletedAt: null }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
       await audit(req, "FORM_EXPORTED", kind, undefined, undefined, { count: items.length });
@@ -329,7 +341,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     };
     router.patch(prefix + "/:id", ...auth.requirePermission((kind + ".update") as Permission), change("update"));
     router.delete(prefix + "/:id", ...auth.requirePermission((kind + ".archive") as Permission), change("archive"));
-    router.post(prefix + "/:id/restore", ...auth.requirePermission((kind + ".restore") as Permission, true), change("restore"));
+    router.post(prefix + "/:id/restore", ...auth.requirePermission((kind + ".restore") as Permission, "restoreForms"), change("restore"));
   }
 
   return { router, submit, timed, captcha };

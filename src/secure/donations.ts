@@ -14,6 +14,7 @@ import { sendLetter } from "./mail.ts";
 import { alertTeam, sendWhatsApp } from "./whatsapp.ts";
 import { donationTeamWhatsApp, donationVisitorWhatsApp } from "./whatsappMessages.ts";
 import { renderEmail } from "./emailLayout.ts";
+import { contactPhone, siteSettings, type SiteSettings } from "./siteSettings.ts";
 import { donationTeamLetter, donationVisitorLetter, type DonationLetterData } from "./emailTemplates.ts";
 
 const empty = z.strictObject({});
@@ -156,14 +157,20 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
   }
 
   // Receipt to the donor, and a notification to the team for online payments. Never blocks payment handling.
+  // The donor's email receipt always goes out; team alerts and the donor's WhatsApp follow Settings → Notifications.
   function sendReceipts(record: Donation, payment: Payment, notifyTeam: boolean) {
+    void siteSettings(config).then(settings => deliverReceipts(record, payment, notifyTeam, settings))
+      .catch(() => console.warn(JSON.stringify({ event: "donation_notify_unavailable", donationId: record._id })));
+  }
+  function deliverReceipts(record: Donation, payment: Payment, notifyTeam: boolean, settings: SiteSettings) {
+    const { teamEmail, teamWhatsApp, visitorWhatsApp } = settings.notifications;
     const data = letterData(record, payment);
     const jobs: Array<[string, Promise<unknown>]> = [["donor", sendLetter(config, record.email, donationVisitorLetter(data))]];
-    if (notifyTeam && config.FORM_NOTIFY_EMAIL) jobs.push(["team", sendLetter(config, config.FORM_NOTIFY_EMAIL, donationTeamLetter(data, config.ADMIN_ORIGIN))]);
+    if (notifyTeam && teamEmail && config.FORM_NOTIFY_EMAIL) jobs.push(["team", sendLetter(config, config.FORM_NOTIFY_EMAIL, donationTeamLetter(data, config.ADMIN_ORIGIN))]);
     for (const [audience, job] of jobs) job.catch(() => console.warn(JSON.stringify({ event: "donation_email_unavailable", audience, donationId: record._id })));
     // WhatsApp only after a confirmed payment: the donor's thank-you and, for online payments, the team alert.
-    if (record.phone) void sendWhatsApp(config, record.phone, donationVisitorWhatsApp(data, config.WHATSAPP_CONTACT_PHONE), "donation:donor");
-    if (notifyTeam) alertTeam(config, donationTeamWhatsApp(data, config.ADMIN_ORIGIN), "donation");
+    if (visitorWhatsApp && record.phone) void sendWhatsApp(config, record.phone, donationVisitorWhatsApp(data, contactPhone(settings, config)), "donation:donor");
+    if (notifyTeam && teamWhatsApp) alertTeam(config, donationTeamWhatsApp(data, config.ADMIN_ORIGIN), "donation");
   }
 
   async function stored(req: Request) {
@@ -356,7 +363,7 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
         pendingCount: pending[0]?.count ?? 0, completedCount: paidTotals?.count ?? 0, totalCount: total,
       } });
   });
-  router.get("/donations/admin/export", ...permit("donation.export", true), async (req, res) => {
+  router.get("/donations/admin/export", ...permit("donation.export", "exportData"), async (req, res) => {
     const input = parse(query, req.query);
     const records = await donations().find({ ...(input.archived === "true" ? { deletedAt: { $type: "date" } } : live),
       ...(input.frequency && { frequency: input.frequency }), ...(input.mission && { missionSlug: input.mission }) })
@@ -377,7 +384,7 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     const record = await adminRecord(req);
     res.json(view(record, await latest(record)));
   });
-  router.get("/donations/admin/:id/pan", ...permit("donation.manage", true), async (req, res) => {
+  router.get("/donations/admin/:id/pan", ...permit("donation.manage", "viewPan"), async (req, res) => {
     parse(empty, req.query);
     const record = await adminRecord(req);
     if (!record.protectedPan) throw new HttpError(404, "PAN not recorded");
@@ -411,10 +418,10 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
       { state: before.status, archived: Boolean(before.deletedAt) }, { reason: input.reason, state: after.status, archived: Boolean(after.deletedAt) });
     res.json(after);
   };
-  router.put("/donations/admin/:id", ...permit("donation.update", true), write("update"));
+  router.put("/donations/admin/:id", ...permit("donation.update", "editDonation"), write("update"));
   router.delete("/donations/admin/:id", ...permit("donation.archive"), write("archive"));
-  router.post("/donations/admin/:id/restore", ...permit("donation.restore", true), write("restore"));
-  router.post("/donations/admin/:id/refund", ...permit("donation.manage", true), async (req, res) => {
+  router.post("/donations/admin/:id/restore", ...permit("donation.restore", "editDonation"), write("restore"));
+  router.post("/donations/admin/:id/refund", ...permit("donation.manage", "refund"), async (req, res) => {
     parse(empty, req.query);
     const { reason } = parse(z.strictObject({ reason: text(3, 500) }), req.body);
     const record = await adminRecord(req);
@@ -437,7 +444,7 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     }
     res.status(202).json({ status: "REFUND_PENDING" });
   });
-  router.post("/donations/admin/offline", ...permit("donation.create", true), async (req, res) => {
+  router.post("/donations/admin/offline", ...permit("donation.create", "offlineDonation"), async (req, res) => {
     parse(empty, req.query);
     const input = parse(z.strictObject({ sewaTitle: text(2, 100), amount, fullName: name, email, phone: mobile,
       paymentMethod: z.enum(["cash", "cheque", "bank_transfer", "upi", "card", "other"]), transactionId: text(2, 100), notes: text(0, 2000).optional() }), req.body);
