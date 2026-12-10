@@ -53,7 +53,7 @@ const spacer = (height: number) => `<div aria-hidden="true" style="height:${heig
 
 function cell(field: Field, width: string, divider: boolean) {
   return `<td class="stack field" width="${width}" valign="top" style="padding:8px 12px;${divider ? "border-left:1px solid #E3D7C8;" : ""}">` +
-    `<div style="${font(11, 15, "bold")}color:#89341F;">${esc(field[0]).toUpperCase()}</div>` +
+    `<div style="${font(11, 15, "bold")}color:#89341F;">${esc(field[0].toUpperCase())}</div>` +
     `<div style="padding-top:3px;${font(15, 22, "bold")}color:#192538;word-wrap:break-word;word-break:break-word;">${esc(field[1])}</div></td>`;
 }
 
@@ -67,7 +67,7 @@ function grid(rows: Field[][], dividers: boolean) {
 function longFields(fields: Field[] = []) {
   return fields.filter(present).map(field =>
     `<div style="margin:4px 9px 1px;padding:9px 3px 2px;border-top:1px solid #E3D7C8;">` +
-    `<div style="${font(11, 15, "bold")}color:#89341F;">${esc(field[0]).toUpperCase()}</div>` +
+    `<div style="${font(11, 15, "bold")}color:#89341F;">${esc(field[0].toUpperCase())}</div>` +
     `<div style="padding-top:3px;${font(15, 22, "bold")}color:#192538;word-wrap:break-word;word-break:break-word;white-space:pre-line;">${esc(field[1])}</div></div>`).join("");
 }
 
@@ -100,22 +100,22 @@ export function renderEmail(spec: EmailSpec, mode: "email" | "download" = "email
     `<tr><td class="header-pad" style="padding:12px 26px;"><table ${TABLE} width="100%" style="width:100%;"><tr>` +
     `<td valign="middle" width="44%"><img src="${images.logo}" width="134" height="56" alt="Namo Gange Trust" style="display:block;width:100%;max-width:134px;height:auto;border:0;"></td>` +
     `<td valign="middle" align="right" width="56%"><div style="${font(10, 15, "bold")}color:#89341F;">NAMO GANGE TRUST</div>` +
-    `<div style="${font(13, 18, "bold")}color:#192538;">${esc(spec.department).toUpperCase()}</div></td></tr></table></td></tr>` +
+    `<div style="${font(13, 18, "bold")}color:#192538;">${esc(spec.department.toUpperCase())}</div></td></tr></table></td></tr>` +
     // hero
     `<tr><td><table ${TABLE} width="100%" bgcolor="#111D2D" style="width:100%;background:#111D2D;border-bottom:3px solid #A94328;"><tr>` +
     `<td class="stack hero-copy" valign="middle" width="58%" bgcolor="#111D2D" style="background:#111D2D;padding:23px 9px 23px 28px;">` +
-    `<p style="margin:0 0 12px;color:#F3C890;${font(10, 16, "bold")}letter-spacing:.5px;">${esc(spec.eyebrow).toUpperCase()}</p>` +
+    `<p style="margin:0 0 12px;color:#F3C890;${font(10, 16, "bold")}letter-spacing:.5px;">${esc(spec.eyebrow.toUpperCase())}</p>` +
     `<h1 style="margin:0;${font(34, 39, "bold", SERIF)}color:#FFFFFF;">${esc(spec.headline)}<br><em style="font-weight:normal;color:#F3C890;">${esc(spec.headlineAccent)}</em></h1>` +
     `<p lang="hi" style="margin:13px 0 0;color:#F3C890;${font(15, 22, "normal", HINDI)}">सेवा ही साधना है</p></td>` +
-    `<td class="stack hero-image" width="42%" valign="middle" bgcolor="#111D2D" style="background:#111D2D;padding:9px 10px 9px 0;">` +
-    `<img src="${images.diya}" width="250" height="219" alt="A lit diya beside the Ganga at dawn" style="display:block;width:100%;max-width:250px;height:auto;border:0;"></td></tr></table></td></tr>` +
+    `<td class="stack hero-image" width="42%" valign="middle" align="center" bgcolor="#111D2D" style="background:#111D2D;padding:22px 26px 22px 6px;">` +
+    `<img src="${images.diya}" width="210" height="151" alt="A lit diya beside the Ganga at dawn" style="display:block;margin:0 auto;width:100%;max-width:210px;height:auto;border:1px solid #6B4A2E;border-radius:8px;"></td></tr></table></td></tr>` +
     // body
     `<tr><td class="body-pad" style="padding:23px 27px 25px;">` +
     `<p style="margin:0 0 8px;color:#192538;${font(17, 26, "bold")}">${esc(spec.greeting)}</p>` +
     spec.intro.map(text => `<p style="margin:0 0 15px;color:#50596B;${font(16, 25, "normal")}">${esc(text)}</p>`).join("") +
     // reference box
     `<table ${TABLE} width="100%" bgcolor="#FAF5EB" style="width:100%;background:#FAF5EB;border:1px solid #E3D7C8;border-left:4px solid #A94328;">` +
-    `<tr><td style="padding:12px 14px;"><div style="color:#89341F;${font(11, 16, "bold")}">${esc(spec.reference.label).toUpperCase()}</div>` +
+    `<tr><td style="padding:12px 14px;"><div style="color:#89341F;${font(11, 16, "bold")}">${esc(spec.reference.label.toUpperCase())}</div>` +
     `<div style="margin-top:3px;color:#192538;${font(23, 29, "bold")}word-wrap:break-word;word-break:break-word;">${esc(spec.reference.value)}</div></td>` +
     `<td class="ref-note" valign="middle" align="right" style="padding:12px 14px 12px 6px;color:#192538;${font(13, 18, "bold")}">${esc(spec.reference.note)}</td></tr>` +
     (refFields.length ? `<tr><td colspan="2" style="padding:1px 6px 9px;border-top:1px solid #E3D7C8;">${grid(refFields, true)}</td></tr>` : "") +
