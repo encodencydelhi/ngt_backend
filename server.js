@@ -68,6 +68,7 @@ import jobApplyRoutes from "./src/routes/job/jobApplyRoutes.js";
 import clickAnalyticsRoutes from "./src/routes/click_analytics/clickAnalytics.routes.js";
 import otpRoutes from "./src/routes/otpRoutes.js";
 import donationRoutes from "./src/routes/donation/DonationRoutes.js";
+import csrPartnershipRoutes from "./src/routes/csr_partnership/csrPartnershipRoutes.js";
 
 const app = express();
 
@@ -176,6 +177,7 @@ app.use("/api/v1/job-apply", jobApplyRoutes);
 app.use("/api/v1/click-analytics", clickAnalyticsRoutes);
 app.use("/api/v1/otp", otpRoutes);
 app.use("/api/v1/donations", donationRoutes);
+app.use("/api/v1/csr-partnerships", csrPartnershipRoutes);
 
 app.get("/", (req, res) => res.send("Server Running"));
 
