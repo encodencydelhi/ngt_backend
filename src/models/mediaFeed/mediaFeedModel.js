@@ -185,6 +185,51 @@ const MediaFeedSchema = new mongoose.Schema(
       type: Date,
       default: Date.now,
     },
+
+    // --- Discovery Engine fields (added for Automated Media Discovery) ---
+    discoverySource: {
+      type: String,
+      default: "", // "gdelt" | "youtube" | "rss" | "manual"
+    },
+    discoveryQuery: {
+      type: String,
+      default: "",
+    },
+    discoveredAt: {
+      type: Date,
+      default: null,
+    },
+    verificationStatus: {
+      type: String,
+      enum: ["pending", "verified", "rejected"],
+      default: "pending",
+    },
+    relevanceStatus: {
+      type: String,
+      enum: ["relevant", "possibly_relevant", "irrelevant", "needs_review"],
+      default: "needs_review",
+    },
+    relevanceConfidence: {
+      type: Number,
+      default: null, // 0-100
+    },
+    relevanceReason: {
+      type: String,
+      default: "",
+    },
+    canonicalUrl: {
+      type: String,
+      default: "",
+    },
+    duplicateGroupId: {
+      type: String,
+      default: "",
+    },
+    publisher: {
+      type: String,
+      default: "",
+      trim: true,
+    },
   },
   { timestamps: true }
 );

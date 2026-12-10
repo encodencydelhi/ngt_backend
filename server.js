@@ -59,6 +59,8 @@ import aboutPageRoutes from "./src/routes/about_us/aboutPageRoutes.js";
 import mediaPressRoutes from "./src/routes/media_press/mediaPressRoutes.js";
 import mediaFeedRoutes from "./src/routes/mediaFeed/mediaFeedRoutes.js";
 import adminMediaFeedRoutes from "./src/routes/mediaFeed/adminMediaFeedRoutes.js";
+import discoveryRoutes from "./src/routes/discovery/discoveryRoutes.js";
+import DiscoveryEngine from "./src/services/discoveryEngine.js";
 import seoCodeRoutes from "./src/routes/seo/seoCode.routes.js";
 import socialRoutes from "./src/routes/seo/socialMediaRoutes.js";
 import jobRoutes from "./src/routes/job/jobRoutes.js";
@@ -166,6 +168,7 @@ app.use("/api/v1/about-page", aboutPageRoutes);
 app.use("/api/v1/media-press", mediaPressRoutes);
 app.use("/api/v1/media-feed", mediaFeedRoutes);
 app.use("/api/v1/media-feed/admin", adminMediaFeedRoutes);
+app.use("/api/v1/discovery", discoveryRoutes);
 app.use("/api/v1/seo-code", seoCodeRoutes);
 app.use("/api/v1/social-media", socialRoutes);
 app.use("/api/v1/jobs", jobRoutes);
@@ -180,3 +183,32 @@ app.get("/", (req, res) => res.send("Server Running"));
 app.listen(process.env.PORT, () => {
   console.log(`Server running on ${process.env.PORT}`);
 });
+
+// Automated media discovery sync (GDELT / YouTube / RSS / LinkedIn).
+// Disabled unless ENABLE_MEDIA_SYNC=true. First run 60s after boot, then
+// every MEDIA_SYNC_INTERVAL_HOURS (default 24h). Also triggerable anytime
+// via POST /api/v1/discovery/run (admin).
+if (process.env.ENABLE_MEDIA_SYNC === "true") {
+  const intervalMs =
+    (Number(process.env.MEDIA_SYNC_INTERVAL_HOURS) || 24) * 60 * 60 * 1000;
+  let syncRunning = false;
+  const runSync = async () => {
+    if (syncRunning) return;
+    syncRunning = true;
+    try {
+      const result = await DiscoveryEngine.runHistorical();
+      console.log(
+        `Media sync done: queries=${result.totalQueries} discovered=${result.totalDiscovered} saved=${result.totalSaved}`
+      );
+    } catch (err) {
+      console.error("Media sync error:", err.message);
+    } finally {
+      syncRunning = false;
+    }
+  };
+  setTimeout(runSync, 60000);
+  setInterval(runSync, intervalMs);
+  console.log(
+    `Media sync enabled (every ${intervalMs / 3600000}h, first run in 60s)`
+  );
+}
