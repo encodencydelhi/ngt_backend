@@ -1,0 +1,338 @@
+import { Router, type Request } from "express";
+import { ObjectId } from "mongodb";
+import { randomInt } from "node:crypto";
+import { z } from "zod";
+import type { Config } from "./env.ts";
+import type { Permission, createAuth } from "./auth.ts";
+import { compareSecret, randomToken, readableReference, sha256 } from "./crypto.ts";
+import { hmac } from "./donations.ts";
+import { HttpError, parse } from "./http.ts";
+import { name, email, mobile, objectId, opaqueToken, pagination, pincode, text, totp } from "./validation.ts";
+import { ip, limit } from "./rate.ts";
+import { audit, database } from "./store.ts";
+import { mail, sendLetter } from "./mail.ts";
+import { teamLetter, visitorLetter, type FormRecord } from "./emailTemplates.ts";
+
+export const kindSchema = z.enum(["contact", "csr", "support", "volunteer", "member"]);
+export type Kind = z.infer<typeof kindSchema>;
+const minute = 60_000, hour = minute * 60, day = hour * 24;
+const optional = (max: number) => text(0, max).optional();
+const bot = z.strictObject({ formTicket: z.string().max(190), website: z.string().max(200).default(""), turnstileToken: z.string().max(2048).optional() });
+const empty = z.strictObject({});
+const referencePrefix: Record<Kind, string> = { contact: "ENQ", csr: "CSR", support: "SUP", volunteer: "VOL", member: "MEM" };
+const csrfActions = ["contact", "csr", "support", "volunteer", "member"] as const;
+const schemas = {
+  contact: z.strictObject({ name, email, phone: mobile.optional(), enquiryType: z.enum(["Volunteering", "Donations & Support", "CSR or partnerships", "Moksha Sewa / Last-rites assistance", "Media & Press", "General Enquiry"]), message: text(2, 2000) }),
+  csr: z.strictObject({
+    purpose: z.enum(["Discuss a partnership", "Request project documents", "Employee volunteering", "In-kind support", "Joint implementation", "General partnership enquiry"]),
+    project: z.enum(["Ann Sewa", "Meri Beti Mera Abhimaan", "Community Health Camps", "Aviral Ganga", "Traditional Arts & Crafts", "Moksha Sewa", "Other mission"]),
+    organisationName: text(2, 200), organisationType: z.enum(["Company or foundation", "Hospital or health institution", "School or college", "NGO, association or public body"]),
+    contactName: name, workEmail: email, missionName: optional(120), location: optional(180), supportType: z.enum(["", "Project funding", "Employee volunteering", "In-kind support", "Joint implementation", "Multiple / To be discussed"]).optional(),
+    brief: optional(2000), documentsNeeded: optional(2000), consent: z.literal(true),
+  }).superRefine((data, ctx) => {
+    if (data.purpose === "Request project documents" && !data.documentsNeeded) ctx.addIssue({ code: "custom", path: ["documentsNeeded"], message: "Required" });
+    if (data.purpose !== "Request project documents" && data.project === "Other mission" && !data.missionName) ctx.addIssue({ code: "custom", path: ["missionName"], message: "Required" });
+  }),
+  support: z.strictObject({ name, email, mobile, gender: z.enum(["Male", "Female", "Other"]), dob: z.iso.date(),
+    supportType: z.literal("Individual"), fullAddress: text(5, 250), city: text(2, 100), state: text(2, 100),
+    prefferedContribution: z.enum(["Time", "Financial"]), message: text(2, 2000), emailProof: opaqueToken, mobileProof: opaqueToken }),
+  volunteer: z.strictObject({ firstName: name, lastName: name, email, mobile, language: optional(100), contactTime: optional(100),
+    isAdult: z.literal(true), stateUt: text(2, 100), district: text(2, 120), city: text(2, 120), locality: text(2, 200), pinCode: pincode,
+    preferredMission: optional(160), sewaInterests: z.array(text(1, 120)).min(1).max(30), availability: z.array(text(1, 80)).min(1).max(10),
+    preferredHours: optional(120), skillsExp: optional(1000), consentAccurate: z.literal(true), consentCode: z.literal(true), consentData: z.literal(true) }),
+  member: z.strictObject({ firstName: name, lastName: name, email, mobile, title: optional(20), parentName: name.optional(),
+    gender: optional(30), qualification: optional(150), occupation: optional(100), organisationType: optional(100), designation: optional(100),
+    dob: z.iso.date().optional(), alternateMobile: mobile.optional(), address: text(5, 250), state: optional(100), country: optional(100), city: optional(100),
+    pinCode: pincode, bloodGroup: optional(5), emergencyRelation: optional(80), emergencyContact: mobile.optional(),
+    membership: z.enum(["1year", "3year", "lifetime"]), initiatives: z.array(text(1, 120)).max(30).optional(),
+    volunteering: optional(100), networking: optional(100), interest: optional(100), monetarySupport: optional(100),
+    referenceOneName: name.optional(), referenceOneMobile: mobile.optional(), referenceOneEmail: email.optional(),
+    referenceTwoName: name.optional(), referenceTwoMobile: mobile.optional(), referenceTwoEmail: email.optional(),
+  }),
+};
+type FormRow = {
+  _id: ObjectId; kind: Kind; reference: string; name: string; email: string; mobile?: string; data: Record<string, unknown>;
+  status: "NEW" | "IN_PROGRESS" | "CLOSED"; notes: string; version: number; createdAt: Date; updatedAt: Date;
+  deletedAt: Date | null; deletedBy?: ObjectId | null; updatedBy?: ObjectId; emailProofDigest?: string; mobileProofDigest?: string;
+  fileIds?: ObjectId[];
+};
+type Otp = { _id: string; destination: string; codeHash: string; attempts: number; sentAt: Date; expiresAt: Date; proofDigest?: string; verifiedAt?: Date };
+const forms = () => database().collection<FormRow>("ngt_public_intake");
+const otp = () => database().collection<Otp>("ngt_public_otp");
+const dedup = () => database().collection<{ _id: string; formId: ObjectId; expiresAt: Date }>("ngt_intake_dedup");
+function duplicate(error: unknown) { return Boolean(error && typeof error === "object" && "code" in error && error.code === 11000); }
+
+export async function formIndexes() {
+  await Promise.all([
+    forms().createIndex({ kind: 1, deletedAt: 1, createdAt: -1 }),
+    forms().createIndex({ reference: 1 }, { unique: true }),
+    forms().createIndex({ emailProofDigest: 1 }, { unique: true, sparse: true }),
+    forms().createIndex({ mobileProofDigest: 1 }, { unique: true, sparse: true }),
+    otp().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    otp().createIndex({ proofDigest: 1 }, { sparse: true }),
+    dedup().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+  ]);
+}
+
+function show(row: FormRow, detail = false) {
+  return { id: row._id, reference: row.reference, name: row.name, email: row.email, mobile: row.mobile,
+    status: row.status, notes: row.notes, version: row.version, createdAt: row.createdAt, deletedAt: row.deletedAt,
+    ...(detail && { data: row.data, files: row.fileIds ?? [] }) };
+}
+
+const csvCell = (value: unknown) => '"' + String(value ?? "").replace(/^[\s\uFEFF]*[=+\-@]/, match => "'" + match).replace(/"/g, '""') + '"';
+
+export function turnstileAccepted(mode: string, result: { success: boolean; action?: string; hostname?: string }, kind: Kind, hostname: string) {
+  return result.success && (mode !== "production" || (result.action === kind && result.hostname === hostname));
+}
+
+export async function deliverPublicOtp(config: Config, kind: "email" | "mobile", address: string, code: string) {
+  if (config.NODE_ENV !== "production") {
+    if (config.NODE_ENV === "development") console.info(JSON.stringify({ event: "dev_otp", channel: kind, destination: address, code }));
+    return;
+  }
+  if (kind === "email") {
+    try { await mail(config, address, "NGT verification code", "Your verification code is " + code + ". It expires in five minutes."); }
+    catch { throw new HttpError(503, "Email verification temporarily unavailable"); }
+    return;
+  }
+  if (!config.PUBLIC_OTP_WHATSAPP_URL || !config.OPUS_API_KEY) throw new HttpError(503, "WhatsApp verification is not configured");
+  try {
+    const url = new URL(config.PUBLIC_OTP_WHATSAPP_URL);
+    if (url.protocol !== "https:") throw new Error();
+    url.searchParams.set("apikey", config.OPUS_API_KEY);
+    url.searchParams.set("mobile", address.replace(/^\+91/, ""));
+    url.searchParams.set("msg", "Your Namo Gange Trust verification code is " + code + ". Valid for 5 minutes.");
+    const response = await fetch(url, { method: "GET", redirect: "error", signal: AbortSignal.timeout(10_000) });
+    if (!response.ok) throw new Error();
+  } catch { throw new HttpError(503, "WhatsApp verification temporarily unavailable"); }
+}
+
+export function createForms(config: Config, auth: ReturnType<typeof createAuth>) {
+  const router = Router(), key = config.ACCESS_TOKEN_KEY;
+
+  function origin(req: Request) {
+    const value = req.get("Origin");
+    if (!value || !config.CORS_ORIGINS.includes(value)) throw new HttpError(403, "Request origin denied");
+    return value;
+  }
+
+  /** Silent bot drop: the client only sees 204, the reason goes to the server log (no personal data). */
+  function timed(req: Request, kind: Kind, ticket: string, honeypot?: string) {
+    const host = origin(req), [timestamp, nonce, signature] = ticket.split(".");
+    const elapsed = Date.now() - Number(timestamp);
+    const reason = honeypot ? "honeypot_filled"
+      : !/^\d{13}$/.test(timestamp ?? "") || !opaqueToken.safeParse(nonce).success || !signature ? "ticket_malformed"
+      : !compareSecret(hmac(key, "form:" + kind + ":" + host + ":" + timestamp + ":" + nonce), signature) ? "ticket_signature"
+      : elapsed < 3_000 ? "ticket_too_fast"
+      : elapsed > hour ? "ticket_expired" : null;
+    if (reason) console.warn(JSON.stringify({ event: "form_dropped", kind, reason, requestId: req.get("X-Request-Id") ?? undefined }));
+    return !reason;
+  }
+
+  async function captcha(req: Request, kind: Kind, value?: string) {
+    if (!config.TURNSTILE_SECRET) return;
+    if (!value) throw new HttpError(400, "Form verification required");
+    const body = new URLSearchParams({ secret: config.TURNSTILE_SECRET, response: value, remoteip: ip(req) });
+    try {
+      const result = await fetch(config.TURNSTILE_VERIFY_URL!, { method: "POST", body, redirect: "error", signal: AbortSignal.timeout(10_000) });
+      if (!result.ok) throw new Error("Verification unavailable");
+      const verified = z.object({ success: z.boolean(), hostname: z.string().optional(), action: z.string().optional() }).parse(await result.json());
+      if (!turnstileAccepted(config.NODE_ENV, verified, kind, new URL(origin(req)).hostname)) throw new HttpError(400, "Form verification failed");
+    } catch (error) { if (error instanceof HttpError) throw error; throw new HttpError(503, "Form verification temporarily unavailable"); }
+  }
+
+  router.get("/forms/:kind/ticket", (req, res) => {
+    const { kind } = parse(z.strictObject({ kind: kindSchema }), req.params);
+    parse(empty, req.query);
+    const hostname = origin(req), stamp = Date.now(), nonce = randomToken();
+    res.json({ formTicket: stamp + "." + nonce + "." + hmac(key, "form:" + kind + ":" + hostname + ":" + stamp + ":" + nonce) });
+  });
+
+  async function issueOtp(req: Request, kind: "email" | "mobile") {
+    parse(empty, req.query);
+    origin(req);
+    const address = kind === "email" ? parse(z.strictObject({ email }), req.body).email : parse(z.strictObject({ mobile }), req.body).mobile;
+    await limit(req, "public-otp-ip", ip(req), 10, hour);
+    await limit(req, "public-otp-dest-short", address, 3, 15 * minute);
+    await limit(req, "public-otp-dest-day", address, 10, day);
+    if (config.NODE_ENV === "production" && kind === "mobile" && (!config.PUBLIC_OTP_WHATSAPP_URL || !config.OPUS_API_KEY)) throw new HttpError(503, "WhatsApp verification is not configured");
+    if (config.NODE_ENV === "production" && kind === "email" && (!config.SMTP_HOST || !config.SMTP_FROM)) throw new HttpError(503, "Email verification is not configured");
+    const now = new Date(), id = hmac(key, "otp:" + address);
+    const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+    try {
+      await otp().updateOne({ _id: id, $or: [{ sentAt: { $lte: new Date(now.getTime() - minute) } }, { sentAt: { $exists: false } }] },
+        { $set: { destination: address, codeHash: hmac(key, id + ":" + code), sentAt: now, expiresAt: new Date(now.getTime() + 5 * minute), attempts: 0 },
+          $unset: { verifiedAt: "", proofDigest: "" } }, { upsert: true });
+    } catch (error) {
+      if (!duplicate(error)) throw error;
+      const previous = await otp().findOne({ _id: id });
+      req.res?.setHeader("Retry-After", Math.max(1, Math.ceil(((previous?.sentAt.getTime() ?? now.getTime()) + minute - Date.now()) / 1000)));
+      throw new HttpError(429, "Please wait before sending another code");
+    }
+    await deliverPublicOtp(config, kind, address, code);
+
+  }
+
+  router.post("/otp/send-email-otp", async (req, res) => {
+    await issueOtp(req, "email");
+    res.json({ success: true });
+  });
+  router.post("/otp/send-mobile-otp", async (req, res) => {
+    await issueOtp(req, "mobile");
+    res.json({ success: true });
+  });
+  router.post("/otp/verify-otp", async (req, res) => {
+    parse(empty, req.query);
+    origin(req);
+    const data = parse(z.union([z.strictObject({ email, otp: totp }), z.strictObject({ mobile, otp: totp })]), req.body);
+    const id = hmac(key, "otp:" + ("email" in data ? data.email : data.mobile));
+    const now = new Date();
+    const row = await otp().findOneAndUpdate({ _id: id, expiresAt: { $gt: now }, verifiedAt: { $exists: false },
+      attempts: { $lt: 5 } }, { $inc: { attempts: 1 } }, { returnDocument: "after" });
+    if (!row) {
+      const known = await otp().findOne({ _id: id, expiresAt: { $gt: now }, attempts: { $gte: 5 } });
+      if (known) {
+        res.setHeader("Retry-After", Math.max(1, Math.ceil((known.expiresAt.getTime() - Date.now()) / 1000)));
+        throw new HttpError(429, "Verification attempts exhausted");
+      }
+      throw new HttpError(400, "Invalid verification code");
+    }
+    if (!compareSecret(row.codeHash, hmac(key, id + ":" + data.otp))) throw new HttpError(400, "Invalid verification code");
+    const proof = randomToken();
+    const result = await otp().updateOne({ _id: id, codeHash: row.codeHash, verifiedAt: { $exists: false } }, {
+      $set: { verifiedAt: now, proofDigest: sha256(proof), expiresAt: new Date(Date.now() + 15 * minute) },
+    });
+    if (!result.modifiedCount) throw new HttpError(400, "Invalid verification code");
+    res.json({ success: true, proof });
+  });
+
+  async function submit(req: Request, kind: Kind, fileIds?: ObjectId[], verifiedBot = false, attach?: () => Promise<ObjectId[]>) {
+    const body = parse(z.strictObject({ guard: bot, fields: z.unknown() }), req.body);
+    const { formTicket, website, turnstileToken } = body.guard;
+    if (!verifiedBot) {
+      if (!timed(req, kind, formTicket, website)) return null;
+      await captcha(req, kind, turnstileToken);
+    }
+    await limit(req, "form-ip-hour:" + kind, ip(req), 5, hour);
+    await limit(req, "form-ip-day:" + kind, ip(req), 20, day);
+    const data = parse(schemas[kind] as z.ZodType<Record<string, unknown>>, body.fields);
+    const address = String(data.email ?? data.workEmail);
+    const phone = data.mobile ?? data.phone;
+    await limit(req, "form-destination-day:" + kind, address, 3, day);
+    if (typeof phone === "string") await limit(req, "form-destination-day:" + kind, phone, 3, day);
+    const { emailProof, mobileProof, ...fields } = data;
+    const referenceKey = hmac(key, kind + ":" + JSON.stringify(fields));
+    const now = new Date(), id = new ObjectId();
+    let reservation;
+    try {
+      reservation = await dedup().findOneAndUpdate({ _id: referenceKey, $or: [{ expiresAt: { $lte: now } }, { expiresAt: { $exists: false } }] },
+        { $set: { formId: id, expiresAt: new Date(now.getTime() + 10 * minute) } }, { upsert: true, returnDocument: "after" });
+    } catch (error) {
+      if (!duplicate(error)) throw error;
+      reservation = await dedup().findOne({ _id: referenceKey });
+    }
+    if (!reservation?.formId.equals(id)) {
+      const prior = reservation && await forms().findOne({ _id: reservation.formId, email: address });
+      if (prior) return prior.reference;
+      throw new HttpError(409, "A matching submission is being processed");
+    }
+    try {
+      if (kind === "support") {
+        const now = new Date();
+        const [primary, secondary] = await Promise.all([otp().findOne({ destination: address, proofDigest: sha256(String(emailProof)), expiresAt: { $gt: now } }),
+          otp().findOne({ destination: String(phone), proofDigest: sha256(String(mobileProof)), expiresAt: { $gt: now } })]);
+        if (!primary || !secondary) throw new HttpError(400, "Verify your email and mobile before submitting");
+      }
+      if (attach) fileIds = await attach();
+      const reference = readableReference(referencePrefix[kind], id.toHexString(), now);
+      await forms().insertOne({ _id: id, kind, reference, name: String(data.name ?? data.contactName ?? (data.firstName + " " + data.lastName)),
+        email: address, mobile: typeof phone === "string" ? phone : undefined, data: fields, status: "NEW", notes: "", version: 0,
+        createdAt: now, updatedAt: now, deletedAt: null, ...(fileIds?.length && { fileIds }),
+        ...(kind === "support" && { emailProofDigest: sha256(String(emailProof)), mobileProofDigest: sha256(String(mobileProof)) }) });
+      await audit(req, "FORM_SUBMITTED", kind, id.toHexString(), undefined, { reference });
+      const saved = await forms().findOne({ _id: id });
+      if (saved) notify(saved);
+      return reference;
+    } catch (error) {
+      if (!await forms().findOne({ _id: id })) await dedup().updateOne({ _id: referenceKey, formId: id }, { $set: { expiresAt: new Date() } });
+      if (duplicate(error)) throw new HttpError(409, "Verification was already used. Request a new code.");
+      throw error;
+    }
+  }
+
+  function letterRecord(row: FormRow): FormRecord {
+    return { kind: row.kind, reference: row.reference, name: row.name, email: row.email, mobile: row.mobile, data: row.data, createdAt: row.createdAt, fileIds: row.fileIds };
+  }
+
+  // Emails go out after the record is safely stored and never delay or fail the submission.
+  function notify(row: FormRow) {
+    const record = letterRecord(row);
+    const team = row.kind === "csr" ? config.CSR_TEAM_EMAIL ?? config.FORM_NOTIFY_EMAIL : config.FORM_NOTIFY_EMAIL;
+    const jobs: Array<[string, Promise<unknown>]> = [["visitor", sendLetter(config, row.email, visitorLetter(record))]];
+    if (team) jobs.push(["team", sendLetter(config, team, teamLetter(record, config.ADMIN_ORIGIN))]);
+    for (const [audience, job] of jobs) job.catch(() => console.warn(JSON.stringify({ event: "form_email_unavailable", audience, formId: row._id })));
+  }
+
+  const publicRoutes: Array<[string, Kind]> = [["/contact-enquiry", "contact"], ["/csr-partnerships/create", "csr"], ["/support/create", "support"], ["/volunteers/create", "volunteer"]];
+  for (const [path, kind] of publicRoutes) {
+    router.post(path, async (req, res) => {
+      parse(empty, req.query);
+      const reference = await submit(req, kind);
+      if (!reference) { res.sendStatus(204); return; }
+      res.status(201).json({ success: true, data: { referenceNumber: reference } });
+    });
+  }
+
+  for (const kind of csrfActions) {
+    const prefix = "/forms/admin/" + kind;
+    router.get(prefix, ...auth.requirePermission((kind + ".read") as Permission), async (req, res) => {
+      const query = parse(z.strictObject({ ...pagination, archived: z.enum(["true", "false"]).default("false"),
+        status: z.enum(["NEW", "IN_PROGRESS", "CLOSED"]).optional() }), req.query);
+      const filter = { kind, deletedAt: query.archived === "true" ? { $type: "date" as const } : null, ...(query.status && { status: query.status }) };
+      const [total, items] = await Promise.all([forms().countDocuments(filter),
+        forms().find(filter).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray()]);
+      res.json({ total, items: items.map(item => show(item)) });
+    });
+    router.get(prefix + "/export", ...auth.requirePermission((kind + ".export") as Permission, true), async (req, res) => {
+      const query = parse(z.strictObject(pagination), req.query);
+      const items = await forms().find({ kind, deletedAt: null }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
+      await audit(req, "FORM_EXPORTED", kind, undefined, undefined, { count: items.length });
+      res.attachment(kind + ".csv").type("text/csv").send(["Reference,Name,Email,Phone,Status",
+        ...items.map(item => [item.reference, item.name, item.email, item.mobile, item.status].map(csvCell).join(","))].join("\r\n"));
+    });
+    router.get(prefix + "/:id", ...auth.requirePermission((kind + ".read") as Permission), async (req, res) => {
+      parse(empty, req.query);
+      const { id } = parse(z.strictObject({ id: objectId }), req.params);
+      const record = await forms().findOne({ _id: new ObjectId(id), kind });
+      if (!record) throw new HttpError(404, "Record not found");
+      res.json(show(record, true));
+    });
+    const change = (operation: "update" | "archive" | "restore") => async (req: Request, res: NonNullable<Request["res"]>) => {
+      parse(empty, req.query);
+      const { id } = parse(z.strictObject({ id: objectId }), req.params);
+      const input = parse(z.strictObject({ version: z.number().int().min(0), ...(operation === "update" ? {
+        notes: text(0, 2000).optional(), status: z.enum(["NEW", "IN_PROGRESS", "CLOSED"]).optional(),
+      } : {}) }), req.body);
+      const filter = { _id: new ObjectId(id), kind, deletedAt: operation === "restore" ? { $type: "date" as const } : null };
+      const before = await forms().findOne(filter);
+      if (!before) throw new HttpError(404, "Record not found");
+      const updated = await forms().findOneAndUpdate({ ...filter, version: input.version }, { $set: {
+        updatedAt: new Date(), updatedBy: res.locals.actor._id,
+        ...(typeof input.notes === "string" && { notes: input.notes }),
+        ...(typeof input.status === "string" && ["NEW", "IN_PROGRESS", "CLOSED"].includes(input.status) && { status: input.status as FormRow["status"] }),
+        ...(operation === "archive" && { deletedAt: new Date(), deletedBy: res.locals.actor._id }),
+        ...(operation === "restore" && { deletedAt: null, deletedBy: null }),
+      }, $inc: { version: 1 } }, { returnDocument: "after" });
+      if (!updated) throw new HttpError(409, "Record changed. Reload before saving.");
+      await audit(req, "FORM_" + operation.toUpperCase(), kind, id, { status: before.status, archived: Boolean(before.deletedAt) },
+        { status: updated.status, archived: Boolean(updated.deletedAt) });
+      res.json(show(updated, true));
+    };
+    router.patch(prefix + "/:id", ...auth.requirePermission((kind + ".update") as Permission), change("update"));
+    router.delete(prefix + "/:id", ...auth.requirePermission((kind + ".archive") as Permission), change("archive"));
+    router.post(prefix + "/:id/restore", ...auth.requirePermission((kind + ".restore") as Permission, true), change("restore"));
+  }
+
+  return { router, submit, timed, captcha };
+}

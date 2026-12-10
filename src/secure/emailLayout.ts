@@ -1,0 +1,164 @@
+// One layout for every NGT email and downloadable receipt (design: visitor_preview.html / team_preview.html).
+// Tables, inline styles and expanded font properties only, so Outlook (Word engine), Gmail, Apple Mail and
+// Yahoo render it the same. Every dynamic value passes through esc().
+import { readFileSync } from "node:fs";
+
+export type Field = [label: string, value: string | number | undefined | null];
+export interface EmailSection { title: string; rows: Field[][]; long?: Field[] }
+export interface EmailButton { label: string; href: string; tone?: "primary" | "outline" }
+export interface EmailSpec {
+  title: string;
+  preheader: string;
+  department: string;
+  eyebrow: string;
+  headline: string;
+  headlineAccent: string;
+  greeting: string;
+  intro: string[];
+  reference: { label: string; value: string; note?: string; fields?: Field[][] };
+  sections?: EmailSection[];
+  next?: { title: string; text: string };
+  buttons?: EmailButton[];
+  note?: string;
+  signoff?: string;
+}
+
+const asset = (name: string) => readFileSync(new URL("./email-assets/" + name, import.meta.url));
+const logoBytes = asset("ngt-logo.png");
+const diyaBytes = asset("ngt-diya.jpg");
+
+/** Inline attachments for email (cid: references work in Gmail, Outlook and Apple Mail). */
+export const emailAttachments = () => [
+  { filename: "ngt-logo.png", content: logoBytes, cid: "ngt-logo", contentType: "image/png", contentDisposition: "inline" as const },
+  { filename: "ngt-diya.jpg", content: diyaBytes, cid: "ngt-diya", contentType: "image/jpeg", contentDisposition: "inline" as const },
+];
+const cidImages = { logo: "cid:ngt-logo", diya: "cid:ngt-diya" };
+/** Self-contained images for downloadable receipts (rendered to PDF in the browser). */
+const inlineImages = {
+  logo: "data:image/png;base64," + logoBytes.toString("base64"),
+  diya: "data:image/jpeg;base64," + diyaBytes.toString("base64"),
+};
+
+const map: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+export const esc = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, char => map[char]);
+const present = (field: Field) => field[1] !== undefined && field[1] !== null && String(field[1]).trim() !== "";
+
+const SANS = "Arial, Helvetica, sans-serif";
+const SERIF = "Georgia, 'Times New Roman', serif";
+const HINDI = "Georgia, 'Noto Serif Devanagari', 'Nirmala UI', serif";
+const font = (size: number, line: number, weight: "bold" | "normal", family = SANS) =>
+  `font-family:${family};font-size:${size}px;line-height:${line}px;font-weight:${weight};`;
+const TABLE = 'role="presentation" cellpadding="0" cellspacing="0" border="0"';
+const spacer = (height: number) => `<div aria-hidden="true" style="height:${height}px;line-height:${height}px;font-size:1px;mso-line-height-rule:exactly;">&nbsp;</div>`;
+
+function cell(field: Field, width: string, divider: boolean) {
+  return `<td class="stack field" width="${width}" valign="top" style="padding:8px 12px;${divider ? "border-left:1px solid #E3D7C8;" : ""}">` +
+    `<div style="${font(11, 15, "bold")}color:#89341F;">${esc(field[0]).toUpperCase()}</div>` +
+    `<div style="padding-top:3px;${font(15, 22, "bold")}color:#192538;word-wrap:break-word;word-break:break-word;">${esc(field[1])}</div></td>`;
+}
+
+function grid(rows: Field[][], dividers: boolean) {
+  return rows.map(row => row.filter(present)).filter(row => row.length).map(row => {
+    const width = (100 / row.length).toFixed(2) + "%";
+    return `<table ${TABLE} width="100%" style="width:100%;table-layout:fixed;"><tr>${row.map((field, index) => cell(field, width, dividers && index > 0)).join("")}</tr></table>`;
+  }).join("");
+}
+
+function longFields(fields: Field[] = []) {
+  return fields.filter(present).map(field =>
+    `<div style="margin:4px 9px 1px;padding:9px 3px 2px;border-top:1px solid #E3D7C8;">` +
+    `<div style="${font(11, 15, "bold")}color:#89341F;">${esc(field[0]).toUpperCase()}</div>` +
+    `<div style="padding-top:3px;${font(15, 22, "bold")}color:#192538;word-wrap:break-word;word-break:break-word;white-space:pre-line;">${esc(field[1])}</div></div>`).join("");
+}
+
+function button(item: EmailButton) {
+  const primary = item.tone !== "outline";
+  const bg = primary ? "#A94328" : "#FFFDFA";
+  const color = primary ? "#FFFFFF" : "#A94328";
+  return `<td bgcolor="${bg}" style="background:${bg};border:1px solid #A94328;border-radius:5px;padding:11px 17px;mso-padding-alt:11px 17px;">` +
+    `<a href="${esc(item.href)}" style="${font(15, 21, "bold")}color:${color};text-decoration:none;display:inline-block;">${esc(item.label)}</a></td>`;
+}
+
+export function renderEmail(spec: EmailSpec, mode: "email" | "download" = "email") {
+  const images = mode === "email" ? cidImages : inlineImages;
+  const refFields = (spec.reference.fields ?? []).map(row => row.filter(present)).filter(row => row.length);
+  const html =
+    `<!doctype html><html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"><head>` +
+    `<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="X-UA-Compatible" content="IE=edge">` +
+    `<meta name="x-apple-disable-message-reformatting"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">` +
+    `<title>${esc(spec.title)}</title>` +
+    `<!--[if mso]><xml><o:OfficeDocumentSettings><o:AllowPNG/><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml><style>table,td,div,p,a,h1,h2{font-family:Arial,Helvetica,sans-serif!important}h1,h2{font-family:Georgia,'Times New Roman',serif!important}</style><![endif]-->` +
+    `<style>body{margin:0;padding:0;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}table,td{mso-table-lspace:0pt;mso-table-rspace:0pt;border-collapse:collapse}img{-ms-interpolation-mode:bicubic;border:0;outline:none;text-decoration:none}a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important}` +
+    `@media only screen and (max-width:520px){.body-pad{padding:19px 16px!important}.header-pad{padding:11px 16px!important}.stack{display:block!important;width:auto!important}.hero-copy{padding:19px 16px!important}.hero-image{padding:0 16px 13px!important}.hero-image img{max-width:100%!important}.field{border-left:0!important;padding:6px 11px!important}.foot-stack{display:block!important;text-align:left!important;padding:4px 0!important;width:auto!important}.ref-note{font-size:11px!important}.btn-gap{display:block!important;height:8px!important;width:auto!important}}` +
+    `@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{size:A4;margin:10mm}}</style></head>` +
+    `<body style="margin:0;padding:0;background:#F1E9DE;${font(16, 25, "normal")}">` +
+    `<div aria-hidden="true" style="display:none;visibility:hidden;overflow:hidden;opacity:0;color:transparent;mso-hide:all;max-height:0;max-width:0;font-size:1px;line-height:1px;">${esc(spec.preheader)}</div>` +
+    `<table ${TABLE} width="100%" bgcolor="#F1E9DE" style="width:100%;background:#F1E9DE;"><tr><td align="center" style="padding:16px 8px;">` +
+    `<!--[if mso]><table ${TABLE} width="640" align="center"><tr><td><![endif]-->` +
+    `<table ${TABLE} width="100%" bgcolor="#FFFDFA" style="width:100%;max-width:640px;background:#FFFDFA;border-top:4px solid #A94328;">` +
+    // header
+    `<tr><td class="header-pad" style="padding:12px 26px;"><table ${TABLE} width="100%" style="width:100%;"><tr>` +
+    `<td valign="middle" width="44%"><img src="${images.logo}" width="134" height="56" alt="Namo Gange Trust" style="display:block;width:100%;max-width:134px;height:auto;border:0;"></td>` +
+    `<td valign="middle" align="right" width="56%"><div style="${font(10, 15, "bold")}color:#89341F;">NAMO GANGE TRUST</div>` +
+    `<div style="${font(13, 18, "bold")}color:#192538;">${esc(spec.department).toUpperCase()}</div></td></tr></table></td></tr>` +
+    // hero
+    `<tr><td><table ${TABLE} width="100%" bgcolor="#111D2D" style="width:100%;background:#111D2D;border-bottom:3px solid #A94328;"><tr>` +
+    `<td class="stack hero-copy" valign="middle" width="58%" bgcolor="#111D2D" style="background:#111D2D;padding:23px 9px 23px 28px;">` +
+    `<p style="margin:0 0 12px;color:#F3C890;${font(10, 16, "bold")}letter-spacing:.5px;">${esc(spec.eyebrow).toUpperCase()}</p>` +
+    `<h1 style="margin:0;${font(34, 39, "bold", SERIF)}color:#FFFFFF;">${esc(spec.headline)}<br><em style="font-weight:normal;color:#F3C890;">${esc(spec.headlineAccent)}</em></h1>` +
+    `<p lang="hi" style="margin:13px 0 0;color:#F3C890;${font(15, 22, "normal", HINDI)}">सेवा ही साधना है</p></td>` +
+    `<td class="stack hero-image" width="42%" valign="middle" bgcolor="#111D2D" style="background:#111D2D;padding:9px 10px 9px 0;">` +
+    `<img src="${images.diya}" width="250" height="219" alt="A lit diya beside the Ganga at dawn" style="display:block;width:100%;max-width:250px;height:auto;border:0;"></td></tr></table></td></tr>` +
+    // body
+    `<tr><td class="body-pad" style="padding:23px 27px 25px;">` +
+    `<p style="margin:0 0 8px;color:#192538;${font(17, 26, "bold")}">${esc(spec.greeting)}</p>` +
+    spec.intro.map(text => `<p style="margin:0 0 15px;color:#50596B;${font(16, 25, "normal")}">${esc(text)}</p>`).join("") +
+    // reference box
+    `<table ${TABLE} width="100%" bgcolor="#FAF5EB" style="width:100%;background:#FAF5EB;border:1px solid #E3D7C8;border-left:4px solid #A94328;">` +
+    `<tr><td style="padding:12px 14px;"><div style="color:#89341F;${font(11, 16, "bold")}">${esc(spec.reference.label).toUpperCase()}</div>` +
+    `<div style="margin-top:3px;color:#192538;${font(23, 29, "bold")}word-wrap:break-word;word-break:break-word;">${esc(spec.reference.value)}</div></td>` +
+    `<td class="ref-note" valign="middle" align="right" style="padding:12px 14px 12px 6px;color:#192538;${font(13, 18, "bold")}">${esc(spec.reference.note)}</td></tr>` +
+    (refFields.length ? `<tr><td colspan="2" style="padding:1px 6px 9px;border-top:1px solid #E3D7C8;">${grid(refFields, true)}</td></tr>` : "") +
+    `</table>` +
+    // detail sections
+    (spec.sections ?? []).filter(section => section.rows.some(row => row.some(present)) || (section.long ?? []).some(present)).map(section =>
+      spacer(13) +
+      `<table ${TABLE} width="100%" bgcolor="#FAF5EB" style="width:100%;background:#FAF5EB;border:1px solid #E3D7C8;"><tr><td style="padding:12px 13px 6px;">` +
+      `<h2 style="margin:0;padding:0 0 8px;border-bottom:1px solid #E3D7C8;color:#192538;${font(20, 25, "bold", SERIF)}">${esc(section.title)}</h2></td></tr>` +
+      `<tr><td style="padding:0 4px 8px;">${grid(section.rows, false)}${longFields(section.long)}</td></tr></table>`).join("") +
+    (spec.next ? `<h2 style="margin:19px 0 7px;color:#192538;${font(22, 27, "bold", SERIF)}">${esc(spec.next.title)}</h2>` +
+      `<p style="margin:0 0 17px;color:#50596B;${font(16, 25, "normal")}">${esc(spec.next.text)}</p>` : "") +
+    (spec.buttons?.length && mode === "email" ? spacer(15) + `<table ${TABLE}><tr>${spec.buttons.map(button).join(`<td class="btn-gap" width="10" style="width:10px;font-size:1px;line-height:1px;">&nbsp;</td>`)}</tr></table>` + spacer(8) : "") +
+    (spec.note ? `<p style="margin:0 0 15px;color:#50596B;${font(14, 22, "normal")}">${esc(spec.note)}</p>` : "") +
+    (spec.signoff ? `<p style="margin:0 0 2px;color:#50596B;${font(15, 23, "normal")}">With gratitude and sewa bhaav,</p>` +
+      `<p style="margin:0;color:#192538;${font(16, 25, "bold")}">${esc(spec.signoff)}</p>` +
+      `<p style="margin:0;color:#50596B;${font(15, 23, "normal")}">Namo Gange Trust</p>` : "") +
+    `</td></tr>` +
+    // footer
+    `<tr><td class="body-pad" bgcolor="#101928" style="padding:15px 26px;background:#101928;border-top:2px solid #B77753;">` +
+    `<table ${TABLE} width="100%" style="width:100%;"><tr><td class="foot-stack" valign="middle">` +
+    `<div style="${font(20, 26, "bold", SERIF)}color:#FFFFFF;">Namo Gange Trust</div>` +
+    `<div style="margin-top:3px;color:#CBD5E1;${font(11, 17, "normal")}">Serving Humanity &middot; Preserving Nature &middot; Awakening Divinity</div></td>` +
+    `<td class="foot-stack" align="right" valign="middle"><a href="mailto:info@namogange.org" style="color:#F3C890;${font(12, 17, "bold")}text-decoration:underline;">info@namogange.org</a>` +
+    `<div lang="hi" style="color:#F3C890;${font(14, 20, "normal", HINDI)}">नमो गंगे</div></td></tr></table></td></tr>` +
+    `</table><!--[if mso]></td></tr></table><![endif]--></td></tr></table></body></html>`;
+
+  return { html, text: plainText(spec) };
+}
+
+/** Plain-text alternative: improves deliverability and is what text-only clients show. */
+function plainText(spec: EmailSpec) {
+  const line = (field: Field) => present(field) ? field[0] + ": " + String(field[1]).trim() : "";
+  const parts = [
+    spec.greeting, "", ...spec.intro.flatMap(text => [text, ""]),
+    spec.reference.label + ": " + spec.reference.value,
+    ...(spec.reference.fields ?? []).flat().map(line),
+    ...(spec.sections ?? []).flatMap(section => ["", section.title, ...section.rows.flat().map(line), ...(section.long ?? []).map(line)]),
+    ...(spec.next ? ["", spec.next.title, spec.next.text] : []),
+    ...(spec.buttons ?? []).map(item => item.label + ": " + item.href),
+    ...(spec.note ? ["", spec.note] : []),
+    ...(spec.signoff ? ["", "With gratitude and sewa bhaav,", spec.signoff, "Namo Gange Trust"] : []),
+    "", "Namo Gange Trust | info@namogange.org",
+  ];
+  return parts.filter((value, index, all) => value !== "" || all[index - 1] !== "").join("\n").trim();
+}

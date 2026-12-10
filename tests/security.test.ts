@@ -1,0 +1,562 @@
+import { after, before, test } from "node:test";
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { ObjectId } from "mongodb";
+import mongoose from "mongoose";
+import { MongoMemoryServer } from "mongodb-memory-server";
+import { donationIndexes, hmac } from "../src/secure/donations.ts";
+import { formIndexes } from "../src/secure/forms.ts";
+import { cleanUpload } from "../src/secure/uploads.ts";
+import { loadConfig } from "../src/secure/env.ts";
+import { hashPassword, totpAt } from "../src/secure/crypto.ts";
+import { database, secureIndexes, staff } from "../src/secure/store.ts";
+// @ts-expect-error The legacy Express entry point is JavaScript.
+import { createApp } from "../server.js";
+
+const admin = "http://localhost:3003";
+let memory: MongoMemoryServer;
+let server: ReturnType<ReturnType<typeof createApp>["listen"]>;
+let base: string;
+const password = "secure horse candle correct";
+const raw = () => randomBytes(32).toString("hex");
+const config = loadConfig({
+  NODE_ENV: "test", HOST: "127.0.0.1", PORT: "8000", MONGO_URL: "mongodb://localhost/unused",
+  ADMIN_ORIGIN: admin, CORS_ORIGINS: admin, TRUST_PROXY: "0", COOKIE_NAME: "ngt-test", COOKIE_SECURE: "false",
+  COOKIE_SAME_SITE: "strict", ACCESS_TOKEN_KEY: raw(), DATA_ENCRYPTION_KEY: raw(),
+});
+
+before(async () => {
+  memory = await MongoMemoryServer.create({ binary: { version: process.env.MONGOMS_VERSION || "8.0.10" } });
+  await mongoose.connect(memory.getUri("ngt_security_test"));
+  await Promise.all([secureIndexes(), donationIndexes(), formIndexes()]);
+  await staff().insertOne({ _id: new ObjectId(), email: "test@example.com", username: "test", mobile: "+919123456789",
+    first_name: "Example", last_name: "Account", password: await hashPassword(password), status: "Active", createdAt: new Date(), superAdmin: true, selfEnrollment: true });
+  server = await new Promise(resolve => {
+    const running = createApp(config).listen(0, "127.0.0.1", () => resolve(running));
+  });
+  base = "http://127.0.0.1:" + server.address().port + "/api/v1";
+});
+after(async () => {
+  server?.close();
+  await mongoose.disconnect();
+  await memory?.stop();
+});
+
+function post(path: string, body: unknown, origin = admin, cookies?: string) {
+  return fetch(base + path, {
+    method: "POST", headers: { "Content-Type": "application/json", Origin: origin, ...(cookies && { Cookie: cookies }) }, body: JSON.stringify(body),
+  });
+}
+
+test("legacy staff OTP and donation writes are unavailable; protected routes require an access token", async () => {
+  assert.equal((await fetch(base + "/users")).status, 404);
+  assert.equal((await post("/auth/resend-otp", {})).status, 404);
+  assert.equal((await fetch(base + "/donations/admin")).status, 401);
+  assert.equal((await fetch(base + "/users/admin/staff")).status, 401);
+});
+
+test("browser origin, CSRF and Mongo operator checks", async () => {
+  const denied = await post("/auth/login", { identifier: "test", password }, "https://unknown.example");
+  assert.equal(denied.status, 403);
+  assert.equal(denied.headers.get("access-control-allow-origin"), null);
+  assert.equal(denied.headers.get("cache-control"), "no-store");
+  assert.equal((await post("/auth/login", { identifier: { $ne: "" }, password })).status, 400);
+  assert.equal((await post("/auth/login", { identifier: "test", password, extra: "deny" })).status, 400);
+});
+
+test("2FA enrolment policy, recovery codes, refresh replay and session revocation", async () => {
+  const response = await post("/auth/login", { identifier: "test", password });
+  assert.equal(response.status, 200);
+  const login = await response.json();
+  assert.equal(login.accessToken, undefined);
+  assert.equal((await post("/auth/verify-2fa", { challenge: login.challenge, code: "111111" })).status, 401);
+  const setup = await (await post("/auth/setup-2fa", { challenge: login.challenge })).json();
+  assert.match(setup.provisioningUri, /^otpauth:\/\/totp\/NamoGange:/);
+  const code = totpAt(setup.secret, Math.floor(Date.now() / 30_000));
+  const verified = await post("/auth/verify-2fa", { challenge: login.challenge, code });
+  assert.equal(verified.status, 200);
+  const initial = await verified.json();
+  const cookies = verified.headers.getSetCookie();
+  assert.equal(initial.backupCodes.length, 10);
+  const refresh = cookies.find(item => item.startsWith("ngt-test="))!;
+  assert.match(refresh, /Path=\/api\/v1\/auth/i);
+  assert.match(refresh, /HttpOnly/i);
+  assert.match(refresh, /SameSite=Strict/i);
+  assert.equal((await post("/auth/verify-2fa", { challenge: login.challenge, code })).status, 401);
+  const loginAgain = await (await post("/auth/login", { identifier: "test", password })).json();
+  assert.equal((await post("/auth/verify-2fa", { challenge: loginAgain.challenge, code })).status, 401);
+  const cookie = refresh.split(";")[0];
+  const rotated = await post("/auth/refresh", {}, admin, cookie);
+  assert.equal(rotated.status, 200);
+  assert.equal((await post("/auth/refresh", {}, admin, cookie)).status, 401);
+  const rotatedToken = (await rotated.json()).accessToken;
+  assert.equal((await fetch(base + "/auth/me", { headers: { Authorization: "Bearer " + rotatedToken } })).status, 401);
+});
+
+let adminToken: string;
+function authFetch(path: string, method = "GET", body?: unknown) {
+  return fetch(base + path, { method, headers: { Authorization: "Bearer " + adminToken, Origin: admin,
+    ...(body !== undefined && { "Content-Type": "application/json" }) }, body: body === undefined ? undefined : JSON.stringify(body) });
+}
+
+test("all five forms persist into admin, support needs both OTP proofs and private files need a signed URL", async context => {
+  const user = await staff().findOne({ superAdmin: true });
+  assert.ok(user?.encryptedTotp);
+  const { unpackSecret } = await import("../src/secure/crypto.ts");
+  const secret = unpackSecret(user.encryptedTotp, config.DATA_ENCRYPTION_KEY, user._id.toHexString());
+  const challenge = (await (await post("/auth/login", { identifier: "test", password })).json()).challenge;
+  const login = await post("/auth/verify-2fa", { challenge, code: totpAt(secret, Math.floor(Date.now() / 30_000) + 1) });
+  assert.equal(login.status, 200);
+  adminToken = (await login.json()).accessToken;
+
+  assert.equal((await fetch(base + "/forms/admin/contact")).status, 401);
+  const contactFields = { name: "Aditi Sharma", email: "aditi@example.com", enquiryType: "General Enquiry", message: "Please share contact details" };
+  const ticket = async (kind: string) => {
+    const response = await fetch(base + "/forms/" + kind + "/ticket", { headers: { Origin: admin } });
+    assert.equal(response.status, 200);
+    return (await response.json()).formTicket as string;
+  };
+  const formTypes = ["contact", "csr", "support", "volunteer", "member"];
+  const tickets = Object.fromEntries(await Promise.all(formTypes.map(async kind => [kind, await ticket(kind)])));
+  const guard = (kind: string) => ({ formTicket: tickets[kind], website: "" });
+  assert.equal((await post("/contact-enquiry", { guard: guard("contact"), fields: contactFields })).status, 204);
+  await new Promise(resolve => setTimeout(resolve, 3100));
+  assert.equal((await post("/contact-enquiry", { guard: { ...guard("contact"), website: "spam" }, fields: contactFields })).status, 204);
+  const created = await post("/contact-enquiry", { guard: guard("contact"), fields: contactFields });
+  assert.equal(created.status, 201);
+  const contactReference = (await created.json()).data.referenceNumber;
+  const duplicate = await post("/contact-enquiry", { guard: guard("contact"), fields: contactFields });
+  assert.equal((await duplicate.json()).data.referenceNumber, contactReference);
+
+  assert.equal((await post("/csr-partnerships/create", { guard: guard("csr"), fields: {
+    purpose: "Discuss a partnership", project: "Ann Sewa", organisationName: "Example Foundation",
+    organisationType: "Company or foundation", contactName: "Gita Sharma", workEmail: "gita@example.com", consent: true,
+  } })).status, 201);
+
+  const support = { name: "Kiran Nair", email: "kiran@example.com", mobile: "9123456788", gender: "Female", dob: "2000-01-01",
+    supportType: "Individual", fullAddress: "Example address", city: "Delhi", state: "Delhi",
+    prefferedContribution: "Time", message: "I can volunteer on weekends" };
+  assert.equal((await post("/support/create", { guard: guard("support"), fields: support })).status, 400);
+  const { sha256, randomToken } = await import("../src/secure/crypto.ts");
+  const proofs = [randomToken(), randomToken()];
+  const destinations = [support.email, "+91" + support.mobile];
+  const code = "612302";
+  const otp = database().collection<{ _id: string; codeHash: string; sentAt: Date; expiresAt: Date; attempts: number; destination: string; proofDigest?: string }>("ngt_public_otp");
+  const now = new Date(), expiresAt = new Date(Date.now() + 5 * 60_000);
+  for (let index = 0; index < destinations.length; index++) {
+    const _id = hmac(config.ACCESS_TOKEN_KEY, "otp:" + destinations[index]);
+    await otp.insertOne({ _id, codeHash: hmac(config.ACCESS_TOKEN_KEY, _id + ":" + code), sentAt: now, expiresAt, attempts: 0, destination: destinations[index] });
+    const body = index === 0 ? { email: support.email, otp: code } : { mobile: support.mobile, otp: code };
+    const proof = await post("/otp/verify-otp", body);
+    assert.equal(proof.status, 200);
+    proofs[index] = (await proof.json()).proof;
+    assert.equal((await post("/otp/verify-otp", body)).status, 400);
+    assert.ok(await otp.findOne({ proofDigest: sha256(proofs[index]) }));
+  }
+  assert.equal((await post("/support/create", { guard: guard("support"), fields: { ...support, emailProof: proofs[0], mobileProof: proofs[1] } })).status, 201);
+
+  assert.equal((await post("/volunteers/create", { guard: guard("volunteer"), fields: {
+    firstName: "Riya", lastName: "Nair", email: "riya@example.com", mobile: "9123456787", isAdult: true,
+    stateUt: "Delhi", district: "Central Delhi", city: "Delhi", locality: "Example Road", pinCode: "110001",
+    sewaInterests: ["Tree Plantation"], availability: ["Weekends"], consentAccurate: true, consentCode: true, consentData: true,
+  } })).status, 201);
+
+  const sharp = (await import("sharp")).default;
+  const image = await sharp({ create: { width: 8, height: 8, channels: 3, background: "red" } }).png().toBuffer();
+  const fields = { firstName: "Meena", lastName: "Nair", email: "meena@example.com", mobile: "9123456786", address: "Example housing", pinCode: "110001", membership: "1year" };
+  function memberForm(file: Blob) {
+    const form = new FormData();
+    form.set("fields", JSON.stringify(fields));
+    form.set("profileImage", file, "profile.png");
+    return fetch(base + "/members/create", { method: "POST", body: form, headers: { Origin: admin, "X-Form-Ticket": tickets.member } });
+  }
+  assert.equal((await memberForm(new Blob(["not an image"], { type: "image/png" }))).status, 400);
+  assert.equal((await memberForm(new Blob([Uint8Array.from(image)], { type: "image/png" }))).status, 201);
+
+  for (const kind of formTypes) {
+    const response = await authFetch("/forms/admin/" + kind);
+    assert.equal(response.status, 200);
+    const page = await response.json();
+    assert.equal(page.total, 1);
+    if (kind === "contact") {
+      const item = page.items[0];
+      assert.equal(item.reference, contactReference);
+      const detail = await authFetch("/forms/admin/contact/" + item.id);
+      assert.equal((await detail.json()).data.message, contactFields.message);
+      assert.equal((await authFetch("/forms/admin/contact/" + item.id, "PATCH", { version: item.version, notes: "Reviewed", status: "IN_PROGRESS" })).status, 200);
+      assert.equal((await authFetch("/forms/admin/contact/" + item.id, "PATCH", { version: item.version, notes: "Stale" })).status, 409);
+      assert.equal((await authFetch("/forms/admin/contact/" + item.id, "DELETE", { version: item.version + 1 })).status, 200);
+      assert.equal((await authFetch("/forms/admin/contact/" + item.id + "/restore", "POST", { version: item.version + 2 })).status, 403);
+      assert.equal((await (await authFetch("/forms/admin/contact?archived=true")).json()).total, 1);
+    }
+    if (kind === "member") {
+      const item = page.items[0];
+      const { files } = await (await authFetch("/forms/admin/member/" + item.id)).json();
+      assert.equal(files.length, 1);
+      assert.equal((await fetch(base + "/files/" + files[0])).status, 400);
+      const link = await authFetch("/forms/admin/member/" + item.id + "/files/" + files[0], "POST", {});
+      assert.equal(link.status, 200);
+      const url = (await link.json()).url as string;
+      const asset = await fetch(new URL(url, base));
+      assert.equal(asset.status, 200);
+      assert.equal(asset.headers.get("content-type"), "image/webp");
+    }
+  }
+  const archive = (await (await authFetch("/forms/admin/contact?archived=true")).json()).items[0];
+  const clock = Date.now.bind(Date);
+  const shift = context.mock.method(Date, "now", () => clock() + 31_000);
+  try {
+    const currentCode = totpAt(secret, Math.floor(Date.now() / 30_000) + 1);
+    assert.equal((await authFetch("/auth/step-up", "POST", { code: currentCode })).status, 204);
+    assert.equal((await authFetch("/auth/step-up", "POST", { code: currentCode })).status, 401);
+    assert.equal((await authFetch("/forms/admin/contact/" + archive.id + "/restore", "POST", { version: archive.version })).status, 200);
+    assert.equal((await (await authFetch("/forms/admin/contact?archived=true")).json()).total, 0);
+    assert.equal((await (await authFetch("/forms/admin/contact")).json()).total, 1);
+  } finally { shift.mock.restore(); }
+
+});
+
+test("donation configuration without keys records a pending pledge and does not issue a receipt", async () => {
+  const idempotency = randomBytes(32).toString("base64url");
+  const donor = { missionSlug: "disaster-relief", activityId: "1-1", amount: 500,
+    frequency: "one-time", name: "Anita Singh", email: "anita@example.com", confirmed: true, requestKey: idempotency };
+  const create = await post("/donations/orders", donor);
+  assert.equal(create.status, 201);
+  const saved = await create.json();
+  assert.equal(saved.status, "PENDING");
+  assert.equal(saved.onlineAvailable, false);
+  assert.equal(saved.checkout, undefined);
+  assert.equal((await post("/donations/orders", { ...donor, amount: 1000 })).status, 409);
+  assert.equal((await fetch(base + "/donations/orders/" + saved.id + "/receipt", { headers: { "X-Donation-Token": saved.accessToken } })).status, 404);
+  assert.equal((await fetch(base + "/donations/orders/" + saved.id + "/status", { headers: { "X-Donation-Token": randomBytes(32).toString("hex") } })).status, 404);
+  assert.equal((await post("/payments/webhooks/razorpay", {})).status, 401);
+});
+
+test("password IP throttling remains keyed to the socket despite forged forwarded IPs", async () => {
+  const headers = { Origin: admin, "Content-Type": "application/json" };
+  for (let index = 1; index <= 6; index++) {
+    const res = await fetch(base + "/auth/login", { method: "POST", headers: { ...headers, "X-Forwarded-For": "198.51.100." + index },
+      body: JSON.stringify({ identifier: "unknown@example.com", password: "incorrect input" }) });
+    assert.equal(res.status, index <= 5 ? 401 : 429);
+    if (index === 6) assert.ok(res.headers.get("retry-after"));
+  }
+});
+
+test("upload decoder rejects oversized, incorrect-file and profile-PDF inputs", async () => {
+  await assert.rejects(cleanUpload("profileImage", Buffer.alloc(2 * 1024 * 1024 + 1)), { status: 413 });
+  await assert.rejects(cleanUpload("profileImage", Buffer.from("bad")), { status: 400 });
+  await assert.rejects(cleanUpload("profileImage", Buffer.from("%PDF-1.0\n%%EOF")), { status: 400 });
+});
+
+test("production startup rejects missing, insecure or default environment values", () => {
+  assert.throws(() => loadConfig({ NODE_ENV: "production" }), /Invalid environment/);
+  assert.throws(() => loadConfig({ NODE_ENV: "production", PORT: "8000", HOST: "127.0.0.1", MONGO_URL: "mongodb://localhost/test",
+    ADMIN_ORIGIN: admin, CORS_ORIGINS: admin, TRUST_PROXY: "0", COOKIE_NAME: "local", COOKIE_SECURE: "false",
+    COOKIE_SAME_SITE: "strict", ACCESS_TOKEN_KEY: "0".repeat(64), DATA_ENCRYPTION_KEY: raw() }), /Invalid environment/);
+});
+
+test("Razorpay stub checks amount, stored order, replay, duplicate and concurrent signed events", async context => {
+  const gatewayOrigin = "https://payments.example.invalid";
+  const enabled = { ...config, RAZORPAY_API_ORIGIN: gatewayOrigin, RAZORPAY_KEY_ID: "fixture", RAZORPAY_KEY_SECRET: raw(), RAZORPAY_WEBHOOK_SECRET: raw() };
+  const payments = new Map<string, { id: string; order_id: string; amount: number; invoice_id?: string; amount_refunded?: number }>();
+  const realFetch = globalThis.fetch;
+  let orders = 0, plansCreated = 0, subscriptions = 0, refundAttempts = 0;
+  const fixtures = context.mock.method(globalThis, "fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+    if (url.origin !== gatewayOrigin) return realFetch(input, init);
+    if (url.pathname === "/v1/orders") {
+      const body = JSON.parse(String(init?.body));
+      return Promise.resolve(Response.json({ id: "order_" + ++orders, amount: body.amount, currency: "INR" }));
+    }
+    if (url.pathname === "/v1/plans") { plansCreated++; return Promise.resolve(Response.json({ id: "plan_audit" })); }
+    if (url.pathname === "/v1/subscriptions") return Promise.resolve(Response.json({ id: ++subscriptions === 1 ? "sub_audit" : "sub_audit2" }));
+    if (url.pathname.startsWith("/v1/invoices/")) {
+      const pay = [...payments.values()].find(item => item.invoice_id === url.pathname.split("/").at(-1));
+      return Promise.resolve(pay ? Response.json({ subscription_id: "sub_audit", payment_id: pay.id, amount_paid: pay.amount, currency: "INR" })
+        : new Response("", { status: 404 }));
+    }
+    if (url.pathname.endsWith("/refund")) return Promise.resolve(++refundAttempts === 1 ? new Response("", { status: 502 }) : Response.json({ id: "rfnd_audit" }));
+    const payment = payments.get(url.pathname.split("/").at(-1) ?? "");
+    if (!payment) return Promise.resolve(new Response("", { status: 404 }));
+    return Promise.resolve(Response.json({ ...payment, currency: "INR", status: "captured", created_at: Math.floor(Date.now() / 1000) }));
+  });
+  const oldBase = base;
+  const running = await new Promise<import("node:http").Server>(resolve => {
+    const service = createApp(enabled).listen(0, "127.0.0.1", () => resolve(service));
+  });
+  const address = running.address();
+  assert.ok(address && typeof address !== "string");
+  base = "http://127.0.0.1:" + address.port + "/api/v1";
+  try {
+    const newOrder = async (index: number) => {
+      const result = await post("/donations/orders", { missionSlug: "disaster-relief", activityId: "1-1", amount: 500, frequency: "one-time",
+        name: "Test Donor", email: "payment" + index + "@example.com", confirmed: true, requestKey: randomBytes(32).toString("base64url") });
+      assert.equal(result.status, 201);
+      return result.json();
+    };
+    const [a, b] = await Promise.all([newOrder(1), newOrder(2)]);
+    const paymentId = "pay_audit1";
+    const payment = { id: paymentId, order_id: a.checkout.orderId, amount: 49999 };
+    payments.set(paymentId, payment);
+    const verify = (order: typeof a, digitalSignature: string) => fetch(base + "/donations/orders/" + order.id + "/verify", {
+      method: "POST", headers: { "X-Donation-Token": order.accessToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ paymentId, signature: digitalSignature }),
+    });
+    const signature = hmac(enabled.RAZORPAY_KEY_SECRET, a.checkout.orderId + "|" + paymentId);
+    assert.equal((await verify(a, "0".repeat(64))).status, 400);
+    assert.equal((await verify(b, signature)).status, 400);
+    const rejectedAmount = await verify(a, signature);
+    assert.equal((await rejectedAmount.json()).status, "PENDING");
+    const wrongAmount = JSON.stringify({ event: "payment.captured", payload: { payment: { entity: payment } } });
+    const mismatch = await fetch(base + "/payments/webhooks/razorpay", { method: "POST", body: wrongAmount,
+      headers: { "Content-Type": "application/json", "X-Razorpay-Event-Id": "event-mismatch",
+        "X-Razorpay-Signature": hmac(enabled.RAZORPAY_WEBHOOK_SECRET, wrongAmount) } });
+    assert.equal(mismatch.status, 204);
+    assert.ok(await database().collection("ngt_payment_events").findOne({ digest: (await import("../src/secure/crypto.ts")).sha256(Buffer.from(wrongAmount).toString("base64")), processedAt: { $exists: true } }));
+    assert.ok(await database().collection("ngt_audit_events").findOne({ action: "DONATION_WEBHOOK_MISMATCH" }));
+    const summary = await authFetch("/donations/admin?limit=1");
+    assert.ok((await summary.json()).stats.pendingCount >= 2);
+    payment.amount = 50000;
+    const event = JSON.stringify({ event: "payment.captured", payload: { payment: { entity: payment } } });
+    const webhook = () => fetch(base + "/payments/webhooks/razorpay", {
+      method: "POST", body: event, headers: { "Content-Type": "application/json", "X-Razorpay-Event-Id": "event-test-1",
+        "X-Razorpay-Signature": hmac(enabled.RAZORPAY_WEBHOOK_SECRET, event) },
+    });
+    const [paid, hook] = await Promise.all([verify(a, signature), webhook()]);
+    assert.equal(paid.status, 200);
+    assert.equal(hook.status, 204);
+    assert.equal((await paid.json()).status, "SUCCESS");
+    assert.equal((await webhook()).status, 204);
+    assert.equal(await database().collection("ngt_donation_payments").countDocuments({ donationId: new ObjectId(a.id) }), 1);
+    assert.ok(await database().collection("ngt_payment_events").findOne({ event: "payment.captured" }));
+    const receipt = await fetch(base + "/donations/orders/" + a.id + "/receipt", { headers: { "X-Donation-Token": a.accessToken } });
+    assert.equal(receipt.status, 200);
+    const receiptPage = await receipt.text();
+    assert.match(receiptPage, /DONATION AMOUNT<\/div><div[^>]*>₹500</);
+    assert.match(receiptPage, /data:image\/png;base64,/);
+    assert.doesNotMatch(receiptPage, /cid:/);
+    assert.equal((await verify(b, hmac(enabled.RAZORPAY_KEY_SECRET, b.checkout.orderId + "|" + paymentId))).status, 400);
+    await database().collection<{ _id: string } & Record<string, unknown>>("ngt_donation_settings").replaceOne({ _id: "donations" }, {
+      _id: "donations", minimum: 1, maximum: 1000000, version: 0, oneTime: true, monthly: true, taxReceipt: true, offline: false,
+    }, { upsert: true });
+    const setup = await post("/donations/orders", { missionSlug: "disaster-relief", activityId: "1-1", amount: 500, frequency: "monthly",
+      name: "Test Monthly", email: "monthly@example.com", confirmed: true, taxReceipt: true, pan: "ABCDE1234F", address: "Example postal address",
+      requestKey: randomBytes(32).toString("base64url") });
+    assert.equal(setup.status, 201);
+    const monthly = await setup.json();
+    assert.equal(monthly.checkout.subscriptionId, "sub_audit");
+    const second = await post("/donations/orders", { missionSlug: "disaster-relief", activityId: "1-1", amount: 500, frequency: "monthly",
+      name: "Recurring Donor", email: "recurring@example.com", confirmed: true, requestKey: randomBytes(32).toString("base64url") });
+    assert.equal((await second.json()).checkout.subscriptionId, "sub_audit2");
+    assert.equal(plansCreated, 1);
+    assert.equal(monthly.status, "PENDING");
+    const masked = await authFetch("/donations/admin/" + monthly.id);
+    assert.equal((await masked.json()).pan, "ABCDE****F");
+    const firstMonthly = { id: "pay_month1", order_id: "order_m1", amount: 50000, invoice_id: "inv_audit1" };
+    payments.set(firstMonthly.id, firstMonthly);
+    const charge = await fetch(base + "/donations/orders/" + monthly.id + "/verify", {
+      method: "POST", headers: { "X-Donation-Token": monthly.accessToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ paymentId: firstMonthly.id, signature: hmac(enabled.RAZORPAY_KEY_SECRET, firstMonthly.id + "|sub_audit") }),
+    });
+    assert.equal((await charge.json()).status, "SUCCESS");
+    const nextMonthly = { id: "pay_month2", order_id: "order_m2", amount: 50000, invoice_id: "inv_audit2" };
+    payments.set(nextMonthly.id, nextMonthly);
+    const recurringEvent = JSON.stringify({ event: "subscription.charged", payload: {
+      subscription: { entity: { id: "sub_audit" } }, payment: { entity: nextMonthly },
+    } });
+    const deliver = (data: string, id: string) => fetch(base + "/payments/webhooks/razorpay", {
+      method: "POST", body: data, headers: { "Content-Type": "application/json", "X-Razorpay-Event-Id": id,
+        "X-Razorpay-Signature": hmac(enabled.RAZORPAY_WEBHOOK_SECRET, data) },
+    });
+    assert.equal((await deliver(recurringEvent, "event-monthly")).status, 204);
+    assert.equal(await database().collection("ngt_donation_payments").countDocuments({ donationId: new ObjectId(monthly.id) }), 2);
+    assert.equal((await authFetch("/donations/admin/" + a.id + "/refund", "POST", { reason: "Test refund" })).status, 503);
+    assert.ok(await database().collection("ngt_audit_events").findOne({ action: "DONATION_REFUND_FAILED" }));
+    assert.equal((await authFetch("/donations/admin/" + a.id + "/refund", "POST", { reason: "Test refund" })).status, 202);
+    payments.set(paymentId, { ...payment, amount_refunded: 50000 });
+    const refund = JSON.stringify({ event: "refund.processed", payload: { refund: { entity: { payment_id: paymentId } } } });
+    assert.equal((await deliver(refund, "event-refund")).status, 204);
+    assert.equal((await fetch(base + "/donations/orders/" + a.id + "/receipt", { headers: { "X-Donation-Token": a.accessToken } })).status, 404);
+  } finally {
+    base = oldBase;
+    fixtures.mock.restore();
+    await new Promise<void>((resolve, reject) => running.close(error => error ? reject(error) : resolve()));
+  }
+});
+
+test("new route code has no hard-delete calls", async () => {
+  const { readdir, readFile } = await import("node:fs/promises");
+  const files = await readdir(new URL("../src/secure/", import.meta.url));
+  for (const name of files.filter(file => file.endsWith(".ts"))) {
+    const content = await readFile(new URL("../src/secure/" + name, import.meta.url), "utf8");
+    assert.doesNotMatch(content, /\.\s*(?:deleteOne|deleteMany|findByIdAndDelete|findOneAndDelete|remove|drop)\s*\(/, name);
+  }
+});
+
+test("all persisted rate-limit thresholds return 429 with Retry-After", async () => {
+  const { limit } = await import("../src/secure/rate.ts");
+  const minute = 60_000, hour = 60 * minute, day = 24 * hour;
+  const rules = [
+    ["global", 300, 15 * minute], ["staff-login", 5, 15 * minute], ["staff-login-ip", 20, hour], ["staff-forgot", 3, hour],
+    ["staff-refresh", 30, 15 * minute], ["public-otp-dest-short", 3, 15 * minute], ["public-otp-dest-day", 10, day],
+    ["public-otp-ip", 10, hour], ["form-ip-hour:contact", 5, hour], ["form-ip-day:contact", 20, day],
+    ["form-destination-day:contact", 3, day], ["donation-create-ip", 10, 15 * minute], ["donation-create-email", 5, 15 * minute],
+    ["donation-verify-status", 30, 15 * minute], ["public-file-upload", 10, hour], ["admin-write", 120, minute], ["admin-export", 10, hour],
+  ] as const;
+  for (const [scope, maximum, window] of rules) {
+    const identity = randomBytes(16).toString("hex");
+    let retry = 0;
+    const request = { res: { setHeader: (_name: string, value: number) => { retry = value; } } } as unknown as import("express").Request;
+    const hits = await Promise.allSettled(Array.from({ length: maximum + 2 }, () => limit(request, scope, identity, maximum, window)));
+    assert.equal(hits.filter(outcome => outcome.status === "fulfilled").length, maximum, scope);
+    assert.equal(hits.filter(outcome => outcome.status === "rejected" && outcome.reason?.status === 429).length, 2, scope);
+    assert.ok(retry > 0, scope);
+  }
+});
+
+test("TOTP and public OTP challenges stop accepting attempts after five failures", async () => {
+  const { challenges } = await import("../src/secure/store.ts");
+  const { randomToken, sha256 } = await import("../src/secure/crypto.ts");
+  const [account] = await staff().find({ superAdmin: true }).limit(1).toArray();
+  const loginChallenge = randomToken();
+  await challenges().insertOne({ _id: sha256(loginChallenge), staffId: account._id, purpose: "login", credentialVersion: 0,
+    attempts: 0, expiresAt: new Date(Date.now() + 300_000) });
+  const otpAddress = "bad-code@example.com", otpId = hmac(config.ACCESS_TOKEN_KEY, "otp:" + otpAddress);
+  await database().collection<{ _id: string } & Record<string, unknown>>("ngt_public_otp")
+    .insertOne({ _id: otpId, codeHash: hmac(config.ACCESS_TOKEN_KEY, otpId + ":000001"), destination: otpAddress,
+      sentAt: new Date(), expiresAt: new Date(Date.now() + 300_000), attempts: 0 });
+  for (let attempt = 1; attempt <= 6; attempt++) {
+    const staffResult = await post("/auth/verify-2fa", { challenge: loginChallenge, code: "qwerty012345asdf" });
+    const otpResult = await post("/otp/verify-otp", { email: otpAddress, otp: "000000" });
+    assert.equal(staffResult.status, attempt < 6 ? 401 : 429);
+    assert.equal(otpResult.status, attempt < 6 ? 400 : 429);
+    if (attempt === 6) assert.ok(staffResult.headers.get("retry-after") && otpResult.headers.get("retry-after"));
+  }
+});
+
+test("expired or forged access is denied and a valid low-role session cannot grant privileges", async () => {
+  const { roles, sessions } = await import("../src/secure/store.ts");
+  const { newTotp, packSecret } = await import("../src/secure/crypto.ts");
+  const jwt = (await import("jsonwebtoken")).default;
+  const roleId = new ObjectId(), staffId = new ObjectId(), sid = new ObjectId();
+  const now = new Date(), until = new Date(Date.now() + 60_000);
+  await roles().insertOne({ _id: roleId, name: "Restricted editor", slug: "RESTRICTED", status: "ACTIVE", permissionIds: ["role.manage"], createdAt: now, version: 0 });
+  await staff().insertOne({ _id: staffId, first_name: "Access", last_name: "Test", username: "limited", email: "limited@example.com", mobile: "+919123456700",
+    password: await hashPassword(password), status: "Active", roleId, encryptedTotp: packSecret(newTotp(), config.DATA_ENCRYPTION_KEY, staffId.toHexString()), createdAt: now });
+  await sessions().insertOne({ _id: sid, staffId, credentialVersion: 0, createdAt: now, digest: raw(), expiresAt: until, idleUntil: until, freshUntil: until });
+  const access = (key: string, expiry: number) => jwt.sign({ sid: sid.toHexString() }, Buffer.from(key, "hex"), {
+    subject: staffId.toHexString(), algorithm: "HS256", issuer: "ngt-staff", audience: "ngt-admin", expiresIn: expiry,
+  });
+  const me = (token: string) => fetch(base + "/auth/me", { headers: { Authorization: "Bearer " + token } });
+  assert.equal((await me(access(raw(), 60))).status, 401);
+  assert.equal((await me(access(config.ACCESS_TOKEN_KEY, -1))).status, 401);
+  const token = access(config.ACCESS_TOKEN_KEY, 60);
+  assert.equal((await me(token)).status, 200);
+  const headers = { Authorization: "Bearer " + token, "Content-Type": "application/json", Origin: admin };
+  assert.equal((await fetch(base + "/users/admin/staff", { headers })).status, 403);
+  assert.equal((await fetch(base + "/roles/admin", { method: "POST", headers,
+    body: JSON.stringify({ name: "Escalate", slug: "escalate", permissionIds: ["donation.manage"] }) })).status, 403);
+  assert.equal((await fetch(base + "/roles/admin/" + roleId, { method: "PUT", headers,
+    body: JSON.stringify({ name: "Mutate", version: 0, permissionIds: [] }) })).status, 403);
+  await staff().updateOne({ _id: staffId }, { $set: { status: "Inactive" } });
+  assert.equal((await me(token)).status, 401);
+});
+
+test("field conditions reject invalid IDs, emails, names, PIN codes, PAN, phones and pagination", async () => {
+  const v = await import("../src/secure/validation.ts");
+  assert.equal(v.name.parse("  Ame\u0301lie Nair  "), "Am\u00e9lie Nair");
+  assert.equal(v.name.safeParse("Riya73").success, false);
+  assert.equal(v.email.parse("  USER@example.com  "), "user@example.com");
+  assert.equal(v.email.safeParse("a@example.com\r\nbcc:x").success, false);
+  assert.equal(v.mobile.parse("9123456789"), "+919123456789");
+  assert.equal(v.mobile.safeParse("5123456789").success, false);
+  assert.equal(v.pincode.safeParse("1234").success, false);
+  assert.equal(v.pan.parse("ABCDE1234F"), "ABCDE1234F");
+  assert.equal(v.pan.safeParse("ABCDE12345").success, false);
+  assert.equal(v.text(1, 3).parse("A\u0000B"), "AB");
+  assert.equal(v.objectId.safeParse("not-an-object-id").success, false);
+  assert.equal(v.pagination.limit.safeParse(101).success, false);
+  assert.equal(v.pagination.page.safeParse(10001).success, false);
+  assert.equal((await post("/auth/login", { identifier: "x".repeat(105 * 1024), password })).status, 413);
+});
+
+test("trusted proxy walks the observed chain and direct forwarding headers do not change IP", async () => {
+  const express = (await import("express")).default;
+  const { trustedProxies } = await import("../src/secure/env.ts");
+  const app = express();
+  app.set("trust proxy", trustedProxies(["127.0.0.1", "10.58.0.0/24"]));
+  app.get("/", (req, res) => res.json({ ip: req.ip }));
+  const server = await new Promise<import("node:http").Server>(resolve => {
+    const listening = app.listen(0, "127.0.0.1", () => resolve(listening));
+  });
+  try {
+    const address = server.address();
+    assert.ok(address && typeof address !== "string");
+    const chain = await fetch("http://127.0.0.1:" + address.port, { headers: { "X-Forwarded-For": "192.0.2.10, 198.51.100.23, 10.58.0.2" } });
+    assert.equal((await chain.json()).ip, "198.51.100.23");
+    assert.equal(trustedProxies(["10.58.0.0/24"])("203.0.113.99"), false);
+    assert.equal(trustedProxies(["10.58.0.0/24"])("::ffff:10.58.0.2"), true);
+  } finally { await new Promise<void>(resolve => { server.close(() => resolve()); }); }
+});
+
+test("Turnstile accepts test response outside production and binds production hostname and action", async () => {
+  const { turnstileAccepted } = await import("../src/secure/forms.ts");
+  const fixture = { success: true, hostname: "example.com", action: "" };
+  assert.equal(turnstileAccepted("development", fixture, "contact", "localhost"), true);
+  assert.equal(turnstileAccepted("production", fixture, "contact", "namogange.org"), false);
+  for (const hostname of ["namogange.org", "www.namogange.org"]) {
+    assert.equal(turnstileAccepted("production", { success: true, hostname, action: "contact" }, "contact", hostname), true);
+  }
+  assert.equal(turnstileAccepted("development", { success: false }, "contact", "localhost"), false);
+});
+
+test("development OTP uses the console only and production Opus uses restricted HTTPS GET", async context => {
+  const { deliverPublicOtp } = await import("../src/secure/forms.ts");
+  const info = context.mock.method(console, "info", () => {});
+  const gateway = context.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+    assert.equal(url.protocol, "https:");
+    assert.equal(url.searchParams.get("mobile"), "9123456780");
+    assert.equal(url.searchParams.get("apikey"), "test-fixture");
+    assert.match(url.searchParams.get("msg") ?? "", /132456/);
+    assert.equal(init.redirect, "error");
+    assert.equal(init.method, "GET");
+    return new Response("OK");
+  });
+  const fixture = { ...config, PUBLIC_OTP_WHATSAPP_URL: "https://opus.example.invalid/send", OPUS_API_KEY: "test-fixture" };
+  await deliverPublicOtp({ ...fixture, NODE_ENV: "development" }, "email", "otp@example.test", "132456");
+  await deliverPublicOtp({ ...fixture, NODE_ENV: "development" }, "mobile", "+919123456780", "132456");
+  assert.equal(info.mock.callCount(), 2);
+  assert.equal(gateway.mock.callCount(), 0);
+  await deliverPublicOtp({ ...fixture, NODE_ENV: "production" }, "mobile", "+919123456780", "132456");
+  assert.equal(info.mock.callCount(), 2);
+  assert.equal(gateway.mock.callCount(), 1);
+  await assert.rejects(deliverPublicOtp({ ...fixture, NODE_ENV: "production", OPUS_API_KEY: undefined }, "mobile", "+919123456780", "132456"), { status: 503 });
+});
+
+test("legacy accounts require an enrollment code and temporary passwords cannot produce a challenge", async () => {
+  const { randomToken, sha256 } = await import("../src/secure/crypto.ts");
+  const id = new ObjectId();
+  await staff().insertOne({ _id: id, first_name: "Legacy", last_name: "Test", username: "legacy-enrollment",
+    email: "legacy-enrollment@example.test", mobile: "+919123456781", password: await hashPassword(password),
+    status: "Active", createdAt: new Date() });
+  const credentials = { identifier: "legacy-enrollment", password };
+  assert.equal((await post("/auth/login", credentials)).status, 403);
+  const enrollmentToken = randomToken();
+  await staff().updateOne({ _id: id }, { $set: { enrollmentDigest: sha256(enrollmentToken), enrollmentExpiresAt: new Date(Date.now() + 60_000), mustChangePassword: true } });
+  assert.equal((await post("/auth/login", { ...credentials, enrollmentToken })).status, 403);
+  await staff().updateOne({ _id: id }, { $set: { mustChangePassword: false } });
+  assert.equal((await post("/auth/login", { ...credentials, enrollmentToken })).status, 200);
+  assert.equal((await post("/auth/login", { ...credentials, enrollmentToken })).status, 403);
+});
+
+test("authenticated staff continues after the anonymous IP budget is exhausted", async () => {
+  const { counters } = await import("../src/secure/store.ts");
+  const { sha256 } = await import("../src/secure/crypto.ts");
+  const now = Date.now();
+  await counters().updateOne({ _id: sha256("global:127.0.0.1") }, {
+    $set: { hits: Array.from({ length: 300 }, () => now), lastAccepted: true, expiresAt: new Date(now + 900000) },
+  }, { upsert: true });
+  const anonymous = await fetch(base + "/donations/config", { headers: { "X-Forwarded-For": "198.51.100.50" } });
+  assert.equal(anonymous.status, 429);
+  assert.equal((await authFetch("/auth/me")).status, 200);
+});

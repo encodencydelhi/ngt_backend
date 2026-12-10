@@ -1,0 +1,1043 @@
+[
+  {
+    "slug": "disaster-relief",
+    "order": 1,
+    "status": "Active",
+    "category": "Humanitarian Services",
+    "title": "Disaster Relief",
+    "subtitle": "When a disaster disrupts daily life, help families meet immediate food needs through dry ration relief.",
+    "hero_image": "/donate/missions/disaster-relief-hero.jpg",
+    "hero_image_alt": "Disaster Relief – illustrative image",
+    "support_eyebrow": "Support this mission",
+    "support_heading": "Choose where your donation can help.",
+    "support_note": "Pick one activity and choose an amount that works for you.",
+    "points_label": "What your donation can support",
+    "cards": [
+      {
+        "title": "Emergency dry rations",
+        "desc": "Help make packed rice, flour and pulses available to families affected by a disaster.",
+        "points": [
+          "Packed staples such as rice, flour and pulses",
+          "Supplies assembled for household use"
+        ],
+        "image": "/donate/missions/disaster-relief-1.jpg",
+        "image_alt": "Emergency dry rations",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Ration-kit packing",
+        "desc": "Support packing and labelling dry food supplies for distribution.",
+        "points": [
+          "Food-safe packing and labels",
+          "Organising the kits before distribution"
+        ],
+        "image": "/donate/missions/disaster-relief-2.jpg",
+        "image_alt": "Ration-kit packing",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Relief distribution",
+        "desc": "Support transport and coordination to help supplies reach affected communities.",
+        "points": [
+          "Transport for packed relief kits",
+          "Local coordination at distribution points"
+        ],
+        "image": "/donate/missions/disaster-relief-3.jpg",
+        "image_alt": "Relief distribution",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      }
+    ],
+    "help_title": "Need help deciding?",
+    "help_text": "Ask us about the mission or other ways to give.",
+    "help_link_label": "Ask the Trust",
+    "help_link": "/contact"
+  },
+  {
+    "slug": "meri-beti-mera-abhiman",
+    "order": 2,
+    "status": "Active",
+    "category": "Women’s Empowerment",
+    "title": "Meri Beti Mera Abhiman",
+    "subtitle": "A mentor beside her can give a girl the confidence to ask questions and keep learning. Support learning materials and practical sessions.",
+    "hero_image": "/donate/missions/meri-beti-mera-abhiman-hero.jpg",
+    "hero_image_alt": "Meri Beti Mera Abhiman – illustrative image",
+    "support_eyebrow": "Support this mission",
+    "support_heading": "Choose where your donation can help.",
+    "support_note": "Pick one activity and choose an amount that works for you.",
+    "points_label": "What your donation can support",
+    "cards": [
+      {
+        "title": "Learning materials",
+        "desc": "Support notebooks, activity materials and learning resources for girls.",
+        "points": [
+          "Notebooks and activity supplies",
+          "Age-appropriate learning resources"
+        ],
+        "image": "/donate/missions/meri-beti-mera-abhiman-1.jpg",
+        "image_alt": "Learning materials",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "School awareness sessions",
+        "desc": "Help organise sessions on education, rights and safety in schools and colleges.",
+        "points": [
+          "Learning aids on rights and personal safety",
+          "Materials for school and college sessions"
+        ],
+        "image": "/donate/missions/meri-beti-mera-abhiman-2.jpg",
+        "image_alt": "School awareness sessions",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Mentoring and skills",
+        "desc": "Support mentoring and practical learning activities that encourage girls to continue their education.",
+        "points": [
+          "Mentor-led group activities",
+          "Practical skills exercises and materials"
+        ],
+        "image": "/donate/missions/meri-beti-mera-abhiman-3.jpg",
+        "image_alt": "Mentoring and skills",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      }
+    ],
+    "help_title": "Need help deciding?",
+    "help_text": "Ask us about the mission or other ways to give.",
+    "help_link_label": "Ask the Trust",
+    "help_link": "/contact"
+  },
+  {
+    "slug": "womens-skills-participation",
+    "order": 3,
+    "status": "Active",
+    "category": "Women’s Empowerment",
+    "title": "Women’s Skills & Participation",
+    "subtitle": "Help women build practical skills and take a more active role in their communities.",
+    "hero_image": "/donate/missions/womens-skills-participation-hero.jpg",
+    "hero_image_alt": "Women’s Skills & Participation – illustrative image",
+    "support_eyebrow": "Support this mission",
+    "support_heading": "Choose where your donation can help.",
+    "support_note": "Pick one activity and choose an amount that works for you.",
+    "points_label": "What your donation can support",
+    "cards": [
+      {
+        "title": "Skills workshops",
+        "desc": "Help women take part in practical, hands-on learning sessions.",
+        "points": [
+          "Hands-on learning and demonstrations",
+          "Group practice sessions"
+        ],
+        "image": "/donate/missions/womens-skills-participation-1.jpg",
+        "image_alt": "Skills workshops",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Training materials",
+        "desc": "Support the tools and materials needed to practise new skills during training.",
+        "points": [
+          "Basic tools and training supplies",
+          "Materials learners can use during practice"
+        ],
+        "image": "/donate/missions/womens-skills-participation-2.jpg",
+        "image_alt": "Training materials",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Community participation",
+        "desc": "Help organise local sessions that connect women with learning and peer support.",
+        "points": [
+          "Local meet-ups and peer learning",
+          "Participant outreach and coordination"
+        ],
+        "image": "/donate/missions/womens-skills-participation-3.jpg",
+        "image_alt": "Community participation",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      }
+    ],
+    "help_title": "Need help deciding?",
+    "help_text": "Ask us about the mission or other ways to give.",
+    "help_link_label": "Ask the Trust",
+    "help_link": "/contact"
+  },
+  {
+    "slug": "health-camps",
+    "order": 4,
+    "status": "Active",
+    "category": "Health & Holistic Wellness",
+    "title": "Health Camps",
+    "subtitle": "A check-up close to home can make it easier to take that first step. Support community camps and basic screening.",
+    "hero_image": "/donate/missions/health-camps-hero.jpg",
+    "hero_image_alt": "Health Camps – illustrative image",
+    "support_eyebrow": "Support this mission",
+    "support_heading": "Choose where your donation can help.",
+    "support_note": "Pick one activity and choose an amount that works for you.",
+    "points_label": "What your donation can support",
+    "cards": [
+      {
+        "title": "Basic health screening",
+        "desc": "Support basic checks and screening supplies at community health camps.",
+        "points": [
+          "Blood pressure checks and basic screening",
+          "Essential supplies used at the camp"
+        ],
+        "image": "/donate/missions/health-camps-1.jpg",
+        "image_alt": "Basic health screening",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Camp setup and outreach",
+        "desc": "Help with the materials and coordination that bring health camps closer to local communities.",
+        "points": [
+          "Camp supplies and a space for assessments",
+          "Community outreach and volunteer coordination"
+        ],
+        "image": "/donate/missions/health-camps-2.jpg",
+        "image_alt": "Camp setup and outreach",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Health awareness",
+        "desc": "Support educational materials and practical sessions on healthy routines and preventive care.",
+        "points": [
+          "Simple wellness guides and handouts",
+          "Group discussions on healthy routines"
+        ],
+        "image": "/donate/missions/health-camps-3.jpg",
+        "image_alt": "Health awareness",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      }
+    ],
+    "help_title": "Need help deciding?",
+    "help_text": "Ask us about the mission or other ways to give.",
+    "help_link_label": "Ask the Trust",
+    "help_link": "/contact"
+  },
+  {
+    "slug": "arogya-sangoshthi",
+    "order": 5,
+    "status": "Active",
+    "category": "Health & Holistic Wellness",
+    "title": "Arogya Sangoshthi",
+    "subtitle": "Help bring people and practitioners together to share knowledge about health and holistic wellness.",
+    "hero_image": "/donate/missions/arogya-sangoshthi-hero.jpg",
+    "hero_image_alt": "Arogya Sangoshthi – illustrative image",
+    "support_eyebrow": "Support this mission",
+    "support_heading": "Choose where your donation can help.",
+    "support_note": "Pick one activity and choose an amount that works for you.",
+    "points_label": "What your donation can support",
+    "cards": [
+      {
+        "title": "Community learning sessions",
+        "desc": "Support talks and conversations that make wellness topics easier to understand.",
+        "points": [
+          "Speaker sessions on health and wellness",
+          "Practical discussions for participants"
+        ],
+        "image": "/donate/missions/arogya-sangoshthi-1.jpg",
+        "image_alt": "Community learning sessions",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Educational materials",
+        "desc": "Help prepare simple guides and resources for attendees to take away.",
+        "points": [
+          "Easy-to-read guides and handouts",
+          "Take-home session resources"
+        ],
+        "image": "/donate/missions/arogya-sangoshthi-2.jpg",
+        "image_alt": "Educational materials",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Community outreach",
+        "desc": "Support outreach and coordination so more people can find and attend sessions.",
+        "points": [
+          "Local invitations and participant information",
+          "Support for outreach coordination"
+        ],
+        "image": "/donate/missions/arogya-sangoshthi-3.jpg",
+        "image_alt": "Community outreach",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      }
+    ],
+    "help_title": "Need help deciding?",
+    "help_text": "Ask us about the mission or other ways to give.",
+    "help_link_label": "Ask the Trust",
+    "help_link": "/contact"
+  },
+  {
+    "slug": "grand-master-of-yoga",
+    "order": 6,
+    "status": "Active",
+    "category": "Health & Holistic Wellness",
+    "title": "The Grand Master of Yoga",
+    "subtitle": "Help more people take part in yoga and build the confidence to practise it regularly.",
+    "hero_image": "/donate/missions/grand-master-of-yoga-hero.jpg",
+    "hero_image_alt": "The Grand Master of Yoga – illustrative image",
+    "support_eyebrow": "Support this mission",
+    "support_heading": "Choose where your donation can help.",
+    "support_note": "Pick one activity and choose an amount that works for you.",
+    "points_label": "What your donation can support",
+    "cards": [
+      {
+        "title": "Community yoga participation",
+        "desc": "Help make organised yoga activities easier for participants to join.",
+        "points": [
+          "Orientation for yoga participants",
+          "Group practice and participation support"
+        ],
+        "image": "/donate/missions/grand-master-of-yoga-1.jpg",
+        "image_alt": "Community yoga participation",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Practice materials",
+        "desc": "Support mats, basic practice materials and participant guides.",
+        "points": [
+          "Yoga mats and basic practice equipment",
+          "Simple guides for participants"
+        ],
+        "image": "/donate/missions/grand-master-of-yoga-2.jpg",
+        "image_alt": "Practice materials",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Participant coordination",
+        "desc": "Support orientation, scheduling and on-site assistance for participants.",
+        "points": [
+          "Scheduling and registration assistance",
+          "On-site volunteer support"
+        ],
+        "image": "/donate/missions/grand-master-of-yoga-3.jpg",
+        "image_alt": "Participant coordination",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      }
+    ],
+    "help_title": "Need help deciding?",
+    "help_text": "Ask us about the mission or other ways to give.",
+    "help_link_label": "Ask the Trust",
+    "help_link": "/contact"
+  },
+  {
+    "slug": "ayuryujam",
+    "order": 7,
+    "status": "Active",
+    "category": "Health & Holistic Wellness",
+    "title": "Ayuryujam",
+    "subtitle": "Ask how your donation can support Ayuryujam and the Trust’s work in Ayurveda and yoga.",
+    "hero_image": "/donate/missions/ayuryujam-hero.jpg",
+    "hero_image_alt": "Ayuryujam – illustrative image",
+    "support_eyebrow": "Support this mission",
+    "support_heading": "Choose where your donation can help.",
+    "support_note": "Pick one activity and choose an amount that works for you.",
+    "points_label": "What your donation can support",
+    "cards": [
+      {
+        "title": "Ayurveda awareness",
+        "desc": "Help prepare easy-to-understand resources introducing Ayurveda and everyday wellness.",
+        "points": [
+          "Introductory learning resources",
+          "Handouts on daily wellness habits"
+        ],
+        "image": "/donate/missions/ayuryujam-1.jpg",
+        "image_alt": "Ayurveda awareness",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Yoga learning sessions",
+        "desc": "Support introductory sessions on yoga and mindful routines.",
+        "points": [
+          "Instruction and guided group practice",
+          "Basic materials for introductory sessions"
+        ],
+        "image": "/donate/missions/ayuryujam-2.jpg",
+        "image_alt": "Yoga learning sessions",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Community outreach",
+        "desc": "Help share programme information and bring local groups together for learning activities.",
+        "points": [
+          "Local programme information",
+          "Coordination with community groups"
+        ],
+        "image": "/donate/missions/ayuryujam-3.jpg",
+        "image_alt": "Community outreach",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      }
+    ],
+    "help_title": "Need help deciding?",
+    "help_text": "Ask us about the mission or other ways to give.",
+    "help_link_label": "Ask the Trust",
+    "help_link": "/contact"
+  },
+  {
+    "slug": "ayush-mitra",
+    "order": 8,
+    "status": "Active",
+    "category": "Health & Holistic Wellness",
+    "title": "Ayush Mitra",
+    "subtitle": "Enquire about supporting AYUSH awareness and community outreach through Ayush Mitra.",
+    "hero_image": "/donate/missions/ayush-mitra-hero.jpg",
+    "hero_image_alt": "Ayush Mitra – illustrative image",
+    "support_eyebrow": "Support this mission",
+    "support_heading": "Choose where your donation can help.",
+    "support_note": "Pick one activity and choose an amount that works for you.",
+    "points_label": "What your donation can support",
+    "cards": [
+      {
+        "title": "AYUSH awareness materials",
+        "desc": "Support accessible leaflets and learning resources about AYUSH.",
+        "points": [
+          "Easy-to-read leaflets",
+          "Take-home materials introducing AYUSH"
+        ],
+        "image": "/donate/missions/ayush-mitra-1.jpg",
+        "image_alt": "AYUSH awareness materials",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Community orientation",
+        "desc": "Help organise outreach sessions that explain available AYUSH resources.",
+        "points": [
+          "Local awareness and orientation sessions",
+          "Materials for group learning"
+        ],
+        "image": "/donate/missions/ayush-mitra-2.jpg",
+        "image_alt": "Community orientation",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Volunteer resources",
+        "desc": "Support the materials volunteers use to guide participants during outreach.",
+        "points": [
+          "Field guides and activity materials",
+          "Resources for volunteers at sessions"
+        ],
+        "image": "/donate/missions/ayush-mitra-3.jpg",
+        "image_alt": "Volunteer resources",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      }
+    ],
+    "help_title": "Need help deciding?",
+    "help_text": "Ask us about the mission or other ways to give.",
+    "help_link_label": "Ask the Trust",
+    "help_link": "/contact"
+  },
+  {
+    "slug": "arogya-film-festival",
+    "order": 9,
+    "status": "Active",
+    "category": "Health & Holistic Wellness",
+    "title": "Arogya Film Festival",
+    "subtitle": "Help the Trust use film to start conversations on health and wellness.",
+    "hero_image": "/donate/missions/arogya-film-festival-hero.jpg",
+    "hero_image_alt": "Arogya Film Festival – illustrative image",
+    "support_eyebrow": "Support this mission",
+    "support_heading": "Choose where your donation can help.",
+    "support_note": "Pick one activity and choose an amount that works for you.",
+    "points_label": "What your donation can support",
+    "cards": [
+      {
+        "title": "Community film screenings",
+        "desc": "Help make screenings about health and wellness available to community audiences.",
+        "points": [
+          "Venue and screening arrangements",
+          "Basic audio-visual setup"
+        ],
+        "image": "/donate/missions/arogya-film-festival-1.jpg",
+        "image_alt": "Community film screenings",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Discussion sessions",
+        "desc": "Support guided conversations where viewers can reflect on a film’s themes.",
+        "points": [
+          "Facilitated conversations after screenings",
+          "Discussion prompts and learning materials"
+        ],
+        "image": "/donate/missions/arogya-film-festival-2.jpg",
+        "image_alt": "Discussion sessions",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Screening access and outreach",
+        "desc": "Help community audiences find screenings and take part.",
+        "points": [
+          "Community invitations and programme information",
+          "On-site audience assistance"
+        ],
+        "image": "/donate/missions/arogya-film-festival-3.jpg",
+        "image_alt": "Screening access and outreach",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      }
+    ],
+    "help_title": "Need help deciding?",
+    "help_text": "Ask us about the mission or other ways to give.",
+    "help_link_label": "Ask the Trust",
+    "help_link": "/contact"
+  },
+  {
+    "slug": "aviral-ganga",
+    "order": 10,
+    "status": "Active",
+    "category": "Nature & Environment",
+    "title": "Aviral Ganga",
+    "subtitle": "Help protect the Ganga through conservation awareness and community-led action along the river.",
+    "hero_image": "/donate/missions/aviral-ganga-hero.jpg",
+    "hero_image_alt": "Aviral Ganga – illustrative image",
+    "support_eyebrow": "Support this mission",
+    "support_heading": "Choose where your donation can help.",
+    "support_note": "Pick one activity and choose an amount that works for you.",
+    "points_label": "What your donation can support",
+    "cards": [
+      {
+        "title": "Riverbank clean-up",
+        "desc": "Support supplies and coordination for volunteer-led clean-ups.",
+        "points": [
+          "Gloves, bags and litter collection tools",
+          "Coordination for riverbank clean-up drives"
+        ],
+        "image": "/donate/missions/aviral-ganga-1.jpg",
+        "image_alt": "Riverbank clean-up",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "River conservation awareness",
+        "desc": "Help communities learn how everyday actions affect the river.",
+        "points": [
+          "Resources for community awareness sessions",
+          "Educational materials on river conservation"
+        ],
+        "image": "/donate/missions/aviral-ganga-2.jpg",
+        "image_alt": "River conservation awareness",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Volunteer support",
+        "desc": "Support materials and logistics for community river conservation activities.",
+        "points": [
+          "Volunteer orientation and field supplies",
+          "Logistics for group activities"
+        ],
+        "image": "/donate/missions/aviral-ganga-3.jpg",
+        "image_alt": "Volunteer support",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      }
+    ],
+    "help_title": "Need help deciding?",
+    "help_text": "Ask us about the mission or other ways to give.",
+    "help_link_label": "Ask the Trust",
+    "help_link": "/contact"
+  },
+  {
+    "slug": "swachh-swasth-bharat-sankalp",
+    "order": 11,
+    "status": "Active",
+    "category": "Nature & Environment",
+    "title": "Swachh & Swasth Bharat Sankalp",
+    "subtitle": "Help communities care for their shared spaces through cleanliness and awareness drives.",
+    "hero_image": "/donate/missions/swachh-swasth-bharat-sankalp-hero.jpg",
+    "hero_image_alt": "Swachh & Swasth Bharat Sankalp – illustrative image",
+    "support_eyebrow": "Support this mission",
+    "support_heading": "Choose where your donation can help.",
+    "support_note": "Pick one activity and choose an amount that works for you.",
+    "points_label": "What your donation can support",
+    "cards": [
+      {
+        "title": "Community clean-up supplies",
+        "desc": "Support gloves, bags and basic tools for clean-up activities.",
+        "points": [
+          "Gloves, bags and essential clean-up tools",
+          "Supplies for collecting waste responsibly"
+        ],
+        "image": "/donate/missions/swachh-swasth-bharat-sankalp-1.jpg",
+        "image_alt": "Community clean-up supplies",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Hygiene awareness",
+        "desc": "Help share practical information on hygiene and caring for public spaces.",
+        "points": [
+          "Simple hygiene guides and posters",
+          "Materials for neighbourhood sessions"
+        ],
+        "image": "/donate/missions/swachh-swasth-bharat-sankalp-2.jpg",
+        "image_alt": "Hygiene awareness",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Local clean-up drives",
+        "desc": "Support volunteer coordination and the logistics of local drives.",
+        "points": [
+          "Volunteer coordination and local outreach",
+          "Logistics for neighbourhood clean-ups"
+        ],
+        "image": "/donate/missions/swachh-swasth-bharat-sankalp-3.jpg",
+        "image_alt": "Local clean-up drives",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      }
+    ],
+    "help_title": "Need help deciding?",
+    "help_text": "Ask us about the mission or other ways to give.",
+    "help_link_label": "Ask the Trust",
+    "help_link": "/contact"
+  },
+  {
+    "slug": "plantation-conservation",
+    "order": 12,
+    "status": "Active",
+    "category": "Nature & Environment",
+    "title": "Plantation & Conservation",
+    "subtitle": "Help community volunteers plant and care for saplings that can grow with their neighbourhood.",
+    "hero_image": "/donate/missions/plantation-conservation-hero.jpg",
+    "hero_image_alt": "Plantation & Conservation – illustrative image",
+    "support_eyebrow": "Support this mission",
+    "support_heading": "Choose where your donation can help.",
+    "support_note": "Pick one activity and choose an amount that works for you.",
+    "points_label": "What your donation can support",
+    "cards": [
+      {
+        "title": "Saplings and planting",
+        "desc": "Support saplings, soil and materials for local planting activities.",
+        "points": [
+          "Saplings and soil for local planting",
+          "Basic planting tools and materials"
+        ],
+        "image": "/donate/missions/plantation-conservation-1.jpg",
+        "image_alt": "Saplings and planting",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Care after planting",
+        "desc": "Help with watering, protection and upkeep after saplings are planted.",
+        "points": [
+          "Watering and sapling protection",
+          "Routine care for newly planted trees"
+        ],
+        "image": "/donate/missions/plantation-conservation-2.jpg",
+        "image_alt": "Care after planting",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Community conservation",
+        "desc": "Support awareness sessions and volunteer participation in local conservation.",
+        "points": [
+          "Conservation learning materials",
+          "Coordination for local volunteer activities"
+        ],
+        "image": "/donate/missions/plantation-conservation-3.jpg",
+        "image_alt": "Community conservation",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      }
+    ],
+    "help_title": "Need help deciding?",
+    "help_text": "Ask us about the mission or other ways to give.",
+    "help_link_label": "Ask the Trust",
+    "help_link": "/contact"
+  },
+  {
+    "slug": "bachchon-ki-rangshala",
+    "order": 13,
+    "status": "Active",
+    "category": "Kala & Sanskriti",
+    "title": "Bachchon Ki Rangshala",
+    "subtitle": "Give children time and materials to explore art and learn traditional techniques with a mentor.",
+    "hero_image": "/donate/missions/bachchon-ki-rangshala-hero.jpg",
+    "hero_image_alt": "Bachchon Ki Rangshala – illustrative image",
+    "support_eyebrow": "Support this mission",
+    "support_heading": "Choose where your donation can help.",
+    "support_note": "Pick one activity and choose an amount that works for you.",
+    "points_label": "What your donation can support",
+    "cards": [
+      {
+        "title": "Children’s art materials",
+        "desc": "Support paper, colours and craft materials for children’s creative activities.",
+        "points": [
+          "Paper, colours and craft supplies",
+          "Shared materials for hands-on activities"
+        ],
+        "image": "/donate/missions/bachchon-ki-rangshala-1.jpg",
+        "image_alt": "Children’s art materials",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Mentor-led workshops",
+        "desc": "Help children learn and practise art with a mentor.",
+        "points": [
+          "Art sessions guided by mentors",
+          "Practice supplies for children"
+        ],
+        "image": "/donate/missions/bachchon-ki-rangshala-2.jpg",
+        "image_alt": "Mentor-led workshops",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Community art sessions",
+        "desc": "Support local sessions that give children a place to create and share their work.",
+        "points": [
+          "Local venue and workshop setup",
+          "Coordination with families and groups"
+        ],
+        "image": "/donate/missions/bachchon-ki-rangshala-3.jpg",
+        "image_alt": "Community art sessions",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      }
+    ],
+    "help_title": "Need help deciding?",
+    "help_text": "Ask us about the mission or other ways to give.",
+    "help_link_label": "Ask the Trust",
+    "help_link": "/contact"
+  },
+  {
+    "slug": "indian-folk-tribal-art",
+    "order": 14,
+    "status": "Active",
+    "category": "Kala & Sanskriti",
+    "title": "Indian Folk & Tribal Art",
+    "subtitle": "Help keep knowledge of Indian folk and tribal art alive through cultural learning and participation.",
+    "hero_image": "/donate/missions/indian-folk-tribal-art-hero.jpg",
+    "hero_image_alt": "Indian Folk & Tribal Art – illustrative image",
+    "support_eyebrow": "Support this mission",
+    "support_heading": "Choose where your donation can help.",
+    "support_note": "Pick one activity and choose an amount that works for you.",
+    "points_label": "What your donation can support",
+    "cards": [
+      {
+        "title": "Artist-led workshops",
+        "desc": "Help learners practise folk and tribal art techniques with artists.",
+        "points": [
+          "Learning directly from practising artists",
+          "Facilitated practice sessions"
+        ],
+        "image": "/donate/missions/indian-folk-tribal-art-1.jpg",
+        "image_alt": "Artist-led workshops",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Traditional art materials",
+        "desc": "Support the materials used in hands-on learning and demonstrations.",
+        "points": [
+          "Artist tools and craft supplies",
+          "Materials suited to traditional techniques"
+        ],
+        "image": "/donate/missions/indian-folk-tribal-art-2.jpg",
+        "image_alt": "Traditional art materials",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Community demonstrations",
+        "desc": "Help bring artists and audiences together to share local art traditions.",
+        "points": [
+          "Demonstration space and setup",
+          "Coordination for artists and visitors"
+        ],
+        "image": "/donate/missions/indian-folk-tribal-art-3.jpg",
+        "image_alt": "Community demonstrations",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      }
+    ],
+    "help_title": "Need help deciding?",
+    "help_text": "Ask us about the mission or other ways to give.",
+    "help_link_label": "Ask the Trust",
+    "help_link": "/contact"
+  },
+  {
+    "slug": "shrimad-bhagwat-katha",
+    "order": 15,
+    "status": "Active",
+    "category": "Kala & Sanskriti",
+    "title": "Shrimad Bhagwat Katha",
+    "subtitle": "Help bring people together for Shrimad Bhagwat Katha and shared spiritual learning.",
+    "hero_image": "/donate/missions/shrimad-bhagwat-katha-hero.jpg",
+    "hero_image_alt": "Shrimad Bhagwat Katha – illustrative image",
+    "support_eyebrow": "Support this mission",
+    "support_heading": "Choose where your donation can help.",
+    "support_note": "Pick one activity and choose an amount that works for you.",
+    "points_label": "What your donation can support",
+    "cards": [
+      {
+        "title": "Community storytelling sessions",
+        "desc": "Help organise gatherings where people can learn through Shrimad Bhagwat Katha.",
+        "points": [
+          "Venue and session arrangements",
+          "Support for community gatherings"
+        ],
+        "image": "/donate/missions/shrimad-bhagwat-katha-1.jpg",
+        "image_alt": "Community storytelling sessions",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Reading and learning materials",
+        "desc": "Support shared reading materials and resources for participants.",
+        "points": [
+          "Copies of shared reading materials",
+          "Learning resources for participants"
+        ],
+        "image": "/donate/missions/shrimad-bhagwat-katha-2.jpg",
+        "image_alt": "Reading and learning materials",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Participant arrangements",
+        "desc": "Support basic seating, sound and on-site coordination for community gatherings.",
+        "points": [
+          "Basic seating and sound arrangements",
+          "Volunteer coordination at the gathering"
+        ],
+        "image": "/donate/missions/shrimad-bhagwat-katha-3.jpg",
+        "image_alt": "Participant arrangements",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      }
+    ],
+    "help_title": "Need help deciding?",
+    "help_text": "Ask us about the mission or other ways to give.",
+    "help_link_label": "Ask the Trust",
+    "help_link": "/contact"
+  },
+  {
+    "slug": "ann-sewa",
+    "order": 16,
+    "status": "Active",
+    "category": "Food Relief",
+    "title": "Ann Sewa",
+    "subtitle": "Help households access essential dry rations such as rice, flour and pulses.",
+    "hero_image": "/donate/missions/ann-dry-rations-hero.webp",
+    "hero_image_alt": "Ann Sewa volunteers handing over a dry ration kit",
+    "support_eyebrow": "Choose a Sewa",
+    "support_heading": "Help Put Food on the Table",
+    "support_note": "Choose an indicative contribution toward dry staples, household ration kits or a community distribution drive.",
+    "points_label": "What your donation can support",
+    "cards": [
+      {
+        "title": "Support Dry Grocery Staples",
+        "amount": 501,
+        "desc": "Help provide uncooked rice, wheat flour and pulses for households to prepare at home.",
+        "points": [
+          "Rice, flour and pulses",
+          "Packing supplies"
+        ],
+        "image": "/donate/missions/ann-dry-staples.webp",
+        "image_alt": "Dry rice and lentils being measured and packed into ration bags",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Support a Dry Ration Kit",
+        "amount": 1100,
+        "desc": "Help provide a household with pantry staples such as rice, flour and pulses.",
+        "points": [
+          "Essential groceries",
+          "Kit packing and distribution"
+        ],
+        "image": "/donate/missions/ann-ration-kits.webp",
+        "image_alt": "Volunteers filling ration bags with rice, flour and pulses",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Support a Community Ration Drive",
+        "amount": 3100,
+        "desc": "Help volunteers organise and distribute packed dry ration kits to local households.",
+        "points": [
+          "Dry ration kit preparation",
+          "Local distribution"
+        ],
+        "image": "/donate/missions/ann-ration-distribution.webp",
+        "image_alt": "Volunteers handing sealed dry ration kits to households at a distribution drive",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      }
+    ],
+    "help_title": "Have a question about giving?",
+    "help_text": "",
+    "help_link_label": "Contact the Trust",
+    "help_link": "/contact"
+  },
+  {
+    "slug": "moksha-sewa",
+    "order": 17,
+    "status": "Active",
+    "category": "Last-Rites Assistance",
+    "title": "Moksha Sewa",
+    "subtitle": "Help families arrange dignified last rites and honour those who have no one to perform them.",
+    "hero_image": "/donate/missions/moksha-sewa-hero.webp",
+    "hero_image_alt": "A Moksha Sewa volunteer comforting an elderly woman",
+    "support_eyebrow": "Choose a Sewa",
+    "support_heading": "Offer Sewa for a Sacred Farewell",
+    "support_note": "Help honour the departed with dignified last rites through Moksha Sewa.",
+    "points_label": "What your donation can support",
+    "cards": [
+      {
+        "title": "Support a Final Journey",
+        "amount": 1100,
+        "desc": "Indicative contribution toward verified last-rites assistance and related programme needs.",
+        "points": [
+          "Case support",
+          "Most needed",
+          "Mission fund",
+          "General support"
+        ],
+        "image": "/donate/missions/moksha-final-journey.webp",
+        "image_alt": "Moksha Sewa volunteers serving food at a ghat",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Last-Rites Assistance",
+        "amount": 2100,
+        "desc": "Indicative contribution toward essential ritual materials and case-based support.",
+        "points": [
+          "Ritual support",
+          "Guidance",
+          "Materials",
+          "Case care"
+        ],
+        "image": "/donate/missions/moksha-last-rites.webp",
+        "image_alt": "Moksha Sewa volunteers providing ritual materials to a family",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Transport Support",
+        "amount": 5100,
+        "desc": "Indicative contribution toward ambulance or hearse-van coordination for verified cases.",
+        "points": [
+          "Readiness",
+          "Transport care",
+          "Helpline support",
+          "Coordination"
+        ],
+        "image": "/donate/missions/moksha-transport.webp",
+        "image_alt": "Moksha Sewa volunteers coordinating transport beside a van",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      },
+      {
+        "title": "Family Relief Support",
+        "amount": 11000,
+        "desc": "Indicative contribution toward food, water and basic relief where verified need exists.",
+        "points": [
+          "Meal support",
+          "Family relief",
+          "Essentials",
+          "Community care"
+        ],
+        "image": "/donate/missions/moksha-family-relief.webp",
+        "image_alt": "Moksha Sewa volunteers preparing a ceremonial space for a family",
+        "button_label": "Donate to this activity",
+        "button_link": "/contact"
+      }
+    ],
+    "additional_sections": [
+      {
+        "support_eyebrow": "Post-Cremation Sewa",
+        "support_heading": "Honour the Departed with Sacred Rites",
+        "support_note": "Support rites for unclaimed individuals and families who cannot afford them.",
+        "points_label": "What your donation can support",
+        "cards": [
+          {
+            "title": "Asthi Sanchayan & Kalash Sewa",
+            "amount": null,
+            "desc": "Help collect the ashes with care and place them in a sacred kalash.",
+            "points": [
+              "Ash collection",
+              "Sacred kalash"
+            ],
+            "image": "/donate/missions/moksha-asthi-sanchayan.webp",
+            "image_alt": "A sacred kalash for Asthi Sanchayan",
+            "button_label": "Donate to this activity",
+            "button_link": "/contact"
+          },
+          {
+            "title": "Sacred Asthi Visarjan Sewa",
+            "amount": 1100,
+            "desc": "Help carry out the sacred immersion of ashes in the Ganga.",
+            "points": [
+              "River immersion",
+              "Prayers and guidance"
+            ],
+            "image": "/donate/missions/moksha-asthi-visarjan.webp",
+            "image_alt": "Sacred Asthi Visarjan on the Ganga",
+            "button_label": "Donate to this activity",
+            "button_link": "/contact"
+          },
+          {
+            "title": "Terahvin & Shanti Paath Sewa",
+            "amount": 5100,
+            "desc": "Support the thirteenth-day prayers, havan and Brahmin Bhoj.",
+            "points": [
+              "Shanti Paath and havan",
+              "Brahmin Bhoj"
+            ],
+            "image": "/donate/missions/moksha-shanti-paath.webp",
+            "image_alt": "Preparations for Shanti Paath and havan",
+            "button_label": "Donate to this activity",
+            "button_link": "/contact"
+          },
+          {
+            "title": "Pind Daan & Tarpan Sewa",
+            "amount": 3100,
+            "desc": "Help offer Pind Daan and Tarpan for those who have no one to perform these rites.",
+            "points": [
+              "Pind Daan offerings",
+              "Tarpan prayers"
+            ],
+            "image": "/donate/missions/moksha-pind-daan.webp",
+            "image_alt": "Offerings for Pind Daan and Tarpan",
+            "button_label": "Donate to this activity",
+            "button_link": "/contact"
+          }
+        ]
+      }
+    ],
+    "help_title": "Have a question about giving?",
+    "help_text": "",
+    "help_link_label": "Contact the Trust",
+    "help_link": "/contact"
+  }
+]

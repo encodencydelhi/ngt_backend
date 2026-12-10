@@ -1,0 +1,98 @@
+import { BlockList, isIP } from "node:net";
+import { z } from "zod";
+
+const optional = z.string().trim().optional().transform(value => value || undefined);
+const origin = z.string().url().refine(value => {
+  const url = new URL(value);
+  return ["http:", "https:"].includes(url.protocol) && value === url.origin;
+}, "Use an exact browser origin without a trailing slash");
+
+const schema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  PORT: z.coerce.number().int().min(1).max(65535),
+  HOST: z.string().min(1),
+  MONGO_URL: z.string().regex(/^mongodb(?:\+srv)?:\/\//),
+  ADMIN_ORIGIN: origin,
+  CORS_ORIGINS: z.string().transform(value => value.split(",").map(item => item.trim())).pipe(z.array(origin).min(1)),
+  TRUST_PROXY: z.string().default("").transform(value => value.split(",").map(entry => entry.trim()).filter(entry => entry && entry !== "0")),
+  ADMIN_PROXY_IPS: z.string().default("").transform(value => value.split(",").map(entry => entry.trim()).filter(Boolean)),
+  ACCESS_TOKEN_KEY: z.string().regex(/^[\da-f]{64}$/i).refine(value => !/^(.)\1{63}$/.test(value) && new Set(value.toLowerCase()).size >= 10, "Use an independently generated random key"),
+  DATA_ENCRYPTION_KEY: z.string().regex(/^[\da-f]{64}$/i).refine(value => !/^(.)\1{63}$/.test(value) && new Set(value.toLowerCase()).size >= 10, "Use an independently generated random key"),
+  COOKIE_NAME: z.string().regex(/^[A-Za-z0-9_-]+$/),
+  COOKIE_SECURE: z.enum(["true", "false"]).transform(value => value === "true"),
+  COOKIE_SAME_SITE: z.literal("strict"),
+  SMTP_HOST: optional,
+  SMTP_PORT: optional.transform(value => value === undefined ? undefined : Number(value)).pipe(z.number().int().min(1).max(65535).optional()),
+  SMTP_USER: optional,
+  SMTP_PASS: optional,
+  SMTP_FROM: optional,
+  SMTP_SECURE: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
+  DONATION_MIN_INR: z.coerce.number().int().min(1).max(999999999).default(1),
+  DONATION_MAX_INR: z.coerce.number().int().min(1).max(999999999).default(1000000),
+  RAZORPAY_API_ORIGIN: origin.optional().or(z.literal("").transform(() => undefined)),
+  RAZORPAY_KEY_ID: optional,
+  RAZORPAY_KEY_SECRET: optional,
+  RAZORPAY_WEBHOOK_SECRET: optional,
+  RAZORPAY_MONTHLY_COUNT: z.coerce.number().int().min(1).max(120).default(12),
+  TURNSTILE_SECRET: optional,
+  TURNSTILE_VERIFY_URL: optional.pipe(z.url().optional()),
+  PUBLIC_OTP_WHATSAPP_URL: optional.pipe(z.url().optional()),
+  OPUS_API_KEY: optional,
+  FORM_NOTIFY_EMAIL: optional.pipe(z.email().optional()),
+  CSR_TEAM_EMAIL: optional.pipe(z.email().optional()),
+  PASSWORD_BREACH_URL: optional.pipe(z.url().optional()),
+}).superRefine((value, ctx) => {
+  function reject(path: string, message: string) {
+    ctx.addIssue({ code: "custom", path: [path], message });
+  }
+  for (const field of ["TRUST_PROXY", "ADMIN_PROXY_IPS"] as const) {
+    try { trustedProxies(value[field]); } catch { reject(field, "Use exact proxy addresses or CIDRs"); }
+  }
+  if (!value.CORS_ORIGINS.includes(value.ADMIN_ORIGIN)) reject("CORS_ORIGINS", "Include ADMIN_ORIGIN");
+  if (value.TURNSTILE_SECRET && !value.TURNSTILE_VERIFY_URL) reject("TURNSTILE_VERIFY_URL", "Configure the verification endpoint");
+  for (const name of ["TURNSTILE_VERIFY_URL", "PUBLIC_OTP_WHATSAPP_URL"] as const) {
+    if (value[name] && new URL(value[name]).protocol !== "https:") reject(name, "HTTPS required");
+  }
+  if (value.DONATION_MIN_INR > value.DONATION_MAX_INR) reject("DONATION_MIN_INR", "Minimum exceeds maximum");
+  if (value.RAZORPAY_API_ORIGIN && !value.RAZORPAY_API_ORIGIN.startsWith("https://")) reject("RAZORPAY_API_ORIGIN", "HTTPS required");
+  if (value.NODE_ENV === "production" && (value.RAZORPAY_KEY_ID || value.RAZORPAY_KEY_SECRET || value.RAZORPAY_WEBHOOK_SECRET)
+    && !(value.RAZORPAY_API_ORIGIN && value.RAZORPAY_KEY_ID && value.RAZORPAY_KEY_SECRET && value.RAZORPAY_WEBHOOK_SECRET)) reject("RAZORPAY_KEY_ID", "Configure all Razorpay values together");
+  if (value.ACCESS_TOKEN_KEY === value.DATA_ENCRYPTION_KEY) reject("DATA_ENCRYPTION_KEY", "Use a separate key");
+  if (value.PASSWORD_BREACH_URL && new URL(value.PASSWORD_BREACH_URL).protocol !== "https:") reject("PASSWORD_BREACH_URL", "HTTPS required");
+  if (value.NODE_ENV === "production") {
+    if (!value.COOKIE_SECURE || !value.COOKIE_NAME.startsWith("__Secure-")) reject("COOKIE_NAME", "Configure a Secure __Secure- cookie");
+    if (value.CORS_ORIGINS.some(url => !url.startsWith("https://") || /localhost|127\.0\.0\.1|\[::1\]/i.test(url))) reject("CORS_ORIGINS", "Production requires HTTPS deployment origins");
+    if (!value.SMTP_HOST || !value.SMTP_PORT || !value.SMTP_FROM || !value.SMTP_USER || !value.SMTP_PASS) reject("SMTP_HOST", "Configure SMTP");
+    if (!value.PASSWORD_BREACH_URL) reject("PASSWORD_BREACH_URL", "Configure the HTTPS password breach prefix service");
+  }
+});
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
+  const parsed = schema.safeParse(env);
+  if (!parsed.success) {
+    throw new Error("Invalid environment: " + parsed.error.issues.map(issue => issue.path.join(".") + " (" + issue.message + ")").join(", "));
+  }
+  return parsed.data;
+}
+
+export type Config = ReturnType<typeof loadConfig>;
+
+export function trustedProxies(entries: string[]) {
+  const addresses = new BlockList();
+  for (const entry of entries) {
+    const [address, prefix, extra] = entry.split("/");
+    const family = isIP(address);
+    if (!family || extra !== undefined) throw new Error("Invalid proxy address");
+    const type = family === 4 ? "ipv4" : "ipv6";
+    if (prefix === undefined) addresses.addAddress(address, type);
+    else {
+      if (!/^\d+$/.test(prefix) || Number(prefix) < 1 || Number(prefix) > (family === 4 ? 32 : 128)) throw new Error("Invalid proxy prefix");
+      addresses.addSubnet(address, Number(prefix), type);
+    }
+  }
+  return (address: string) => {
+    const ip = address.toLowerCase().replace(/^::ffff:(?=\d+\.)/, "");
+    const family = isIP(ip);
+    return family ? addresses.check(ip, family === 4 ? "ipv4" : "ipv6") : false;
+  };
+}

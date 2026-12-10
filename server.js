@@ -1,10 +1,20 @@
 // LOAD ENV FIRST — MUST BE FIRST LINE
-import dotenv from "dotenv";
-dotenv.config();
+import "dotenv/config";
+import helmet from "helmet";
+import { z } from "zod";
+import mongoose from "mongoose";
+import { pathToFileURL } from "node:url";
+import { loadConfig, trustedProxies } from "./src/secure/env.ts";
+import { createUploads } from "./src/secure/uploads.ts";
+import { createForms, formIndexes } from "./src/secure/forms.ts";
+import { createDonations, donationIndexes } from "./src/secure/donations.ts";
+import { createAuth } from "./src/secure/auth.ts";
+import { createStaffRouter } from "./src/secure/staff.ts";
+import { ip, limit } from "./src/secure/rate.ts";
+import { secureIndexes } from "./src/secure/store.ts";
+import { rejectUnsafeKeys, reportError, requestId, HttpError, parse } from "./src/secure/http.ts";
 import express from "express";
 import cors from "cors";
-import connectDB from "./src/config/db.js";
-import activityLogRoutes from "./src/routes/activity/activityLogRoutes.js";
 // import adminRoutes from "./src/routes/adminRoutes.js";
 import bannerRoutes from "./src/routes/home_banner/bannerRoutes.js";
 import galleryImageRoutes from "./src/routes/galleryImageRoutes.js";
@@ -31,8 +41,6 @@ import testimonialRoutes from "./src/routes/testimonial/testimonialRoutes.js";
 import achievementRoutes from "./src/routes/achievement/achievementRoutes.js";
 import organizationRoutes from "./src/routes/add_by_admin/organizationRoutes.js";
 import eventRoutes from "./src/routes/add_by_admin/eventRoutes.js";
-import userRoutes from "./src/routes/user/userRoutes.js";
-import authRoutes from "./src/routes/auth/authRoutes.js";
 import sourceRoutes from "./src/routes/add_by_admin/sourceRoutes.js";
 import callTargetRoutes from "./src/routes/add_by_admin/callTargetRoutes.js";
 import coordinatorRoutes from "./src/routes/add_by_admin/coordinatorStatusRoutes.js";
@@ -67,54 +75,82 @@ import jobRoutes from "./src/routes/job/jobRoutes.js";
 import jobApplyRoutes from "./src/routes/job/jobApplyRoutes.js";
 import clickAnalyticsRoutes from "./src/routes/click_analytics/clickAnalytics.routes.js";
 import otpRoutes from "./src/routes/otpRoutes.js";
-import donationRoutes from "./src/routes/donation/DonationRoutes.js";
 import csrPartnershipRoutes from "./src/routes/csr_partnership/csrPartnershipRoutes.js";
 
+// Exact public reads retained for the existing website. Other legacy mutations stay closed.
+const publicReads = new Set([
+  "/galleryimage", "/gallery-video", "/category-image", "/blog", "/faq", "/objectives",
+  "/initiatives", "/events", "/published", "/recent-updates", "/newsletters", "/seo",
+  "/about-page", "/media-press/public", "/social-media/get", "/jobs/list",
+]);
+
+const cacheTimestamp = z.string().regex(/^\d{1,16}$/).optional();
+const noQuery = z.strictObject({});
+const galleryQuery = z.strictObject({ t: cacheTimestamp });
+const mediaQuery = z.strictObject({ section: z.string().regex(/^[a-z-]{1,40}$/).optional() });
+const seoPath = z.string().max(500).regex(/^\/[\p{L}\p{N}/_-]*$/u);
+
+export function createApp(config) {
 const app = express();
+const auth = createAuth(config);
+const payments = createDonations(config, auth);
+const intake = createForms(config, auth);
+app.disable("x-powered-by");
+app.set("trust proxy", trustedProxies([...config.TRUST_PROXY, ...config.ADMIN_PROXY_IPS]));
+app.use(requestId);
+app.use(helmet({
+  strictTransportSecurity: config.NODE_ENV === "production" ? { maxAge: 31536000, includeSubDomains: true } : false,
+  referrerPolicy: { policy: "strict-origin-when-cross-origin" },
+  contentSecurityPolicy: { directives: { frameAncestors: ["'none'"] } },
+}));
+app.use("/api/v1", (req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  const started = Date.now();
+  res.once("finish", () => console.info(JSON.stringify({
+    requestId: res.locals.requestId, userId: res.locals.actor?._id,
+    route: req.route?.path ?? "unmatched", method: req.method, status: res.statusCode, elapsedMs: Date.now() - started,
+  })));
+  next();
+});
+app.use(cors({
+  origin(origin, callback) { callback(null, Boolean(origin && config.CORS_ORIGINS.includes(origin))); },
+  credentials: true,
+}));
+app.use("/api/v1/payments/webhooks/razorpay", payments.webhook);
+app.use("/api/v1", async (req, _res, next) => {
+  if (!await auth.loadIdentity(req, req.res)) await limit(req, "global", ip(req), 300, 15 * 60_000);
+  next();
+});
+app.use(express.json({ limit: "100kb" }));
+app.use("/api/v1", rejectUnsafeKeys);
+app.use("/api/v1/auth", auth.router);
+app.use("/api/v1", createStaffRouter(config, auth));
+app.use("/api/v1", payments.router);
+app.use("/api/v1", createUploads(config, auth, intake));
+app.use("/api/v1", intake.router);
 
-// --- FIXED CORS ---- code
-
-const allowedOrigins = ["http://localhost:3000", "http://localhost:5173"];
-// const allowedOrigins = [
-//   "https://admin-namo-gange.vercel.app",
-//   "http://localhost:5173",
-// ];
-
-// app.use(
-//   cors({
-//     origin: function (origin, callback) {
-//       if (!origin || allowedOrigins.includes(origin)) {
-//         callback(null, true);
-//       } else {
-//         callback(new Error("Not allowed by CORS"));
-//       }
-//     },
-//     credentials: true,
-//   }),
-// );
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin) return callback(null, true);
-
-      if (allowedOrigins.some((o) => origin.startsWith(o))) {
-        callback(null, true);
-      } else {
-        callback(null, false);
-      }
-    },
-    credentials: true,
-  }),
-);
-app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-
-// Connect to MongoDB
-connectDB();
+app.use("/api/v1", (req, res, next) => {
+  const route = req.path.toLowerCase().replace(/\/$/, "");
+  if (["GET", "HEAD"].includes(req.method)) {
+    const seoMatch = /^\/seo\/page\/([^/]+)$/i.exec(req.path);
+    if (seoMatch) {
+      let decoded;
+      try { decoded = decodeURIComponent(seoMatch[1]); }
+      catch { return next(new HttpError(400, "Invalid page path")); }
+      parse(seoPath, decoded);
+      parse(galleryQuery, req.query);
+      return next();
+    }
+    if (publicReads.has(route)) {
+      parse(route === "/galleryimage" ? galleryQuery : route === "/media-press/public" ? mediaQuery : noQuery, req.query);
+      return next();
+    }
+  }
+  // Unclassified routes, including legacy account and donation mutations, have no live entry point.
+  res.status(404).json({ success: false, message: "Route unavailable", requestId: res.locals.requestId });
+});
 
 // Routes
-app.use("/api/v1/activity-logs", activityLogRoutes);
 // app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/banner", bannerRoutes);
 app.use("/api/v1/galleryImage", galleryImageRoutes);
@@ -141,8 +177,6 @@ app.use("/api/v1/testimonials", testimonialRoutes);
 app.use("/api/v1/achievements", achievementRoutes);
 app.use("/api/v1/organization", organizationRoutes);
 app.use("/api/v1/events", eventRoutes);
-app.use("/api/v1/users", userRoutes);
-app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/sources", sourceRoutes);
 app.use("/api/v1/call-target", callTargetRoutes);
 app.use("/api/v1/coordinator-status", coordinatorRoutes);
@@ -176,41 +210,30 @@ app.use("/api/v1/jobs", jobRoutes);
 app.use("/api/v1/job-apply", jobApplyRoutes);
 app.use("/api/v1/click-analytics", clickAnalyticsRoutes);
 app.use("/api/v1/otp", otpRoutes);
-app.use("/api/v1/donations", donationRoutes);
 app.use("/api/v1/csr-partnerships", csrPartnershipRoutes);
 
 app.get("/", (req, res) => res.send("Server Running"));
 
-// Server start
-app.listen(process.env.PORT, () => {
-  console.log(`Server running on ${process.env.PORT}`);
-});
+app.use((_req, _res, next) => next(new HttpError(404, "Route unavailable")));
+app.use(reportError);
+return app;
+}
 
-// Automated media discovery sync (GDELT / YouTube / RSS / LinkedIn).
-// Disabled unless ENABLE_MEDIA_SYNC=true. First run 60s after boot, then
-// every MEDIA_SYNC_INTERVAL_HOURS (default 24h). Also triggerable anytime
-// via POST /api/v1/discovery/run (admin).
-if (process.env.ENABLE_MEDIA_SYNC === "true") {
-  const intervalMs =
-    (Number(process.env.MEDIA_SYNC_INTERVAL_HOURS) || 24) * 60 * 60 * 1000;
-  let syncRunning = false;
-  const runSync = async () => {
-    if (syncRunning) return;
-    syncRunning = true;
-    try {
-      const result = await DiscoveryEngine.runHistorical();
-      console.log(
-        `Media sync done: queries=${result.totalQueries} discovered=${result.totalDiscovered} saved=${result.totalSaved}`
-      );
-    } catch (err) {
-      console.error("Media sync error:", err.message);
-    } finally {
-      syncRunning = false;
-    }
-  };
-  setTimeout(runSync, 60000);
-  setInterval(runSync, intervalMs);
-  console.log(
-    `Media sync enabled (every ${intervalMs / 3600000}h, first run in 60s)`
-  );
+export async function start() {
+  const config = loadConfig();
+  if (config.NODE_ENV === "production" && !config.TURNSTILE_SECRET) {
+    console.warn(JSON.stringify({ event: "turnstile_not_configured" }));
+  }
+  if (config.NODE_ENV === "production" && (!config.PUBLIC_OTP_WHATSAPP_URL || !config.OPUS_API_KEY)) console.warn(JSON.stringify({ event: "opus_otp_not_configured" }));
+  await mongoose.connect(config.MONGO_URL, { serverSelectionTimeoutMS: 5000 });
+  await Promise.all([secureIndexes(), donationIndexes(), formIndexes()]);
+  return createApp(config).listen(config.PORT, config.HOST, () => console.info(JSON.stringify({ event: "server_ready", port: config.PORT })));
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  start().catch(error => {
+    console.error(error instanceof Error && error.message.startsWith("Invalid environment:") ? error.message : "Backend startup failed");
+    process.exitCode = 1;
+    void mongoose.disconnect();
+  });
 }
