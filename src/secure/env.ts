@@ -38,6 +38,11 @@ const schema = z.object({
   TURNSTILE_VERIFY_URL: optional.pipe(z.url().optional()),
   PUBLIC_OTP_WHATSAPP_URL: optional.pipe(z.url().optional()),
   OPUS_API_KEY: optional,
+  // Team numbers for WhatsApp alerts on new forms and donations, comma-separated (10 digits or with 91 / +91).
+  ADMIN_WHATSAPP_NUMBERS: z.string().default("").transform(value => value.split(",").map(item => item.replace(/[\s-]/g, "")).filter(Boolean))
+    .pipe(z.array(z.string().regex(/^(\+?91)?[6-9]\d{9}$/, "Use 10-digit Indian mobile numbers")).max(10)),
+  // Number shown at the end of visitor WhatsApp messages ("For any help, call or WhatsApp").
+  WHATSAPP_CONTACT_PHONE: optional,
   FORM_NOTIFY_EMAIL: optional.pipe(z.email().optional()),
   CSR_TEAM_EMAIL: optional.pipe(z.email().optional()),
   PASSWORD_BREACH_URL: optional.pipe(z.url().optional()),

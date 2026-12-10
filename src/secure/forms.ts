@@ -12,6 +12,8 @@ import { ip, limit } from "./rate.ts";
 import { audit, database } from "./store.ts";
 import { mail, sendLetter } from "./mail.ts";
 import { teamLetter, visitorLetter, type FormRecord } from "./emailTemplates.ts";
+import { alertTeam, sendWhatsApp, whatsappConfigured } from "./whatsapp.ts";
+import { formTeamWhatsApp, formVisitorWhatsApp, otpWhatsApp } from "./whatsappMessages.ts";
 
 export const kindSchema = z.enum(["contact", "csr", "support", "volunteer", "member"]);
 export type Kind = z.infer<typeof kindSchema>;
@@ -96,16 +98,8 @@ export async function deliverPublicOtp(config: Config, kind: "email" | "mobile",
     catch { throw new HttpError(503, "Email verification temporarily unavailable"); }
     return;
   }
-  if (!config.PUBLIC_OTP_WHATSAPP_URL || !config.OPUS_API_KEY) throw new HttpError(503, "WhatsApp verification is not configured");
-  try {
-    const url = new URL(config.PUBLIC_OTP_WHATSAPP_URL);
-    if (url.protocol !== "https:") throw new Error();
-    url.searchParams.set("apikey", config.OPUS_API_KEY);
-    url.searchParams.set("mobile", address.replace(/^\+91/, ""));
-    url.searchParams.set("msg", "Your Namo Gange Trust verification code is " + code + ". Valid for 5 minutes.");
-    const response = await fetch(url, { method: "GET", redirect: "error", signal: AbortSignal.timeout(10_000) });
-    if (!response.ok) throw new Error();
-  } catch { throw new HttpError(503, "WhatsApp verification temporarily unavailable"); }
+  if (!whatsappConfigured(config)) throw new HttpError(503, "WhatsApp verification is not configured");
+  if (!await sendWhatsApp(config, address, otpWhatsApp(code), "otp")) throw new HttpError(503, "WhatsApp verification temporarily unavailable");
 }
 
 export function createForms(config: Config, auth: ReturnType<typeof createAuth>) {
@@ -156,7 +150,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     await limit(req, "public-otp-ip", ip(req), 10, hour);
     await limit(req, "public-otp-dest-short", address, 3, 15 * minute);
     await limit(req, "public-otp-dest-day", address, 10, day);
-    if (config.NODE_ENV === "production" && kind === "mobile" && (!config.PUBLIC_OTP_WHATSAPP_URL || !config.OPUS_API_KEY)) throw new HttpError(503, "WhatsApp verification is not configured");
+    if (config.NODE_ENV === "production" && kind === "mobile" && !config.OPUS_API_KEY) throw new HttpError(503, "WhatsApp verification is not configured");
     if (config.NODE_ENV === "production" && kind === "email" && (!config.SMTP_HOST || !config.SMTP_FROM)) throw new HttpError(503, "Email verification is not configured");
     const now = new Date(), id = hmac(key, "otp:" + address);
     const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
@@ -265,13 +259,17 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     return { kind: row.kind, reference: row.reference, name: row.name, email: row.email, mobile: row.mobile, data: row.data, createdAt: row.createdAt, fileIds: row.fileIds };
   }
 
-  // Emails go out after the record is safely stored and never delay or fail the submission.
+  // Emails and WhatsApp messages go out after the record is safely stored and never delay or fail the submission.
   function notify(row: FormRow) {
     const record = letterRecord(row);
     const team = row.kind === "csr" ? config.CSR_TEAM_EMAIL ?? config.FORM_NOTIFY_EMAIL : config.FORM_NOTIFY_EMAIL;
     const jobs: Array<[string, Promise<unknown>]> = [["visitor", sendLetter(config, row.email, visitorLetter(record))]];
     if (team) jobs.push(["team", sendLetter(config, team, teamLetter(record, config.ADMIN_ORIGIN))]);
     for (const [audience, job] of jobs) job.catch(() => console.warn(JSON.stringify({ event: "form_email_unavailable", audience, formId: row._id })));
+    alertTeam(config, formTeamWhatsApp(record, config.ADMIN_ORIGIN), "form:" + row.kind);
+    // Confirmation on the mobile entered in the form (fixed text; see formVisitorWhatsApp). CSR has no mobile field.
+    const visitorText = formVisitorWhatsApp(record, config.WHATSAPP_CONTACT_PHONE);
+    if (visitorText && row.mobile) void sendWhatsApp(config, row.mobile, visitorText, "form:" + row.kind + ":visitor");
   }
 
   const publicRoutes: Array<[string, Kind]> = [["/contact-enquiry", "contact"], ["/csr-partnerships/create", "csr"], ["/support/create", "support"], ["/volunteers/create", "volunteer"]];

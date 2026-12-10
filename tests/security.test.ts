@@ -515,12 +515,12 @@ test("development OTP uses the console only and production Opus uses restricted 
   const info = context.mock.method(console, "info", () => {});
   const gateway = context.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
     assert.equal(url.protocol, "https:");
-    assert.equal(url.searchParams.get("mobile"), "9123456780");
+    assert.equal(url.searchParams.get("mobile"), "919123456780");
     assert.equal(url.searchParams.get("apikey"), "test-fixture");
-    assert.match(url.searchParams.get("msg") ?? "", /132456/);
+    assert.match(url.searchParams.get("msg") ?? "", /^\*132456\* is your verification code for Namo Gange Trust\./);
     assert.equal(init.redirect, "error");
     assert.equal(init.method, "GET");
-    return new Response("OK");
+    return Response.json({ status: "success" });
   });
   const fixture = { ...config, PUBLIC_OTP_WHATSAPP_URL: "https://opus.example.invalid/send", OPUS_API_KEY: "test-fixture" };
   await deliverPublicOtp({ ...fixture, NODE_ENV: "development" }, "email", "otp@example.test", "132456");
@@ -528,9 +528,52 @@ test("development OTP uses the console only and production Opus uses restricted 
   assert.equal(info.mock.callCount(), 2);
   assert.equal(gateway.mock.callCount(), 0);
   await deliverPublicOtp({ ...fixture, NODE_ENV: "production" }, "mobile", "+919123456780", "132456");
-  assert.equal(info.mock.callCount(), 2);
   assert.equal(gateway.mock.callCount(), 1);
+  // The API key travels in the URL, so no log line may contain it.
+  assert.ok(info.mock.calls.every(call => !String(call.arguments[0]).includes("test-fixture")));
   await assert.rejects(deliverPublicOtp({ ...fixture, NODE_ENV: "production", OPUS_API_KEY: undefined }, "mobile", "+919123456780", "132456"), { status: 503 });
+  // Opus can answer HTTP 200 with a failure in the body: that is not a delivered code.
+  context.mock.method(console, "warn", () => {});
+  gateway.mock.mockImplementation(async () => Response.json({ status: "failed", message: "bad number" }));
+  await assert.rejects(deliverPublicOtp({ ...fixture, NODE_ENV: "production" }, "mobile", "+919123456780", "132456"), { status: 503 });
+});
+
+test("WhatsApp messages: plain text without emoji, fixed visitor text, team alerts to every team number", async context => {
+  const { formTeamWhatsApp, formVisitorWhatsApp, donationVisitorWhatsApp, donationTeamWhatsApp } = await import("../src/secure/whatsappMessages.ts");
+  const { alertTeam } = await import("../src/secure/whatsapp.ts");
+  const at = new Date("2026-12-10T09:30:00Z");
+  const base = { reference: "NGT-SUP-2026-ABCD1234", name: "Kiran Nair", email: "kiran_nair@example.test", mobile: "+919123456788", createdAt: at };
+  const support = { ...base, kind: "support" as const, data: { prefferedContribution: "Time", city: "Delhi", state: "Delhi", message: "I can *help* on weekends." } };
+  const contact = { ...base, kind: "contact" as const, reference: "NGT-ENQ-2026-ABCD1234", data: { enquiryType: "General Enquiry", message: "x".repeat(900) } };
+  const visitor = formVisitorWhatsApp(support, "+91 96549 00525") ?? "";
+  assert.match(visitor, /^\*Namo Gange Namaskar, Kiran Nair ji\*/);
+  assert.match(visitor, /• Reference: NGT-SUP-2026-ABCD1234/);
+  assert.match(visitor, /\*\+91 96549 00525\*/);
+  assert.doesNotMatch(visitor, /weekends/, "visitor copy never echoes free text");
+  assert.match(formVisitorWhatsApp(contact) ?? "", /We have \*received your message\*/);
+  assert.doesNotMatch(formVisitorWhatsApp(contact) ?? "", /xxxx/, "the visitor message never repeats what was typed");
+  assert.equal(formVisitorWhatsApp({ ...contact, kind: "csr" }), null, "CSR has no mobile field, so no visitor message");
+  for (const kind of ["volunteer", "member"] as const) assert.match(formVisitorWhatsApp({ ...contact, kind }) ?? "", /^\*Namo Gange Namaskar, Kiran Nair ji\*/);
+  const alert = formTeamWhatsApp(contact, "https://admin.namogange.org/");
+  assert.match(alert, /^\*NEW CONTACT ENQUIRY\*/);
+  assert.match(alert, /• \*Mobile:\* \+91 91234 56788/);
+  assert.match(alert, /• \*Email:\* kiran_nair@example\.test/, "underscores inside a word are kept");
+  assert.match(alert, /Open in admin panel: https:\/\/admin\.namogange\.org\/forms\/contact/);
+  assert.ok(alert.length < 1200, "long messages are shortened");
+  assert.match(formTeamWhatsApp(support, "https://admin.namogange.org"), /I can help on weekends\./, "WhatsApp markers in user text are removed");
+  const donation = { donorName: "Anita Singh", email: "anita@example.test", phone: "+919123456785", amountPaise: 250000, receipt: "NGT-DON-2026-RRGF67G1", paidAt: at,
+    missionTitle: "Disaster Relief", activityTitle: "Emergency dry rations", frequency: "one-time" as const, method: "Online (Razorpay)", paymentId: "pay_x", donationId: "x" };
+  assert.match(donationVisitorWhatsApp(donation), /generous donation of \*₹2,500\*/);
+  assert.match(donationTeamWhatsApp(donation, "https://admin.namogange.org"), /• \*Payment ID:\* pay_x/);
+  for (const text of [visitor, alert, donationVisitorWhatsApp(donation), donationTeamWhatsApp(donation, "https://admin.namogange.org")]) {
+    assert.doesNotMatch(text, /\p{Extended_Pictographic}/u, "no emoji");
+  }
+  context.mock.method(console, "info", () => {});
+  const sent: string[] = [];
+  context.mock.method(globalThis, "fetch", async (url: URL) => { sent.push(url.searchParams.get("mobile") ?? ""); return Response.json({ status: "success" }); });
+  alertTeam({ ...config, OPUS_API_KEY: "test-fixture", ADMIN_WHATSAPP_NUMBERS: ["9876543210", "+919123456780"] }, alert, "test");
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.deepEqual(sent.sort(), ["919123456780", "919876543210"]);
 });
 
 test("legacy accounts require an enrollment code and temporary passwords cannot produce a challenge", async () => {

@@ -11,6 +11,8 @@ import { ip, limit } from "./rate.ts";
 import { audit, database, live } from "./store.ts";
 import { email, mobile, name, objectId, opaqueToken, pan, pagination, text } from "./validation.ts";
 import { sendLetter } from "./mail.ts";
+import { alertTeam, sendWhatsApp } from "./whatsapp.ts";
+import { donationTeamWhatsApp, donationVisitorWhatsApp } from "./whatsappMessages.ts";
 import { renderEmail } from "./emailLayout.ts";
 import { donationTeamLetter, donationVisitorLetter, type DonationLetterData } from "./emailTemplates.ts";
 
@@ -159,6 +161,9 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     const jobs: Array<[string, Promise<unknown>]> = [["donor", sendLetter(config, record.email, donationVisitorLetter(data))]];
     if (notifyTeam && config.FORM_NOTIFY_EMAIL) jobs.push(["team", sendLetter(config, config.FORM_NOTIFY_EMAIL, donationTeamLetter(data, config.ADMIN_ORIGIN))]);
     for (const [audience, job] of jobs) job.catch(() => console.warn(JSON.stringify({ event: "donation_email_unavailable", audience, donationId: record._id })));
+    // WhatsApp only after a confirmed payment: the donor's thank-you and, for online payments, the team alert.
+    if (record.phone) void sendWhatsApp(config, record.phone, donationVisitorWhatsApp(data, config.WHATSAPP_CONTACT_PHONE), "donation:donor");
+    if (notifyTeam) alertTeam(config, donationTeamWhatsApp(data, config.ADMIN_ORIGIN), "donation");
   }
 
   async function stored(req: Request) {

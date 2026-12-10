@@ -224,7 +224,8 @@ export async function start() {
   if (config.NODE_ENV === "production" && !config.TURNSTILE_SECRET) {
     console.warn(JSON.stringify({ event: "turnstile_not_configured" }));
   }
-  if (config.NODE_ENV === "production" && (!config.PUBLIC_OTP_WHATSAPP_URL || !config.OPUS_API_KEY)) console.warn(JSON.stringify({ event: "opus_otp_not_configured" }));
+  if (config.NODE_ENV === "production" && !config.OPUS_API_KEY) console.warn(JSON.stringify({ event: "opus_whatsapp_not_configured" }));
+  if (config.NODE_ENV === "production" && !config.ADMIN_WHATSAPP_NUMBERS.length) console.warn(JSON.stringify({ event: "admin_whatsapp_numbers_not_set" }));
   await mongoose.connect(config.MONGO_URL, { serverSelectionTimeoutMS: 5000 });
   await Promise.all([secureIndexes(), donationIndexes(), formIndexes()]);
   return createApp(config).listen(config.PORT, config.HOST, () => console.info(JSON.stringify({ event: "server_ready", port: config.PORT })));
