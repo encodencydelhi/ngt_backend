@@ -1,32 +1,49 @@
 import multer from "multer";
 import path from "path";
 import fs from "fs";
+import { validateImageBuffer } from "../secure/imageValidation.ts";
+import { HttpError } from "../secure/http.ts";
 
 const uploadDir = path.join(process.cwd(), "uploads");
 
-// If uploads folder does NOT exist → create it
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
-  console.log("uploads folder created at:", uploadDir);
 }
 
-// const storage = multer.diskStorage({
-//   destination: function (req, file, cb) {
-//     cb(null, uploadDir);
-//   },
-//   filename: function (req, file, cb) {
-//     const ext = path.extname(file.originalname);
-//     const unique = Date.now() + "-" + Math.round(Math.random() * 1e9);
-//     cb(null, `${unique}${ext}`);
-//   },
-// });
 const storage = multer.memoryStorage();
 
 const upload = multer({
   storage,
   limits: {
-    fileSize: 5 * 1024 * 1024, // 5MB limit
+    fileSize: 5 * 1024 * 1024,
   },
 });
+
+/**
+ * Middleware that validates any uploaded image buffers are JPEG/PNG/WebP
+ * via magic bytes (rejects SVG, HTML, PDF). Adds validated+normalized
+ * buffer back to req.file.buffer.
+ */
+export function validateImageUpload(req, res, next) {
+  const filesList = [
+    ...(req.file ? [req.file] : []),
+    ...(req.files ? Object.values(req.files).flat() : []),
+  ];
+  if (filesList.length === 0) return next();
+
+  (async () => {
+    try {
+      for (const file of filesList) {
+        const validated = await validateImageBuffer(file.buffer);
+        file.buffer = validated.buffer;
+        file.mimetype = validated.contentType;
+      }
+      next();
+    } catch (error) {
+      if (error instanceof HttpError) return next(error);
+      next(new HttpError(error.status ?? 400, error.message ?? "Invalid upload"));
+    }
+  })().catch((error) => next(new HttpError(error.status ?? 400, error.message ?? "Invalid upload")));
+}
 
 export default upload;

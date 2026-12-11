@@ -6,6 +6,7 @@ import {
   resetSitePage,
   updatePublish,
   updateSection,
+  updateSeo,
 } from "../../controllers/site_pages/sitePageController.js";
 
 export function createSitePageRoutes(auth) {
@@ -16,6 +17,7 @@ export function createSitePageRoutes(auth) {
   router.get("/:key/defaults", ...permit(), getSiteDefaults);
   router.put("/:key/section/:sectionKey", ...permit(), updateSection);
   router.put("/:key/publish", ...permit(), updatePublish);
+  router.put("/:key/seo", ...permit(), updateSeo);
   router.post("/:key/reset", ...permit(), resetSitePage);
   router.get("/:key", getSitePage);
 

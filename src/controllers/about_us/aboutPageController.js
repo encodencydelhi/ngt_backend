@@ -1,5 +1,6 @@
 import AboutPage from "../../models/about_us/aboutPageModel.js";
 import cloudinary from "../../config/cloudinary.js";
+import { audit } from "../../secure/store.ts";
 
 const uploadToCloudinary = (buffer, folder = "about_page") =>
   new Promise((resolve, reject) => {
@@ -75,6 +76,7 @@ export const updateAboutSection = async (req, res) => {
     }
 
     const updateData = req.body;
+    const before = JSON.parse(JSON.stringify(page[sectionKey] || {}));
     if (!page[sectionKey]) {
       page[sectionKey] = {};
     }
@@ -87,6 +89,12 @@ export const updateAboutSection = async (req, res) => {
     page.status = req.body.status || page.status;
 
     const updatedPage = await page.save();
+
+    // ✅ Audit log
+    audit(req, "ABOUT_SECTION_UPDATE", "AboutPage", page._id.toString(), before, {
+      sectionKey,
+      updatedFields: updateData,
+    });
 
     res.status(200).json({
       success: true,

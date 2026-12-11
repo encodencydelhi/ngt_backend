@@ -1,5 +1,5 @@
 import express from "express";
-import upload from "../../utils/multer.js";
+import upload, { validateImageUpload } from "../../utils/multer.js";
 import {
   createSeo,
   getAllSeo,
@@ -12,7 +12,7 @@ import {
 export function createSeoRoutes(auth) {
   const router = express.Router();
 
-  // Create - with file uploads
+  // Create - with file uploads and image validation
   router.post(
     "/create",
     ...auth.requirePermission("settings.update"),
@@ -20,6 +20,7 @@ export function createSeoRoutes(auth) {
       { name: "page_banner", maxCount: 1 },
       { name: "open_graph", maxCount: 1 },
     ]),
+    validateImageUpload,
     createSeo,
   );
 
@@ -28,7 +29,7 @@ export function createSeoRoutes(auth) {
   router.get("/page/:path", getSeoByPath);
   router.get("/:id", ...auth.requirePermission("settings.update"), getSeoById);
 
-  // Update - with file uploads
+  // Update - with file uploads and image validation
   router.put(
     "/:id",
     ...auth.requirePermission("settings.update"),
@@ -36,6 +37,7 @@ export function createSeoRoutes(auth) {
       { name: "page_banner", maxCount: 1 },
       { name: "open_graph", maxCount: 1 },
     ]),
+    validateImageUpload,
     updateSeo,
   );
 

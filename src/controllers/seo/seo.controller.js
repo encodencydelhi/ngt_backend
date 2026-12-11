@@ -171,6 +171,9 @@
 
 import Seo from "../../models/seo/seo.model.js";
 import cloudinary from "../../config/cloudinary.js";
+import { audit } from "../../secure/store.ts";
+import { validateCloudinaryUrl, validateImageBuffer } from "../../secure/imageValidation.ts";
+import { HttpError } from "../../secure/http.ts";
 
 /* ================= CLOUDINARY HELPER ================= */
 const uploadToCloudinary = (buffer) =>
@@ -188,50 +191,44 @@ export const createSeo = async (req, res) => {
   try {
     const { page_name, page_path, metaTitle, metaDescription } = req.body;
 
-    // Basic validation
     if (!page_name || !page_path || !metaTitle || !metaDescription) {
-      return res.status(400).json({
-        success: false,
-        message:
-          "Page Name, Page Path, Meta Title and Meta Description are required",
-      });
+      throw new HttpError(400, "Page Name, Page Path, Meta Title and Meta Description are required");
     }
 
     // Check if page path already exists
     const existing = await Seo.findOne({ page_path });
     if (existing) {
-      return res.status(400).json({
-        success: false,
-        message: "SEO for this page already exists",
-      });
+      throw new HttpError(400, "SEO for this page already exists");
     }
 
-    // ✅ Handle file uploads
+    // ✅ Handle file uploads with magic-byte validation
     let pageBannerUrl = "";
     let openGraphImageUrl = "";
 
     if (req.files) {
       if (req.files.page_banner) {
-        const uploadResult = await uploadToCloudinary(
-          req.files.page_banner[0].buffer,
-        );
+        const validated = await validateImageBuffer(req.files.page_banner[0].buffer);
+        const uploadResult = await uploadToCloudinary(validated.buffer);
         pageBannerUrl = uploadResult.secure_url;
-      } else if (typeof req.body.page_banner === "string" && !req.file) {
+      } else if (typeof req.body.page_banner === "string" && req.body.page_banner) {
+        validateCloudinaryUrl(req.body.page_banner);
         pageBannerUrl = req.body.page_banner;
       }
       if (req.files.open_graph) {
-        const uploadResult = await uploadToCloudinary(
-          req.files.open_graph[0].buffer,
-        );
+        const validated = await validateImageBuffer(req.files.open_graph[0].buffer);
+        const uploadResult = await uploadToCloudinary(validated.buffer);
         openGraphImageUrl = uploadResult.secure_url;
-      } else if (typeof req.body.open_graph === "string" && !req.file) {
+      } else if (typeof req.body.open_graph === "string" && req.body.open_graph) {
+        validateCloudinaryUrl(req.body.open_graph);
         openGraphImageUrl = req.body.open_graph;
       }
     } else if (!req.file) {
-      if (typeof req.body.page_banner === "string") {
+      if (typeof req.body.page_banner === "string" && req.body.page_banner) {
+        validateCloudinaryUrl(req.body.page_banner);
         pageBannerUrl = req.body.page_banner;
       }
-      if (typeof req.body.open_graph === "string") {
+      if (typeof req.body.open_graph === "string" && req.body.open_graph) {
+        validateCloudinaryUrl(req.body.open_graph);
         openGraphImageUrl = req.body.open_graph;
       }
     }
@@ -255,6 +252,15 @@ export const createSeo = async (req, res) => {
 
     const seo = await Seo.create(seoData);
 
+    audit(req, "SEO_CREATE", "SEO", seo._id.toString(), undefined, {
+      page_name,
+      page_path,
+      metaTitle,
+      metaDescription,
+      page_banner: pageBannerUrl,
+      open_graph: openGraphImageUrl,
+    });
+
     res.status(201).json({
       success: true,
       message: "SEO created successfully",
@@ -271,7 +277,7 @@ export const createSeo = async (req, res) => {
 /* ================= GET ALL ================= */
 export const getAllSeo = async (req, res) => {
   try {
-    const seoList = await Seo.find().sort({ createdAt: -1 });
+    const seoList = await Seo.find({ deletedAt: null }).sort({ createdAt: -1 });
 
     res.json({
       success: true,
@@ -291,7 +297,7 @@ export const getSeoById = async (req, res) => {
   try {
     const seo = await Seo.findById(req.params.id);
 
-    if (!seo) {
+    if (!seo || seo.deletedAt) {
       return res.status(404).json({
         success: false,
         message: "SEO not found",
@@ -316,6 +322,7 @@ export const getSeoByPath = async (req, res) => {
     const seo = await Seo.findOne({
       page_path: req.params.path,
       status: "Active",
+      deletedAt: null,
     });
 
     if (!seo) {
@@ -366,12 +373,29 @@ export const updateSeo = async (req, res) => {
       }
     }
 
-    // ✅ Handle file uploads for update
+    // Capture before state
+    const before = {
+      page_name: seo.page_name,
+      page_path: seo.page_path,
+      h1tag: seo.h1tag,
+      page_banner: seo.page_banner,
+      metaTitle: seo.metaTitle,
+      metaKeywords: seo.metaKeywords,
+      metaDescription: seo.metaDescription,
+      banner_alt: seo.banner_alt,
+      open_graph: seo.open_graph,
+      openGraphTags: seo.openGraphTags,
+      schemaMarkup: seo.schemaMarkup,
+      status: seo.status,
+    };
+
+    // ✅ Handle file uploads for update with magic-byte validation
     let pageBannerUrl = seo.page_banner;
     let openGraphImageUrl = seo.open_graph;
 
     if (req.files) {
       if (req.files.page_banner) {
+        const validated = await validateImageBuffer(req.files.page_banner[0].buffer);
         // Delete old image from Cloudinary if exists
         if (seo.page_banner) {
           const publicId = seo.page_banner
@@ -382,15 +406,15 @@ export const updateSeo = async (req, res) => {
             .destroy(`namo_gange/seo/${publicId}`)
             .catch(() => {});
         }
-        const uploadResult = await uploadToCloudinary(
-          req.files.page_banner[0].buffer,
-        );
+        const uploadResult = await uploadToCloudinary(validated.buffer);
         pageBannerUrl = uploadResult.secure_url;
-      } else if (typeof req.body.page_banner === "string" && !req.file) {
+      } else if (typeof req.body.page_banner === "string" && req.body.page_banner) {
+        validateCloudinaryUrl(req.body.page_banner);
         pageBannerUrl = req.body.page_banner;
       }
 
       if (req.files.open_graph) {
+        const validated = await validateImageBuffer(req.files.open_graph[0].buffer);
         // Delete old image from Cloudinary if exists
         if (seo.open_graph) {
           const publicId = seo.open_graph.split("/").slice(-1)[0].split(".")[0];
@@ -398,18 +422,19 @@ export const updateSeo = async (req, res) => {
             .destroy(`namo_gange/seo/${publicId}`)
             .catch(() => {});
         }
-        const uploadResult = await uploadToCloudinary(
-          req.files.open_graph[0].buffer,
-        );
+        const uploadResult = await uploadToCloudinary(validated.buffer);
         openGraphImageUrl = uploadResult.secure_url;
-      } else if (typeof req.body.open_graph === "string" && !req.file) {
+      } else if (typeof req.body.open_graph === "string" && req.body.open_graph) {
+        validateCloudinaryUrl(req.body.open_graph);
         openGraphImageUrl = req.body.open_graph;
       }
     } else if (!req.file) {
-      if (typeof req.body.page_banner === "string") {
+      if (typeof req.body.page_banner === "string" && req.body.page_banner) {
+        validateCloudinaryUrl(req.body.page_banner);
         pageBannerUrl = req.body.page_banner;
       }
-      if (typeof req.body.open_graph === "string") {
+      if (typeof req.body.open_graph === "string" && req.body.open_graph) {
+        validateCloudinaryUrl(req.body.open_graph);
         openGraphImageUrl = req.body.open_graph;
       }
     }
@@ -449,6 +474,24 @@ export const updateSeo = async (req, res) => {
       runValidators: true,
     });
 
+    // Capture after state
+    const after = {
+      page_name: updated.page_name,
+      page_path: updated.page_path,
+      h1tag: updated.h1tag,
+      page_banner: updated.page_banner,
+      metaTitle: updated.metaTitle,
+      metaKeywords: updated.metaKeywords,
+      metaDescription: updated.metaDescription,
+      banner_alt: updated.banner_alt,
+      open_graph: updated.open_graph,
+      openGraphTags: updated.openGraphTags,
+      schemaMarkup: updated.schemaMarkup,
+      status: updated.status,
+    };
+
+    audit(req, "SEO_UPDATE", "SEO", req.params.id, before, after);
+
     res.json({
       success: true,
       message: "SEO updated successfully",
@@ -474,26 +517,33 @@ export const deleteSeo = async (req, res) => {
       });
     }
 
-    // ✅ Delete images from Cloudinary
-    if (seo.page_banner) {
-      const publicId = seo.page_banner.split("/").slice(-1)[0].split(".")[0];
-      await cloudinary.uploader
-        .destroy(`namo_gange/seo/${publicId}`)
-        .catch(() => {});
-    }
+    const before = {
+      page_name: seo.page_name,
+      page_path: seo.page_path,
+      h1tag: seo.h1tag,
+      page_banner: seo.page_banner,
+      metaTitle: seo.metaTitle,
+      metaKeywords: seo.metaKeywords,
+      metaDescription: seo.metaDescription,
+      banner_alt: seo.banner_alt,
+      open_graph: seo.open_graph,
+      openGraphTags: seo.openGraphTags,
+      schemaMarkup: seo.schemaMarkup,
+      status: seo.status,
+      deletedAt: seo.deletedAt,
+      deletedBy: seo.deletedBy,
+    };
 
-    if (seo.open_graph) {
-      const publicId = seo.open_graph.split("/").slice(-1)[0].split(".")[0];
-      await cloudinary.uploader
-        .destroy(`namo_gange/seo/${publicId}`)
-        .catch(() => {});
-    }
+    // ✅ Soft delete: mark as deleted instead of removing from DB
+    seo.deletedAt = new Date();
+    seo.deletedBy = res.locals.actor?._id?.toString() ?? null;
+    await seo.save();
 
-    await seo.deleteOne();
+    audit(req, "SEO_DELETE", "SEO", req.params.id, before, { deletedAt: seo.deletedAt, deletedBy: seo.deletedBy });
 
     res.json({
       success: true,
-      message: "SEO deleted successfully",
+      message: "SEO soft deleted successfully",
     });
   } catch (error) {
     res.status(500).json({

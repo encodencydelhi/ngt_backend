@@ -1,33 +1,46 @@
 import express from "express";
-import upload from "../../utils/multer.js";
-import {
-  createSeoCode,
-  getAllSeoCode,
-  getSeoCodeById,
-  updateSeoCode,
-  deleteSeoCode,
-} from "../../controllers/seo/seoCodeController.js";
-import authMiddleware from "../../middlewares/authMiddleware.js";
+import upload, { validateImageUpload } from "../../utils/multer.js";
+import { createSeoCode, getAllSeoCode, getSeoCodeById, updateSeoCode, deleteSeoCode } from "../../controllers/seo/seoCodeController.js";
 
-const router = express.Router();
+export function createSeoCodeRoutes(auth) {
+  const router = express.Router();
 
-const uploadFields = upload.fields([
-  { name: "google_search_console", maxCount: 1 },
-  { name: "report", maxCount: 1 },
-  { name: "sitemap", maxCount: 1 },
-]);
+  // Create - with file uploads and image validation
+  router.post(
+    "/create",
+    ...auth.requirePermission("settings.update"),
+    validateImageUpload,
+    upload.fields([
+      { name: "google_search_console", maxCount: 1 },
+      { name: "report", maxCount: 1 },
+      { name: "sitemap", maxCount: 1 },
+    ]),
+    createSeoCode,
+  );
 
-// Create
-router.post("/create", authMiddleware, uploadFields, createSeoCode);
+  // Read
+  router.get("/", ...auth.requirePermission("settings.update"), getAllSeoCode);
+  router.get("/:id", ...auth.requirePermission("settings.update"), getSeoCodeById);
 
-// Read
-router.get("/", getAllSeoCode);
-router.get("/:id", getSeoCodeById);
+  // Update - with file uploads and image validation, requires fresh authenticator
+  router.put(
+    "/:id",
+    ...auth.requirePermission("settings.update", true),
+    validateImageUpload,
+    upload.fields([
+      { name: "google_search_console", maxCount: 1 },
+      { name: "report", maxCount: 1 },
+      { name: "sitemap", maxCount: 1 },
+    ]),
+    updateSeoCode,
+  );
 
-// Update
-router.put("/:id", authMiddleware, uploadFields, updateSeoCode);
+  // Delete - requires fresh authenticator since it removes Cloudinary assets
+  router.delete(
+    "/:id",
+    ...auth.requirePermission("settings.update", true),
+    deleteSeoCode,
+  );
 
-// Delete
-router.delete("/:id", authMiddleware, deleteSeoCode);
-
-export default router;
+  return router;
+}

@@ -143,6 +143,16 @@ const seoSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
+
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
+
+    deletedBy: {
+      type: String,
+      default: null,
+    },
   },
   { timestamps: true },
 );

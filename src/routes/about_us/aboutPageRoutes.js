@@ -1,5 +1,5 @@
 import express from "express";
-import upload from "../../utils/multer.js";
+import upload, { validateImageUpload } from "../../utils/multer.js";
 import {
   getAboutPage,
   updateAboutSection,
@@ -19,6 +19,7 @@ export function createAboutPageRoutes(auth) {
     "/upload-image",
     ...auth.requirePermission("settings.update"),
     upload.single("image"),
+    validateImageUpload,
     uploadAboutImage,
   );
 

@@ -69,7 +69,7 @@ import heroRoutes from "./src/routes/hero/heroRoutes.js";
 import aboutRoutes from "./src/routes/about_us/aboutRoutes.js";
 import { createAboutPageRoutes } from "./src/routes/about_us/aboutPageRoutes.js";
 import { createSitePageRoutes } from "./src/routes/site_pages/sitePageRoutes.js";
-import seoCodeRoutes from "./src/routes/seo/seoCode.routes.js";
+import { createSeoCodeRoutes } from "./src/routes/seo/seoCode.routes.js";
 import socialRoutes from "./src/routes/seo/socialMediaRoutes.js";
 import jobRoutes from "./src/routes/job/jobRoutes.js";
 import jobApplyRoutes from "./src/routes/job/jobApplyRoutes.js";
@@ -97,6 +97,7 @@ const authenticatedCmsRoutes = [
   ["GET", /^\/site-pages\/[^/]+\/defaults$/],
   ["PUT", /^\/site-pages\/[^/]+\/section\/[^/]+$/],
   ["PUT", /^\/site-pages\/[^/]+\/publish$/],
+  ["PUT", /^\/site-pages\/[^/]+\/seo$/],
   ["POST", /^\/site-pages\/[^/]+\/reset$/],
 ];
 
@@ -226,7 +227,7 @@ app.use("/api/v1/heroes", heroRoutes);
 app.use("/api/v1/about-us", aboutRoutes);
 app.use("/api/v1/about-page", createAboutPageRoutes(auth));
 app.use("/api/v1/site-pages", createSitePageRoutes(auth));
-app.use("/api/v1/seo-code", seoCodeRoutes);
+app.use("/api/v1/seo-code", createSeoCodeRoutes(auth));
 app.use("/api/v1/social-media", socialRoutes);
 app.use("/api/v1/jobs", jobRoutes);
 app.use("/api/v1/job-apply", jobApplyRoutes);
