@@ -28,7 +28,7 @@ const seoSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["Active", "Inactive"],
+      enum: ["Active", "Inactive", "Deleted"],
       default: "Active",
     },
 
@@ -38,6 +38,16 @@ const seoSchema = new mongoose.Schema(
     },
 
     updated_by: {
+      type: String,
+      default: null,
+    },
+
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
+
+    deletedBy: {
       type: String,
       default: null,
     },

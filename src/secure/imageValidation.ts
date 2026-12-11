@@ -53,55 +53,66 @@ export function validateCloudinaryUrl(url: string): string {
 }
 
 /**
- * Sanitize SEO header/footer code — allow ONLY known safe patterns.
- * Strips <script> tags except GTM/GA snippets; removes event handlers, javascript: URLs.
+ * Strictly validate SEO tracking code: ONLY GTM (GTM-XXXX) or GA (G-XXXX / UA-XXXX-X)
+ * IDs are accepted. Raw HTML/script injection is rejected, and canonical snippets are
+ * generated in code.
  */
-export function sanitizeSeoCode(html: string): string {
-  if (!html || typeof html !== "string") return "";
+const GTM_ID_REGEX = /\bGTM-[A-Z0-9]{4,12}\b/;
+const GA4_ID_REGEX = /\bG-[A-Z0-9]{6,14}\b/;
+const UA_ID_REGEX = /\bUA-\d{4,10}-\d{1,4}\b/;
 
-  let out = html;
+export function sanitizeSeoCode(input: string, position: "header" | "footer" = "header"): string {
+  if (!input || typeof input !== "string") return "";
+  const trimmed = input.trim();
+  if (!trimmed) return "";
 
-  // 1) Remove all javascript: URLs in href/src
-  out = out.replace(/(\b(href|src|action|data|formaction)\s*=\s*["'])javascript:[^"']*(["'])/gi, "$1$3");
-
-  // 2) Remove event handlers (onclick, onload, onerror, etc.)
-  out = out.replace(/\s+on\w+\s*=\s*["'][^"']*["']/gi, "");
-
-  // 3) Remove <script> blocks EXCEPT known GTM/GA patterns
-  // Keep Google Tag Manager: (function(w,d,s,l,i){...})('GTM-XXXX')
-  // Keep Google Analytics: gtag('config', 'GA_MEASUREMENT_ID')
-  // Keep GTM noscript iframe
-  const allowedPatterns = [
-    /<script[^>]*>[\s\S]*?\(function\(w,d,s,l,i\)\{[\s\S]*?'GTM-[A-Z0-9]+'[\s\S]*?\)[\s\S]*?<\/script>/gi,
-    /<script[^>]*>[\s\S]*?gtag\([\s\S]*?['"]config['"][\s\S]*?<\/script>/gi,
-    /<noscript>[\s\S]*?<iframe[^>]*src=["']https:\/\/www\.googletagmanager\.com\/ns\.html\?id=GTM-[A-Z0-9]+["'][^>]*>[\s\S]*?<\/iframe>[\s\S]*?<\/noscript>/gi,
-  ];
-
-  // Replace non-allowed scripts with placeholder, then remove them
-  let placeholderId = 0;
-  const placeholders: string[] = [];
-
-  for (const pattern of allowedPatterns) {
-    out = out.replace(pattern, (match) => {
-      const ph = `{{ALLOWED_SCRIPT_${placeholderId++}}}`;
-      placeholders.push(match);
-      return ph;
-    });
+  const gtmMatch = GTM_ID_REGEX.exec(trimmed);
+  if (gtmMatch) {
+    const id = gtmMatch[0];
+    if (position === "footer") {
+      return `<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${id}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>`;
+    }
+    return `<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${id}');</script>`;
   }
 
-  // Remove all remaining <script>...</script> blocks
-  out = out.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
-
-  // Restore allowed scripts
-  for (let i = 0; i < placeholders.length; i++) {
-    out = out.replace(`{{ALLOWED_SCRIPT_${i}}}`, placeholders[i]);
+  const ga4Match = GA4_ID_REGEX.exec(trimmed) ?? UA_ID_REGEX.exec(trimmed);
+  if (ga4Match) {
+    const id = ga4Match[0];
+    return `<script async src="https://www.googletagmanager.com/gtag/js?id=${id}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${id}');</script>`;
   }
 
-  // 4) Remove remaining noscript blocks that aren't GTM
-  out = out.replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi, (match) => {
-    if (/googletagmanager\.com\/ns\.html\?id=GTM-[A-Z0-9]+/i.test(match)) return match;
-    return "";
-  });
+  throw new HttpError(400, "Only valid Google Tag Manager (GTM-...) or Google Analytics (G-... / UA-...) IDs are allowed");
+}
 
-  return out;
+const ALLOWED_SEO_FILES: Record<string, { ext: string; mimePrefix: string[] }> = {
+  google_search_console: { ext: ".html", mimePrefix: ["text/html", "text/plain"] },
+  report: { ext: ".txt", mimePrefix: ["text/plain"] },
+  sitemap: { ext: ".xml", mimePrefix: ["application/xml", "text/xml", "text/plain"] },
+};
+
+/**
+ * Validate non-image SEO verification/sitemap files (.html, .txt, .xml).
+ * Rejects binary/executable/null-byte payloads and mismatched extensions.
+ */
+export function validateSeoCodeFileBuffer(fieldName: string, originalName: string, buffer: Buffer): void {
+  const rule = ALLOWED_SEO_FILES[fieldName];
+  if (!rule) {
+    throw new HttpError(400, `Unexpected file field: ${fieldName}`);
+  }
+  const lower = (originalName || "").toLowerCase();
+  if (!lower.endsWith(rule.ext)) {
+    throw new HttpError(400, `${fieldName} must be a ${rule.ext} file`);
+  }
+  if (!buffer || buffer.length === 0) {
+    throw new HttpError(400, `${fieldName} file is empty`);
+  }
+  if (buffer.includes(0)) {
+    throw new HttpError(400, `${fieldName} contains invalid binary content`);
+  }
+  if (fieldName === "sitemap") {
+    const text = buffer.toString("utf8").trimStart();
+    if (!text.startsWith("<?xml") && !text.startsWith("<urlset") && !text.startsWith("<sitemapindex")) {
+      throw new HttpError(400, "sitemap must be a valid XML sitemap");
+    }
+  }
 }

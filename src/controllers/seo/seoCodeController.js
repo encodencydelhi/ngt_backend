@@ -1,6 +1,7 @@
 import SeoCode from "../../models/seo/seocodeModel.js";
 import cloudinary from "../../config/cloudinary.js";
 import { audit } from "../../secure/store.ts";
+import { HttpError } from "../../secure/http.ts";
 import { sanitizeSeoCode } from "../../secure/imageValidation.ts";
 
 /* ================= CLOUDINARY HELPER ================= */
@@ -44,9 +45,9 @@ export const createSeoCode = async (req, res) => {
   try {
     const { seo_header_code, seo_footer_code, status } = req.body;
 
-    // ✅ Sanitize header/footer code to prevent XSS
-    const sanitizedHeader = sanitizeSeoCode(seo_header_code);
-    const sanitizedFooter = sanitizeSeoCode(seo_footer_code);
+    // Strictly allow only GTM/GA tracking IDs and generate canonical snippets in code
+    const sanitizedHeader = sanitizeSeoCode(seo_header_code, "header");
+    const sanitizedFooter = sanitizeSeoCode(seo_footer_code, "footer");
 
     // Handle file uploads
     let googleSearchConsoleUrl = "";
@@ -90,7 +91,7 @@ export const createSeoCode = async (req, res) => {
       created_by: res.locals.actor?._id?.toString() ?? "system",
     });
 
-    audit(req, "SEO_CODE_CREATE", "SeoCode", newSeoCode._id.toString(), undefined, {
+    await audit(req, "SEO_CODE_CREATE", "SeoCode", newSeoCode._id.toString(), undefined, {
       seo_header_code: sanitizedHeader,
       seo_footer_code: sanitizedFooter,
     });
@@ -101,14 +102,14 @@ export const createSeoCode = async (req, res) => {
       data: newSeoCode,
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(error instanceof HttpError ? error.status : 500).json({ success: false, message: error.message });
   }
 };
 
 /* ================= GET ALL ================= */
 export const getAllSeoCode = async (req, res) => {
   try {
-    const list = await SeoCode.find().sort({ createdAt: -1 });
+    const list = await SeoCode.find({ deletedAt: null }).sort({ createdAt: -1 });
     res.json({ success: true, count: list.length, data: list });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -118,7 +119,7 @@ export const getAllSeoCode = async (req, res) => {
 /* ================= GET BY ID ================= */
 export const getSeoCodeById = async (req, res) => {
   try {
-    const data = await SeoCode.findById(req.params.id);
+    const data = await SeoCode.findOne({ _id: req.params.id, deletedAt: null });
     if (!data)
       return res.status(404).json({ success: false, message: "Not found" });
     res.json({ success: true, data });
@@ -130,7 +131,7 @@ export const getSeoCodeById = async (req, res) => {
 /* ================= UPDATE ================= */
 export const updateSeoCode = async (req, res) => {
   try {
-    const seoCode = await SeoCode.findById(req.params.id);
+    const seoCode = await SeoCode.findOne({ _id: req.params.id, deletedAt: null });
     if (!seoCode)
       return res.status(404).json({ success: false, message: "Not found" });
 
@@ -148,12 +149,12 @@ export const updateSeoCode = async (req, res) => {
     let seo_header_code = seoCode.seo_header_code;
     let seo_footer_code = seoCode.seo_footer_code;
 
-    // ✅ Sanitize header/footer code if provided
+    // Strictly allow only GTM/GA tracking IDs and generate canonical snippets in code
     if (req.body.seo_header_code !== undefined) {
-      seo_header_code = sanitizeSeoCode(req.body.seo_header_code);
+      seo_header_code = sanitizeSeoCode(req.body.seo_header_code, "header");
     }
     if (req.body.seo_footer_code !== undefined) {
-      seo_footer_code = sanitizeSeoCode(req.body.seo_footer_code);
+      seo_footer_code = sanitizeSeoCode(req.body.seo_footer_code, "footer");
     }
 
     if (req.files) {
@@ -222,11 +223,11 @@ export const updateSeoCode = async (req, res) => {
       status: updated.status,
     };
 
-    audit(req, "SEO_CODE_UPDATE", "SeoCode", req.params.id, before, after);
+    await audit(req, "SEO_CODE_UPDATE", "SeoCode", req.params.id, before, after);
 
     res.json({ success: true, message: "Updated successfully", data: updated });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(error instanceof HttpError ? error.status : 500).json({ success: false, message: error.message });
   }
 };
 
@@ -246,19 +247,19 @@ export const deleteSeoCode = async (req, res) => {
       status: seoCode.status,
     };
 
-    await deleteFromCloudinary(
-      seoCode.google_search_console,
-      "namo_gange/seo_code",
-      "raw",
-    );
-    await deleteFromCloudinary(seoCode.report, "namo_gange/seo_code", "raw");
-    await deleteFromCloudinary(seoCode.sitemap, "namo_gange/seo_code", "raw");
+    // Soft delete: preserve Cloudinary assets, set deletedAt/deletedBy
+    await SeoCode.findByIdAndUpdate(req.params.id, {
+      deletedAt: new Date(),
+      deletedBy: res.locals.actor?._id?.toString(),
+      status: "Deleted",
+    });
 
-    await seoCode.deleteOne();
+    await audit(req, "SEO_CODE_DELETE", "SeoCode", req.params.id, before, {
+      deletedAt: new Date(),
+      status: "Deleted",
+    });
 
-    audit(req, "SEO_CODE_DELETE", "SeoCode", req.params.id, before, undefined);
-
-    res.json({ success: true, message: "Deleted successfully" });
+    res.json({ success: true, message: "Soft deleted successfully" });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }

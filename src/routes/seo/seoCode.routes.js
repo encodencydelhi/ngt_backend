@@ -1,5 +1,5 @@
 import express from "express";
-import upload, { validateImageUpload } from "../../utils/multer.js";
+import upload, { validateSeoCodeUpload } from "../../utils/multer.js";
 import { createSeoCode, getAllSeoCode, getSeoCodeById, updateSeoCode, deleteSeoCode } from "../../controllers/seo/seoCodeController.js";
 
 export function createSeoCodeRoutes(auth) {
@@ -9,12 +9,12 @@ export function createSeoCodeRoutes(auth) {
   router.post(
     "/create",
     ...auth.requirePermission("settings.update"),
-    validateImageUpload,
     upload.fields([
       { name: "google_search_console", maxCount: 1 },
       { name: "report", maxCount: 1 },
       { name: "sitemap", maxCount: 1 },
     ]),
+    validateSeoCodeUpload,
     createSeoCode,
   );
 
@@ -26,12 +26,12 @@ export function createSeoCodeRoutes(auth) {
   router.put(
     "/:id",
     ...auth.requirePermission("settings.update", true),
-    validateImageUpload,
     upload.fields([
       { name: "google_search_console", maxCount: 1 },
       { name: "report", maxCount: 1 },
       { name: "sitemap", maxCount: 1 },
     ]),
+    validateSeoCodeUpload,
     updateSeoCode,
   );
 

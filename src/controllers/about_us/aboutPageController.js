@@ -91,7 +91,7 @@ export const updateAboutSection = async (req, res) => {
     const updatedPage = await page.save();
 
     // ✅ Audit log
-    audit(req, "ABOUT_SECTION_UPDATE", "AboutPage", page._id.toString(), before, {
+    await audit(req, "ABOUT_SECTION_UPDATE", "AboutPage", page._id.toString(), before, {
       sectionKey,
       updatedFields: updateData,
     });

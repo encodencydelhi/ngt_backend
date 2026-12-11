@@ -250,9 +250,17 @@ export const createSeo = async (req, res) => {
       created_by: res.locals.actor?._id?.toString() ?? "system",
     };
 
+    if (req.body.schemaMarkup && typeof req.body.schemaMarkup === "string" && req.body.schemaMarkup.trim()) {
+      try {
+        JSON.parse(req.body.schemaMarkup.trim());
+      } catch {
+        throw new HttpError(400, "schemaMarkup must be valid JSON");
+      }
+    }
+
     const seo = await Seo.create(seoData);
 
-    audit(req, "SEO_CREATE", "SEO", seo._id.toString(), undefined, {
+    await audit(req, "SEO_CREATE", "SEO", seo._id.toString(), undefined, {
       page_name,
       page_path,
       metaTitle,
@@ -469,6 +477,14 @@ export const updateSeo = async (req, res) => {
         res.locals.actor?._id?.toString() ?? seo.updated_by ?? null,
     };
 
+    if (req.body.schemaMarkup !== undefined && typeof req.body.schemaMarkup === "string" && req.body.schemaMarkup.trim()) {
+      try {
+        JSON.parse(req.body.schemaMarkup.trim());
+      } catch {
+        throw new HttpError(400, "schemaMarkup must be valid JSON");
+      }
+    }
+
     const updated = await Seo.findByIdAndUpdate(req.params.id, updateData, {
       new: true,
       runValidators: true,
@@ -490,7 +506,7 @@ export const updateSeo = async (req, res) => {
       status: updated.status,
     };
 
-    audit(req, "SEO_UPDATE", "SEO", req.params.id, before, after);
+    await audit(req, "SEO_UPDATE", "SEO", req.params.id, before, after);
 
     res.json({
       success: true,
@@ -539,7 +555,7 @@ export const deleteSeo = async (req, res) => {
     seo.deletedBy = res.locals.actor?._id?.toString() ?? null;
     await seo.save();
 
-    audit(req, "SEO_DELETE", "SEO", req.params.id, before, { deletedAt: seo.deletedAt, deletedBy: seo.deletedBy });
+    await audit(req, "SEO_DELETE", "SEO", req.params.id, before, { deletedAt: seo.deletedAt, deletedBy: seo.deletedBy });
 
     res.json({
       success: true,

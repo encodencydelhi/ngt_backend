@@ -20,15 +20,25 @@ const seoSchema = z.object({
   metaTitle: z.string().max(65).optional(),
   metaDescription: z.string().max(155).optional(),
   metaKeywords: z.string().optional(),
-  canonicalUrl: z.string().url().optional().or(z.string().regex(/^\/[^ ]*/)),
+  canonicalUrl: z.string().refine(
+    (v) => v === "" || (!v.startsWith("//") && (v.startsWith("https://") || v.startsWith("http://") || v.startsWith("/"))),
+    { message: "canonicalUrl must be empty, a URL, or a relative path" },
+  ).optional(),
   canonicalTag: z.string().optional(),
   openGraphTags: z.string().optional(),
   ogTitle: z.string().max(65).optional(),
   ogDescription: z.string().max(155).optional(),
-  ogImage: z.string().refine(v => !v || v.startsWith("https://res.cloudinary.com/") || v.startsWith("/"), { message: "ogImage must be Cloudinary URL or relative path" }).optional(),
+  ogImage: z.string().refine(
+    (v) => !v || (!v.startsWith("//") && (v.startsWith("https://res.cloudinary.com/") || v.startsWith("/"))),
+    { message: "ogImage must be Cloudinary URL or relative path" },
+  ).optional(),
   h1Tag: z.string().max(120).optional(),
   breadcrumbName: z.string().max(80).optional(),
-  schemaMarkup: z.string().optional(),
+  schemaMarkup: z.string().refine((v) => {
+    const trimmed = v.trim();
+    if (!trimmed) return true;
+    try { JSON.parse(trimmed); return true; } catch { return false; }
+  }, { message: "schemaMarkup must be valid JSON" }).optional(),
   robotsIndex: z.boolean().optional(),
   robotsFollow: z.boolean().optional(),
 }).strict();
@@ -40,35 +50,36 @@ const LINK_FIELDS = new Set([
 ]);
 /** Fields that hold image URLs; only Cloudinary or relative / paths are allowed. */
 const IMAGE_FIELDS = new Set([
-  "image", "imageAlt", "backgroundImage", "backgroundImageAlt",
-  "iconImage", "iconImageAlt", "phoneIcon", "phoneIconAlt",
-  "emailIcon", "emailIconAlt", "officeIcon", "officeIconAlt",
-  "sendIcon", "sendIconAlt", "mailIcon", "mailIconAlt",
-  "mapImage", "mapImageAlt", "rightImage", "rightImageAlt",
-  "arrowIcon", "arrowIconAlt", "portraitImage", "portraitImageAlt",
-  "ctaIcon", "ctaIconAlt", "bannerImage", "bannerAlt", "photo",
-  "cardImage", "photoAlt", "imageAlt", "icon",
+  "image", "backgroundImage", "iconImage", "phoneIcon", "emailIcon", "officeIcon",
+  "sendIcon", "mailIcon", "mapImage", "rightImage", "arrowIcon", "portraitImage",
+  "ctaIcon", "bannerImage", "photo", "cardImage",
 ]);
 
-const linkSchema = z.string().url().refine((v) => v.startsWith("http")).or(
-  z.string().regex(/^\/[^ ]*/),
-).refine((v) => {
+const linkSchema = z.string().refine((v) => {
+  if (!v) return true;
   if (v.startsWith("http")) return /^https?:\/\//.test(v);
+  if (v.startsWith("//")) return false;
   return /^\/#?[^ ]*/.test(v) || /^(#|tel:|mailto:)/.test(v);
 }, { message: "Invalid link" });
 
 const imageSchema = z.string().refine((v) => {
-  return v.startsWith("http") && v.startsWith("https://res.cloudinary.com") || v.startsWith("/") || !v;
+  if (!v) return true;
+  if (v.startsWith("//")) return false;
+  return v.startsWith("https://res.cloudinary.com/") || v.startsWith("/");
 }, { message: "Image must be a Cloudinary URL or a relative path" });
 
 const textSchema = (max) => z.string().max(max ?? 500);
+
+const isLinkField = (key) => LINK_FIELDS.has(key) || /(?:Href|Target)$/i.test(key);
+const isImageField = (key) =>
+  IMAGE_FIELDS.has(key) || (/(?:image|photo|portrait|banner|thumbnail)$/i.test(key) && !/alt$/i.test(key));
 
 const fieldValidator = (field) => {
   const key = field.key;
   let base;
   if (field.options) base = z.string().refine((v) => field.options.includes(v));
-  else if (IMAGE_FIELDS.has(key)) base = imageSchema;
-  else if (LINK_FIELDS.has(key)) base = linkSchema;
+  else if (isImageField(key)) base = imageSchema;
+  else if (isLinkField(key)) base = linkSchema;
   else if (field.max) base = textSchema(field.max);
   else base = z.unknown();
 
@@ -105,6 +116,70 @@ const pageKey = (value) => {
 
 const actorId = (res) => res.locals.actor?._id?.toString() ?? null;
 
+async function syncDocWithDefaults(doc) {
+  const source = SITE_PAGE_DEFAULTS[doc?.key];
+  if (!doc || !source) return doc;
+
+  let changed = false;
+  const nextDef = clone(source.definition);
+  const nextDefaults = clone(source.sections);
+
+  if (JSON.stringify(doc.definition) !== JSON.stringify(nextDef)) {
+    doc.definition = nextDef;
+    doc.markModified("definition");
+    changed = true;
+  }
+  if (JSON.stringify(doc.defaults) !== JSON.stringify(nextDefaults)) {
+    doc.defaults = nextDefaults;
+    doc.markModified("defaults");
+    changed = true;
+  }
+
+  const allowedKeys = new Set((nextDef?.sections || []).map((s) => s.key));
+  const currentSections = doc.sections && typeof doc.sections === "object" ? { ...doc.sections } : {};
+  let sectionsChanged = false;
+
+  for (const existingKey of Object.keys(currentSections)) {
+    if (!allowedKeys.has(existingKey)) {
+      delete currentSections[existingKey];
+      sectionsChanged = true;
+    }
+  }
+
+  for (const sectionMeta of nextDef?.sections || []) {
+    const sKey = sectionMeta.key;
+    const defSection = nextDefaults[sKey] || { isActive: true };
+    if (!currentSections[sKey] || typeof currentSections[sKey] !== "object") {
+      currentSections[sKey] = clone(defSection);
+      sectionsChanged = true;
+    } else {
+      const merged = { ...currentSections[sKey] };
+      let fieldAdded = false;
+      for (const [k, v] of Object.entries(defSection)) {
+        if (merged[k] === undefined) {
+          merged[k] = clone(v);
+          fieldAdded = true;
+        }
+      }
+      if (fieldAdded) {
+        currentSections[sKey] = merged;
+        sectionsChanged = true;
+      }
+    }
+  }
+
+  if (sectionsChanged) {
+    doc.sections = currentSections;
+    doc.markModified("sections");
+    changed = true;
+  }
+
+  if (changed) {
+    await doc.save();
+  }
+  return doc;
+}
+
 async function ensureSeeded() {
   for (const key of SITE_PAGE_KEYS) {
     const source = SITE_PAGE_DEFAULTS[key];
@@ -140,7 +215,7 @@ async function findPage(key) {
     doc = await SitePage.findOne({ key });
   }
   if (!doc) throw new HttpError(404, "Site page not found");
-  return doc;
+  return await syncDocWithDefaults(doc);
 }
 
 function summary(doc) {
@@ -163,6 +238,7 @@ export const listSitePages = async (req, res, next) => {
   try {
     await ensureSeeded();
     const docs = await SitePage.find({}).sort({ key: 1 });
+    await Promise.all(docs.map((doc) => syncDocWithDefaults(doc)));
     res.json({ success: true, count: docs.length, data: docs.map(summary) });
   } catch (error) {
     next(error);
@@ -226,7 +302,7 @@ export const updateSection = async (req, res, next) => {
     doc.markModified("sections");
     doc.updatedBy = actorId(res);
     await doc.save();
-    audit(req, "SITE_PAGE_SECTION_UPDATE", "SitePage", key, before, after);
+    await audit(req, "SITE_PAGE_SECTION_UPDATE", "SitePage", key, before, after);
     res.json({ success: true, data: validated });
   } catch (error) {
     if (error instanceof HttpError) return next(error);
@@ -255,7 +331,7 @@ export const updatePublish = async (req, res, next) => {
     doc.markModified("publish");
     doc.updatedBy = actorId(res);
     await doc.save();
-    audit(req, "SITE_PAGE_PUBLISH_UPDATE", "SitePage", key, before, publish);
+    await audit(req, "SITE_PAGE_PUBLISH_UPDATE", "SitePage", key, before, publish);
     res.json({ success: true, data: publish });
   } catch (error) {
     if (error instanceof HttpError) return next(error);
@@ -274,7 +350,7 @@ export const resetSitePage = async (req, res, next) => {
     doc.markModified("sections");
     doc.updatedBy = actorId(res);
     await doc.save();
-    audit(req, "SITE_PAGE_RESET", "SitePage", key, before, after);
+    await audit(req, "SITE_PAGE_RESET", "SitePage", key, before, after);
     res.json({ success: true, data: sections });
   } catch (error) {
     if (error instanceof HttpError) return next(error);
@@ -292,7 +368,7 @@ export const updateSeo = async (req, res, next) => {
     doc.updatedBy = actorId(res);
     await doc.save();
     const after = JSON.parse(JSON.stringify(doc.seo));
-    audit(req, "SITE_PAGE_SEO_UPDATE", "SitePage", key, before, after);
+    await audit(req, "SITE_PAGE_SEO_UPDATE", "SitePage", key, before, after);
     res.json({ success: true, data: doc.seo });
   } catch (error) {
     if (error instanceof HttpError) return next(error);
