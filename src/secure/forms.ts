@@ -16,14 +16,17 @@ import { alertTeam, sendWhatsApp, whatsappConfigured } from "./whatsapp.ts";
 import { formTeamWhatsApp, formVisitorWhatsApp, otpWhatsApp } from "./whatsappMessages.ts";
 import { contactPhone, siteSettings } from "./siteSettings.ts";
 
-export const kindSchema = z.enum(["contact", "csr", "support", "volunteer", "member"]);
+export const kindSchema = z.enum(["contact", "csr", "support", "volunteer", "member", "campus"]);
 export type Kind = z.infer<typeof kindSchema>;
 const minute = 60_000, hour = minute * 60, day = hour * 24;
 const optional = (max: number) => text(0, max).optional();
 const bot = z.strictObject({ formTicket: z.string().max(190), website: z.string().max(200).default(""), turnstileToken: z.string().max(2048).optional() });
 const empty = z.strictObject({});
-const referencePrefix: Record<Kind, string> = { contact: "ENQ", csr: "CSR", support: "SUP", volunteer: "VOL", member: "MEM" };
-const csrfActions = ["contact", "csr", "support", "volunteer", "member"] as const;
+const referencePrefix: Record<Kind, string> = { contact: "ENQ", csr: "CSR", support: "SUP", volunteer: "VOL", member: "MEM", campus: "CMP" };
+const csrfActions = ["contact", "csr", "support", "volunteer", "member", "campus"] as const;
+/** Student & Campus Engagement page: the programmes offered (same list as the page's dropdown) */
+export const campusProgrammes = ["Workshops & Talks", "Awareness Campaigns", "Community Sewa", "Yoga & Wellness", "Environment & Cleanliness", "Arts & Culture"] as const;
+const campusCommon = { email, city: text(2, 120), phone: mobile.optional(), details: optional(2000), consent: z.literal(true) };
 const schemas = {
   contact: z.strictObject({ name, email, phone: mobile.optional(), enquiryType: z.enum(["Volunteering", "Donations & Support", "CSR or partnerships", "Moksha Sewa / Last-rites assistance", "Media & Press", "General Enquiry"]), message: text(2, 2000) }),
   csr: z.strictObject({
@@ -52,6 +55,13 @@ const schemas = {
     referenceOneName: name.optional(), referenceOneMobile: mobile.optional(), referenceOneEmail: email.optional(),
     referenceTwoName: name.optional(), referenceTwoMobile: mobile.optional(), referenceTwoEmail: email.optional(),
   }),
+  // one form, three ways to join: an institution registers, a student joins, or a campus asks to start a chapter
+  campus: z.discriminatedUnion("formType", [
+    z.strictObject({ formType: z.literal("institution"), institutionName: text(2, 200), institutionType: text(2, 120), contactPerson: name,
+      programme: z.enum(campusProgrammes), groupSize: optional(60), ...campusCommon }),
+    z.strictObject({ formType: z.literal("student"), fullName: name, institutionName: optional(200), programme: z.enum(campusProgrammes), ...campusCommon }),
+    z.strictObject({ formType: z.literal("chapter"), institutionName: text(2, 200), facultyContact: name, groupSize: optional(60), ...campusCommon }),
+  ]),
 };
 type FormRow = {
   _id: ObjectId; kind: Kind; reference: string; name: string; email: string; mobile?: string; data: Record<string, unknown>;
@@ -248,7 +258,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       }
       if (attach) fileIds = await attach();
       const reference = readableReference(referencePrefix[kind], id.toHexString(), now);
-      await forms().insertOne({ _id: id, kind, reference, name: String(data.name ?? data.contactName ?? (data.firstName + " " + data.lastName)),
+      await forms().insertOne({ _id: id, kind, reference, name: String(data.name ?? data.contactName ?? data.fullName ?? data.contactPerson ?? data.facultyContact ?? (data.firstName + " " + data.lastName)),
         email: address, mobile: typeof phone === "string" ? phone : undefined, data: fields, status: "NEW", notes: "", version: 0,
         createdAt: now, updatedAt: now, deletedAt: null, ...(fileIds?.length && { fileIds }),
         ...(kind === "support" && { emailProofDigest: sha256(String(emailProof)), mobileProofDigest: sha256(String(mobileProof)) }) });
@@ -284,7 +294,8 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     if (visitorWhatsApp && visitorText && row.mobile) void sendWhatsApp(config, row.mobile, visitorText, "form:" + row.kind + ":visitor");
   }
 
-  const publicRoutes: Array<[string, Kind]> = [["/contact-enquiry", "contact"], ["/csr-partnerships/create", "csr"], ["/support/create", "support"], ["/volunteers/create", "volunteer"]];
+  const publicRoutes: Array<[string, Kind]> = [["/contact-enquiry", "contact"], ["/csr-partnerships/create", "csr"], ["/support/create", "support"], ["/volunteers/create", "volunteer"],
+    ["/campus-engagement/create", "campus"]];
   for (const [path, kind] of publicRoutes) {
     router.post(path, async (req, res) => {
       parse(empty, req.query);

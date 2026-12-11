@@ -11,6 +11,9 @@ import { createDonations, donationIndexes } from "./src/secure/donations.ts";
 import { createAuth } from "./src/secure/auth.ts";
 import { createStaffRouter } from "./src/secure/staff.ts";
 import { createSiteSettings } from "./src/secure/siteSettings.ts";
+import { createMedia } from "./src/secure/media/routes.ts";
+import { mediaIndexes, warmPosts } from "./src/secure/media/store.ts";
+import { startMediaFeedSchedule } from "./src/secure/media/sync.ts";
 import { ip, limit } from "./src/secure/rate.ts";
 import { secureIndexes } from "./src/secure/store.ts";
 import { rejectUnsafeKeys, reportError, requestId, HttpError, parse } from "./src/secure/http.ts";
@@ -66,11 +69,6 @@ import heroRoutes from "./src/routes/hero/heroRoutes.js";
 import aboutRoutes from "./src/routes/about_us/aboutRoutes.js";
 import { createAboutPageRoutes } from "./src/routes/about_us/aboutPageRoutes.js";
 import { createSitePageRoutes } from "./src/routes/site_pages/sitePageRoutes.js";
-import mediaPressRoutes from "./src/routes/media_press/mediaPressRoutes.js";
-import mediaFeedRoutes from "./src/routes/mediaFeed/mediaFeedRoutes.js";
-import adminMediaFeedRoutes from "./src/routes/mediaFeed/adminMediaFeedRoutes.js";
-import discoveryRoutes from "./src/routes/discovery/discoveryRoutes.js";
-import DiscoveryEngine from "./src/services/discoveryEngine.js";
 import seoCodeRoutes from "./src/routes/seo/seoCode.routes.js";
 import socialRoutes from "./src/routes/seo/socialMediaRoutes.js";
 import jobRoutes from "./src/routes/job/jobRoutes.js";
@@ -83,7 +81,7 @@ import csrPartnershipRoutes from "./src/routes/csr_partnership/csrPartnershipRou
 const publicReads = new Set([
   "/galleryimage", "/gallery-video", "/category-image", "/blog", "/faq", "/objectives",
   "/initiatives", "/events", "/published", "/recent-updates", "/newsletters", "/seo",
-  "/about-page", "/media-press/public", "/social-media/get", "/jobs/list",
+  "/about-page", "/social-media/get", "/jobs/list",
 ]);
 
 // Public read: GET /api/v1/site-pages/<key>
@@ -105,7 +103,6 @@ const authenticatedCmsRoutes = [
 const cacheTimestamp = z.string().regex(/^\d{1,16}$/).optional();
 const noQuery = z.strictObject({});
 const galleryQuery = z.strictObject({ t: cacheTimestamp });
-const mediaQuery = z.strictObject({ section: z.string().regex(/^[a-z-]{1,40}$/).optional() });
 const seoPath = z.string().max(500).regex(/^\/[\p{L}\p{N}/_-]*$/u);
 
 export function createApp(config) {
@@ -144,6 +141,8 @@ app.use("/api/v1", rejectUnsafeKeys);
 app.use("/api/v1/auth", auth.router);
 app.use("/api/v1", createStaffRouter(config, auth));
 app.use("/api/v1", createSiteSettings(config, auth).router);
+// Media & Press: website feed, visitor counts and Admin → Media Feed (media.* permissions)
+app.use("/api/v1", createMedia(config, auth).router);
 app.use("/api/v1", payments.router);
 app.use("/api/v1", createUploads(config, auth, intake));
 app.use("/api/v1", intake.router);
@@ -162,7 +161,7 @@ app.use("/api/v1", (req, res, next) => {
       return next();
     }
     if (publicReads.has(route)) {
-      parse(route === "/galleryimage" ? galleryQuery : route === "/media-press/public" ? mediaQuery : noQuery, req.query);
+      parse(route === "/galleryimage" ? galleryQuery : noQuery, req.query);
       return next();
     }
     const sitePageMatch = /^\/site-pages\/([^/]+)$/.exec(p);
@@ -227,10 +226,6 @@ app.use("/api/v1/heroes", heroRoutes);
 app.use("/api/v1/about-us", aboutRoutes);
 app.use("/api/v1/about-page", createAboutPageRoutes(auth));
 app.use("/api/v1/site-pages", createSitePageRoutes(auth));
-app.use("/api/v1/media-press", mediaPressRoutes);
-app.use("/api/v1/media-feed", mediaFeedRoutes);
-app.use("/api/v1/media-feed/admin", adminMediaFeedRoutes);
-app.use("/api/v1/discovery", discoveryRoutes);
 app.use("/api/v1/seo-code", seoCodeRoutes);
 app.use("/api/v1/social-media", socialRoutes);
 app.use("/api/v1/jobs", jobRoutes);
@@ -254,7 +249,9 @@ export async function start() {
   if (config.NODE_ENV === "production" && !config.OPUS_API_KEY) console.warn(JSON.stringify({ event: "opus_whatsapp_not_configured" }));
   if (config.NODE_ENV === "production" && !config.ADMIN_WHATSAPP_NUMBERS.length) console.warn(JSON.stringify({ event: "admin_whatsapp_numbers_not_set" }));
   await mongoose.connect(config.MONGO_URL, { serverSelectionTimeoutMS: 5000 });
-  await Promise.all([secureIndexes(), donationIndexes(), formIndexes()]);
+  await Promise.all([secureIndexes(), donationIndexes(), formIndexes(), mediaIndexes()]);
+  warmPosts();
+  startMediaFeedSchedule();
   return createApp(config).listen(config.PORT, config.HOST, () => console.info(JSON.stringify({ event: "server_ready", port: config.PORT })));
 }
 

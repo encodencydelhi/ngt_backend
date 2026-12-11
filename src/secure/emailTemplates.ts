@@ -3,7 +3,7 @@
 // confirmation must not become a way to send someone else arbitrary content. Team emails carry the details.
 import type { Field, EmailSpec } from "./emailLayout.ts";
 
-export type FormKind = "contact" | "csr" | "support" | "volunteer" | "member";
+export type FormKind = "contact" | "csr" | "support" | "volunteer" | "member" | "campus";
 export interface FormRecord {
   kind: FormKind; reference: string; name: string; email: string; mobile?: string;
   data: Record<string, unknown>; createdAt: Date; fileIds?: unknown[];
@@ -20,6 +20,9 @@ export const formatDate = (date: Date) => date.toLocaleDateString("en-IN", { day
 export const formatInr = (paise: number) => "₹" + (paise / 100).toLocaleString("en-IN", { minimumFractionDigits: paise % 100 ? 2 : 0, maximumFractionDigits: 2 });
 const reply = (email: string, subject: string) => "mailto:" + email + "?subject=" + encodeURIComponent(subject);
 const memberships: Record<string, string> = { "1year": "1 year", "3year": "3 years", lifetime: "Lifetime" };
+/** Student & Campus Engagement: the three ways to join, as the page names them */
+export const campusTypes: Record<string, string> = { institution: "Institution registration", student: "Student interest", chapter: "Campus chapter enquiry" };
+export const campusType = (d: Record<string, unknown>) => campusTypes[typeof d.formType === "string" ? d.formType : ""] ?? "Campus enquiry";
 
 interface Copy {
   department: string; signoff: string; noun: string;
@@ -120,6 +123,32 @@ const copy: Record<FormKind, Copy> = {
       ],
     },
   },
+  campus: {
+    department: "Student & Campus Engagement", signoff: "Campus Engagement Team", noun: "campus engagement request",
+    visitor: {
+      eyebrow: "Campus request received", headline: "Education, values", accent: "and sewa together.",
+      received: "Thank you for reaching out to Namo Gange Trust. We’ve received your campus engagement request.",
+      next: "Our campus engagement team will review the details and contact you by email about the next steps. If you write to us in the meantime, please mention your reference number.",
+      fields: (d, r) => [[["Request", campusType(d)], ["Submitted on", formatDate(r.createdAt)]], [["Programme", str(d.programme)], ["City", str(d.city)]]],
+    },
+    team: {
+      eyebrow: "New campus engagement request", headline: "A campus ready", accent: "to serve.",
+      summary: (d, r) => r.name + " sent " + (/^[aeiou]/i.test(campusType(d)) ? "an " : "a ") + campusType(d).toLowerCase() + " from the Student & Campus Engagement page" + (str(d.institutionName) ? " for " + str(d.institutionName) : "") + ".",
+      note: () => "Please contact them about the programme and the next steps.",
+      subject: (d, r) => "New " + campusType(d).toLowerCase() + ": " + (str(d.institutionName) || r.name) + " | " + r.reference,
+      sections: (d, r) => [
+        { title: "Contact details", rows: [
+          [["Name", r.name], ["Email", r.email]],
+          [["Phone", phone(d.phone)], ["City", str(d.city)]],
+        ] },
+        { title: "Request", rows: [
+          [["Request", campusType(d)], ["Programme", str(d.programme)]],
+          [["Institution", str(d.institutionName)], ["Institution type", str(d.institutionType)]],
+          [["Group / team size", str(d.groupSize)], ["Submitted on", formatDate(r.createdAt)]],
+        ], long: [["Additional details", str(d.details)]] },
+      ],
+    },
+  },
   member: {
     department: "Membership", signoff: "Membership Team", noun: "membership application",
     visitor: {
@@ -200,7 +229,7 @@ export function teamLetter(record: FormRecord, adminOrigin: string): Letter {
       reference: { label: "Reference number", value: record.reference, note: formatDate(record.createdAt) },
       sections: c.team.sections(d, record),
       buttons: [
-        { label: "Reply to " + (record.kind === "csr" ? "Enquirer" : record.kind === "volunteer" ? "Volunteer" : record.kind === "member" ? "Applicant" : record.kind === "support" ? "Supporter" : "Sender"),
+        { label: "Reply to " + (record.kind === "csr" ? "Enquirer" : record.kind === "volunteer" ? "Volunteer" : record.kind === "member" ? "Applicant" : record.kind === "support" ? "Supporter" : record.kind === "campus" ? "Requester" : "Sender"),
           href: reply(record.email, "Re: Namo Gange Trust " + c.noun + " | " + record.reference) },
         { label: "Open in Admin", href: adminOrigin.replace(/\/$/, "") + "/forms/" + record.kind, tone: "outline" },
       ],
