@@ -182,6 +182,15 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
   }
 
   const latest = (record: Donation) => payments().findOne({ donationId: record._id }, { sort: { capturedAt: -1 } });
+  /** A page of donations, each with its latest payment, in one database round trip */
+  async function withLatest(filter: Record<string, unknown>, page: number, size: number) {
+    const rows = await donations().aggregate<Donation & { latestPayment: Payment[] }>([
+      { $match: filter }, { $sort: { createdAt: -1 } }, { $skip: (page - 1) * size }, { $limit: size },
+      { $lookup: { from: payments().collectionName, localField: "_id", foreignField: "donationId", as: "latestPayment",
+        pipeline: [{ $sort: { capturedAt: -1 } }, { $limit: 1 }] } },
+    ]).toArray();
+    return rows.map(({ latestPayment, ...record }) => view(record as Donation, latestPayment[0] ?? null));
+  }
   async function customerState(record: Donation) {
     const paid = await latest(record);
     return { status: paid?.refundedAt ? "REFUNDED" : paid ? "SUCCESS" : record.status, reference: paid?.receipt,
@@ -341,8 +350,10 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     const input = parse(query, req.query);
     const filter = { deletedAt: input.archived === "true" ? { $type: "date" as const } : null,
       ...(input.frequency && { frequency: input.frequency }), ...(input.mission && { missionSlug: input.mission }) };
-    const [records, total, pending] = await Promise.all([
-      donations().find(filter).sort({ createdAt: -1 }).skip((input.page - 1) * input.limit).limit(input.limit).toArray(),
+    const showHistoric = input.page === 1 && input.archived === "false" && !input.frequency && !input.mission;
+    // every read at once: on a slow database the page costs one round trip, not five in a row
+    const [list, total, pending, [paidTotals], historic] = await Promise.all([
+      withLatest(filter, input.page, input.limit),
       donations().countDocuments(filter),
       donations().aggregate<{ count: number }>([
         { $match: { ...filter, status: "PENDING" } },
@@ -350,12 +361,11 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
           pipeline: [{ $limit: 1 }, { $project: { _id: 1 } }] } },
         { $match: { "payments.0": { $exists: false } } }, { $count: "count" },
       ]).toArray(),
+      payments().aggregate<{ amount: number; count: number }>([{ $match: { refundedAt: { $exists: false } } }, { $group: { _id: null, amount: { $sum: "$amountPaise" }, count: { $sum: 1 } } }]).toArray(),
+      showHistoric
+        ? database().collection("donations").find({}, { projection: { name: 1, email: 1, phone: 1, donationPackage: 1, amount: 1, createdAt: 1 } })
+          .sort({ createdAt: -1 }).limit(25).toArray() : Promise.resolve([]),
     ]);
-    const list = await Promise.all(records.map(async item => view(item, await latest(item))));
-    const [paidTotals] = await payments().aggregate([{ $match: { refundedAt: { $exists: false } } }, { $group: { _id: null, amount: { $sum: "$amountPaise" }, count: { $sum: 1 } } }]).toArray();
-    const historic = input.page === 1 && input.archived === "false" && !input.frequency && !input.mission
-      ? await database().collection("donations").find({}, { projection: { name: 1, email: 1, phone: 1, donationPackage: 1, amount: 1, createdAt: 1 } })
-        .sort({ createdAt: -1 }).limit(25).toArray() : [];
     res.json({ donations: [...list, ...historic.map(item => ({ _id: "legacy:" + item._id, fullName: item.name, email: item.email, phone: item.phone,
       sewaTitle: item.donationPackage, amount: item.amount, createdAt: item.createdAt, frequency: "one-time", status: "legacy", keepPrivate: true, paymentMethod: "other" }))],
       total, page: input.page, limit: input.limit, totalPages: Math.max(1, Math.ceil(total / input.limit)), stats: {
@@ -365,10 +375,8 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
   });
   router.get("/donations/admin/export", ...permit("donation.export", "exportData"), async (req, res) => {
     const input = parse(query, req.query);
-    const records = await donations().find({ ...(input.archived === "true" ? { deletedAt: { $type: "date" } } : live),
-      ...(input.frequency && { frequency: input.frequency }), ...(input.mission && { missionSlug: input.mission }) })
-      .sort({ createdAt: -1 }).skip((input.page - 1) * input.limit).limit(input.limit).toArray();
-    const data = await Promise.all(records.map(async item => view(item, await latest(item))));
+    const data = await withLatest({ ...(input.archived === "true" ? { deletedAt: { $type: "date" } } : live),
+      ...(input.frequency && { frequency: input.frequency }), ...(input.mission && { missionSlug: input.mission }) }, input.page, input.limit);
     await audit(req, "DONATION_EXPORTED", "donation", undefined, undefined, { count: data.length });
     res.attachment("donations.csv").type("text/csv").send(["Reference,Name,Email,Activity,INR,Status",
       ...data.map(item => [item.receiptNumber, item.fullName, item.email, item.sewaTitle, item.amount, item.status].map(csv).join(","))].join("\r\n"));

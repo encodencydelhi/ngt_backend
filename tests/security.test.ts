@@ -386,8 +386,8 @@ test("Razorpay stub checks amount, stored order, replay, duplicate and concurren
 
 test("new route code has no hard-delete calls", async () => {
   const { readdir, readFile } = await import("node:fs/promises");
-  const files = await readdir(new URL("../src/secure/", import.meta.url));
-  for (const name of files.filter(file => file.endsWith(".ts"))) {
+  const files = await readdir(new URL("../src/secure/", import.meta.url), { recursive: true });
+  for (const name of files.filter(file => file.endsWith(".ts")).map(file => file.replaceAll("\\", "/"))) {
     const content = await readFile(new URL("../src/secure/" + name, import.meta.url), "utf8");
     assert.doesNotMatch(content, /\.\s*(?:deleteOne|deleteMany|findByIdAndDelete|findOneAndDelete|remove|drop)\s*\(/, name);
   }

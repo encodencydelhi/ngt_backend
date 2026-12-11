@@ -3,7 +3,7 @@ import { ObjectId } from "mongodb";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import type { Config } from "./env.ts";
-import { audit, challenges, live, roles, sessions, staff, type Staff } from "./store.ts";
+import { audit, challenges, live, roles, sessions, staff, type Session, type Staff } from "./store.ts";
 import { compareSecret, enforcePassword, hashPassword, checkPassword, legacyHash, matchingStep, newTotp, packSecret, randomToken, sha256, unpackSecret } from "./crypto.ts";
 import { HttpError, cookie, parse } from "./http.ts";
 import { email, objectId, opaqueToken, text, totp } from "./validation.ts";
@@ -23,7 +23,7 @@ const challengeError = () => new HttpError(401, "Verification required or expire
 const resetMessage = { message: "If the account exists, you will receive a reset code." };
 const refreshPath = "/api/v1/auth";
 
-export const modules = ["staff", "role", "audit", "donation", "contact", "csr", "support", "volunteer", "member", "legacy", "settings"] as const;
+export const modules = ["staff", "role", "audit", "donation", "contact", "csr", "support", "volunteer", "member", "legacy", "settings", "media"] as const;
 export const operations = ["read", "create", "update", "archive", "restore", "export", "manage"] as const;
 export const permissions = modules.flatMap(module => operations.map(action => ({ _id: module + "." + action, key: module + "." + action, module, action, label: action })));
 export type Permission = `${typeof modules[number]}.${typeof operations[number]}`;
@@ -90,13 +90,20 @@ export function createAuth(config: Config) {
     catch { return false; }
     if (typeof token !== "object" || !objectId.safeParse(token.sub).success || !objectId.safeParse(token.sid).success) return false;
     const current = new Date();
-    const activeSession = await sessions().findOne({ _id: new ObjectId(token.sid), staffId: new ObjectId(token.sub), revokedAt: { $exists: false }, idleUntil: { $gt: current }, expiresAt: { $gt: current } });
-    if (!activeSession) return false;
-    const user = await staff().findOne({ _id: activeSession.staffId, ...live });
+    // session, staff member and role in one database round trip (every admin request makes this check)
+    const [found] = await sessions().aggregate<Session & { user: Staff[]; role: { permissionIds?: string[] }[] }>([
+      { $match: { _id: new ObjectId(token.sid), staffId: new ObjectId(token.sub), revokedAt: { $exists: false }, idleUntil: { $gt: current }, expiresAt: { $gt: current } } },
+      { $limit: 1 },
+      { $lookup: { from: staff().collectionName, localField: "staffId", foreignField: "_id", as: "user", pipeline: [{ $match: live }, { $limit: 1 }] } },
+      { $lookup: { from: roles().collectionName, localField: "user.roleId", foreignField: "_id", as: "role",
+        pipeline: [{ $match: { status: "ACTIVE", ...live } }, { $limit: 1 }, { $project: { permissionIds: 1 } }] } },
+    ]).toArray();
+    if (!found) return false;
+    const { user: [user], role: [role], ...activeSession } = found;
     if (!user || locked(user) || !user.encryptedTotp || user.mustChangePassword || credential(user) !== activeSession.credentialVersion) return false;
     res.locals.actor = user;
     res.locals.session = activeSession;
-    res.locals.permissions = await grants(user);
+    res.locals.permissions = user.superAdmin ? permissions.map(permission => permission.key) : user.roleId ? role?.permissionIds ?? [] : [];
     return true;
   }
 
