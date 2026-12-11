@@ -82,7 +82,8 @@ export const updateAboutSection = async (req, res) => {
       ...page[sectionKey].toObject(),
       ...updateData,
     };
-    page.updated_by = req.body.updated_by || page.updated_by;
+    page.updated_by =
+      res.locals.actor?._id?.toString() ?? page.updated_by ?? null;
     page.status = req.body.status || page.status;
 
     const updatedPage = await page.save();

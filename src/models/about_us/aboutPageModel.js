@@ -59,6 +59,7 @@ const heroSchema = new mongoose.Schema(
       { label: "Explore Our Work", href: "#what-we-do" },
     ] },
     backgroundImage: { type: String, default: "" },
+    backgroundImageAlt: { type: String, default: "" },
     stickySubNav: { type: [navItemSchema], default: [
       { label: "Who We Are", href: "#who-we-are" },
       { label: "Chairman's Message", href: "#chairmans-message" },
@@ -87,6 +88,7 @@ const whoWeAreSchema = new mongoose.Schema(
     ] },
     cta: { type: ctaSchema, default: { label: "See the Trust's Milestones", href: "#our-journey" } },
     rightImage: { type: String, default: "" },
+    rightImageAlt: { type: String, default: "" },
   },
   { _id: false }
 );
@@ -94,6 +96,7 @@ const whoWeAreSchema = new mongoose.Schema(
 const chairmansMessageSchema = new mongoose.Schema(
   {
     portraitImage: { type: String, default: "" },
+    portraitImageAlt: { type: String, default: "" },
     chairmanName: { type: String, default: "Vijay Sharma" },
     chairmanRole: { type: String, default: "Chairman, Namo Gange Trust" },
     eyebrow: { type: String, default: "CHAIRMAN'S MESSAGE" },
@@ -164,6 +167,7 @@ const pillarSchema = new mongoose.Schema(
     linkLabel: { type: String, required: true, trim: true },
     linkHref: { type: String, required: true, trim: true },
     image: { type: String, default: "" },
+    imageAlt: { type: String, default: "" },
   },
   { _id: false }
 );
@@ -268,6 +272,7 @@ const ourImpactSchema = new mongoose.Schema(
   {
     header: { type: ourImpactHeaderSchema, default: {} },
     bannerImage: { type: String, default: "" },
+    bannerImageAlt: { type: String, default: "" },
     reachYear: { type: Number, default: 2026 },
     reachLabel: { type: String, default: "COMMUNITY REACH & LIVELIHOODS" },
     widerImpactLabel: { type: String, default: "WIDER PROGRAMME IMPACT" },
@@ -361,6 +366,7 @@ const leadershipProfileSchema = new mongoose.Schema(
     name: { type: String, required: true, trim: true },
     bio: { type: String, required: true },
     image: { type: String, default: "" },
+    imageAlt: { type: String, default: "" },
     link: {
       href: { type: String, required: true, trim: true },
       label: { type: String, required: true, trim: true },
@@ -418,6 +424,7 @@ const mokshaSewaSchema = new mongoose.Schema(
     label: { type: String, default: "MOKSHA SEWA" },
     heading: { type: String, default: "Dignity in the final journey" },
     logoImage: { type: String, default: "" },
+    logoImageAlt: { type: String, default: "" },
     paragraphs: { type: [String], default: [
       "Free last-rites assistance in Delhi-NCR for eligible families facing financial hardship, people without family support and authorised unclaimed cases.",
       "Depending on the case, the team can coordinate transport, essential ritual materials and arrangements at the cremation ground.",
@@ -427,6 +434,7 @@ const mokshaSewaSchema = new mongoose.Schema(
     helplineLabel: { type: String, default: "24×7 HELPLINE" },
     helplineNumber: { type: String, default: "+91 92201 47229" },
     rightImage: { type: String, default: "" },
+    rightImageAlt: { type: String, default: "" },
   },
   { _id: false }
 );
@@ -462,6 +470,7 @@ const workWithUsSchema = new mongoose.Schema(
   {
     header: { type: workWithUsHeaderSchema, default: {} },
     bannerImage: { type: String, default: "" },
+    bannerImageAlt: { type: String, default: "" },
     bannerCaption: { type: String, default: "Illustrative visual" },
     actionCards: { type: [actionCardSchema], default: [
       {

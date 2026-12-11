@@ -216,12 +216,23 @@ export const createSeo = async (req, res) => {
           req.files.page_banner[0].buffer,
         );
         pageBannerUrl = uploadResult.secure_url;
+      } else if (typeof req.body.page_banner === "string" && !req.file) {
+        pageBannerUrl = req.body.page_banner;
       }
       if (req.files.open_graph) {
         const uploadResult = await uploadToCloudinary(
           req.files.open_graph[0].buffer,
         );
         openGraphImageUrl = uploadResult.secure_url;
+      } else if (typeof req.body.open_graph === "string" && !req.file) {
+        openGraphImageUrl = req.body.open_graph;
+      }
+    } else if (!req.file) {
+      if (typeof req.body.page_banner === "string") {
+        pageBannerUrl = req.body.page_banner;
+      }
+      if (typeof req.body.open_graph === "string") {
+        openGraphImageUrl = req.body.open_graph;
       }
     }
 
@@ -239,7 +250,7 @@ export const createSeo = async (req, res) => {
       openGraphTags: req.body.openGraphTags || "",
       schemaMarkup: req.body.schemaMarkup || "",
       status: req.body.status || "Active",
-      created_by: req.userId,
+      created_by: res.locals.actor?._id?.toString() ?? "system",
     };
 
     const seo = await Seo.create(seoData);
@@ -375,6 +386,8 @@ export const updateSeo = async (req, res) => {
           req.files.page_banner[0].buffer,
         );
         pageBannerUrl = uploadResult.secure_url;
+      } else if (typeof req.body.page_banner === "string" && !req.file) {
+        pageBannerUrl = req.body.page_banner;
       }
 
       if (req.files.open_graph) {
@@ -389,6 +402,15 @@ export const updateSeo = async (req, res) => {
           req.files.open_graph[0].buffer,
         );
         openGraphImageUrl = uploadResult.secure_url;
+      } else if (typeof req.body.open_graph === "string" && !req.file) {
+        openGraphImageUrl = req.body.open_graph;
+      }
+    } else if (!req.file) {
+      if (typeof req.body.page_banner === "string") {
+        pageBannerUrl = req.body.page_banner;
+      }
+      if (typeof req.body.open_graph === "string") {
+        openGraphImageUrl = req.body.open_graph;
       }
     }
 
@@ -418,7 +440,8 @@ export const updateSeo = async (req, res) => {
           ? req.body.schemaMarkup
           : seo.schemaMarkup,
       status: req.body.status || seo.status,
-      updated_by: req.userId,
+      updated_by:
+        res.locals.actor?._id?.toString() ?? seo.updated_by ?? null,
     };
 
     const updated = await Seo.findByIdAndUpdate(req.params.id, updateData, {

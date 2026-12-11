@@ -61,10 +61,11 @@ import agsEventRoutes from "./src/routes/add_by_admin/agsEventRoutes.js";
 import collegeRoutes from "./src/routes/college/collegeRoutes.js";
 import clientStatusRoutes from "./src/routes/clientStatus/clientStatus.routes.js";
 import agsPaymentRoutes from "./src/routes/ags/agsPayment.routes.js";
-import seoRoutes from "./src/routes/seo/seo.routes.js";
+import { createSeoRoutes } from "./src/routes/seo/seo.routes.js";
 import heroRoutes from "./src/routes/hero/heroRoutes.js";
 import aboutRoutes from "./src/routes/about_us/aboutRoutes.js";
-import aboutPageRoutes from "./src/routes/about_us/aboutPageRoutes.js";
+import { createAboutPageRoutes } from "./src/routes/about_us/aboutPageRoutes.js";
+import { createSitePageRoutes } from "./src/routes/site_pages/sitePageRoutes.js";
 import mediaPressRoutes from "./src/routes/media_press/mediaPressRoutes.js";
 import mediaFeedRoutes from "./src/routes/mediaFeed/mediaFeedRoutes.js";
 import adminMediaFeedRoutes from "./src/routes/mediaFeed/adminMediaFeedRoutes.js";
@@ -84,6 +85,22 @@ const publicReads = new Set([
   "/initiatives", "/events", "/published", "/recent-updates", "/newsletters", "/seo",
   "/about-page", "/media-press/public", "/social-media/get", "/jobs/list",
 ]);
+
+// Public read: GET /api/v1/site-pages/<key>
+const sitePageKeyPattern = /^[a-z][a-zA-Z0-9]{0,30}$/;
+// Authenticated CMS writes — each route is guarded by auth.authenticate + requirePermission
+const authenticatedCmsRoutes = [
+  ["PUT", /^\/about-page\/section\/[^/]+$/],
+  ["POST", /^\/about-page\/upload-image$/],
+  ["POST", /^\/seo\/create$/],
+  ["PUT", /^\/seo\/[^/]+$/],
+  ["DELETE", /^\/seo\/[^/]+$/],
+  ["GET", /^\/site-pages$/],
+  ["GET", /^\/site-pages\/[^/]+\/defaults$/],
+  ["PUT", /^\/site-pages\/[^/]+\/section\/[^/]+$/],
+  ["PUT", /^\/site-pages\/[^/]+\/publish$/],
+  ["POST", /^\/site-pages\/[^/]+\/reset$/],
+];
 
 const cacheTimestamp = z.string().regex(/^\d{1,16}$/).optional();
 const noQuery = z.strictObject({});
@@ -132,9 +149,10 @@ app.use("/api/v1", createUploads(config, auth, intake));
 app.use("/api/v1", intake.router);
 
 app.use("/api/v1", (req, res, next) => {
-  const route = req.path.toLowerCase().replace(/\/$/, "");
+  const p = req.path.length > 1 ? req.path.replace(/\/+$/, "") : req.path;
+  const route = p.toLowerCase();
   if (["GET", "HEAD"].includes(req.method)) {
-    const seoMatch = /^\/seo\/page\/([^/]+)$/i.exec(req.path);
+    const seoMatch = /^\/seo\/page\/([^/]+)$/i.exec(p);
     if (seoMatch) {
       let decoded;
       try { decoded = decodeURIComponent(seoMatch[1]); }
@@ -147,7 +165,13 @@ app.use("/api/v1", (req, res, next) => {
       parse(route === "/galleryimage" ? galleryQuery : route === "/media-press/public" ? mediaQuery : noQuery, req.query);
       return next();
     }
+    const sitePageMatch = /^\/site-pages\/([^/]+)$/.exec(p);
+    if (sitePageMatch && sitePageKeyPattern.test(sitePageMatch[1])) {
+      parse(noQuery, req.query);
+      return next();
+    }
   }
+  if (authenticatedCmsRoutes.some(([method, pattern]) => method === req.method && pattern.test(p))) return next();
   // Unclassified routes, including legacy account and donation mutations, have no live entry point.
   res.status(404).json({ success: false, message: "Route unavailable", requestId: res.locals.requestId });
 });
@@ -198,10 +222,11 @@ app.use("/api/v1/ags-events", agsEventRoutes);
 app.use("/api/v1/colleges", collegeRoutes);
 app.use("/api/v1/client-status", clientStatusRoutes);
 app.use("/api/v1/ags-payment", agsPaymentRoutes);
-app.use("/api/v1/seo", seoRoutes);
+app.use("/api/v1/seo", createSeoRoutes(auth));
 app.use("/api/v1/heroes", heroRoutes);
 app.use("/api/v1/about-us", aboutRoutes);
-app.use("/api/v1/about-page", aboutPageRoutes);
+app.use("/api/v1/about-page", createAboutPageRoutes(auth));
+app.use("/api/v1/site-pages", createSitePageRoutes(auth));
 app.use("/api/v1/media-press", mediaPressRoutes);
 app.use("/api/v1/media-feed", mediaFeedRoutes);
 app.use("/api/v1/media-feed/admin", adminMediaFeedRoutes);

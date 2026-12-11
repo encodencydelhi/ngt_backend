@@ -5,12 +5,22 @@ import {
   updateAboutSection,
   uploadAboutImage,
 } from "../../controllers/about_us/aboutPageController.js";
-import authMiddleware from "../../middlewares/authMiddleware.js";
 
-const router = express.Router();
+export function createAboutPageRoutes(auth) {
+  const router = express.Router();
 
-router.get("/", getAboutPage);
-router.put("/section/:sectionKey", authMiddleware, updateAboutSection);
-router.post("/upload-image", authMiddleware, upload.single("image"), uploadAboutImage);
+  router.get("/", getAboutPage);
+  router.put(
+    "/section/:sectionKey",
+    ...auth.requirePermission("settings.update"),
+    updateAboutSection,
+  );
+  router.post(
+    "/upload-image",
+    ...auth.requirePermission("settings.update"),
+    upload.single("image"),
+    uploadAboutImage,
+  );
 
-export default router;
+  return router;
+}

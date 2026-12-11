@@ -1,0 +1,25 @@
+import express from "express";
+import {
+  getSiteDefaults,
+  getSitePage,
+  listSitePages,
+  resetSitePage,
+  updatePublish,
+  updateSection,
+} from "../../controllers/site_pages/sitePageController.js";
+
+export function createSitePageRoutes(auth) {
+  const router = express.Router();
+  const permit = () => auth.requirePermission("settings.update");
+
+  router.get("/", ...permit(), listSitePages);
+  router.get("/:key/defaults", ...permit(), getSiteDefaults);
+  router.put("/:key/section/:sectionKey", ...permit(), updateSection);
+  router.put("/:key/publish", ...permit(), updatePublish);
+  router.post("/:key/reset", ...permit(), resetSitePage);
+  router.get("/:key", getSitePage);
+
+  return router;
+}
+
+export default createSitePageRoutes;

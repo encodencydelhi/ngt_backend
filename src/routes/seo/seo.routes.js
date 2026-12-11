@@ -8,38 +8,39 @@ import {
   updateSeo,
   deleteSeo,
 } from "../../controllers/seo/seo.controller.js";
-import authMiddleware from "../../middlewares/authMiddleware.js";
 
-const router = express.Router();
+export function createSeoRoutes(auth) {
+  const router = express.Router();
 
-// Create - with file uploads
-router.post(
-  "/create",
-  authMiddleware,
-  upload.fields([
-    { name: "page_banner", maxCount: 1 },
-    { name: "open_graph", maxCount: 1 },
-  ]),
-  createSeo,
-);
+  // Create - with file uploads
+  router.post(
+    "/create",
+    ...auth.requirePermission("settings.update"),
+    upload.fields([
+      { name: "page_banner", maxCount: 1 },
+      { name: "open_graph", maxCount: 1 },
+    ]),
+    createSeo,
+  );
 
-// Read
-router.get("/", getAllSeo);
-router.get("/page/:path", getSeoByPath);
-router.get("/:id", getSeoById);
+  // Read
+  router.get("/", ...auth.requirePermission("settings.update"), getAllSeo);
+  router.get("/page/:path", getSeoByPath);
+  router.get("/:id", ...auth.requirePermission("settings.update"), getSeoById);
 
-// Update - with file uploads
-router.put(
-  "/:id",
-  authMiddleware,
-  upload.fields([
-    { name: "page_banner", maxCount: 1 },
-    { name: "open_graph", maxCount: 1 },
-  ]),
-  updateSeo,
-);
+  // Update - with file uploads
+  router.put(
+    "/:id",
+    ...auth.requirePermission("settings.update"),
+    upload.fields([
+      { name: "page_banner", maxCount: 1 },
+      { name: "open_graph", maxCount: 1 },
+    ]),
+    updateSeo,
+  );
 
-// Delete
-router.delete("/:id", authMiddleware, deleteSeo);
+  // Delete
+  router.delete("/:id", ...auth.requirePermission("settings.update"), deleteSeo);
 
-export default router;
+  return router;
+}
