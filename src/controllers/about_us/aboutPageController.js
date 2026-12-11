@@ -1,3 +1,4 @@
+import { z } from "zod";
 import AboutPage from "../../models/about_us/aboutPageModel.js";
 import cloudinary from "../../config/cloudinary.js";
 import { audit } from "../../secure/store.ts";
@@ -101,6 +102,48 @@ export const updateAboutSection = async (req, res) => {
       message: `${sectionKey} updated successfully`,
       data: updatedPage,
     });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const updateAboutPublish = async (req, res) => {
+  try {
+    const page = await AboutPage.findOne();
+    if (!page) {
+      return res.status(404).json({ success: false, message: "About page not found" });
+    }
+    const imageSchema = z.string().refine(
+      (v) => !v || (!v.startsWith("//") && (v.startsWith("https://res.cloudinary.com/") || v.startsWith("/"))),
+      { message: "Image must be a Cloudinary URL or a relative path" },
+    );
+    const publishSchema = z.object({
+      status: z.enum(["Published", "Draft"]).optional(),
+      visibility: z.enum(["Public", "Private"]).optional(),
+      publishedAt: z.string().optional(),
+      author: z.string().optional(),
+      showInNavigation: z.boolean().optional(),
+      menuOrder: z.number().int().optional(),
+      featuredImage: imageSchema.optional(),
+    }).strict();
+    const merged = { ...(page.publish || {}), ...(req.body ?? {}) };
+    const parsed = publishSchema.safeParse(merged);
+    if (!parsed.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid publish data: " + parsed.error.issues.map((i) => i.message).join("; "),
+      });
+    }
+    const before = JSON.parse(JSON.stringify(page.publish || {}));
+    page.publish = parsed.data;
+    page.markModified("publish");
+    if (parsed.data.status) {
+      page.status = parsed.data.status === "Draft" ? "Inactive" : "Active";
+    }
+    page.updated_by = res.locals.actor?._id?.toString() ?? page.updated_by ?? null;
+    await page.save();
+    await audit(req, "ABOUT_PUBLISH_UPDATE", "AboutPage", page._id.toString(), before, parsed.data);
+    res.status(200).json({ success: true, data: parsed.data });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
