@@ -241,6 +241,11 @@ test("all six forms persist into admin, support needs both OTP proofs and privat
     assert.equal((await authFetch("/forms/admin/contact/" + archive.id + "/restore", "POST", { version: archive.version })).status, 200);
     assert.equal((await (await authFetch("/forms/admin/contact?archived=true")).json()).total, 0);
     assert.equal((await (await authFetch("/forms/admin/contact")).json()).total, 1);
+    // Media Enquiries page: contact enquiries filtered by enquiry type; other forms refuse the filter
+    assert.equal((await (await authFetch("/forms/admin/contact?topic=" + encodeURIComponent("General Enquiry"))).json()).total, 1);
+    assert.equal((await (await authFetch("/forms/admin/contact?topic=" + encodeURIComponent("Media & Press"))).json()).total, 0);
+    assert.equal((await authFetch("/forms/admin/contact?topic=Anything")).status, 400);
+    assert.equal((await authFetch("/forms/admin/csr?topic=" + encodeURIComponent("Media & Press"))).status, 400);
   } finally { shift.mock.restore(); }
 
 });

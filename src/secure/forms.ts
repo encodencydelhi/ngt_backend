@@ -27,9 +27,10 @@ const referencePrefix: Record<Kind, string> = { contact: "ENQ", csr: "CSR", supp
 const csrfActions = ["contact", "csr", "support", "volunteer", "member", "campus"] as const;
 /** Student & Campus Engagement page: the programmes offered (same list as the page's dropdown) */
 export const campusProgrammes = ["Workshops & Talks", "Awareness Campaigns", "Community Sewa", "Yoga & Wellness", "Environment & Cleanliness", "Arts & Culture"] as const;
+const contactTopics = ["Volunteering", "Donations & Support", "CSR or partnerships", "Moksha Sewa / Last-rites assistance", "Media & Press", "General Enquiry"] as const;
 const campusCommon = { email, city: text(2, 120), phone: mobile.optional(), details: optional(2000), consent: z.literal(true) };
 const schemas = {
-  contact: z.strictObject({ name, email, phone: mobile.optional(), enquiryType: z.enum(["Volunteering", "Donations & Support", "CSR or partnerships", "Moksha Sewa / Last-rites assistance", "Media & Press", "General Enquiry"]), message: text(2, 2000) }),
+  contact: z.strictObject({ name, email, phone: mobile.optional(), enquiryType: z.enum(contactTopics), message: text(2, 2000) }),
   csr: z.strictObject({
     purpose: z.enum(["Discuss a partnership", "Request project documents", "Employee volunteering", "In-kind support", "Joint implementation", "General partnership enquiry"]),
     project: z.enum(["Ann Sewa", "Meri Beti Mera Abhimaan", "Community Health Camps", "Aviral Ganga", "Traditional Arts & Crafts", "Moksha Sewa", "Other mission"]),
@@ -289,7 +290,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     };
     const [type, title, detail, team] = copy[row.kind];
     return { type, title, team, message: [row.name, detail, row.reference].filter(Boolean).join(" · "),
-      link: "/forms/" + row.kind + "?open=" + row._id.toHexString(), permission: (row.kind + ".read") as Permission,
+      link: (row.kind === "contact" && d.enquiryType === "Media & Press" ? "/media-enquiries" : "/forms/" + row.kind) + "?open=" + row._id.toHexString(), permission: (row.kind + ".read") as Permission,
       entity: { collection: "forms" as const, id: row._id } };
   }
 
@@ -325,19 +326,23 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     });
   }
 
+  // contact enquiries can be listed by enquiry type (Admin → Media Enquiries shows "Media & Press")
+  const topicFor = (kind: Kind) => kind === "contact" ? z.enum(contactTopics).optional() : z.never().optional();
+
   for (const kind of csrfActions) {
     const prefix = "/forms/admin/" + kind;
     router.get(prefix, ...auth.requirePermission((kind + ".read") as Permission), async (req, res) => {
       const query = parse(z.strictObject({ ...pagination, archived: z.enum(["true", "false"]).default("false"),
-        status: z.enum(["NEW", "IN_PROGRESS", "CLOSED"]).optional() }), req.query);
-      const filter = { kind, deletedAt: query.archived === "true" ? { $type: "date" as const } : null, ...(query.status && { status: query.status }) };
+        status: z.enum(["NEW", "IN_PROGRESS", "CLOSED"]).optional(), topic: topicFor(kind) }), req.query);
+      const filter = { kind, deletedAt: query.archived === "true" ? { $type: "date" as const } : null, ...(query.status && { status: query.status }),
+        ...(query.topic && { "data.enquiryType": query.topic }) };
       const [total, items] = await Promise.all([forms().countDocuments(filter),
         forms().find(filter).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray()]);
       res.json({ total, items: items.map(item => show(item)) });
     });
     router.get(prefix + "/export", ...auth.requirePermission((kind + ".export") as Permission, "exportData"), async (req, res) => {
-      const query = parse(z.strictObject(pagination), req.query);
-      const items = await forms().find({ kind, deletedAt: null }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
+      const query = parse(z.strictObject({ ...pagination, topic: topicFor(kind) }), req.query);
+      const items = await forms().find({ kind, deletedAt: null, ...(query.topic && { "data.enquiryType": query.topic }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
       await audit(req, "FORM_EXPORTED", kind, undefined, undefined, { count: items.length });
       res.attachment(kind + ".csv").type("text/csv").send(["Reference,Name,Email,Phone,Status",
         ...items.map(item => [item.reference, item.name, item.email, item.mobile, item.status].map(csvCell).join(","))].join("\r\n"));
