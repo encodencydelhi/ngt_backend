@@ -8,6 +8,7 @@ import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { donationIndexes, hmac } from "../src/secure/donations.ts";
 import { formIndexes } from "../src/secure/forms.ts";
+import { notificationIndexes } from "../src/secure/notifications.ts";
 import { cleanUpload } from "../src/secure/uploads.ts";
 import { virusScan } from "../src/secure/fileScan.ts";
 import { loadConfig } from "../src/secure/env.ts";
@@ -31,7 +32,7 @@ const config = loadConfig({
 before(async () => {
   memory = await MongoMemoryServer.create({ binary: { version: process.env.MONGOMS_VERSION || "8.0.10" } });
   await mongoose.connect(memory.getUri("ngt_security_test"));
-  await Promise.all([secureIndexes(), donationIndexes(), formIndexes()]);
+  await Promise.all([secureIndexes(), donationIndexes(), formIndexes(), notificationIndexes()]);
   await staff().insertOne({ _id: new ObjectId(), email: "test@example.com", username: "test", mobile: "+919123456789",
     first_name: "Example", last_name: "Account", password: await hashPassword(password), status: "Active", createdAt: new Date(), superAdmin: true, selfEnrollment: true });
   server = await new Promise(resolve => {
@@ -240,8 +241,57 @@ test("all six forms persist into admin, support needs both OTP proofs and privat
     assert.equal((await authFetch("/forms/admin/contact/" + archive.id + "/restore", "POST", { version: archive.version })).status, 200);
     assert.equal((await (await authFetch("/forms/admin/contact?archived=true")).json()).total, 0);
     assert.equal((await (await authFetch("/forms/admin/contact")).json()).total, 1);
+    // Media Enquiries page: contact enquiries filtered by enquiry type; other forms refuse the filter
+    assert.equal((await (await authFetch("/forms/admin/contact?topic=" + encodeURIComponent("General Enquiry"))).json()).total, 1);
+    assert.equal((await (await authFetch("/forms/admin/contact?topic=" + encodeURIComponent("Media & Press"))).json()).total, 0);
+    assert.equal((await authFetch("/forms/admin/contact?topic=Anything")).status, 400);
+    assert.equal((await authFetch("/forms/admin/csr?topic=" + encodeURIComponent("Media & Press"))).status, 400);
   } finally { shift.mock.restore(); }
 
+});
+
+test("admin bell: every submission raises an alert for staff who can read it; read and dismiss are per person and nothing is deleted", async () => {
+  assert.equal((await fetch(base + "/notifications/admin")).status, 401);
+  const list = async (token = adminToken) => (await fetch(base + "/notifications/admin", { headers: { Authorization: "Bearer " + token } })).json();
+  const all = await list();
+  const types = new Set(all.notifications.map((item: { type: string }) => item.type));
+  for (const type of ["ENQUIRY", "CSR", "SUPPORT", "VOLUNTEER", "MEMBER", "CAMPUS"]) assert.ok(types.has(type), type);
+  assert.equal(all.unreadCount, all.notifications.length);
+  const contact = all.notifications.find((item: { type: string }) => item.type === "ENQUIRY");
+  assert.match(contact.link, /^\/forms\/contact\?open=[a-f0-9]{24}$/);
+  assert.equal(contact.permission, undefined);
+  assert.equal(contact.readBy, undefined);
+
+  // a role with only contact.read sees contact alerts and nothing else
+  const { roles, sessions } = await import("../src/secure/store.ts");
+  const { newTotp, packSecret } = await import("../src/secure/crypto.ts");
+  const jwt = (await import("jsonwebtoken")).default;
+  const roleId = new ObjectId(), staffId = new ObjectId(), sid = new ObjectId(), now = new Date(), until = new Date(Date.now() + 60_000);
+  await roles().insertOne({ _id: roleId, name: "Contact desk", slug: "CONTACT_DESK", status: "ACTIVE", permissionIds: ["contact.read"], createdAt: now, version: 0 });
+  await staff().insertOne({ _id: staffId, first_name: "Contact", last_name: "Desk", username: "contactdesk", email: "desk@example.com", mobile: "+919123456701",
+    password: await hashPassword(password), status: "Active", roleId, encryptedTotp: packSecret(newTotp(), config.DATA_ENCRYPTION_KEY, staffId.toHexString()), createdAt: now });
+  await sessions().insertOne({ _id: sid, staffId, credentialVersion: 0, createdAt: now, digest: raw(), expiresAt: until, idleUntil: until, freshUntil: until });
+  const desk = jwt.sign({ sid: sid.toHexString() }, Buffer.from(config.ACCESS_TOKEN_KEY, "hex"), {
+    subject: staffId.toHexString(), algorithm: "HS256", issuer: "ngt-staff", audience: "ngt-admin", expiresIn: 60 });
+  const deskList = await list(desk);
+  assert.ok(deskList.notifications.length > 0);
+  assert.ok(deskList.notifications.every((item: { type: string }) => item.type === "ENQUIRY"));
+  const csr = all.notifications.find((item: { type: string }) => item.type === "CSR");
+  const deskHeaders = { Authorization: "Bearer " + desk, Origin: admin, "Content-Type": "application/json" };
+  assert.equal((await fetch(base + "/notifications/admin/" + csr._id + "/read", { method: "PATCH", headers: deskHeaders, body: JSON.stringify({ read: true }) })).status, 404);
+
+  // reading and dismissing only change it for the person who did it
+  assert.equal((await authFetch("/notifications/admin/" + contact._id + "/read", "PATCH", { read: true })).status, 204);
+  assert.equal((await list()).unreadCount, all.unreadCount - 1);
+  assert.equal((await list(desk)).unreadCount, deskList.unreadCount);
+  assert.equal((await authFetch("/notifications/admin/" + contact._id + "/read", "PATCH", { read: false })).status, 204);
+  assert.equal((await authFetch("/notifications/admin/" + contact._id, "DELETE")).status, 204);
+  assert.ok(!(await list()).notifications.some((item: { _id: string }) => item._id === contact._id));
+  assert.ok((await list(desk)).notifications.some((item: { _id: string }) => item._id === contact._id));
+  assert.equal(await database().collection("ngt_admin_notifications").countDocuments({ _id: new ObjectId(contact._id) }), 1);
+  assert.equal((await authFetch("/notifications/admin/read-all", "PATCH", {})).status, 204);
+  assert.equal((await list()).unreadCount, 0);
+  assert.ok((await list(desk)).unreadCount > 0);
 });
 
 test("donation configuration without keys records a pending pledge and does not issue a receipt", async () => {

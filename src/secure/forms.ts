@@ -11,10 +11,11 @@ import { name, email, mobile, objectId, opaqueToken, pagination, pincode, text, 
 import { ip, limit } from "./rate.ts";
 import { audit, database } from "./store.ts";
 import { mail, sendLetter } from "./mail.ts";
-import { teamLetter, visitorLetter, type FormRecord } from "./emailTemplates.ts";
+import { campusType, teamLetter, visitorLetter, type FormRecord } from "./emailTemplates.ts";
 import { alertTeam, sendWhatsApp, whatsappConfigured } from "./whatsapp.ts";
 import { formTeamWhatsApp, formVisitorWhatsApp, otpWhatsApp } from "./whatsappMessages.ts";
 import { contactPhone, siteSettings } from "./siteSettings.ts";
+import { pushNotification, type NotificationType } from "./notifications.ts";
 
 export const kindSchema = z.enum(["contact", "csr", "support", "volunteer", "member", "campus"]);
 export type Kind = z.infer<typeof kindSchema>;
@@ -26,9 +27,10 @@ const referencePrefix: Record<Kind, string> = { contact: "ENQ", csr: "CSR", supp
 const csrfActions = ["contact", "csr", "support", "volunteer", "member", "campus"] as const;
 /** Student & Campus Engagement page: the programmes offered (same list as the page's dropdown) */
 export const campusProgrammes = ["Workshops & Talks", "Awareness Campaigns", "Community Sewa", "Yoga & Wellness", "Environment & Cleanliness", "Arts & Culture"] as const;
+const contactTopics = ["Volunteering", "Donations & Support", "CSR or partnerships", "Moksha Sewa / Last-rites assistance", "Media & Press", "General Enquiry"] as const;
 const campusCommon = { email, city: text(2, 120), phone: mobile.optional(), details: optional(2000), consent: z.literal(true) };
 const schemas = {
-  contact: z.strictObject({ name, email, phone: mobile.optional(), enquiryType: z.enum(["Volunteering", "Donations & Support", "CSR or partnerships", "Moksha Sewa / Last-rites assistance", "Media & Press", "General Enquiry"]), message: text(2, 2000) }),
+  contact: z.strictObject({ name, email, phone: mobile.optional(), enquiryType: z.enum(contactTopics), message: text(2, 2000) }),
   csr: z.strictObject({
     purpose: z.enum(["Discuss a partnership", "Request project documents", "Employee volunteering", "In-kind support", "Joint implementation", "General partnership enquiry"]),
     project: z.enum(["Ann Sewa", "Meri Beti Mera Abhimaan", "Community Health Camps", "Aviral Ganga", "Traditional Arts & Crafts", "Moksha Sewa", "Other mission"]),
@@ -265,12 +267,31 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       await audit(req, "FORM_SUBMITTED", kind, id.toHexString(), undefined, { reference });
       const saved = await forms().findOne({ _id: id });
       if (saved) notify(saved).catch(() => console.warn(JSON.stringify({ event: "form_notify_unavailable", formId: saved._id })));
+      if (saved) void pushNotification(adminAlert(saved));
       return reference;
     } catch (error) {
       if (!await forms().findOne({ _id: id })) await dedup().updateOne({ _id: referenceKey, formId: id }, { $set: { expiresAt: new Date() } });
       if (duplicate(error)) throw new HttpError(409, "Verification was already used. Request a new code.");
       throw error;
     }
+  }
+
+  /** Admin bell: one alert per submission, for staff whose role can read that form */
+  function adminAlert(row: FormRow) {
+    const d = row.data as Record<string, unknown>;
+    const s = (value: unknown) => typeof value === "string" ? value.trim() : "";
+    const copy: Record<Kind, [NotificationType, string, string, string]> = {
+      contact: ["ENQUIRY", "New contact enquiry", s(d.enquiryType) || "General Enquiry", "Contact Team"],
+      csr: ["CSR", "New CSR partnership enquiry", s(d.organisationName), "CSR & Partnerships"],
+      support: ["SUPPORT", "New support request", s(d.supportType), "Support Team"],
+      volunteer: ["VOLUNTEER", "New volunteer application", s(d.city), "Volunteer Team"],
+      member: ["MEMBER", "New membership application", ({ "1year": "1 year", "3year": "3 years", lifetime: "Lifetime" } as Record<string, string>)[s(d.membership)] ?? "", "Membership Team"],
+      campus: ["CAMPUS", "New campus engagement request", campusType(d) + (s(d.institutionName) ? " · " + s(d.institutionName) : ""), "Campus Engagement"],
+    };
+    const [type, title, detail, team] = copy[row.kind];
+    return { type, title, team, message: [row.name, detail, row.reference].filter(Boolean).join(" · "),
+      link: (row.kind === "contact" && d.enquiryType === "Media & Press" ? "/media-enquiries" : "/forms/" + row.kind) + "?open=" + row._id.toHexString(), permission: (row.kind + ".read") as Permission,
+      entity: { collection: "forms" as const, id: row._id } };
   }
 
   function letterRecord(row: FormRow): FormRecord {
@@ -305,19 +326,23 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     });
   }
 
+  // contact enquiries can be listed by enquiry type (Admin → Media Enquiries shows "Media & Press")
+  const topicFor = (kind: Kind) => kind === "contact" ? z.enum(contactTopics).optional() : z.never().optional();
+
   for (const kind of csrfActions) {
     const prefix = "/forms/admin/" + kind;
     router.get(prefix, ...auth.requirePermission((kind + ".read") as Permission), async (req, res) => {
       const query = parse(z.strictObject({ ...pagination, archived: z.enum(["true", "false"]).default("false"),
-        status: z.enum(["NEW", "IN_PROGRESS", "CLOSED"]).optional() }), req.query);
-      const filter = { kind, deletedAt: query.archived === "true" ? { $type: "date" as const } : null, ...(query.status && { status: query.status }) };
+        status: z.enum(["NEW", "IN_PROGRESS", "CLOSED"]).optional(), topic: topicFor(kind) }), req.query);
+      const filter = { kind, deletedAt: query.archived === "true" ? { $type: "date" as const } : null, ...(query.status && { status: query.status }),
+        ...(query.topic && { "data.enquiryType": query.topic }) };
       const [total, items] = await Promise.all([forms().countDocuments(filter),
         forms().find(filter).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray()]);
       res.json({ total, items: items.map(item => show(item)) });
     });
     router.get(prefix + "/export", ...auth.requirePermission((kind + ".export") as Permission, "exportData"), async (req, res) => {
-      const query = parse(z.strictObject(pagination), req.query);
-      const items = await forms().find({ kind, deletedAt: null }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
+      const query = parse(z.strictObject({ ...pagination, topic: topicFor(kind) }), req.query);
+      const items = await forms().find({ kind, deletedAt: null, ...(query.topic && { "data.enquiryType": query.topic }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
       await audit(req, "FORM_EXPORTED", kind, undefined, undefined, { count: items.length });
       res.attachment(kind + ".csv").type("text/csv").send(["Reference,Name,Email,Phone,Status",
         ...items.map(item => [item.reference, item.name, item.email, item.mobile, item.status].map(csvCell).join(","))].join("\r\n"));

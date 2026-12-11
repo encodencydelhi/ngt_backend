@@ -46,7 +46,8 @@ const schema = z.object({
   FORM_NOTIFY_EMAIL: optional.pipe(z.email().optional()),
   CSR_TEAM_EMAIL: optional.pipe(z.email().optional()),
   PASSWORD_BREACH_URL: optional.pipe(z.url().optional()),
-  // clamd for virus-scanning uploaded PDFs. Required in production; when set, an unreachable scanner refuses the upload.
+  // Optional clamd for virus-scanning uploaded PDFs. Empty: PDFs still get the structural check (fileScan.ts).
+  // When set, an unreachable scanner refuses the upload.
   CLAMAV_HOST: optional,
   CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
 }).superRefine((value, ctx) => {
@@ -72,7 +73,6 @@ const schema = z.object({
     if (value.CORS_ORIGINS.some(url => !url.startsWith("https://") || /localhost|127\.0\.0\.1|\[::1\]/i.test(url))) reject("CORS_ORIGINS", "Production requires HTTPS deployment origins");
     if (!value.SMTP_HOST || !value.SMTP_PORT || !value.SMTP_FROM || !value.SMTP_USER || !value.SMTP_PASS) reject("SMTP_HOST", "Configure SMTP");
     if (!value.PASSWORD_BREACH_URL) reject("PASSWORD_BREACH_URL", "Configure the HTTPS password breach prefix service");
-    if (!value.CLAMAV_HOST) reject("CLAMAV_HOST", "Configure clamd to virus-scan uploaded PDFs");
   }
 });
 
