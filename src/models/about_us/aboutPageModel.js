@@ -509,6 +509,7 @@ const aboutPageSchema = new mongoose.Schema(
     leadership: { type: leadershipSchema, default: {} },
     mokshaSewa: { type: mokshaSewaSchema, default: {} },
     workWithUs: { type: workWithUsSchema, default: {} },
+    publish: { type: mongoose.Schema.Types.Mixed, default: {} },
     status: {
       type: String,
       enum: ["Active", "Inactive"],

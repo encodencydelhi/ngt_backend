@@ -96,12 +96,18 @@ const sectionSchema = (sectionMeta) => {
   for (const field of sectionMeta.fields || []) {
     shape[field.key] = fieldValidator(field);
   }
-  if (sectionMeta.items) {
+  const addListShape = (listKey, listMeta) => {
     const itemShape = {};
-    for (const itemField of sectionMeta.items.fields || []) {
+    for (const itemField of listMeta.fields || []) {
       itemShape[itemField.key] = fieldValidator(itemField);
     }
-    shape.items = z.array(z.object(itemShape).passthrough()).optional();
+    shape[listKey] = z.array(z.object(itemShape).passthrough()).optional();
+  };
+  if (sectionMeta.items) {
+    addListShape("items", sectionMeta.items);
+  }
+  for (const extra of sectionMeta.extraLists || []) {
+    if (extra?.key) addListShape(extra.key, extra);
   }
   return z.object(shape).passthrough();
 };
@@ -160,6 +166,28 @@ async function syncDocWithDefaults(doc) {
           merged[k] = clone(v);
           fieldAdded = true;
         }
+      }
+      if (Array.isArray(merged.items) && Array.isArray(defSection.items)) {
+        const findDefaultItem = (item) =>
+          defSection.items.find((d) =>
+            (item?.id && d?.id && item.id === d.id) ||
+            (item?.slug && d?.slug && item.slug === d.slug) ||
+            (item?.title && d?.title && item.title === d.title),
+          );
+        merged.items = merged.items.map((item) => {
+          if (!item || typeof item !== "object") return item;
+          const match = findDefaultItem(item);
+          if (!match) return item;
+          let updatedItem = item;
+          for (const [ik, iv] of Object.entries(match)) {
+            if (updatedItem[ik] === undefined) {
+              if (updatedItem === item) updatedItem = { ...item };
+              updatedItem[ik] = clone(iv);
+              fieldAdded = true;
+            }
+          }
+          return updatedItem;
+        });
       }
       if (fieldAdded) {
         currentSections[sKey] = merged;
@@ -322,6 +350,7 @@ export const updatePublish = async (req, res, next) => {
       author: z.string().optional(),
       showInNavigation: z.boolean().optional(),
       menuOrder: z.number().int().optional(),
+      featuredImage: imageSchema.optional(),
     }).strict();
     const result = publishSchema.safeParse(merged);
     if (!result.success) throw new HttpError(400, "Invalid publish data: " + result.error.issues.map((i) => i.message).join("; "));
