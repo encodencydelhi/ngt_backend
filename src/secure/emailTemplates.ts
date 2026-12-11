@@ -133,7 +133,7 @@ const copy: Record<FormKind, Copy> = {
     },
     team: {
       eyebrow: "New campus engagement request", headline: "A campus ready", accent: "to serve.",
-      summary: (d, r) => r.name + " sent a " + campusType(d).toLowerCase() + " from the Student & Campus Engagement page" + (str(d.institutionName) ? " for " + str(d.institutionName) : "") + ".",
+      summary: (d, r) => r.name + " sent " + (/^[aeiou]/i.test(campusType(d)) ? "an " : "a ") + campusType(d).toLowerCase() + " from the Student & Campus Engagement page" + (str(d.institutionName) ? " for " + str(d.institutionName) : "") + ".",
       note: () => "Please contact them about the programme and the next steps.",
       subject: (d, r) => "New " + campusType(d).toLowerCase() + ": " + (str(d.institutionName) || r.name) + " | " + r.reference,
       sections: (d, r) => [
