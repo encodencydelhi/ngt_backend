@@ -15,7 +15,8 @@ import { alertTeam, sendWhatsApp } from "./whatsapp.ts";
 import { donationTeamWhatsApp, donationVisitorWhatsApp } from "./whatsappMessages.ts";
 import { renderEmail } from "./emailLayout.ts";
 import { contactPhone, siteSettings, type SiteSettings } from "./siteSettings.ts";
-import { donationTeamLetter, donationVisitorLetter, type DonationLetterData } from "./emailTemplates.ts";
+import { donationTeamLetter, donationVisitorLetter, formatInr, type DonationLetterData } from "./emailTemplates.ts";
+import { pushNotification } from "./notifications.ts";
 
 const empty = z.strictObject({});
 const minute = 60_000;
@@ -218,6 +219,9 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     }
     await audit(req, "DONATION_PAYMENT_CONFIRMED", "donation", record._id.toHexString(), undefined, { amountPaise: payment.amount, receipt: result.receipt });
     sendReceipts(record, result, true);
+    void pushNotification({ type: "DONATION", title: "New donation received", team: "Accounts",
+      message: [record.donorName, formatInr(result.amountPaise) + (record.frequency === "monthly" ? " monthly" : ""), record.activityTitle, result.receipt].filter(Boolean).join(" · "),
+      link: "/donations?open=" + record._id.toHexString(), permission: "donation.read", entity: { collection: "donations", id: record._id } });
     return true;
   }
 

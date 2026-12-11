@@ -12,6 +12,7 @@ import { createAuth } from "./src/secure/auth.ts";
 import { createStaffRouter } from "./src/secure/staff.ts";
 import { createSiteSettings } from "./src/secure/siteSettings.ts";
 import { createMedia } from "./src/secure/media/routes.ts";
+import { createNotifications, notificationIndexes } from "./src/secure/notifications.ts";
 import { mediaIndexes, warmPosts } from "./src/secure/media/store.ts";
 import { startMediaFeedSchedule } from "./src/secure/media/sync.ts";
 import { ip, limit } from "./src/secure/rate.ts";
@@ -143,6 +144,7 @@ app.use("/api/v1", createStaffRouter(config, auth));
 app.use("/api/v1", createSiteSettings(config, auth).router);
 // Media & Press: website feed, visitor counts and Admin → Media Feed (media.* permissions)
 app.use("/api/v1", createMedia(config, auth).router);
+app.use("/api/v1", createNotifications(auth).router);
 app.use("/api/v1", payments.router);
 app.use("/api/v1", createUploads(config, auth, intake));
 app.use("/api/v1", intake.router);
@@ -249,7 +251,7 @@ export async function start() {
   if (config.NODE_ENV === "production" && !config.OPUS_API_KEY) console.warn(JSON.stringify({ event: "opus_whatsapp_not_configured" }));
   if (config.NODE_ENV === "production" && !config.ADMIN_WHATSAPP_NUMBERS.length) console.warn(JSON.stringify({ event: "admin_whatsapp_numbers_not_set" }));
   await mongoose.connect(config.MONGO_URL, { serverSelectionTimeoutMS: 5000 });
-  await Promise.all([secureIndexes(), donationIndexes(), formIndexes(), mediaIndexes()]);
+  await Promise.all([secureIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes()]);
   warmPosts();
   startMediaFeedSchedule();
   return createApp(config).listen(config.PORT, config.HOST, () => console.info(JSON.stringify({ event: "server_ready", port: config.PORT })));

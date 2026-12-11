@@ -11,10 +11,11 @@ import { name, email, mobile, objectId, opaqueToken, pagination, pincode, text, 
 import { ip, limit } from "./rate.ts";
 import { audit, database } from "./store.ts";
 import { mail, sendLetter } from "./mail.ts";
-import { teamLetter, visitorLetter, type FormRecord } from "./emailTemplates.ts";
+import { campusType, teamLetter, visitorLetter, type FormRecord } from "./emailTemplates.ts";
 import { alertTeam, sendWhatsApp, whatsappConfigured } from "./whatsapp.ts";
 import { formTeamWhatsApp, formVisitorWhatsApp, otpWhatsApp } from "./whatsappMessages.ts";
 import { contactPhone, siteSettings } from "./siteSettings.ts";
+import { pushNotification, type NotificationType } from "./notifications.ts";
 
 export const kindSchema = z.enum(["contact", "csr", "support", "volunteer", "member", "campus"]);
 export type Kind = z.infer<typeof kindSchema>;
@@ -265,12 +266,31 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       await audit(req, "FORM_SUBMITTED", kind, id.toHexString(), undefined, { reference });
       const saved = await forms().findOne({ _id: id });
       if (saved) notify(saved).catch(() => console.warn(JSON.stringify({ event: "form_notify_unavailable", formId: saved._id })));
+      if (saved) void pushNotification(adminAlert(saved));
       return reference;
     } catch (error) {
       if (!await forms().findOne({ _id: id })) await dedup().updateOne({ _id: referenceKey, formId: id }, { $set: { expiresAt: new Date() } });
       if (duplicate(error)) throw new HttpError(409, "Verification was already used. Request a new code.");
       throw error;
     }
+  }
+
+  /** Admin bell: one alert per submission, for staff whose role can read that form */
+  function adminAlert(row: FormRow) {
+    const d = row.data as Record<string, unknown>;
+    const s = (value: unknown) => typeof value === "string" ? value.trim() : "";
+    const copy: Record<Kind, [NotificationType, string, string, string]> = {
+      contact: ["ENQUIRY", "New contact enquiry", s(d.enquiryType) || "General Enquiry", "Contact Team"],
+      csr: ["CSR", "New CSR partnership enquiry", s(d.organisationName), "CSR & Partnerships"],
+      support: ["SUPPORT", "New support request", s(d.supportType), "Support Team"],
+      volunteer: ["VOLUNTEER", "New volunteer application", s(d.city), "Volunteer Team"],
+      member: ["MEMBER", "New membership application", ({ "1year": "1 year", "3year": "3 years", lifetime: "Lifetime" } as Record<string, string>)[s(d.membership)] ?? "", "Membership Team"],
+      campus: ["CAMPUS", "New campus engagement request", campusType(d) + (s(d.institutionName) ? " · " + s(d.institutionName) : ""), "Campus Engagement"],
+    };
+    const [type, title, detail, team] = copy[row.kind];
+    return { type, title, team, message: [row.name, detail, row.reference].filter(Boolean).join(" · "),
+      link: "/forms/" + row.kind + "?open=" + row._id.toHexString(), permission: (row.kind + ".read") as Permission,
+      entity: { collection: "forms" as const, id: row._id } };
   }
 
   function letterRecord(row: FormRow): FormRecord {
