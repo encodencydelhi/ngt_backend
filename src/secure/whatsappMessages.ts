@@ -3,7 +3,7 @@
 //
 // Visitor messages go to the mobile entered in the form (donors: only after a confirmed payment) and use fixed text.
 // Team alerts go to the Trust's own numbers (ADMIN_WHATSAPP_NUMBERS) and carry the details.
-import { formatInr, type DonationLetterData, type FormKind, type FormRecord } from "./emailTemplates.ts";
+import { campusType, formatInr, type DonationLetterData, type FormKind, type FormRecord } from "./emailTemplates.ts";
 
 type Line = string | false | null | undefined;
 
@@ -64,6 +64,11 @@ const visitor: Partial<Record<FormKind, VisitorCopy>> = {
     intro: "Thank you for offering your sewa to Namo Gange Trust. Your *volunteer application has been received*.",
     details: d => [row("City", [str(d.city), str(d.stateUt)].filter(Boolean).join(", ")), row("Preferred mission", str(d.preferredMission)), row("Availability", list(d.availability))],
     next: "Our volunteer coordinators will review your application and contact you about orientation and the next suitable opportunity near you.",
+  },
+  campus: {
+    intro: "Thank you for reaching out to Namo Gange Trust. Your *campus engagement request has been received*.",
+    details: d => [row("Request", campusType(d)), row("Programme", str(d.programme)), row("City", str(d.city))],
+    next: "Our campus engagement team will review the details and contact you about the next steps.",
   },
   member: {
     intro: "Thank you for choosing to stand with Namo Gange Trust. Your *membership application has been received*.",
@@ -158,6 +163,16 @@ const team: Record<FormKind, TeamCopy> = {
     ],
     messageLabel: "Skills and Experience", message: d => str(d.skillsExp),
     action: "Complete a screening call and share orientation details with the volunteer.",
+  },
+  campus: {
+    title: "New Campus Engagement Request",
+    location: d => str(d.city),
+    details: d => [
+      row("Request", campusType(d), true), row("Institution", str(d.institutionName), true), row("Institution Type", str(d.institutionType), true),
+      row("Programme", str(d.programme), true), row("Group / Team Size", str(d.groupSize), true),
+    ],
+    messageLabel: "Additional Details", message: d => str(d.details),
+    action: "Contact them within two working days about the programme and a suitable date.",
   },
   member: {
     title: "New Membership Application",

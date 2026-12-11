@@ -99,7 +99,7 @@ function authFetch(path: string, method = "GET", body?: unknown) {
     ...(body !== undefined && { "Content-Type": "application/json" }) }, body: body === undefined ? undefined : JSON.stringify(body) });
 }
 
-test("all five forms persist into admin, support needs both OTP proofs and private files need a signed URL", async context => {
+test("all six forms persist into admin, support needs both OTP proofs and private files need a signed URL", async context => {
   const user = await staff().findOne({ superAdmin: true });
   assert.ok(user?.encryptedTotp);
   const { unpackSecret } = await import("../src/secure/crypto.ts");
@@ -116,7 +116,7 @@ test("all five forms persist into admin, support needs both OTP proofs and priva
     assert.equal(response.status, 200);
     return (await response.json()).formTicket as string;
   };
-  const formTypes = ["contact", "csr", "support", "volunteer", "member"];
+  const formTypes = ["contact", "csr", "support", "volunteer", "member", "campus"];
   const tickets = Object.fromEntries(await Promise.all(formTypes.map(async kind => [kind, await ticket(kind)])));
   const guard = (kind: string) => ({ formTicket: tickets[kind], website: "" });
   assert.equal((await post("/contact-enquiry", { guard: guard("contact"), fields: contactFields })).status, 204);
@@ -161,6 +161,12 @@ test("all five forms persist into admin, support needs both OTP proofs and priva
     sewaInterests: ["Tree Plantation"], availability: ["Weekends"], consentAccurate: true, consentCode: true, consentData: true,
   } })).status, 201);
 
+  // Student & Campus Engagement: an institution registers (the other two ways to join are checked after the list)
+  assert.equal((await post("/campus-engagement/create", { guard: guard("campus"), fields: {
+    formType: "institution", institutionName: "Example Public School", institutionType: "School", contactPerson: "Anita Rao",
+    city: "Varanasi", email: "anita@example.com", phone: "9123456785", programme: "Workshops & Talks", groupSize: "120", consent: true,
+  } })).status, 201);
+
   const sharp = (await import("sharp")).default;
   const image = await sharp({ create: { width: 8, height: 8, channels: 3, background: "red" } }).png().toBuffer();
   const fields = { firstName: "Meena", lastName: "Nair", email: "meena@example.com", mobile: "9123456786", address: "Example housing", pinCode: "110001", membership: "1year" };
@@ -202,6 +208,25 @@ test("all five forms persist into admin, support needs both OTP proofs and priva
       assert.equal(asset.headers.get("content-type"), "image/webp");
     }
   }
+  // a student needs a programme; a chapter enquiry needs a faculty contact and no programme field
+  assert.equal((await post("/campus-engagement/create", { guard: guard("campus"), fields: {
+    formType: "student", fullName: "Rahul Verma", city: "Delhi", email: "rahul@example.com", consent: true,
+  } })).status, 400);
+  assert.equal((await post("/campus-engagement/create", { guard: guard("campus"), fields: {
+    formType: "student", fullName: "Rahul Verma", city: "Delhi", email: "rahul@example.com", programme: "Yoga & Wellness", consent: true,
+  } })).status, 201);
+  const chapter = await post("/campus-engagement/create", { guard: guard("campus"), fields: {
+    formType: "chapter", institutionName: "Example University", facultyContact: "Dr. Meera Iyer", city: "Pune", email: "meera@example.com",
+    groupSize: "15", details: "We would like to start a chapter.", consent: true,
+  } });
+  assert.equal(chapter.status, 201);
+  assert.match((await chapter.json()).data.referenceNumber, /^NGT-CMP-/);
+  const campus = await (await authFetch("/forms/admin/campus")).json();
+  assert.equal(campus.total, 3);
+  const chapterRow = campus.items.find((item: { name: string }) => item.name === "Dr. Meera Iyer");
+  assert.ok(chapterRow);
+  assert.equal((await (await authFetch("/forms/admin/campus/" + chapterRow.id)).json()).data.formType, "chapter");
+
   const archive = (await (await authFetch("/forms/admin/contact?archived=true")).json()).items[0];
   const clock = Date.now.bind(Date);
   const shift = context.mock.method(Date, "now", () => clock() + 31_000);

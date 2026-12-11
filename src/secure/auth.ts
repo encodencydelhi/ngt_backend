@@ -23,7 +23,7 @@ const challengeError = () => new HttpError(401, "Verification required or expire
 const resetMessage = { message: "If the account exists, you will receive a reset code." };
 const refreshPath = "/api/v1/auth";
 
-export const modules = ["staff", "role", "audit", "donation", "contact", "csr", "support", "volunteer", "member", "legacy", "settings", "media"] as const;
+export const modules = ["staff", "role", "audit", "donation", "contact", "csr", "support", "volunteer", "member", "campus", "legacy", "settings", "media"] as const;
 export const operations = ["read", "create", "update", "archive", "restore", "export", "manage"] as const;
 export const permissions = modules.flatMap(module => operations.map(action => ({ _id: module + "." + action, key: module + "." + action, module, action, label: action })));
 export type Permission = `${typeof modules[number]}.${typeof operations[number]}`;
