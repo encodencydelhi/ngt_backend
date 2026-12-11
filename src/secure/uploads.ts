@@ -12,6 +12,7 @@ import { hmac } from "./donations.ts";
 import { audit, database } from "./store.ts";
 import { ip, limit } from "./rate.ts";
 import { objectId } from "./validation.ts";
+import { inspectPdf, virusScan } from "./fileScan.ts";
 
 const mb = 1024 * 1024;
 const empty = z.strictObject({});
@@ -36,6 +37,7 @@ export async function cleanUpload(field: string, content: Buffer) {
     if (field !== "identityProof" || content.length > 5 * mb || !/%%EOF\s*$/.test(content.subarray(-1024).toString("latin1"))) {
       throw new HttpError(400, "Invalid PDF upload");
     }
+    inspectPdf(content);
     return { contentType: "application/pdf" as const, content };
   }
   if (content.length > 2 * mb) throw new HttpError(413, "Image must be at most 2 MB");
@@ -82,7 +84,11 @@ export function createUploads(config: Config, auth: ReturnType<typeof createAuth
       if (kind === "member" && !fileMap?.profileImage?.length) throw new HttpError(400, "A profile photo is required");
       req.body = { guard: { formTicket: res.locals.ingestTicket, website: "" }, fields: decoded };
       const reference = await intake.submit(req, kind, undefined, true, async () => {
-        const validated = await Promise.all(Object.values(fileMap ?? {}).flat().map(async file => ({ file, sanitized: await cleanUpload(file.fieldname, file.buffer) })));
+        const validated = await Promise.all(Object.values(fileMap ?? {}).flat().map(async file => {
+          const sanitized = await cleanUpload(file.fieldname, file.buffer);
+          if (sanitized.contentType === "application/pdf") await virusScan(config, sanitized.content);
+          return { file, sanitized };
+        }));
         const now = new Date();
         const records = validated.map(({ file, sanitized }) => {
           const id = new ObjectId();

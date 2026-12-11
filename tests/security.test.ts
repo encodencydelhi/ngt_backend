@@ -1,12 +1,15 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
+import { createServer, type AddressInfo } from "node:net";
+import { deflateSync } from "node:zlib";
 import { ObjectId } from "mongodb";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { donationIndexes, hmac } from "../src/secure/donations.ts";
 import { formIndexes } from "../src/secure/forms.ts";
 import { cleanUpload } from "../src/secure/uploads.ts";
+import { virusScan } from "../src/secure/fileScan.ts";
 import { loadConfig } from "../src/secure/env.ts";
 import { hashPassword, totpAt } from "../src/secure/crypto.ts";
 import { database, secureIndexes, staff } from "../src/secure/store.ts";
@@ -271,6 +274,37 @@ test("upload decoder rejects oversized, incorrect-file and profile-PDF inputs", 
   await assert.rejects(cleanUpload("profileImage", Buffer.alloc(2 * 1024 * 1024 + 1)), { status: 413 });
   await assert.rejects(cleanUpload("profileImage", Buffer.from("bad")), { status: 400 });
   await assert.rejects(cleanUpload("profileImage", Buffer.from("%PDF-1.0\n%%EOF")), { status: 400 });
+});
+
+test("ID-proof PDFs with scripts, attachments or encryption are refused; plain and scanned PDFs pass", async () => {
+  const pdf = (body: string | Buffer) => Buffer.concat([Buffer.from("%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"),
+    Buffer.isBuffer(body) ? body : Buffer.from(body), Buffer.from("\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n")]);
+  const stream = (dict: string, data: Buffer) => Buffer.concat([Buffer.from("3 0 obj\n<< " + dict + " /Length " + data.length + " >>\nstream\n"), data, Buffer.from("\nendstream\nendobj")]);
+  // A scanned page: binary image bytes that happen to spell /JS must not trip the check.
+  const scan = stream("/Type /XObject /Subtype /Image /Filter /DCTDecode", Buffer.concat([randomBytes(4096), Buffer.from("/JS "), randomBytes(4096)]));
+  assert.equal((await cleanUpload("identityProof", pdf(scan))).contentType, "application/pdf");
+  assert.equal((await cleanUpload("identityProof", pdf("4 0 obj\n<< /Type /Page /Annots [<< /S /URI /URI (https://namogange.org) >>] >>\nendobj"))).contentType, "application/pdf");
+  for (const bad of [
+    pdf("4 0 obj\n<< /S /JavaScript /JS (app.alert(1)) >>\nendobj"),
+    pdf("4 0 obj\n<< /S /J#61vaScript /J#53 (app.alert(1)) >>\nendobj"),
+    pdf("4 0 obj\n<< /S /Launch /F (cmd.exe) >>\nendobj"),
+    pdf("4 0 obj\n<< /Names << /EmbeddedFiles 5 0 R >> >>\nendobj"),
+    pdf(stream("/Type /ObjStm /N 1 /First 4 /Filter /FlateDecode", deflateSync("5 0 << /S /JavaScript /JS (app.alert(1)) >>"))),
+  ]) await assert.rejects(cleanUpload("identityProof", bad), { status: 400 });
+  await assert.rejects(cleanUpload("identityProof", Buffer.concat([pdf(""), Buffer.from("trailer\n<< /Encrypt 6 0 R >>\n%%EOF\n")])), { status: 400 });
+});
+
+test("PDF virus scan asks clamd, refuses flagged files and fails closed when the scanner is down", async () => {
+  const clamd = (answer: string) => createServer(socket => { socket.on("data", (chunk: Buffer) => { if (chunk.subarray(-4).readUInt32BE(0) === 0) socket.end(answer); }); });
+  const listen = (server: ReturnType<typeof createServer>) => new Promise<number>(done => server.listen(0, "localhost", () => done((server.address() as AddressInfo).port)));
+  const clean = clamd("stream: OK\0"), infected = clamd("stream: Eicar-Signature FOUND\0");
+  const [okPort, badPort] = await Promise.all([listen(clean), listen(infected)]);
+  try {
+    await virusScan({ CLAMAV_HOST: "localhost", CLAMAV_PORT: okPort }, Buffer.from("%PDF-1.7"));
+    await assert.rejects(virusScan({ CLAMAV_HOST: "localhost", CLAMAV_PORT: badPort }, Buffer.from("%PDF-1.7")), { status: 400 });
+    await assert.rejects(virusScan({ CLAMAV_HOST: "localhost", CLAMAV_PORT: 1 }, Buffer.from("%PDF-1.7")), { status: 503 });
+    await virusScan({ CLAMAV_PORT: 3310 }, Buffer.from("%PDF-1.7"));
+  } finally { clean.close(); infected.close(); }
 });
 
 test("production startup rejects missing, insecure or default environment values", () => {
