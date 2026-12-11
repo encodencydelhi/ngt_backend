@@ -182,6 +182,12 @@ export async function runMediaSync(trigger: MediaSyncRun["trigger"]): Promise<Me
       if (!post) return;
       const set: Record<string, unknown> = {};
       if (!post.image && c.image && !(post.edited ?? []).includes("image")) set.image = await storeImage(c.image, key);
+      // an earlier copy to Cloudinary failed and the outside link was kept: try again (Instagram / Facebook links
+      // expire within days, and the admin only shows pictures from Cloudinary)
+      else if (post.image && /^https?:\/\//i.test(post.image) && !post.image.includes("res.cloudinary.com/") && !(post.edited ?? []).includes("image")) {
+        const copy = await storeImage(c.image || post.image, key);
+        if (copy?.includes("res.cloudinary.com/")) set.image = copy;
+      }
       if (c.official && !post.official) set.official = true;
       // our own Instagram / Facebook posts: today's likes and comments (unless an admin wrote them)
       const stats = liveStats(c.stats);
