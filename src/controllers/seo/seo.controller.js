@@ -170,6 +170,8 @@
 // };
 
 import Seo from "../../models/seo/seo.model.js";
+import SitePage from "../../models/site_pages/sitePageModel.js";
+import { SITE_PAGE_DEFAULTS } from "../../models/site_pages/sitePageDefaults.js";
 import cloudinary from "../../config/cloudinary.js";
 import { audit } from "../../secure/store.ts";
 import { validateCloudinaryUrl, validateImageBuffer } from "../../secure/imageValidation.ts";
@@ -327,22 +329,54 @@ export const getSeoById = async (req, res) => {
 /* ================= GET BY PAGE PATH ================= */
 export const getSeoByPath = async (req, res) => {
   try {
+    const rawPath = req.params.path || "/";
+    const candidates = rawPath === "/" ? ["/", "/home", ""] : [rawPath];
+
     const seo = await Seo.findOne({
-      page_path: req.params.path,
+      page_path: { $in: candidates },
       status: "Active",
       deletedAt: null,
     });
 
-    if (!seo) {
-      return res.status(404).json({
-        success: false,
-        message: "SEO not found for this path",
+    if (seo) {
+      return res.json({
+        success: true,
+        data: seo,
       });
     }
 
-    res.json({
-      success: true,
-      data: seo,
+    // Fallback to SitePage SEO (from DB or SITE_PAGE_DEFAULTS) so known routes don't 404 before manual SEO creation
+    const sitePage = await SitePage.findOne({ path: { $in: candidates } }).lean();
+    const defaultEntry = Object.values(SITE_PAGE_DEFAULTS).find((entry) => candidates.includes(entry.path));
+    const fallbackSeo = sitePage?.seo || defaultEntry?.seo;
+
+    if (fallbackSeo) {
+      return res.json({
+        success: true,
+        data: {
+          page_name: sitePage?.title || defaultEntry?.title || rawPath,
+          page_path: rawPath,
+          metaTitle: fallbackSeo.metaTitle || "",
+          metaDescription: fallbackSeo.metaDescription || "",
+          metaKeywords: fallbackSeo.metaKeywords || "",
+          canonicalUrl: fallbackSeo.canonicalUrl || "",
+          canonicalTag: fallbackSeo.canonicalTag || "",
+          openGraphTags: fallbackSeo.openGraphTags || "",
+          ogTitle: fallbackSeo.ogTitle || fallbackSeo.metaTitle || "",
+          ogDescription: fallbackSeo.ogDescription || fallbackSeo.metaDescription || "",
+          open_graph: fallbackSeo.ogImage || "",
+          h1tag: fallbackSeo.h1Tag || "",
+          breadcrumbName: fallbackSeo.breadcrumbName || "",
+          schemaMarkup: fallbackSeo.schemaMarkup || "",
+          robotsIndex: fallbackSeo.robotsIndex !== false,
+          robotsFollow: fallbackSeo.robotsFollow !== false,
+        },
+      });
+    }
+
+    return res.status(404).json({
+      success: false,
+      message: "SEO not found for this path",
     });
   } catch (error) {
     res.status(500).json({
