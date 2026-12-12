@@ -8,7 +8,7 @@ import multer from "multer";
 import cloudinary from "./src/config/cloudinary.js";
 import { loadConfig, trustedProxies } from "./src/secure/env.ts";
 import { createUploads } from "./src/secure/uploads.ts";
-import { createForms, formIndexes } from "./src/secure/forms.ts";
+import { createForms, formIndexes, turnstileSelfCheck } from "./src/secure/forms.ts";
 import { createDonations, donationIndexes } from "./src/secure/donations.ts";
 import { createAuth } from "./src/secure/auth.ts";
 import { createStaffRouter } from "./src/secure/staff.ts";
@@ -122,6 +122,8 @@ export function createApp(config) {
   const auth = createAuth(config);
   const payments = createDonations(config, auth);
   const intake = createForms(config, auth);
+  // Logs whether Cloudflare accepts TURNSTILE_SECRET (never the secret itself); does not delay start-up
+  void turnstileSelfCheck(config);
   app.disable("x-powered-by");
   app.set("trust proxy", trustedProxies([...config.TRUST_PROXY, ...config.ADMIN_PROXY_IPS]));
   app.use(requestId);

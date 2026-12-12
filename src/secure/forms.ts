@@ -115,6 +115,34 @@ export async function deliverPublicOtp(config: Config, kind: "email" | "mobile",
   if (!await sendWhatsApp(config, address, otpWhatsApp(code), "otp")) throw new HttpError(503, "WhatsApp verification temporarily unavailable");
 }
 
+/**
+ * Start-up self-check, written to the server log only: is TURNSTILE_SECRET accepted by Cloudflare and is
+ * Cloudflare reachable from this host? A made-up token is sent, so a good secret answers
+ * "invalid-input-response" and a bad one "invalid-input-secret". The secret itself is never logged.
+ */
+export async function turnstileSelfCheck(config: Config) {
+  if (!config.TURNSTILE_SECRET || !config.TURNSTILE_VERIFY_URL) {
+    console.warn(JSON.stringify({ event: "turnstile_selfcheck", result: "not_configured" }));
+    return;
+  }
+  const secret = config.TURNSTILE_SECRET;
+  const shape = { length: secret.length, trimmed: secret === secret.trim(), quoted: /^["']|["']$/.test(secret), testKey: /^[123]x0{20,}/.test(secret) };
+  try {
+    const res = await fetch(config.TURNSTILE_VERIFY_URL, {
+      method: "POST", body: new URLSearchParams({ secret, response: "selfcheck" }), redirect: "error", signal: AbortSignal.timeout(10_000),
+    });
+    const body = await res.json().catch(() => ({})) as { "error-codes"?: string[] };
+    const codes = body["error-codes"] ?? [];
+    const result = codes.includes("invalid-input-secret") || codes.includes("missing-input-secret") ? "secret_rejected"
+      : codes.includes("invalid-input-response") || codes.includes("timeout-or-duplicate") ? "secret_ok"
+      : shape.testKey ? "test_key_in_use" : "unexpected";
+    const log = result === "secret_ok" ? console.info : console.error;
+    log(JSON.stringify({ event: "turnstile_selfcheck", result, status: res.status, codes, verifyHost: new URL(config.TURNSTILE_VERIFY_URL).host, secret: shape }));
+  } catch (error) {
+    console.error(JSON.stringify({ event: "turnstile_selfcheck", result: "unreachable", error: error instanceof Error ? `${error.name}: ${error.message}` : String(error), verifyHost: new URL(config.TURNSTILE_VERIFY_URL).host, secret: shape }));
+  }
+}
+
 export function createForms(config: Config, auth: ReturnType<typeof createAuth>) {
   const router = Router(), key = config.ACCESS_TOKEN_KEY;
 
