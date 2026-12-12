@@ -117,8 +117,24 @@ const isLocalImagePath = (value) =>
   typeof value === "string" && /^\/[^/].*\.(png|jpe?g|webp|gif|svg|avif)$/i.test(value.trim());
 const isCloudinaryUrl = (value) =>
   typeof value === "string" && value.startsWith("https://res.cloudinary.com/");
+// Default image URLs that were saved into pages but never existed on Cloudinary (404).
+// A page still holding one gets the current default on its next read.
+const RETIRED_IMAGE_URLS = new Map([
+  ["https://res.cloudinary.com/dq8fqakjf/image/upload/v1796991984/site_pages/defaults/volunteer_icons_ann-sewa.png", ""],
+  ["https://res.cloudinary.com/dq8fqakjf/image/upload/v1796991984/site_pages/defaults/volunteer_icons_moksha-sewa.png", ""],
+  ["https://res.cloudinary.com/dq8fqakjf/image/upload/v1796991984/site_pages/defaults/volunteer_icons_environment.png", ""],
+  ["https://res.cloudinary.com/dq8fqakjf/image/upload/v1796991984/site_pages/defaults/volunteer_icons_health.png", ""],
+  ["https://res.cloudinary.com/dq8fqakjf/image/upload/v1796991984/site_pages/defaults/volunteer_icons_learning.png", ""],
+  ["https://res.cloudinary.com/dq8fqakjf/image/upload/v1796991984/site_pages/defaults/volunteer_icons_outreach.png", ""],
+  ["https://res.cloudinary.com/dq8fqakjf/image/upload/v1797005328/site_pages/defaults/home/tanya-video-card.png", "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797005328/site_pages/defaults/site_pages/defaults/home/tanya-video-card.png"],
+  ["https://res.cloudinary.com/dq8fqakjf/image/upload/v1797005329/site_pages/defaults/home/guruji-video-card.jpg", "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797005329/site_pages/defaults/site_pages/defaults/home/guruji-video-card.jpg"],
+]);
+const isRetiredImage = (currentVal, defaultVal) =>
+  typeof currentVal === "string" && RETIRED_IMAGE_URLS.get(currentVal.trim()) === defaultVal;
 const shouldFillOrMigrateImage = (currentVal, defaultVal) =>
-  currentVal === undefined || (isLocalImagePath(currentVal) && isCloudinaryUrl(defaultVal));
+  currentVal === undefined ||
+  (isLocalImagePath(currentVal) && isCloudinaryUrl(defaultVal)) ||
+  isRetiredImage(currentVal, defaultVal);
 
 const pageKey = (value) => {
   const result = pageKeySchema.safeParse(value);

@@ -2137,7 +2137,7 @@ export const SITE_PAGE_DEFAULTS = {
             blurb:
               "Tanya Mittal shares her best wishes for Moksha Sewa and its work helping families arrange dignified last rites.",
             thumbnail:
-              "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797005328/site_pages/defaults/home/tanya-video-card.png",
+              "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797005328/site_pages/defaults/site_pages/defaults/home/tanya-video-card.png",
             imageAlt: "Tanya Mittal video card",
             embedUrl: "https://www.youtube.com/embed/9xGI0Rh54BI?autoplay=1&rel=0",
             videoTitle: "Tanya Mittal message for Moksha Sewa",
@@ -2162,7 +2162,7 @@ export const SITE_PAGE_DEFAULTS = {
             blurb:
               "Guruji offers his blessings to Moksha Sewa, a Namo Gange Trust initiative helping families arrange dignified final rites and receive practical support.",
             thumbnail:
-              "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797005329/site_pages/defaults/home/guruji-video-card.jpg",
+              "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797005329/site_pages/defaults/site_pages/defaults/home/guruji-video-card.jpg",
             imageAlt: "HH Shri Rajrajeshwar Guruji video card",
             embedUrl: "https://www.youtube.com/embed/k1H-vTSGCJU?autoplay=1&rel=0",
             videoTitle: "HH Shri Rajrajeshwar Guruji's message for Moksha Sewa",
@@ -2605,12 +2605,12 @@ export const SITE_PAGE_DEFAULTS = {
           step3Title: "Hear from our team",
           step3Description: "The Trust will contact you about next steps.",
           items: [
-            { title: "Ann Sewa", description: "Pack and distribute dry ration kits to people who need them.", iconImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796991984/site_pages/defaults/volunteer_icons_ann-sewa.png", iconImageAlt: "Ann Sewa icon" },
-            { title: "Moksha Sewa", description: "Help the field team coordinate last-rites support.", iconImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796991984/site_pages/defaults/volunteer_icons_moksha-sewa.png", iconImageAlt: "Moksha Sewa icon" },
-            { title: "Environment", description: "Join a clean-up or help care for newly planted trees.", iconImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796991984/site_pages/defaults/volunteer_icons_environment.png", iconImageAlt: "Environment icon" },
-            { title: "Health & awareness", description: "Help organise wellness and awareness programmes.", iconImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796991984/site_pages/defaults/volunteer_icons_health.png", iconImageAlt: "Health icon" },
-            { title: "Learning & culture", description: "Help run art and learning workshops for children.", iconImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796991984/site_pages/defaults/volunteer_icons_learning.png", iconImageAlt: "Learning icon" },
-            { title: "Outreach & digital", description: "Create campaign material or help with social media.", iconImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796991984/site_pages/defaults/volunteer_icons_outreach.png", iconImageAlt: "Outreach icon" },
+            { title: "Ann Sewa", description: "Pack and distribute dry ration kits to people who need them.", iconImage: "", iconImageAlt: "Ann Sewa icon" },
+            { title: "Moksha Sewa", description: "Help the field team coordinate last-rites support.", iconImage: "", iconImageAlt: "Moksha Sewa icon" },
+            { title: "Environment", description: "Join a clean-up or help care for newly planted trees.", iconImage: "", iconImageAlt: "Environment icon" },
+            { title: "Health & awareness", description: "Help organise wellness and awareness programmes.", iconImage: "", iconImageAlt: "Health icon" },
+            { title: "Learning & culture", description: "Help run art and learning workshops for children.", iconImage: "", iconImageAlt: "Learning icon" },
+            { title: "Outreach & digital", description: "Create campaign material or help with social media.", iconImage: "", iconImageAlt: "Outreach icon" },
           ],
         },
         csrPartnerships: {
