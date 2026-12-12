@@ -164,6 +164,7 @@ app.use("/api/v1", (req, res, next) => {
       let decoded;
       try { decoded = decodeURIComponent(seoMatch[1]); }
       catch { return next(new HttpError(400, "Invalid page path")); }
+      if (!decoded.startsWith("/")) decoded = "/" + decoded;
       parse(seoPath, decoded);
       parse(galleryQuery, req.query);
       return next();

@@ -113,6 +113,12 @@ const sectionSchema = (sectionMeta) => {
 };
 
 const clone = (value) => JSON.parse(JSON.stringify(value ?? {}));
+const isLocalImagePath = (value) =>
+  typeof value === "string" && /^\/[^/].*\.(png|jpe?g|webp|gif|svg|avif)$/i.test(value.trim());
+const isCloudinaryUrl = (value) =>
+  typeof value === "string" && value.startsWith("https://res.cloudinary.com/");
+const shouldFillOrMigrateImage = (currentVal, defaultVal) =>
+  currentVal === undefined || (isLocalImagePath(currentVal) && isCloudinaryUrl(defaultVal));
 
 const pageKey = (value) => {
   const result = pageKeySchema.safeParse(value);
@@ -162,25 +168,27 @@ async function syncDocWithDefaults(doc) {
       const merged = { ...currentSections[sKey] };
       let fieldAdded = false;
       for (const [k, v] of Object.entries(defSection)) {
-        if (merged[k] === undefined) {
+        if (shouldFillOrMigrateImage(merged[k], v)) {
           merged[k] = clone(v);
           fieldAdded = true;
         }
       }
-      if (Array.isArray(merged.items) && Array.isArray(defSection.items)) {
-        const findDefaultItem = (item) =>
-          defSection.items.find((d) =>
+      for (const listKey of Object.keys(defSection)) {
+        if (!Array.isArray(merged[listKey]) || !Array.isArray(defSection[listKey])) continue;
+        const defList = defSection[listKey];
+        const findDefaultItem = (item, index) =>
+          defList.find((d) =>
             (item?.id && d?.id && item.id === d.id) ||
             (item?.slug && d?.slug && item.slug === d.slug) ||
             (item?.title && d?.title && item.title === d.title),
-          );
-        merged.items = merged.items.map((item) => {
+          ) || defList[index];
+        merged[listKey] = merged[listKey].map((item, index) => {
           if (!item || typeof item !== "object") return item;
-          const match = findDefaultItem(item);
+          const match = findDefaultItem(item, index);
           if (!match) return item;
           let updatedItem = item;
           for (const [ik, iv] of Object.entries(match)) {
-            if (updatedItem[ik] === undefined) {
+            if (shouldFillOrMigrateImage(updatedItem[ik], iv)) {
               if (updatedItem === item) updatedItem = { ...item };
               updatedItem[ik] = clone(iv);
               fieldAdded = true;
@@ -194,6 +202,12 @@ async function syncDocWithDefaults(doc) {
         sectionsChanged = true;
       }
     }
+  }
+
+  if (doc.seo && isLocalImagePath(doc.seo.ogImage) && isCloudinaryUrl(source.seo?.ogImage)) {
+    doc.seo.ogImage = source.seo.ogImage;
+    doc.markModified("seo");
+    changed = true;
   }
 
   if (sectionsChanged) {
