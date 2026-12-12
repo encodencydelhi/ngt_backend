@@ -351,7 +351,13 @@ export const getSeoByPath = async (req, res) => {
     // Fallback to SitePage SEO (from DB or SITE_PAGE_DEFAULTS) so known routes don't 404 before manual SEO creation
     const sitePage = await SitePage.findOne({ path: { $in: candidates } }).lean();
     const defaultEntry = Object.values(SITE_PAGE_DEFAULTS).find((entry) => candidates.includes(entry.path));
-    const fallbackSeo = sitePage?.seo || defaultEntry?.seo;
+    // Field by field: a blank stored value falls back to the page's default SEO
+    const storedSeo = Object.fromEntries(
+      Object.entries(sitePage?.seo || {}).filter(([, value]) => value != null && value !== ""),
+    );
+    const fallbackSeo = sitePage?.seo || defaultEntry?.seo
+      ? { ...(defaultEntry?.seo || {}), ...storedSeo }
+      : null;
 
     if (fallbackSeo) {
       return res.json({

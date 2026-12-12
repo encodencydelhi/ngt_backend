@@ -277,6 +277,24 @@ async function syncDocWithDefaults(doc) {
     }
   }
 
+  // Fill SEO fields that were never set (missing or blank) from the defaults; filled admin values stay
+  if (source.seo && Object.keys(source.seo).length) {
+    const seo = { ...(doc.seo || {}) };
+    let seoFilled = false;
+    for (const [field, value] of Object.entries(source.seo)) {
+      const current = seo[field];
+      if (typeof value === "string" ? value && (current == null || current === "") : current == null) {
+        seo[field] = clone(value);
+        seoFilled = true;
+      }
+    }
+    if (seoFilled) {
+      doc.seo = seo;
+      doc.markModified("seo");
+      changed = true;
+    }
+  }
+
   if (doc.seo && isLocalImagePath(doc.seo.ogImage) && isCloudinaryUrl(source.seo?.ogImage)) {
     doc.seo.ogImage = source.seo.ogImage;
     doc.markModified("seo");
