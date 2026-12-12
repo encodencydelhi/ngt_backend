@@ -12,6 +12,9 @@ import { SITE_PAGE_DEFAULTS } from "../../models/site_pages/sitePageDefaults.js"
  */
 
 const LIVE_ORIGIN = "https://namogange.org";
+// The SEO record's own limits (src/models/seo/seo.model.js): metaTitle 65, metaDescription 155
+const TITLE_MAX = 65;
+const DESCRIPTION_MAX = 155;
 const ORG_NAME = "Namo Gange Trust";
 const ALIASES = { home2: "home", aboutUs: "aboutUs" };
 
@@ -92,7 +95,7 @@ async function writeWithOpenAI({ title, path, text, current }) {
   const system = [
     `You write search-engine metadata for one page of the ${ORG_NAME} website (a public charitable trust in India, est. 2015, working on wellness, environment and community service).`,
     "Use only facts found in the page content. Plain, specific wording; no hype, no emojis, no ALL CAPS.",
-    "metaTitle: 50-60 characters, ends with \" | Namo Gange Trust\". metaDescription: 140-160 characters, one or two full sentences.",
+    "metaTitle: 50-60 characters (never more than 65), ends with \" | Namo Gange Trust\". metaDescription: 130-150 characters (never more than 155), one or two full sentences.",
     "metaKeywords: 5-8 comma-separated phrases people would search. h1Tag: the page's main heading. breadcrumbName: 1-3 words.",
     'Return JSON only: {"metaTitle":"","metaDescription":"","metaKeywords":"","h1Tag":"","breadcrumbName":""}',
   ].join("\n");
@@ -114,8 +117,8 @@ async function writeWithOpenAI({ title, path, text, current }) {
   const parsed = JSON.parse(body?.choices?.[0]?.message?.content || "{}");
   const pick = (k, max) => (typeof parsed[k] === "string" ? clip(parsed[k], max) : "");
   const result = {
-    metaTitle: pick("metaTitle", 70),
-    metaDescription: pick("metaDescription", 170),
+    metaTitle: pick("metaTitle", TITLE_MAX),
+    metaDescription: pick("metaDescription", DESCRIPTION_MAX),
     metaKeywords: pick("metaKeywords", 250),
     h1Tag: pick("h1Tag", 120),
     breadcrumbName: pick("breadcrumbName", 40),
@@ -125,13 +128,13 @@ async function writeWithOpenAI({ title, path, text, current }) {
 
 function writeFromContent({ title, text, seo }) {
   const sentences = text.match(/[^.!?]+[.!?]+/g) || [text];
-  const description = clip(sentences.filter((s) => s.trim().length > 30).slice(0, 2).join(" ") || text, 160);
+  const description = clip(sentences.filter((s) => s.trim().length > 30).slice(0, 2).join(" ") || text, DESCRIPTION_MAX);
   const words = (text.toLowerCase().match(/[a-z][a-z-]{3,}/g) || []).filter((w) => !STOP.has(w));
   const counts = words.reduce((map, w) => map.set(w, (map.get(w) || 0) + 1), new Map());
   const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([w]) => w);
   return {
-    metaTitle: seo.metaTitle || clip(`${title} | ${ORG_NAME}`, 70),
-    metaDescription: seo.metaDescription || description,
+    metaTitle: clip(seo.metaTitle || `${title} | ${ORG_NAME}`, TITLE_MAX),
+    metaDescription: clip(seo.metaDescription || description, DESCRIPTION_MAX),
     metaKeywords: seo.metaKeywords || [ORG_NAME, title, ...top].join(", "),
     h1Tag: seo.h1Tag || title,
     breadcrumbName: seo.breadcrumbName || title,
