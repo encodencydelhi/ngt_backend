@@ -90,6 +90,7 @@ const sitePageKeyPattern = /^[a-z][a-zA-Z0-9]{0,30}$/;
 // Authenticated CMS writes — each route is guarded by auth.authenticate + requirePermission
 const authenticatedCmsRoutes = [
   ["PUT", /^\/about-page\/section\/[^/]+$/],
+  ["PUT", /^\/about-page\/publish$/],
   ["POST", /^\/about-page\/upload-image$/],
   ["POST", /^\/seo\/create$/],
   ["PUT", /^\/seo\/[^/]+$/],

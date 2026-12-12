@@ -250,14 +250,17 @@ async function ensureSeeded() {
   }
 }
 
-async function findPage(key) {
+async function findPage(key, { ensure = false, sync = false } = {}) {
   let doc = await SitePage.findOne({ key });
-  if (!doc && SITE_PAGE_KEYS.includes(key)) {
+  if (!doc && ensure && SITE_PAGE_KEYS.includes(key)) {
     await ensureSeeded();
     doc = await SitePage.findOne({ key });
   }
   if (!doc) throw new HttpError(404, "Site page not found");
-  return await syncDocWithDefaults(doc);
+  if (sync) {
+    return await syncDocWithDefaults(doc);
+  }
+  return doc;
 }
 
 function summary(doc) {
@@ -302,7 +305,7 @@ export const getSitePage = async (req, res, next) => {
 export const getSiteDefaults = async (req, res, next) => {
   try {
     const key = pageKey(req.params.key);
-    const doc = await findPage(key);
+    const doc = await findPage(key, { ensure: true });
     res.json({
       success: true,
       data: { sections: doc.defaults || {}, seo: doc.seo || {} },
@@ -332,7 +335,7 @@ export const updateSection = async (req, res, next) => {
   try {
     const key = pageKey(req.params.key);
     const { sectionKey } = parse(sectionKeySchema, req.params);
-    const doc = await findPage(key);
+    const doc = await findPage(key, { ensure: true });
     const existing = (doc.sections || {})[sectionKey];
     const merged = { ...(existing || {}), ...(req.body ?? {}) };
     const validated = validateSectionInput(doc, sectionKey, merged);
@@ -355,7 +358,7 @@ export const updateSection = async (req, res, next) => {
 export const updatePublish = async (req, res, next) => {
   try {
     const key = pageKey(req.params.key);
-    const doc = await findPage(key);
+    const doc = await findPage(key, { ensure: true });
     const merged = { ...(doc.publish || {}), ...(req.body ?? {}) };
     const publishSchema = z.object({
       status: z.enum(["Published", "Draft"]).optional(),
@@ -385,7 +388,7 @@ export const updatePublish = async (req, res, next) => {
 export const resetSitePage = async (req, res, next) => {
   try {
     const key = pageKey(req.params.key);
-    const doc = await findPage(key);
+    const doc = await findPage(key, { ensure: true });
     const before = JSON.parse(JSON.stringify(doc.sections || {}));
     const sections = clone(doc.defaults || {});
     const after = JSON.parse(JSON.stringify(sections));
@@ -404,7 +407,7 @@ export const resetSitePage = async (req, res, next) => {
 export const updateSeo = async (req, res, next) => {
   try {
     const key = pageKey(req.params.key);
-    const doc = await findPage(key);
+    const doc = await findPage(key, { ensure: true });
     const input = parse(seoSchema, req.body ?? {});
     const before = JSON.parse(JSON.stringify(doc.seo || {}));
     doc.seo = { ...(doc.seo || {}), ...input };

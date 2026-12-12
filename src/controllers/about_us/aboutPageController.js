@@ -2,6 +2,7 @@ import { z } from "zod";
 import AboutPage from "../../models/about_us/aboutPageModel.js";
 import cloudinary from "../../config/cloudinary.js";
 import { audit } from "../../secure/store.ts";
+import { HttpError } from "../../secure/http.ts";
 
 const uploadToCloudinary = (buffer, folder = "about_page") =>
   new Promise((resolve, reject) => {
@@ -35,6 +36,48 @@ const getDefaultAboutPage = () => ({
   mokshaSewa: {},
   workWithUs: {},
   status: "Active",
+});
+
+const LINK_FIELD_RE = /(?:Href|Target|Url|Link)$/i;
+const IMAGE_FIELD_RE = /(?:Image|Photo|Portrait|Banner|Thumbnail)$/i;
+const ALT_FIELD_RE = /Alt$/i;
+
+const isLinkField = (key) => LINK_FIELD_RE.test(key);
+const isImageField = (key) => IMAGE_FIELD_RE.test(key) && !ALT_FIELD_RE.test(key);
+
+const linkSchema = z.string().refine((v) => {
+  if (!v) return true;
+  if (v.startsWith("//")) return false;
+  if (v.startsWith("http")) return /^https?:\/\//.test(v);
+  return /^\/#?[^ ]*/.test(v) || /^(#|tel:|mailto:)/.test(v);
+}, { message: "Invalid link" });
+
+const imageSchema = z.string().refine((v) => {
+  if (!v) return true;
+  if (v.startsWith("//")) return false;
+  return v.startsWith("https://res.cloudinary.com/") || v.startsWith("/");
+}, { message: "Image must be a Cloudinary URL or a relative path" });
+
+const textSchema = z.string().max(500);
+
+const sectionValueSchema = z.lazy(() =>
+  z.union([
+    textSchema,
+    z.array(textSchema).max(50),
+    z.array(z.lazy(() => sectionValueSchema)).max(50),
+    z.record(z.lazy(() => sectionValueSchema)),
+    z.boolean(),
+    z.number(),
+    z.null(),
+  ]),
+);
+
+const sectionSchema = z.strictObject({
+  isActive: z.boolean().optional(),
+}).catchall((key) => {
+  if (isLinkField(key)) return linkSchema.optional();
+  if (isImageField(key)) return imageSchema.optional();
+  return sectionValueSchema.optional();
 });
 
 export const getAboutPage = async (req, res) => {
@@ -77,17 +120,28 @@ export const updateAboutSection = async (req, res) => {
     }
 
     const updateData = req.body;
+    if (updateData === null || typeof updateData !== "object" || Array.isArray(updateData)) {
+      throw new HttpError(400, "Section data must be a JSON object");
+    }
+    if ("status" in updateData || "publish" in updateData) {
+      throw new HttpError(400, "Status can only be changed via the publish route");
+    }
+
+    const validated = sectionSchema.safeParse(updateData);
+    if (!validated.success) {
+      throw new HttpError(400, "Invalid section data: " + validated.error.issues.map((i) => i.message).join("; "));
+    }
+
     const before = JSON.parse(JSON.stringify(page[sectionKey] || {}));
     if (!page[sectionKey]) {
       page[sectionKey] = {};
     }
     page[sectionKey] = {
       ...page[sectionKey].toObject(),
-      ...updateData,
+      ...validated.data,
     };
     page.updated_by =
       res.locals.actor?._id?.toString() ?? page.updated_by ?? null;
-    page.status = req.body.status || page.status;
 
     const updatedPage = await page.save();
 
