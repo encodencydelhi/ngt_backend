@@ -31,18 +31,26 @@ export const operations = ["read", "create", "update", "archive", "restore", "ex
 export const permissions = modules.flatMap(module => operations.map(action => ({ _id: module + "." + action, key: module + "." + action, module, action, label: action })));
 export type Permission = `${typeof modules[number]}.${typeof operations[number]}`;
 
-export async function grants(user: Staff) {
-  if (user.superAdmin) return permissions.map(permission => permission.key);
-  if (!user.roleId) return [];
-  return (await roles().findOne({ _id: user.roleId, status: "ACTIVE", ...live }))?.permissionIds ?? [];
+type RoleLabel = { name?: string; slug?: string } | null | undefined;
+
+async function activeRole(user: Staff) {
+  return user.roleId ? roles().findOne({ _id: user.roleId, status: "ACTIVE", ...live }) : null;
 }
 
-function safeAccount(user: Staff, permissionIds: string[]) {
+export async function grants(user: Staff) {
+  if (user.superAdmin) return permissions.map(permission => permission.key);
+  return (await activeRole(user))?.permissionIds ?? [];
+}
+
+function safeAccount(user: Staff, permissionIds: string[], role: RoleLabel) {
+  // Only a real super admin is labelled one; everyone else carries their own role (or "No role" when it is missing or inactive)
+  const roleSlug = user.superAdmin ? "SUPER_ADMIN" : role?.slug ? role.slug.toUpperCase().replace(/[\s-]+/g, "_") : "NO_ROLE";
+  const roleName = user.superAdmin ? "Super Admin" : role?.name || "No role";
   return {
     id: user._id.toHexString(),
     name: [user.first_name, user.last_name].filter(Boolean).join(" "),
     email: user.email, phone: user.mobile, avatarUrl: user.avatarUrl,
-    userType: "INTERNAL", roleSlug: user.superAdmin ? "SUPER_ADMIN" : undefined, permissions: permissionIds,
+    userType: "INTERNAL", roleSlug, roleName, permissions: permissionIds,
   };
 }
 
@@ -81,7 +89,9 @@ export function createAuth(config: Config) {
     const accessToken = jwt.sign({ sid: sid.toHexString() }, accessKey, {
       subject: user._id.toHexString(), algorithm: "HS256", expiresIn: 600, issuer: "ngt-staff", audience: "ngt-admin",
     });
-    res.json({ accessToken, admin: safeAccount(user, await grants(user)), ...(backupCodes && { backupCodes }) });
+    const role = user.superAdmin ? null : await activeRole(user);
+    const granted = user.superAdmin ? permissions.map(permission => permission.key) : role?.permissionIds ?? [];
+    res.json({ accessToken, admin: safeAccount(user, granted, role), ...(backupCodes && { backupCodes }) });
   }
 
   async function loadIdentity(req: Request, res: Response) {
@@ -94,18 +104,19 @@ export function createAuth(config: Config) {
     if (typeof token !== "object" || !objectId.safeParse(token.sub).success || !objectId.safeParse(token.sid).success) return false;
     const current = new Date();
     // session, staff member and role in one database round trip (every admin request makes this check)
-    const [found] = await sessions().aggregate<Session & { user: Staff[]; role: { permissionIds?: string[] }[] }>([
+    const [found] = await sessions().aggregate<Session & { user: Staff[]; role: { permissionIds?: string[]; name?: string; slug?: string }[] }>([
       { $match: { _id: new ObjectId(token.sid), staffId: new ObjectId(token.sub), revokedAt: { $exists: false }, idleUntil: { $gt: current }, expiresAt: { $gt: current } } },
       { $limit: 1 },
       { $lookup: { from: staff().collectionName, localField: "staffId", foreignField: "_id", as: "user", pipeline: [{ $match: live }, { $limit: 1 }] } },
       { $lookup: { from: roles().collectionName, localField: "user.roleId", foreignField: "_id", as: "role",
-        pipeline: [{ $match: { status: "ACTIVE", ...live } }, { $limit: 1 }, { $project: { permissionIds: 1 } }] } },
+        pipeline: [{ $match: { status: "ACTIVE", ...live } }, { $limit: 1 }, { $project: { permissionIds: 1, name: 1, slug: 1 } }] } },
     ]).toArray();
     if (!found) return false;
     const { user: [user], role: [role], ...activeSession } = found;
     if (!user || locked(user) || !user.encryptedTotp || user.mustChangePassword || credential(user) !== activeSession.credentialVersion) return false;
     res.locals.actor = user;
     res.locals.session = activeSession;
+    res.locals.role = user.superAdmin ? null : role ?? null;
     res.locals.permissions = user.superAdmin ? permissions.map(permission => permission.key) : user.roleId ? role?.permissionIds ?? [] : [];
     return true;
   }
@@ -295,7 +306,7 @@ export function createAuth(config: Config) {
   });
 
   router.get("/me", authenticate, (_req, res) => {
-    res.json({ user: safeAccount(res.locals.actor, res.locals.permissions) });
+    res.json({ user: safeAccount(res.locals.actor, res.locals.permissions, res.locals.role) });
   });
 
   router.get("/sessions", authenticate, async (_req, res) => {
