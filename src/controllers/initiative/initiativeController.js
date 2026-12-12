@@ -1,4 +1,4 @@
-import Initiative from "../../models/initiative/InitiativeModel.js";
+import Initiative from "../../models/initiative/initiativeModel.js";
 import cloudinary from "../../config/cloudinary.js";
 
 /* ===============================
