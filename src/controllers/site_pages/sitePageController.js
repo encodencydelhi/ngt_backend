@@ -131,6 +131,22 @@ const RETIRED_IMAGE_URLS = new Map([
 ]);
 const isRetiredImage = (currentVal, defaultVal) =>
   typeof currentVal === "string" && RETIRED_IMAGE_URLS.get(currentVal.trim()) === defaultVal;
+// Whole lists saved from an earlier default that no longer matches the site. A page whose list
+// still equals the retired value exactly (never edited) gets the current default on its next read.
+const RETIRED_LIST_DEFAULTS = {
+  "siteLayout.navigation.items": JSON.stringify([
+    { label: "Home", href: "/" },
+    { label: "About Us", href: "/about" },
+    { label: "Initiatives", href: "/initiatives" },
+    { label: "Events", href: "/activities/events" },
+    { label: "Volunteer", href: "/join/volunteer" },
+    { label: "Donate", href: "/donate" },
+    { label: "Media & Press", href: "/media-press" },
+    { label: "Blog", href: "/communication/blog" },
+    { label: "Contact", href: "/contact" },
+    { label: "Careers", href: "/career" },
+  ]),
+};
 const shouldFillOrMigrateImage = (currentVal, defaultVal) =>
   currentVal === undefined ||
   (isLocalImagePath(currentVal) && isCloudinaryUrl(defaultVal)) ||
@@ -151,6 +167,10 @@ async function syncDocWithDefaults(doc) {
   let changed = false;
   const nextDef = clone(source.definition);
   const nextDefaults = clone(source.sections);
+  // The defaults this page was last synced with: a field still equal to its old default was never
+  // edited in the admin, so it follows the new default. Edited fields are never touched.
+  const prevDefaults = clone(doc.defaults);
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
   if (JSON.stringify(doc.definition) !== JSON.stringify(nextDef)) {
     doc.definition = nextDef;
@@ -183,6 +203,15 @@ async function syncDocWithDefaults(doc) {
     } else {
       const merged = { ...currentSections[sKey] };
       let fieldAdded = false;
+      const prevSection = prevDefaults?.[sKey];
+      if (prevSection && typeof prevSection === "object") {
+        for (const [k, v] of Object.entries(defSection)) {
+          if (k in prevSection && same(merged[k], prevSection[k]) && !same(v, prevSection[k])) {
+            merged[k] = clone(v);
+            fieldAdded = true;
+          }
+        }
+      }
       for (const [k, v] of Object.entries(defSection)) {
         if (shouldFillOrMigrateImage(merged[k], v)) {
           merged[k] = clone(v);
@@ -191,6 +220,11 @@ async function syncDocWithDefaults(doc) {
       }
       for (const listKey of Object.keys(defSection)) {
         if (!Array.isArray(merged[listKey]) || !Array.isArray(defSection[listKey])) continue;
+        if (RETIRED_LIST_DEFAULTS[`${doc.key}.${sKey}.${listKey}`] === JSON.stringify(merged[listKey])) {
+          merged[listKey] = clone(defSection[listKey]);
+          fieldAdded = true;
+          continue;
+        }
         const defList = defSection[listKey];
         const findDefaultItem = (item, index) =>
           defList.find((d) =>
