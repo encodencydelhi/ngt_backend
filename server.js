@@ -1,4 +1,4 @@
-// LOAD ENV FIRST — MUST BE FIRST LINE
+// LOAD ENV FIRST — MUST BE FIRST LINE 
 import "dotenv/config";
 import helmet from "helmet";
 import { z } from "zod";
@@ -114,141 +114,141 @@ const galleryQuery = z.strictObject({ t: cacheTimestamp });
 const seoPath = z.string().max(500).regex(/^\/[\p{L}\p{N}/_-]*$/u);
 
 export function createApp(config) {
-const app = express();
-const auth = createAuth(config);
-const payments = createDonations(config, auth);
-const intake = createForms(config, auth);
-app.disable("x-powered-by");
-app.set("trust proxy", trustedProxies([...config.TRUST_PROXY, ...config.ADMIN_PROXY_IPS]));
-app.use(requestId);
-app.use(helmet({
-  strictTransportSecurity: config.NODE_ENV === "production" ? { maxAge: 31536000, includeSubDomains: true } : false,
-  referrerPolicy: { policy: "strict-origin-when-cross-origin" },
-  contentSecurityPolicy: { directives: { frameAncestors: ["'none'"] } },
-}));
-app.use("/api/v1", (req, res, next) => {
-  res.set("Cache-Control", "no-store");
-  const started = Date.now();
-  res.once("finish", () => console.info(JSON.stringify({
-    requestId: res.locals.requestId, userId: res.locals.actor?._id,
-    route: req.route?.path ?? "unmatched", method: req.method, status: res.statusCode, elapsedMs: Date.now() - started,
-  })));
-  next();
-});
-app.use(cors({
-  origin(origin, callback) { callback(null, Boolean(origin && config.CORS_ORIGINS.includes(origin))); },
-  credentials: true,
-}));
-app.use("/api/v1/payments/webhooks/razorpay", payments.webhook);
-app.use("/api/v1", async (req, _res, next) => {
-  if (!await auth.loadIdentity(req, req.res)) await limit(req, "global", ip(req), 300, 15 * 60_000);
-  next();
-});
-app.use(express.json({ limit: "100kb" }));
-app.use("/api/v1", rejectUnsafeKeys);
-app.use("/api/v1/auth", auth.router);
-app.use("/api/v1", createStaffRouter(config, auth));
-app.use("/api/v1", createSiteSettings(config, auth).router);
-// Media & Press: website feed, visitor counts and Admin → Media Feed (media.* permissions)
-app.use("/api/v1", createMedia(config, auth).router);
-app.use("/api/v1", createNotifications(auth).router);
-app.use("/api/v1", payments.router);
-app.use("/api/v1", createUploads(config, auth, intake));
-app.use("/api/v1", intake.router);
+  const app = express();
+  const auth = createAuth(config);
+  const payments = createDonations(config, auth);
+  const intake = createForms(config, auth);
+  app.disable("x-powered-by");
+  app.set("trust proxy", trustedProxies([...config.TRUST_PROXY, ...config.ADMIN_PROXY_IPS]));
+  app.use(requestId);
+  app.use(helmet({
+    strictTransportSecurity: config.NODE_ENV === "production" ? { maxAge: 31536000, includeSubDomains: true } : false,
+    referrerPolicy: { policy: "strict-origin-when-cross-origin" },
+    contentSecurityPolicy: { directives: { frameAncestors: ["'none'"] } },
+  }));
+  app.use("/api/v1", (req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    const started = Date.now();
+    res.once("finish", () => console.info(JSON.stringify({
+      requestId: res.locals.requestId, userId: res.locals.actor?._id,
+      route: req.route?.path ?? "unmatched", method: req.method, status: res.statusCode, elapsedMs: Date.now() - started,
+    })));
+    next();
+  });
+  app.use(cors({
+    origin(origin, callback) { callback(null, Boolean(origin && config.CORS_ORIGINS.includes(origin))); },
+    credentials: true,
+  }));
+  app.use("/api/v1/payments/webhooks/razorpay", payments.webhook);
+  app.use("/api/v1", async (req, _res, next) => {
+    if (!await auth.loadIdentity(req, req.res)) await limit(req, "global", ip(req), 300, 15 * 60_000);
+    next();
+  });
+  app.use(express.json({ limit: "100kb" }));
+  app.use("/api/v1", rejectUnsafeKeys);
+  app.use("/api/v1/auth", auth.router);
+  app.use("/api/v1", createStaffRouter(config, auth));
+  app.use("/api/v1", createSiteSettings(config, auth).router);
+  // Media & Press: website feed, visitor counts and Admin → Media Feed (media.* permissions)
+  app.use("/api/v1", createMedia(config, auth).router);
+  app.use("/api/v1", createNotifications(auth).router);
+  app.use("/api/v1", payments.router);
+  app.use("/api/v1", createUploads(config, auth, intake));
+  app.use("/api/v1", intake.router);
 
-app.use("/api/v1", (req, res, next) => {
-  const p = req.path.length > 1 ? req.path.replace(/\/+$/, "") : req.path;
-  const route = p.toLowerCase();
-  if (["GET", "HEAD"].includes(req.method)) {
-    const seoMatch = /^\/seo\/page\/([^/]+)$/i.exec(p);
-    if (seoMatch) {
-      let decoded;
-      try { decoded = decodeURIComponent(seoMatch[1]); }
-      catch { return next(new HttpError(400, "Invalid page path")); }
-      if (!decoded.startsWith("/")) decoded = "/" + decoded;
-      parse(seoPath, decoded);
-      parse(galleryQuery, req.query);
-      return next();
+  app.use("/api/v1", (req, res, next) => {
+    const p = req.path.length > 1 ? req.path.replace(/\/+$/, "") : req.path;
+    const route = p.toLowerCase();
+    if (["GET", "HEAD"].includes(req.method)) {
+      const seoMatch = /^\/seo\/page\/([^/]+)$/i.exec(p);
+      if (seoMatch) {
+        let decoded;
+        try { decoded = decodeURIComponent(seoMatch[1]); }
+        catch { return next(new HttpError(400, "Invalid page path")); }
+        if (!decoded.startsWith("/")) decoded = "/" + decoded;
+        parse(seoPath, decoded);
+        parse(galleryQuery, req.query);
+        return next();
+      }
+      if (publicReads.has(route)) {
+        parse(route === "/galleryimage" ? galleryQuery : noQuery, req.query);
+        return next();
+      }
+      const sitePageMatch = /^\/site-pages\/([^/]+)$/.exec(p);
+      if (sitePageMatch && sitePageKeyPattern.test(sitePageMatch[1])) {
+        parse(noQuery, req.query);
+        return next();
+      }
     }
-    if (publicReads.has(route)) {
-      parse(route === "/galleryimage" ? galleryQuery : noQuery, req.query);
-      return next();
-    }
-    const sitePageMatch = /^\/site-pages\/([^/]+)$/.exec(p);
-    if (sitePageMatch && sitePageKeyPattern.test(sitePageMatch[1])) {
-      parse(noQuery, req.query);
-      return next();
-    }
-  }
-  if (authenticatedCmsRoutes.some(([method, pattern]) => method === req.method && pattern.test(p))) return next();
-  // Unclassified routes, including legacy account and donation mutations, have no live entry point.
-  res.status(404).json({ success: false, message: "Route unavailable", requestId: res.locals.requestId });
-});
+    if (authenticatedCmsRoutes.some(([method, pattern]) => method === req.method && pattern.test(p))) return next();
+    // Unclassified routes, including legacy account and donation mutations, have no live entry point.
+    res.status(404).json({ success: false, message: "Route unavailable", requestId: res.locals.requestId });
+  });
 
-// Routes
-// app.use("/api/v1/admin", adminRoutes);
-app.use("/api/v1/banner", bannerRoutes);
-app.use("/api/v1/galleryImage", galleryImageRoutes);
-app.use("/api/v1/gallery-video", galleryVideoRoutes);
-app.use("/api/v1/trust-bodies", trustbodyRoutes);
-app.use("/api/v1/category-image", categoryImageRoutes);
-app.use("/api/v1/category-video", categoryVideoRoutes);
-app.use("/api/v1/status-option", statusOptionRoutes);
-app.use("/api/v1/blog", blogRoutes);
-app.use("/api/v1/faq", faqRoutes);
-app.use("/api/v1/members", memberRoutes);
-app.use("/api/v1/categories", categoryRoutes);
-app.use("/api/v1/occupations", occupationRoutes);
-app.use("/api/v1/designations", designationRoutes);
-app.use("/api/v1/departments", departmentRoutes);
-app.use("/api/v1/professions", professionRoutes);
-app.use("/api/v1/universities", universityRoutes);
-app.use("/api/v1/enquiries", enquiryRoutes);
-app.use("/api/v1/data", dataRoutes);
-app.use("/api/v1/objectives", objectiveRoutes);
-app.use("/api/v1/obj-name", objNameRoutes);
-app.use("/api/v1/initiatives", initiativeRoutes);
-app.use("/api/v1/testimonials", testimonialRoutes);
-app.use("/api/v1/achievements", achievementRoutes);
-app.use("/api/v1/organization", organizationRoutes);
-app.use("/api/v1/events", eventRoutes);
-app.use("/api/v1/sources", sourceRoutes);
-app.use("/api/v1/call-target", callTargetRoutes);
-app.use("/api/v1/coordinator-status", coordinatorRoutes);
-app.use("/api/v1/banks", bankRoutes);
-app.use("/api/v1/published", publishedRoutes);
-app.use("/api/v1/recent-updates", recentUpdateRoutes);
-app.use("/api/v1/newsletters", newsLetterRoutes);
-app.use("/api/v1/enquire-list", enquiryListRoutes);
-app.use("/api/v1/support", supportRoutes);
-app.use("/api/v1/ip", ipRoutes);
-app.use("/api/v1/role", roleRoutes);
-app.use("/api/v1/sidebar", sidebarRoutes);
-app.use("/api/v1/role-rights", roleRightsRoutes);
-app.use("/api/v1/volunteers", volunteerRoutes);
-app.use("/api/v1/ags-delegates", agsRouters);
-app.use("/api/v1/ags-events", agsEventRoutes);
-app.use("/api/v1/colleges", collegeRoutes);
-app.use("/api/v1/client-status", clientStatusRoutes);
-app.use("/api/v1/ags-payment", agsPaymentRoutes);
-app.use("/api/v1/seo", createSeoRoutes(auth));
-app.use("/api/v1/heroes", heroRoutes);
-app.use("/api/v1/about-us", aboutRoutes);
-app.use("/api/v1/about-page", createAboutPageRoutes(auth));
-app.use("/api/v1/site-pages", createSitePageRoutes(auth));
-app.use("/api/v1/seo-code", createSeoCodeRoutes(auth));
-app.use("/api/v1/social-media", socialRoutes);
-app.use("/api/v1/jobs", jobRoutes);
-app.use("/api/v1/job-apply", jobApplyRoutes);
-app.use("/api/v1/click-analytics", clickAnalyticsRoutes);
-app.use("/api/v1/otp", otpRoutes);
-app.use("/api/v1/csr-partnerships", csrPartnershipRoutes);
+  // Routes
+  // app.use("/api/v1/admin", adminRoutes);
+  app.use("/api/v1/banner", bannerRoutes);
+  app.use("/api/v1/galleryImage", galleryImageRoutes);
+  app.use("/api/v1/gallery-video", galleryVideoRoutes);
+  app.use("/api/v1/trust-bodies", trustbodyRoutes);
+  app.use("/api/v1/category-image", categoryImageRoutes);
+  app.use("/api/v1/category-video", categoryVideoRoutes);
+  app.use("/api/v1/status-option", statusOptionRoutes);
+  app.use("/api/v1/blog", blogRoutes);
+  app.use("/api/v1/faq", faqRoutes);
+  app.use("/api/v1/members", memberRoutes);
+  app.use("/api/v1/categories", categoryRoutes);
+  app.use("/api/v1/occupations", occupationRoutes);
+  app.use("/api/v1/designations", designationRoutes);
+  app.use("/api/v1/departments", departmentRoutes);
+  app.use("/api/v1/professions", professionRoutes);
+  app.use("/api/v1/universities", universityRoutes);
+  app.use("/api/v1/enquiries", enquiryRoutes);
+  app.use("/api/v1/data", dataRoutes);
+  app.use("/api/v1/objectives", objectiveRoutes);
+  app.use("/api/v1/obj-name", objNameRoutes);
+  app.use("/api/v1/initiatives", initiativeRoutes);
+  app.use("/api/v1/testimonials", testimonialRoutes);
+  app.use("/api/v1/achievements", achievementRoutes);
+  app.use("/api/v1/organization", organizationRoutes);
+  app.use("/api/v1/events", eventRoutes);
+  app.use("/api/v1/sources", sourceRoutes);
+  app.use("/api/v1/call-target", callTargetRoutes);
+  app.use("/api/v1/coordinator-status", coordinatorRoutes);
+  app.use("/api/v1/banks", bankRoutes);
+  app.use("/api/v1/published", publishedRoutes);
+  app.use("/api/v1/recent-updates", recentUpdateRoutes);
+  app.use("/api/v1/newsletters", newsLetterRoutes);
+  app.use("/api/v1/enquire-list", enquiryListRoutes);
+  app.use("/api/v1/support", supportRoutes);
+  app.use("/api/v1/ip", ipRoutes);
+  app.use("/api/v1/role", roleRoutes);
+  app.use("/api/v1/sidebar", sidebarRoutes);
+  app.use("/api/v1/role-rights", roleRightsRoutes);
+  app.use("/api/v1/volunteers", volunteerRoutes);
+  app.use("/api/v1/ags-delegates", agsRouters);
+  app.use("/api/v1/ags-events", agsEventRoutes);
+  app.use("/api/v1/colleges", collegeRoutes);
+  app.use("/api/v1/client-status", clientStatusRoutes);
+  app.use("/api/v1/ags-payment", agsPaymentRoutes);
+  app.use("/api/v1/seo", createSeoRoutes(auth));
+  app.use("/api/v1/heroes", heroRoutes);
+  app.use("/api/v1/about-us", aboutRoutes);
+  app.use("/api/v1/about-page", createAboutPageRoutes(auth));
+  app.use("/api/v1/site-pages", createSitePageRoutes(auth));
+  app.use("/api/v1/seo-code", createSeoCodeRoutes(auth));
+  app.use("/api/v1/social-media", socialRoutes);
+  app.use("/api/v1/jobs", jobRoutes);
+  app.use("/api/v1/job-apply", jobApplyRoutes);
+  app.use("/api/v1/click-analytics", clickAnalyticsRoutes);
+  app.use("/api/v1/otp", otpRoutes);
+  app.use("/api/v1/csr-partnerships", csrPartnershipRoutes);
 
-app.get("/", (req, res) => res.send("Server Running"));
+  app.get("/", (req, res) => res.send("Server Running"));
 
-app.use((_req, _res, next) => next(new HttpError(404, "Route unavailable")));
-app.use(reportError);
-return app;
+  app.use((_req, _res, next) => next(new HttpError(404, "Route unavailable")));
+  app.use(reportError);
+  return app;
 }
 
 export async function start() {
