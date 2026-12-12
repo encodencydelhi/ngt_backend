@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { z } from "zod";
 import SitePage from "../../models/site_pages/sitePageModel.js";
 import {
@@ -147,6 +149,15 @@ const RETIRED_LIST_DEFAULTS = {
     { label: "Careers", href: "/career" },
   ]),
 };
+// Hashes of values that earlier versions of sitePageDefaults.js seeded (built from its git history by
+// scripts/buildRetiredSiteDefaults.mjs). A stored value matching one was never edited in the admin,
+// so it is replaced by the current default; edited content never matches and is left alone.
+const RETIRED_DEFAULTS = JSON.parse(
+  readFileSync(new URL("../../models/site_pages/retiredDefaults.json", import.meta.url), "utf8"),
+);
+const valueHash = (value) => createHash("sha1").update(JSON.stringify(value)).digest("hex").slice(0, 16);
+const isRetiredDefault = (path, value) =>
+  value !== undefined && Array.isArray(RETIRED_DEFAULTS[path]) && RETIRED_DEFAULTS[path].includes(valueHash(value));
 const shouldFillOrMigrateImage = (currentVal, defaultVal) =>
   currentVal === undefined ||
   (isLocalImagePath(currentVal) && isCloudinaryUrl(defaultVal)) ||
@@ -213,6 +224,12 @@ async function syncDocWithDefaults(doc) {
         }
       }
       for (const [k, v] of Object.entries(defSection)) {
+        if (!same(merged[k], v) && isRetiredDefault(`${doc.key}.${sKey}.${k}`, merged[k])) {
+          merged[k] = clone(v);
+          fieldAdded = true;
+        }
+      }
+      for (const [k, v] of Object.entries(defSection)) {
         if (shouldFillOrMigrateImage(merged[k], v)) {
           merged[k] = clone(v);
           fieldAdded = true;
@@ -238,6 +255,12 @@ async function syncDocWithDefaults(doc) {
           if (!match) return item;
           let updatedItem = item;
           for (const [ik, iv] of Object.entries(match)) {
+            if (!same(updatedItem[ik], iv) && isRetiredDefault(`${doc.key}.${sKey}.${listKey}[].${ik}`, updatedItem[ik])) {
+              if (updatedItem === item) updatedItem = { ...item };
+              updatedItem[ik] = clone(iv);
+              fieldAdded = true;
+              continue;
+            }
             if (shouldFillOrMigrateImage(updatedItem[ik], iv)) {
               if (updatedItem === item) updatedItem = { ...item };
               updatedItem[ik] = clone(iv);

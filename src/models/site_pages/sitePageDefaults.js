@@ -3937,7 +3937,7 @@ export const SITE_PAGE_DEFAULTS = {
           title: "Our Events",
           breadcrumbHome: "Home",
           breadcrumbCurrent: "Events",
-          image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796991974/site_pages/defaults/events.jpg",
+          image: "/home/events.webp",
           imageAlt: "Namo Gange Trust events banner",
         },
         intro: {
@@ -5199,7 +5199,8 @@ export const SITE_PAGE_DEFAULTS = {
           isActive: true,
           eyebrow: "Careers at Namo Gange Trust",
           titleLine1: "Build a career",
-          titleAccent: "rooted in sewa.",
+          titleMiddle: "rooted in",
+          titleAccent: "sewa.",
           description: "Bring your skills to work that supports communities, protects nature and keeps India’s living traditions alive.",
           image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796991990/site_pages/defaults/hero-community-reference.png",
           imageAlt: "Women discussing printed materials around a table during a community programme",
@@ -5306,6 +5307,7 @@ export const SITE_PAGE_DEFAULTS = {
             fields: [
               { key: "eyebrow" },
               { key: "titleLine1", required: true, max: 120 },
+              { key: "titleMiddle" },
               { key: "titleAccent" },
               { key: "description", max: 500 },
               { key: "image" },
