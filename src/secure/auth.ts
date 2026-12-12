@@ -8,7 +8,8 @@ import { compareSecret, enforcePassword, hashPassword, checkPassword, legacyHash
 import { HttpError, cookie, parse } from "./http.ts";
 import { email, objectId, opaqueToken, text, totp } from "./validation.ts";
 import { ip, limit } from "./rate.ts";
-import { mail } from "./mail.ts";
+import { sendLetter } from "./mail.ts";
+import { INVITE_HOURS, staffInviteLetter, staffResetLetter, staffSecurityAlertLetter } from "./staffEmails.ts";
 import { siteSettings, type StepUpAction } from "./siteSettings.ts";
 
 const minute = 60_000, hour = 60 * minute;
@@ -21,6 +22,8 @@ const locked = (user: Staff) => user.status !== "Active" || (user.lockUntil?.get
 const inactive = () => new HttpError(401, "Invalid credentials");
 const challengeError = () => new HttpError(401, "Verification required or expired");
 const resetMessage = { message: "If the account exists, you will receive a reset code." };
+/** Login reply when a new staff member types the emailed setup code into the password box. Kept in step with the admin login page. */
+export const SETUP_CODE_MESSAGE = "This is your one-time setup code, not a password. Choose your password to continue.";
 const refreshPath = "/api/v1/auth";
 
 export const modules = ["staff", "role", "audit", "donation", "contact", "csr", "support", "volunteer", "member", "campus", "legacy", "settings", "media"] as const;
@@ -131,10 +134,10 @@ export function createAuth(config: Config) {
     return doc;
   }
 
-  async function makeChallenge(user: Staff, purpose: "login" | "reset") {
+  async function makeChallenge(user: Staff, purpose: "login" | "reset" | "invite") {
     const token = randomToken();
     await challenges().insertOne({ _id: sha256(token), staffId: user._id, credentialVersion: credential(user),
-      purpose, attempts: 0, expiresAt: new Date(Date.now() + (purpose === "login" ? 5 : 15) * minute) });
+      purpose, attempts: 0, expiresAt: new Date(Date.now() + (purpose === "login" ? 5 * minute : purpose === "invite" ? INVITE_HOURS * hour : 15 * minute)) });
     return token;
   }
 
@@ -154,6 +157,13 @@ export function createAuth(config: Config) {
     await limit(req, "staff-login", ip(req) + ":" + key, 5, 15 * minute);
     const user = await staff().findOne({ ...live, $or: [{ email: key }, { username: identifier }, { employeeId: identifier }] });
     const valid = await checkPassword(password, user?.password ?? await dummyPassword).catch(() => false);
+    // A new account's first credential is the emailed setup code, which belongs on the reset form. Only an unused,
+    // unexpired reset code issued to this same account matches, so this reveals nothing the code holder could not
+    // already do with it (they could reset the password directly).
+    if (user && !valid && !locked(user) && user.mustChangePassword && opaqueToken.safeParse(password).success &&
+      await challenges().findOne({ _id: sha256(password), staffId: user._id, purpose: { $in: ["invite", "reset"] }, usedAt: { $exists: false }, expiresAt: { $gt: new Date() } })) {
+      throw new HttpError(409, SETUP_CODE_MESSAGE);
+    }
     if (!user || !valid || locked(user)) {
       if (user && !locked(user)) {
         const retryLocks = [15, 30, 60, 1440];
@@ -248,7 +258,7 @@ export function createAuth(config: Config) {
     await sessions().insertOne({ _id: id, staffId: user._id, credentialVersion: credential(user), digest: sha256(refresh),
       createdAt: now, expiresAt: new Date(now.getTime() + 7 * 24 * hour), idleUntil: new Date(now.getTime() + 12 * hour) });
     await audit(req, setup ? "TOTP_ENROLLED" : "LOGIN", "staff", context);
-    if (setup || user.lastDevice !== device) await mail(config, user.email, setup ? "Authenticator enrolled" : "New device signed in", "If you did not make this change, contact your administrator.").catch(() => {
+    if (setup || user.lastDevice !== device) await sendLetter(config, user.email, staffSecurityAlertLetter(user.first_name, setup ? "enrolled" : "new-device", config.ADMIN_ORIGIN)).catch(() => {
       console.warn(JSON.stringify({ event: "login_alert_unavailable", userId: context }));
     });
     setSession(res, id, refresh);
@@ -320,31 +330,45 @@ export function createAuth(config: Config) {
     await limit(req, "staff-forgot", ip(req) + ":" + address, 3, hour);
     if (!config.SMTP_HOST || !config.SMTP_FROM) throw new HttpError(503, "Password reset email is not configured");
     const user = await staff().findOne({ email: address, ...live, status: "Active" });
-    if (user) {
+    // The reply is the same whether or not the account exists, so this form cannot be used to find staff emails.
+    if (user?.mustChangePassword) {
+      // Never activated: a new member gets a fresh setup (invitation) email, not a password reset.
+      const code = await makeChallenge(user, "invite");
+      const role = user.roleId ? await roles().findOne({ _id: user.roleId }) : null;
+      await sendLetter(config, user.email, staffInviteLetter({ name: [user.first_name, user.last_name].filter(Boolean).join(" "), email: user.email,
+        employeeId: user.employeeId ?? user.username, roleName: user.superAdmin ? "Super Admin" : role?.name ?? "Staff", code, hours: INVITE_HOURS }, config.ADMIN_ORIGIN)).catch(() => {
+        console.warn(JSON.stringify({ event: "staff_invite_email_unavailable", userId: user._id }));
+      });
+    } else if (user) {
       const code = await makeChallenge(user, "reset");
-      await mail(config, user.email, "Password reset requested", "Enter this reset code on the admin login page: " + code).catch(() => {
+      await sendLetter(config, user.email, staffResetLetter(user.first_name, code, 15, config.ADMIN_ORIGIN, user.email)).catch(() => {
         console.warn(JSON.stringify({ event: "password_reset_email_unavailable" }));
       });
     }
     res.json(resetMessage);
   });
 
-  router.post("/reset-password", authOrigin, async (req, res) => {
+  /** Spends a one-time setup or reset code and sets the password. `newAccount` limits it to accounts that never signed in. */
+  async function useCode(req: Request, res: Response, newAccount: boolean) {
     const { code, newPassword: password } = parse(z.strictObject({ code: opaqueToken, newPassword: passwordInput }), req.body);
     const id = sha256(code);
-    const challenge = await challenges().findOne({ _id: id, purpose: "reset", expiresAt: { $gt: new Date() }, usedAt: { $exists: false } });
+    const challenge = await challenges().findOne({ _id: id, purpose: { $in: ["reset", "invite"] }, expiresAt: { $gt: new Date() }, usedAt: { $exists: false } });
     const user = challenge && await staff().findOne({ _id: challenge.staffId, ...live, status: "Active" });
     if (!challenge || !user || credential(user) !== challenge.credentialVersion) throw challengeError();
+    if (newAccount && !user.mustChangePassword) throw new HttpError(409, "This account is already set up. Use Forgot password? on the sign-in page.");
     const hashed = await newPassword(password, user);
     if (!(await challenges().updateOne({ _id: id, usedAt: { $exists: false } }, { $set: { usedAt: new Date() } })).modifiedCount) throw challengeError();
     if (!(await staff().updateOne({ _id: user._id, credentialVersion: credentialFilter(credential(user)) },
       { $set: { password: hashed, mustChangePassword: false, loginFailures: 0, lockLevel: 0, lockUntil: null }, $inc: { credentialVersion: 1 } })).modifiedCount) throw challengeError();
     await sessions().updateMany({ staffId: user._id }, { $set: { revokedAt: new Date() } });
     res.locals.actor = user;
-    await audit(req, "PASSWORD_RESET", "staff", user._id.toHexString());
+    await audit(req, user.mustChangePassword ? "ACCOUNT_ACTIVATED" : "PASSWORD_RESET", "staff", user._id.toHexString());
     clearSession(res);
     res.sendStatus(204);
-  });
+  }
+
+  router.post("/activate", authOrigin, (req, res) => useCode(req, res, true));
+  router.post("/reset-password", authOrigin, (req, res) => useCode(req, res, false));
 
   router.post("/change-password", authOrigin, authenticate, async (req, res) => {
     const input = parse(z.strictObject({ currentPassword: passwordInput, newPassword: passwordInput }), req.body);

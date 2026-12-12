@@ -15,7 +15,7 @@ export interface EmailSpec {
   headlineAccent: string;
   greeting: string;
   intro: string[];
-  reference: { label: string; value: string; note?: string; fields?: Field[][] };
+  reference: { label: string; value: string; note?: string; fields?: Field[][]; /** one-time code: monospace, selected whole on one tap */ copyable?: boolean };
   sections?: EmailSection[];
   next?: { title: string; text: string };
   buttons?: EmailButton[];
@@ -116,7 +116,10 @@ export function renderEmail(spec: EmailSpec, mode: "email" | "download" = "email
     // reference box
     `<table ${TABLE} width="100%" bgcolor="#FAF5EB" style="width:100%;background:#FAF5EB;border:1px solid #E3D7C8;border-left:4px solid #A94328;">` +
     `<tr><td style="padding:12px 14px;"><div style="color:#89341F;${font(11, 16, "bold")}">${esc(spec.reference.label.toUpperCase())}</div>` +
-    `<div style="margin-top:3px;color:#192538;${font(23, 29, "bold")}word-wrap:break-word;word-break:break-word;">${esc(spec.reference.value)}</div></td>` +
+    (spec.reference.copyable
+      ? `<div style="margin-top:6px;padding:9px 11px;background:#FFFFFF;border:1px dashed #A94328;border-radius:5px;color:#192538;font-family:'Courier New',Courier,monospace;font-size:17px;line-height:24px;font-weight:bold;letter-spacing:.5px;word-break:break-all;-webkit-user-select:all;user-select:all;">${esc(spec.reference.value)}</div>` +
+        `<div style="margin-top:5px;color:#50596B;${font(12, 17, "normal")}">Tap or double-click the code to select it, then copy.</div></td>`
+      : `<div style="margin-top:3px;color:#192538;${font(23, 29, "bold")}word-wrap:break-word;word-break:break-word;">${esc(spec.reference.value)}</div></td>`) +
     `<td class="ref-note" valign="middle" align="right" style="padding:12px 14px 12px 6px;color:#192538;${font(13, 18, "bold")}">${esc(spec.reference.note)}</td></tr>` +
     (refFields.length ? `<tr><td colspan="2" style="padding:1px 6px 9px;border-top:1px solid #E3D7C8;">${grid(refFields, true)}</td></tr>` : "") +
     `</table>` +
