@@ -143,10 +143,32 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     const body = new URLSearchParams({ secret: config.TURNSTILE_SECRET, response: value, remoteip: ip(req) });
     try {
       const result = await fetch(config.TURNSTILE_VERIFY_URL!, { method: "POST", body, redirect: "error", signal: AbortSignal.timeout(10_000) });
-      if (!result.ok) throw new Error("Verification unavailable");
-      const verified = z.object({ success: z.boolean(), hostname: z.string().optional(), action: z.string().optional() }).parse(await result.json());
-      if (!turnstileAccepted(config.NODE_ENV, verified, kind, new URL(origin(req)).hostname)) throw new HttpError(400, "Form verification failed");
-    } catch (error) { if (error instanceof HttpError) throw error; throw new HttpError(503, "Form verification temporarily unavailable"); }
+      // Cloudflare answers 400 with error codes for a bad secret or token: read them instead of failing blind
+      const verified = z.object({
+        success: z.boolean(), hostname: z.string().optional(), action: z.string().optional(),
+        "error-codes": z.array(z.string()).optional(),
+      }).parse(await result.json().catch(() => ({})));
+      const codes = verified["error-codes"] ?? [];
+      if (codes.some(code => code === "invalid-input-secret" || code === "missing-input-secret")) {
+        // A server setting, not the visitor: TURNSTILE_SECRET does not belong to the site key the website uses
+        console.error(JSON.stringify({ event: "turnstile_secret_rejected", kind, codes }));
+        throw new Error("Verification secret rejected");
+      }
+      if (!verified.success) {
+        console.warn(JSON.stringify({ event: "turnstile_failed", kind, codes }));
+        throw new HttpError(400, "Form verification failed. Please try again.");
+      }
+      if (!turnstileAccepted(config.NODE_ENV, verified, kind, new URL(origin(req)).hostname)) {
+        console.warn(JSON.stringify({ event: "turnstile_mismatch", kind, action: verified.action, hostname: verified.hostname }));
+        throw new HttpError(400, "Form verification failed");
+      }
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      if (!(error instanceof Error && error.message === "Verification secret rejected")) {
+        console.error(JSON.stringify({ event: "turnstile_unreachable", kind, error: error instanceof Error ? error.message : String(error) }));
+      }
+      throw new HttpError(503, "Form verification temporarily unavailable");
+    }
   }
 
   // A form switched off in Settings → Website Forms accepts nothing until it is switched on again.
