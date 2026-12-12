@@ -70,6 +70,11 @@ const visitor: Partial<Record<FormKind, VisitorCopy>> = {
     details: d => [row("Request", campusType(d)), row("Programme", str(d.programme)), row("City", str(d.city))],
     next: "Our campus engagement team will review the details and contact you about the next steps.",
   },
+  career: {
+    intro: "Thank you for your interest in working with Namo Gange Trust. Your *job application has been received*.",
+    details: d => [row("Role", str(d.opening)), row("City", str(d.city))],
+    next: "Our team will review your profile and contact you if it matches the role.",
+  },
   member: {
     intro: "Thank you for choosing to stand with Namo Gange Trust. Your *membership application has been received*.",
     details: d => [row("Membership", memberships[str(d.membership)] ?? str(d.membership)), row("City", str(d.city))],
@@ -173,6 +178,16 @@ const team: Record<FormKind, TeamCopy> = {
     ],
     messageLabel: "Additional Details", message: d => str(d.details),
     action: "Contact them within two working days about the programme and a suitable date.",
+  },
+  career: {
+    title: "New Job Application",
+    location: d => str(d.city),
+    details: d => [
+      row("Role", str(d.opening), true), row("Experience", str(d.experience), true),
+      row("Current Role", str(d.currentRole), true), row("Resume / Profile", str(d.resumeLink), true),
+    ],
+    messageLabel: "Cover Note", message: d => str(d.coverNote),
+    action: "Review the profile and reply to the candidate within five working days.",
   },
   member: {
     title: "New Membership Application",

@@ -3,7 +3,7 @@
 // confirmation must not become a way to send someone else arbitrary content. Team emails carry the details.
 import type { Field, EmailSpec } from "./emailLayout.ts";
 
-export type FormKind = "contact" | "csr" | "support" | "volunteer" | "member" | "campus";
+export type FormKind = "contact" | "csr" | "support" | "volunteer" | "member" | "campus" | "career";
 export interface FormRecord {
   kind: FormKind; reference: string; name: string; email: string; mobile?: string;
   data: Record<string, unknown>; createdAt: Date; fileIds?: unknown[];
@@ -149,6 +149,31 @@ const copy: Record<FormKind, Copy> = {
       ],
     },
   },
+  career: {
+    department: "Careers", signoff: "Careers Team", noun: "job application",
+    visitor: {
+      eyebrow: "Application received", headline: "Thank you for", accent: "applying to serve.",
+      received: "Thank you for your interest in working with Namo Gange Trust. We’ve received your application.",
+      next: "Our team will review your profile against the role. If it is a good match, we will contact you by email or phone about the next step. Receiving an application does not by itself confirm an interview.",
+      fields: (d, r) => [[["Role", str(d.opening)], ["Submitted on", formatDate(r.createdAt)]], [["City", str(d.city)], ["Experience", str(d.experience)]]],
+    },
+    team: {
+      eyebrow: "New job application", headline: "A new candidate", accent: "wants to serve.",
+      summary: (d, r) => r.name + " applied for " + (str(d.opening) || "a role") + " from the Careers page.",
+      note: () => "Please review the profile and reply to the candidate within five working days.",
+      subject: (d, r) => "New job application: " + (str(d.opening) || "General profile") + " | " + r.name + " | " + r.reference,
+      sections: (d, r) => [
+        { title: "Candidate", rows: [
+          [["Name", r.name], ["Email", r.email]],
+          [["Mobile", phone(d.mobile)], ["City", str(d.city)]],
+        ] },
+        { title: "Application", rows: [
+          [["Role", str(d.opening)], ["Experience", str(d.experience)]],
+          [["Current role", str(d.currentRole)], ["Resume / profile link", str(d.resumeLink)]],
+        ], long: [["Cover note", str(d.coverNote)]] },
+      ],
+    },
+  },
   member: {
     department: "Membership", signoff: "Membership Team", noun: "membership application",
     visitor: {
@@ -229,7 +254,7 @@ export function teamLetter(record: FormRecord, adminOrigin: string): Letter {
       reference: { label: "Reference number", value: record.reference, note: formatDate(record.createdAt) },
       sections: c.team.sections(d, record),
       buttons: [
-        { label: "Reply to " + (record.kind === "csr" ? "Enquirer" : record.kind === "volunteer" ? "Volunteer" : record.kind === "member" ? "Applicant" : record.kind === "support" ? "Supporter" : record.kind === "campus" ? "Requester" : "Sender"),
+        { label: "Reply to " + (record.kind === "csr" ? "Enquirer" : record.kind === "volunteer" ? "Volunteer" : record.kind === "member" ? "Applicant" : record.kind === "support" ? "Supporter" : record.kind === "campus" ? "Requester" : record.kind === "career" ? "Candidate" : "Sender"),
           href: reply(record.email, "Re: Namo Gange Trust " + c.noun + " | " + record.reference) },
         { label: "Open in Admin", href: adminOrigin.replace(/\/$/, "") + "/forms/" + record.kind, tone: "outline" },
       ],

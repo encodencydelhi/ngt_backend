@@ -17,14 +17,14 @@ import { formTeamWhatsApp, formVisitorWhatsApp, otpWhatsApp } from "./whatsappMe
 import { contactPhone, siteSettings } from "./siteSettings.ts";
 import { pushNotification, type NotificationType } from "./notifications.ts";
 
-export const kindSchema = z.enum(["contact", "csr", "support", "volunteer", "member", "campus"]);
+export const kindSchema = z.enum(["contact", "csr", "support", "volunteer", "member", "campus", "career"]);
 export type Kind = z.infer<typeof kindSchema>;
 const minute = 60_000, hour = minute * 60, day = hour * 24;
 const optional = (max: number) => text(0, max).optional();
 const bot = z.strictObject({ formTicket: z.string().max(190), website: z.string().max(200).default(""), turnstileToken: z.string().max(2048).optional() });
 const empty = z.strictObject({});
-const referencePrefix: Record<Kind, string> = { contact: "ENQ", csr: "CSR", support: "SUP", volunteer: "VOL", member: "MEM", campus: "CMP" };
-const csrfActions = ["contact", "csr", "support", "volunteer", "member", "campus"] as const;
+const referencePrefix: Record<Kind, string> = { contact: "ENQ", csr: "CSR", support: "SUP", volunteer: "VOL", member: "MEM", campus: "CMP", career: "CAR" };
+const csrfActions = ["contact", "csr", "support", "volunteer", "member", "campus", "career"] as const;
 /** Student & Campus Engagement page: the programmes offered (same list as the page's dropdown) */
 export const campusProgrammes = ["Workshops & Talks", "Awareness Campaigns", "Community Sewa", "Yoga & Wellness", "Environment & Cleanliness", "Arts & Culture"] as const;
 const contactTopics = ["Volunteering", "Donations & Support", "CSR or partnerships", "Moksha Sewa / Last-rites assistance", "Media & Press", "General Enquiry"] as const;
@@ -64,6 +64,10 @@ const schemas = {
     z.strictObject({ formType: z.literal("student"), fullName: name, institutionName: optional(200), programme: z.enum(campusProgrammes), ...campusCommon }),
     z.strictObject({ formType: z.literal("chapter"), institutionName: text(2, 200), facultyContact: name, groupSize: optional(60), ...campusCommon }),
   ]),
+  // Careers page: an application for one opening, or a general profile when no opening fits
+  career: z.strictObject({ fullName: name, email, mobile, opening: text(2, 160), openingId: objectId.optional(), city: text(2, 120),
+    experience: optional(60), currentRole: optional(160), resumeLink: z.literal("").or(z.url({ protocol: /^https$/ }).max(500)).optional(),
+    coverNote: optional(2000), consent: z.literal(true) }),
 };
 type FormRow = {
   _id: ObjectId; kind: Kind; reference: string; name: string; email: string; mobile?: string; data: Record<string, unknown>;
@@ -337,6 +341,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       volunteer: ["VOLUNTEER", "New volunteer application", s(d.city), "Volunteer Team"],
       member: ["MEMBER", "New membership application", ({ "1year": "1 year", "3year": "3 years", lifetime: "Lifetime" } as Record<string, string>)[s(d.membership)] ?? "", "Membership Team"],
       campus: ["CAMPUS", "New campus engagement request", campusType(d) + (s(d.institutionName) ? " · " + s(d.institutionName) : ""), "Campus Engagement"],
+      career: ["CAREER", "New job application", s(d.opening), "Careers"],
     };
     const [type, title, detail, team] = copy[row.kind];
     return { type, title, team, message: [row.name, detail, row.reference].filter(Boolean).join(" · "),
@@ -366,7 +371,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   }
 
   const publicRoutes: Array<[string, Kind]> = [["/contact-enquiry", "contact"], ["/csr-partnerships/create", "csr"], ["/support/create", "support"], ["/volunteers/create", "volunteer"],
-    ["/campus-engagement/create", "campus"]];
+    ["/campus-engagement/create", "campus"], ["/careers/apply", "career"]];
   for (const [path, kind] of publicRoutes) {
     router.post(path, async (req, res) => {
       parse(empty, req.query);
