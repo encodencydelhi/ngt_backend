@@ -193,12 +193,13 @@ export const createSeo = async (req, res) => {
   try {
     const { page_name, page_path, metaTitle, metaDescription } = req.body;
 
-    if (!page_name || !page_path || !metaTitle || !metaDescription) {
-      throw new HttpError(400, "Page Name, Page Path, Meta Title and Meta Description are required");
-    }
+    const name = page_name || "Untitled Page";
+    const path = page_path || "/";
+    const title = metaTitle || name;
+    const description = metaDescription || "";
 
     // Check if page path already exists
-    const existing = await Seo.findOne({ page_path });
+    const existing = await Seo.findOne({ page_path: path });
     if (existing) {
       throw new HttpError(400, "SEO for this page already exists");
     }
@@ -237,13 +238,13 @@ export const createSeo = async (req, res) => {
 
     // Create SEO entry with all fields
     const seoData = {
-      page_name: req.body.page_name,
-      page_path: req.body.page_path,
+      page_name: name,
+      page_path: path,
       h1tag: req.body.h1tag || "",
       page_banner: pageBannerUrl,
-      metaTitle: req.body.metaTitle,
+      metaTitle: title,
       metaKeywords: req.body.metaKeywords || "",
-      metaDescription: req.body.metaDescription,
+      metaDescription: description,
       banner_alt: req.body.banner_alt || "",
       open_graph: openGraphImageUrl,
       openGraphTags: req.body.openGraphTags || "",
@@ -263,10 +264,10 @@ export const createSeo = async (req, res) => {
     const seo = await Seo.create(seoData);
 
     await audit(req, "SEO_CREATE", "SEO", seo._id.toString(), undefined, {
-      page_name,
-      page_path,
-      metaTitle,
-      metaDescription,
+      page_name: name,
+      page_path: path,
+      metaTitle: title,
+      metaDescription: description,
       page_banner: pageBannerUrl,
       open_graph: openGraphImageUrl,
     });
@@ -329,7 +330,9 @@ export const getSeoById = async (req, res) => {
 /* ================= GET BY PAGE PATH ================= */
 export const getSeoByPath = async (req, res) => {
   try {
-    const rawPath = req.params.path || "/";
+    let rawPath = req.params.path || "/";
+    try { rawPath = decodeURIComponent(rawPath); } catch { /* keep raw if undecodable */ }
+    if (!rawPath.startsWith("/")) rawPath = "/" + rawPath;
     const candidates = rawPath === "/" ? ["/", "/home", ""] : [rawPath];
 
     const seo = await Seo.findOne({

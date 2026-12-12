@@ -4,6 +4,8 @@ import helmet from "helmet";
 import { z } from "zod";
 import mongoose from "mongoose";
 import { pathToFileURL } from "node:url";
+import multer from "multer";
+import cloudinary from "./src/config/cloudinary.js";
 import { loadConfig, trustedProxies } from "./src/secure/env.ts";
 import { createUploads } from "./src/secure/uploads.ts";
 import { createForms, formIndexes } from "./src/secure/forms.ts";
@@ -92,6 +94,7 @@ const authenticatedCmsRoutes = [
   ["PUT", /^\/about-page\/section\/[^/]+$/],
   ["PUT", /^\/about-page\/publish$/],
   ["POST", /^\/about-page\/upload-image$/],
+  ["POST", /^\/uploads$/],
   ["POST", /^\/seo\/create$/],
   ["PUT", /^\/seo\/[^/]+$/],
   ["DELETE", /^\/seo\/[^/]+$/],
@@ -153,14 +156,40 @@ export function createApp(config) {
   app.use("/api/v1", createMedia(config, auth).router);
   app.use("/api/v1", createNotifications(auth).router);
   app.use("/api/v1", payments.router);
-  app.use("/api/v1", createUploads(config, auth, intake));
-  app.use("/api/v1", intake.router);
+app.use("/api/v1", createUploads(config, auth, intake));
+app.use("/api/v1", intake.router);
 
-  app.use("/api/v1", (req, res, next) => {
+/* ── CMS image upload (admin → Cloudinary) ── */
+const mb = 1024 * 1024;
+const uploadBuffer = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * mb } }).single("file");
+app.use("/api/v1/uploads", async (req, res, next) => {
+  if (!await auth.loadIdentity(req, res)) return next(new HttpError(401, "Unauthenticated"));
+  uploadBuffer(req, res, async (err) => {
+    if (err) return next(new HttpError(400, "Invalid upload"));
+    const file = req.file;
+    if (!file) return next(new HttpError(400, "No file provided"));
+    const folder = req.query.folder || "namo-gange/content";
+    try {
+      const result = await new Promise((resolve, reject) => {
+        cloudinary.uploader.upload_stream(
+          { folder, resource_type: "image", timeout: 120_000 },
+          (error, result) => (error || !result ? reject(error ?? new Error("Upload failed")) : resolve(result)),
+        ).end(file.buffer);
+      });
+      res.json({ success: true, data: { url: result.secure_url, publicId: result.public_id } });
+    } catch (error) {
+      next(error);
+    }
+  });
+});
+
+app.use("/api/v1", (req, res, next) => {
     const p = req.path.length > 1 ? req.path.replace(/\/+$/, "") : req.path;
-    const route = p.toLowerCase();
+    // Strip the /api/v1 mount prefix so pattern matching uses the route path only.
+    const routePath = p.startsWith("/api/v1") ? (p.slice("/api/v1".length) || "/") : p;
+    const route = routePath.toLowerCase();
     if (["GET", "HEAD"].includes(req.method)) {
-      const seoMatch = /^\/seo\/page\/([^/]+)$/i.exec(p);
+      const seoMatch = /^\/seo\/page\/([^/]+)$/i.exec(routePath);
       if (seoMatch) {
         let decoded;
         try { decoded = decodeURIComponent(seoMatch[1]); }
@@ -174,13 +203,13 @@ export function createApp(config) {
         parse(route === "/galleryimage" ? galleryQuery : noQuery, req.query);
         return next();
       }
-      const sitePageMatch = /^\/site-pages\/([^/]+)$/.exec(p);
+      const sitePageMatch = /^\/site-pages\/([^/]+)$/.exec(routePath);
       if (sitePageMatch && sitePageKeyPattern.test(sitePageMatch[1])) {
         parse(noQuery, req.query);
         return next();
       }
     }
-    if (authenticatedCmsRoutes.some(([method, pattern]) => method === req.method && pattern.test(p))) return next();
+    if (authenticatedCmsRoutes.some(([method, pattern]) => method === req.method && pattern.test(routePath))) return next();
     // Unclassified routes, including legacy account and donation mutations, have no live entry point.
     res.status(404).json({ success: false, message: "Route unavailable", requestId: res.locals.requestId });
   });

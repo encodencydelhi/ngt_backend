@@ -293,7 +293,7 @@ export const listSitePages = async (req, res, next) => {
 export const getSitePage = async (req, res, next) => {
   try {
     const key = pageKey(req.params.key);
-    const doc = await findPage(key);
+    const doc = await findPage(key, { sync: true });
     const data = doc.toObject();
     delete data.defaults;
     res.json({ success: true, data });
@@ -305,7 +305,7 @@ export const getSitePage = async (req, res, next) => {
 export const getSiteDefaults = async (req, res, next) => {
   try {
     const key = pageKey(req.params.key);
-    const doc = await findPage(key, { ensure: true });
+    const doc = await findPage(key, { ensure: true, sync: true });
     res.json({
       success: true,
       data: { sections: doc.defaults || {}, seo: doc.seo || {} },
@@ -335,10 +335,17 @@ export const updateSection = async (req, res, next) => {
   try {
     const key = pageKey(req.params.key);
     const { sectionKey } = parse(sectionKeySchema, req.params);
-    const doc = await findPage(key, { ensure: true });
+    const doc = await findPage(key, { ensure: true, sync: true });
     const existing = (doc.sections || {})[sectionKey];
-    const merged = { ...(existing || {}), ...(req.body ?? {}) };
-    const validated = validateSectionInput(doc, sectionKey, merged);
+    const input = req.body ?? {};
+    const meta = definitionFor(doc, sectionKey);
+    if (!meta) throw new HttpError(400, "Unknown section");
+    const schema = sectionSchema(meta);
+    const result = schema.safeParse(input);
+    if (!result.success) {
+      throw new HttpError(400, "Invalid section data: " + result.error.issues.map((i) => i.message).join("; "));
+    }
+    const validated = { ...(existing || {}), ...result.data };
     const sections = { ...(doc.sections || {}) };
     sections[sectionKey] = validated;
     const before = JSON.parse(JSON.stringify(existing || {}));
@@ -358,7 +365,7 @@ export const updateSection = async (req, res, next) => {
 export const updatePublish = async (req, res, next) => {
   try {
     const key = pageKey(req.params.key);
-    const doc = await findPage(key, { ensure: true });
+    const doc = await findPage(key, { ensure: true, sync: true });
     const merged = { ...(doc.publish || {}), ...(req.body ?? {}) };
     const publishSchema = z.object({
       status: z.enum(["Published", "Draft"]).optional(),
@@ -388,7 +395,7 @@ export const updatePublish = async (req, res, next) => {
 export const resetSitePage = async (req, res, next) => {
   try {
     const key = pageKey(req.params.key);
-    const doc = await findPage(key, { ensure: true });
+    const doc = await findPage(key, { ensure: true, sync: true });
     const before = JSON.parse(JSON.stringify(doc.sections || {}));
     const sections = clone(doc.defaults || {});
     const after = JSON.parse(JSON.stringify(sections));
@@ -407,7 +414,7 @@ export const resetSitePage = async (req, res, next) => {
 export const updateSeo = async (req, res, next) => {
   try {
     const key = pageKey(req.params.key);
-    const doc = await findPage(key, { ensure: true });
+    const doc = await findPage(key, { ensure: true, sync: true });
     const input = parse(seoSchema, req.body ?? {});
     const before = JSON.parse(JSON.stringify(doc.seo || {}));
     doc.seo = { ...(doc.seo || {}), ...input };

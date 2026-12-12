@@ -105,7 +105,7 @@ const seoSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true,
-      maxlength: 155, // Changed from 160 to 155
+      maxlength: 155,
     },
 
     banner_alt: {

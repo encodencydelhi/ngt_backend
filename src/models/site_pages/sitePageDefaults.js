@@ -1,6 +1,6 @@
 import { EXTRA_SITE_PAGE_DEFAULTS } from "./sitePageDefaultsExtra.js";
 
-export const SITE_PAGE_KEYS = ["contactUs","csr","support","volunteer","membership","studentCampus","services","missions","events","eventLanding","arogyaSangoshthi","preBooking","pastEvents","donate","media","photos","tvVideo","onlineNews","newsletter","resources","blogDetail","career","siteLayout","home","programme1","programme2","programme3","programme4","programme5","programme6","programme7"];
+export const SITE_PAGE_KEYS = ["contactUs","csr","support","volunteer","membership","studentCampus","services","missions","events","eventLanding","arogyaSangoshthi","preBooking","pastEvents","donate","media","photos","tvVideo","onlineNews","newsletter","resources","blogDetail","career","siteLayout","home"];
 
 export const SITE_PAGE_DEFAULTS = {
   ...EXTRA_SITE_PAGE_DEFAULTS,
@@ -5402,9 +5402,109 @@ export const SITE_PAGE_DEFAULTS = {
         },
         contact: {
           isActive: true,
+          siteName: "Namo Gange Trust",
+          tagline: "A Journey to Healthy World",
           email: "info@namogange.org",
           phone: "+91 96549 00525",
           address: "Plot No. 12/52, Site II Industrial Area, Mohan Nagar, Ghaziabad – 201007, Uttar Pradesh, India",
+          whatsappNumber: "919654900525",
+          whatsappMessage: "Hello Namo Gange Trust, I need assistance.",
+        },
+        social: {
+          isActive: true,
+          items: [
+            { label: "Facebook", href: "https://facebook.com", iconName: "facebook-f", color: "#1877f2" },
+            { label: "Instagram", href: "https://instagram.com", iconName: "fi-brands-instagram", color: "#e1306c" },
+            { label: "LinkedIn", href: "https://linkedin.com", iconName: "linkedin-in", color: "#0a66c2" },
+            { label: "YouTube", href: "https://youtube.com", iconName: "fi-brands-youtube", color: "#ff0000" },
+          ],
+        },
+        navigation: {
+          isActive: true,
+          ctaLabel: "Join a Programme",
+          ctaHref: "/contact",
+          items: [
+            { label: "Home", href: "/" },
+            { label: "About Us", href: "/about" },
+            { label: "Initiatives", href: "/initiatives" },
+            { label: "Events", href: "/activities/events" },
+            { label: "Volunteer", href: "/join/volunteer" },
+            { label: "Donate", href: "/donate" },
+            { label: "Media & Press", href: "/media-press" },
+            { label: "Blog", href: "/communication/blog" },
+            { label: "Contact", href: "/contact" },
+            { label: "Careers", href: "/career" },
+          ],
+        },
+        downloads: {
+          isActive: true,
+          title: "Downloads",
+          items: [],
+        },
+        footerEnquiry: {
+          isActive: true,
+          title: "Need Assistance or Have a",
+          titleAccent: "Programme Enquiry?",
+          bookLabel: "Contact the Trust",
+          bookHref: "/contact",
+          callLabel: "Call Us",
+        },
+        footerBrand: {
+          isActive: true,
+          tagline: "A Journey to Healthy World",
+          brandOfLabel: "A Brand of",
+          companyName: "Namo Gange Trust",
+          description: "Namo Gange Trust works on river conservation, health and wellness, and community service.",
+        },
+        footerQuickLinks: {
+          isActive: true,
+          title: "Quick Links",
+          items: [
+            { label: "Home", href: "/" },
+            { label: "About Us", href: "/about" },
+            { label: "Initiatives", href: "/initiatives" },
+            { label: "Upcoming Events", href: "/event/upcoming" },
+            { label: "Donate", href: "/donate" },
+            { label: "Volunteer", href: "/join/volunteer" },
+            { label: "Contact", href: "/contact" },
+          ],
+        },
+        footerServices: {
+          isActive: true,
+          title: "Our Services",
+          items: [
+            { iconName: "svc-care", label: "Ganga Rejuvenation", href: "/donate/aviral-ganga" },
+            { iconName: "svc-care", label: "Health & Wellness Expo", href: "/activities/events" },
+            { iconName: "svc-care", label: "The Yogshala", href: "/initiatives" },
+            { iconName: "svc-care", label: "Annadaan Seva", href: "/donate/ann-sewa" },
+            { iconName: "svc-care", label: "Gaushala Care", href: "/initiatives" },
+            { iconName: "svc-care", label: "Volunteer Programme", href: "/join/volunteer" },
+            { iconName: "svc-care", label: "CSR Partnerships", href: "/csr-partnerships" },
+          ],
+        },
+        footerResources: {
+          isActive: true,
+          title: "Resources",
+          items: [
+            { label: "Missions", href: "/activities/missions", iconName: "res-knowledge" },
+            { label: "Media & Press", href: "/media-press", iconName: "res-knowledge" },
+            { label: "Newsletter", href: "/communication/newsLetter", iconName: "res-knowledge" },
+            { label: "Blog", href: "/communication/blog", iconName: "res-knowledge" },
+            { label: "CSR Partnerships", href: "/csr-partnerships", iconName: "res-knowledge" },
+          ],
+        },
+        footerOffices: {
+          isActive: true,
+          title: "Our Offices",
+          items: [{
+            title: "Head Office – Ghaziabad",
+            address: "Namo Gange Trust\nPlot No. 12/52, Site II Industrial Area\nMohan Nagar, Ghaziabad – 201007\nUttar Pradesh, India",
+          }],
+        },
+        footerBottom: {
+          isActive: true,
+          brandLine: "Namo Gange Trust",
+          rightsText: "All Rights Reserved.",
         },
       },
       seo: {
@@ -5444,9 +5544,157 @@ export const SITE_PAGE_DEFAULTS = {
             key: "contact",
             name: "Contact details",
             fields: [
+              { key: "siteName" },
+              { key: "tagline" },
               { key: "email" },
               { key: "phone" },
               { key: "address" },
+              { key: "whatsappNumber" },
+              { key: "whatsappMessage" },
+            ],
+            items: null,
+          },
+          {
+            key: "social",
+            name: "Social links",
+            fields: [],
+            items: {
+              label: "Social link",
+              addLabel: "Add social link",
+              canAdd: true,
+              max: 10,
+              fields: [
+                { key: "label", required: true },
+                { key: "href", required: true },
+                { key: "iconName" },
+                { key: "color" },
+              ],
+            },
+          },
+          {
+            key: "navigation",
+            name: "Navigation",
+            fields: [
+              { key: "ctaLabel" },
+              { key: "ctaHref" },
+            ],
+            items: {
+              label: "Navigation link",
+              addLabel: "Add navigation link",
+              canAdd: true,
+              max: 20,
+              fields: [
+                { key: "label", required: true },
+                { key: "href", required: true },
+              ],
+            },
+          },
+          {
+            key: "downloads",
+            name: "Downloads",
+            fields: [{ key: "title" }],
+            items: {
+              label: "Download",
+              addLabel: "Add download",
+              canAdd: true,
+              max: 20,
+              fields: [
+                { key: "name", required: true },
+                { key: "file", required: true },
+              ],
+            },
+          },
+          {
+            key: "footerEnquiry",
+            name: "Footer enquiry",
+            fields: [
+              { key: "title" },
+              { key: "titleAccent" },
+              { key: "bookLabel" },
+              { key: "bookHref" },
+              { key: "callLabel" },
+            ],
+            items: null,
+          },
+          {
+            key: "footerBrand",
+            name: "Footer brand",
+            fields: [
+              { key: "tagline" },
+              { key: "brandOfLabel" },
+              { key: "companyName" },
+              { key: "description", max: 500 },
+            ],
+            items: null,
+          },
+          {
+            key: "footerQuickLinks",
+            name: "Footer quick links",
+            fields: [{ key: "title" }],
+            items: {
+              label: "Quick link",
+              addLabel: "Add quick link",
+              canAdd: true,
+              max: 20,
+              fields: [
+                { key: "label", required: true },
+                { key: "href", required: true },
+              ],
+            },
+          },
+          {
+            key: "footerServices",
+            name: "Footer services",
+            fields: [{ key: "title" }],
+            items: {
+              label: "Service link",
+              addLabel: "Add service link",
+              canAdd: true,
+              max: 20,
+              fields: [
+                { key: "iconName" },
+                { key: "label", required: true },
+                { key: "href", required: true },
+              ],
+            },
+          },
+          {
+            key: "footerResources",
+            name: "Footer resources",
+            fields: [{ key: "title" }],
+            items: {
+              label: "Resource link",
+              addLabel: "Add resource link",
+              canAdd: true,
+              max: 20,
+              fields: [
+                { key: "iconName" },
+                { key: "label", required: true },
+                { key: "href", required: true },
+              ],
+            },
+          },
+          {
+            key: "footerOffices",
+            name: "Footer offices",
+            fields: [{ key: "title" }],
+            items: {
+              label: "Office",
+              addLabel: "Add office",
+              canAdd: true,
+              max: 10,
+              fields: [
+                { key: "title", required: true },
+                { key: "address", required: true, max: 500 },
+              ],
+            },
+          },
+          {
+            key: "footerBottom",
+            name: "Footer copyright",
+            fields: [
+              { key: "brandLine" },
+              { key: "rightsText" },
             ],
             items: null,
           },

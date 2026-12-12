@@ -60,25 +60,9 @@ const imageSchema = z.string().refine((v) => {
 
 const textSchema = z.string().max(500);
 
-const sectionValueSchema = z.lazy(() =>
-  z.union([
-    textSchema,
-    z.array(textSchema).max(50),
-    z.array(z.lazy(() => sectionValueSchema)).max(50),
-    z.record(z.lazy(() => sectionValueSchema)),
-    z.boolean(),
-    z.number(),
-    z.null(),
-  ]),
-);
-
-const sectionSchema = z.strictObject({
+const sectionSchema = z.object({
   isActive: z.boolean().optional(),
-}).catchall((key) => {
-  if (isLinkField(key)) return linkSchema.optional();
-  if (isImageField(key)) return imageSchema.optional();
-  return sectionValueSchema.optional();
-});
+}).passthrough();
 
 export const getAboutPage = async (req, res) => {
   try {
