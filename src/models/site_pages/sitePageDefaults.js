@@ -2605,12 +2605,12 @@ export const SITE_PAGE_DEFAULTS = {
           step3Title: "Hear from our team",
           step3Description: "The Trust will contact you about next steps.",
           items: [
-            { title: "Ann Sewa", description: "Pack and distribute dry ration kits to people who need them." },
-            { title: "Moksha Sewa", description: "Help the field team coordinate last-rites support." },
-            { title: "Environment", description: "Join a clean-up or help care for newly planted trees." },
-            { title: "Health & awareness", description: "Help organise wellness and awareness programmes." },
-            { title: "Learning & culture", description: "Help run art and learning workshops for children." },
-            { title: "Outreach & digital", description: "Create campaign material or help with social media." },
+            { title: "Ann Sewa", description: "Pack and distribute dry ration kits to people who need them.", iconImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796991984/site_pages/defaults/volunteer_icons_ann-sewa.png", iconImageAlt: "Ann Sewa icon" },
+            { title: "Moksha Sewa", description: "Help the field team coordinate last-rites support.", iconImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796991984/site_pages/defaults/volunteer_icons_moksha-sewa.png", iconImageAlt: "Moksha Sewa icon" },
+            { title: "Environment", description: "Join a clean-up or help care for newly planted trees.", iconImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796991984/site_pages/defaults/volunteer_icons_environment.png", iconImageAlt: "Environment icon" },
+            { title: "Health & awareness", description: "Help organise wellness and awareness programmes.", iconImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796991984/site_pages/defaults/volunteer_icons_health.png", iconImageAlt: "Health icon" },
+            { title: "Learning & culture", description: "Help run art and learning workshops for children.", iconImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796991984/site_pages/defaults/volunteer_icons_learning.png", iconImageAlt: "Learning icon" },
+            { title: "Outreach & digital", description: "Create campaign material or help with social media.", iconImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796991984/site_pages/defaults/volunteer_icons_outreach.png", iconImageAlt: "Outreach icon" },
           ],
         },
         csrPartnerships: {
@@ -3197,6 +3197,8 @@ export const SITE_PAGE_DEFAULTS = {
               fields: [
                 { key: "title", required: true },
                 { key: "description", max: 250 },
+                { key: "iconImage" },
+                { key: "iconImageAlt" },
               ],
             },
           },
