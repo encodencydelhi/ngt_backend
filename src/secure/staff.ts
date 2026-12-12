@@ -7,7 +7,11 @@ import { hashPassword, randomToken, sha256 } from "./crypto.ts";
 import { HttpError, parse } from "./http.ts";
 import { audit, audits, challenges, live, roles, sessions, staff, type Role, type Staff } from "./store.ts";
 import { email, mobile, name, objectId, pagination, text } from "./validation.ts";
-import { mail } from "./mail.ts";
+import { sendLetter } from "./mail.ts";
+import { staffEnrollmentLetter, staffInviteLetter, staffTotpResetLetter } from "./staffEmails.ts";
+
+/** How long a new staff member's setup code stays valid. */
+const INVITE_HOURS = 48;
 
 const version = z.number().int().nonnegative();
 const empty = z.strictObject({});
@@ -80,9 +84,10 @@ export function createStaffRouter(config: Config, auth: ReturnType<typeof create
     await audit(req, "STAFF_INVITED", "staff", record._id.toHexString(), undefined, view);
     const setupCode = randomToken();
     await challenges().insertOne({ _id: sha256(setupCode), staffId: record._id, credentialVersion: 0, attempts: 0, purpose: "reset",
-      expiresAt: new Date(Date.now() + 15 * 60_000) });
+      expiresAt: new Date(Date.now() + INVITE_HOURS * 60 * 60_000) });
     try {
-      await mail(config, record.email, "NGT staff account invitation", "Open the admin sign-in page, choose password reset and enter this setup code: " + setupCode);
+      await sendLetter(config, record.email, staffInviteLetter({ name: input.name, email: record.email, employeeId: input.employeeId,
+        roleName: role.name, code: setupCode, hours: INVITE_HOURS }, config.ADMIN_ORIGIN));
       res.status(201).json({ user: view, invitationSent: true });
     } catch {
       console.warn(JSON.stringify({ event: "staff_invite_email_unavailable", userId: record._id }));
@@ -148,7 +153,7 @@ export function createStaffRouter(config: Config, auth: ReturnType<typeof create
     const member = await staffChange(req, res.locals.actor, res.locals.permissions, input.version, "TOTP_ENROLLMENT_ISSUED", {
       enrollmentDigest: sha256(code), enrollmentExpiresAt: new Date(Date.now() + 15 * 60_000),
     }, {}, { preventSelf: true });
-    await mail(config, member.email, "Authenticator enrollment code", "Enter this enrollment code alongside your credentials within 15 minutes: " + code)
+    await sendLetter(config, member.email, staffEnrollmentLetter(member.first_name, code, config.ADMIN_ORIGIN))
       .catch(() => { throw new HttpError(503, "Enrollment email could not be delivered"); });
     res.sendStatus(204);
   });
@@ -158,7 +163,7 @@ export function createStaffRouter(config: Config, auth: ReturnType<typeof create
     const input = parse(z.strictObject({ version }), req.body);
     const member = await staffChange(req, res.locals.actor, res.locals.permissions, input.version, "TOTP_RESET", {},
       { encryptedTotp: "", lastTotpStep: "", backupDigests: "" }, { preventSelf: true, resetSessions: true });
-    await mail(config, member.email, "Authenticator reset", "A super administrator reset your authenticator. Enrol again on your next login.").catch(() => {
+    await sendLetter(config, member.email, staffTotpResetLetter(member.first_name, config.ADMIN_ORIGIN)).catch(() => {
       console.warn(JSON.stringify({ event: "totp_alert_unavailable", userId: member._id }));
     });
     res.sendStatus(204);

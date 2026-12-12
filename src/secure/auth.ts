@@ -8,7 +8,8 @@ import { compareSecret, enforcePassword, hashPassword, checkPassword, legacyHash
 import { HttpError, cookie, parse } from "./http.ts";
 import { email, objectId, opaqueToken, text, totp } from "./validation.ts";
 import { ip, limit } from "./rate.ts";
-import { mail } from "./mail.ts";
+import { sendLetter } from "./mail.ts";
+import { staffResetLetter, staffSecurityAlertLetter } from "./staffEmails.ts";
 import { siteSettings, type StepUpAction } from "./siteSettings.ts";
 
 const minute = 60_000, hour = 60 * minute;
@@ -21,6 +22,8 @@ const locked = (user: Staff) => user.status !== "Active" || (user.lockUntil?.get
 const inactive = () => new HttpError(401, "Invalid credentials");
 const challengeError = () => new HttpError(401, "Verification required or expired");
 const resetMessage = { message: "If the account exists, you will receive a reset code." };
+/** Login reply when a new staff member types the emailed setup code into the password box. Kept in step with the admin login page. */
+export const SETUP_CODE_MESSAGE = "This is your one-time setup code, not a password. Choose your password to continue.";
 const refreshPath = "/api/v1/auth";
 
 export const modules = ["staff", "role", "audit", "donation", "contact", "csr", "support", "volunteer", "member", "campus", "legacy", "settings", "media"] as const;
@@ -154,6 +157,13 @@ export function createAuth(config: Config) {
     await limit(req, "staff-login", ip(req) + ":" + key, 5, 15 * minute);
     const user = await staff().findOne({ ...live, $or: [{ email: key }, { username: identifier }, { employeeId: identifier }] });
     const valid = await checkPassword(password, user?.password ?? await dummyPassword).catch(() => false);
+    // A new account's first credential is the emailed setup code, which belongs on the reset form. Only an unused,
+    // unexpired reset code issued to this same account matches, so this reveals nothing the code holder could not
+    // already do with it (they could reset the password directly).
+    if (user && !valid && !locked(user) && user.mustChangePassword && opaqueToken.safeParse(password).success &&
+      await challenges().findOne({ _id: sha256(password), staffId: user._id, purpose: "reset", usedAt: { $exists: false }, expiresAt: { $gt: new Date() } })) {
+      throw new HttpError(409, SETUP_CODE_MESSAGE);
+    }
     if (!user || !valid || locked(user)) {
       if (user && !locked(user)) {
         const retryLocks = [15, 30, 60, 1440];
@@ -248,7 +258,7 @@ export function createAuth(config: Config) {
     await sessions().insertOne({ _id: id, staffId: user._id, credentialVersion: credential(user), digest: sha256(refresh),
       createdAt: now, expiresAt: new Date(now.getTime() + 7 * 24 * hour), idleUntil: new Date(now.getTime() + 12 * hour) });
     await audit(req, setup ? "TOTP_ENROLLED" : "LOGIN", "staff", context);
-    if (setup || user.lastDevice !== device) await mail(config, user.email, setup ? "Authenticator enrolled" : "New device signed in", "If you did not make this change, contact your administrator.").catch(() => {
+    if (setup || user.lastDevice !== device) await sendLetter(config, user.email, staffSecurityAlertLetter(user.first_name, setup ? "enrolled" : "new-device", config.ADMIN_ORIGIN)).catch(() => {
       console.warn(JSON.stringify({ event: "login_alert_unavailable", userId: context }));
     });
     setSession(res, id, refresh);
@@ -322,7 +332,7 @@ export function createAuth(config: Config) {
     const user = await staff().findOne({ email: address, ...live, status: "Active" });
     if (user) {
       const code = await makeChallenge(user, "reset");
-      await mail(config, user.email, "Password reset requested", "Enter this reset code on the admin login page: " + code).catch(() => {
+      await sendLetter(config, user.email, staffResetLetter(user.first_name, code, 15, config.ADMIN_ORIGIN)).catch(() => {
         console.warn(JSON.stringify({ event: "password_reset_email_unavailable" }));
       });
     }
