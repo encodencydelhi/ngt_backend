@@ -770,3 +770,75 @@ test("authenticated staff continues after the anonymous IP budget is exhausted",
   assert.equal(anonymous.status, 429);
   assert.equal((await authFetch("/auth/me")).status, 200);
 });
+
+test("new staff: setup code is not a password, activation sets the password that then signs in", async () => {
+  const { randomToken, sha256 } = await import("../src/secure/crypto.ts");
+  const { challenges, counters } = await import("../src/secure/store.ts");
+  await counters().deleteMany({}); // earlier tests share this IP's login allowance
+  const id = new ObjectId();
+  await staff().insertOne({ _id: id, first_name: "New", last_name: "Member", username: "NEW-001", employeeId: "NEW-001", email: "new-member@example.test",
+    mobile: "+919123456702", password: await hashPassword(randomToken()), status: "Active", selfEnrollment: true, mustChangePassword: true, createdAt: new Date() });
+  const code = randomToken();
+  await challenges().insertOne({ _id: sha256(code), staffId: id, credentialVersion: 0, attempts: 0, purpose: "invite", expiresAt: new Date(Date.now() + 60_000) });
+
+  // Pasting the setup code into the password box points to account setup instead of "Invalid credentials".
+  const pasted = await post("/auth/login", { identifier: "new-member@example.test", password: code });
+  assert.equal(pasted.status, 409);
+  const chosen = "river lantern morning quiet 42";
+  assert.equal((await post("/auth/activate", { code, newPassword: chosen })).status, 204);
+  assert.equal((await post("/auth/activate", { code, newPassword: chosen })).status, 401, "a setup code works once");
+  // The password chosen on the setup page is the one that signs in, by email or staff ID.
+  assert.equal((await post("/auth/login", { identifier: "new-member@example.test", password: chosen })).status, 200);
+  assert.equal((await post("/auth/login", { identifier: "NEW-001", password: chosen })).status, 200);
+  assert.equal((await post("/auth/login", { identifier: "new-member@example.test", password: chosen + "x" })).status, 401);
+  // The activate page cannot be used to reset an account that is already set up.
+  const later = randomToken();
+  await challenges().insertOne({ _id: sha256(later), staffId: id, credentialVersion: 1, attempts: 0, purpose: "reset", expiresAt: new Date(Date.now() + 60_000) });
+  assert.equal((await post("/auth/activate", { code: later, newPassword: "another lantern evening 77" })).status, 409);
+});
+
+test("archiving staff asks for a fresh authenticator code, keeps the record and can be restored", async () => {
+  const { roles, sessions, audits } = await import("../src/secure/store.ts");
+  const { newTotp, packSecret } = await import("../src/secure/crypto.ts");
+  const jwt = (await import("jsonwebtoken")).default;
+  const actorId = new ObjectId(), targetId = new ObjectId(), sid = new ObjectId(), roleId = new ObjectId(), now = new Date(), until = new Date(Date.now() + 10 * 60_000);
+  await roles().insertOne({ _id: roleId, name: "Staff keeper", slug: "STAFF_KEEPER", status: "ACTIVE", createdAt: now, version: 0,
+    permissionIds: ["staff.read", "staff.archive", "staff.restore"] });
+  await staff().insertMany([
+    { _id: actorId, first_name: "Staff", last_name: "Keeper", username: "staff-keeper", email: "keeper@example.com", mobile: "+919123456703",
+      password: await hashPassword(password), status: "Active", roleId, encryptedTotp: packSecret(newTotp(), config.DATA_ENCRYPTION_KEY, actorId.toHexString()), createdAt: now },
+    { _id: targetId, first_name: "Leaving", last_name: "Member", username: "leaving-member", email: "leaving@example.com", mobile: "+919123456704",
+      password: await hashPassword(password), status: "Active", createdAt: now, version: 0, deletedAt: null },
+  ]);
+  await sessions().insertOne({ _id: sid, staffId: actorId, credentialVersion: 0, createdAt: now, digest: raw(), expiresAt: until, idleUntil: until });
+  const token = jwt.sign({ sid: sid.toHexString() }, Buffer.from(config.ACCESS_TOKEN_KEY, "hex"), {
+    subject: actorId.toHexString(), algorithm: "HS256", issuer: "ngt-staff", audience: "ngt-admin", expiresIn: 600 });
+  const call = (path: string, method: string, body?: unknown) => fetch(base + path, { method,
+    headers: { Authorization: "Bearer " + token, Origin: admin, "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const fresh = (on: boolean) => sessions().updateOne({ _id: sid }, on ? { $set: { freshUntil: until } } : { $unset: { freshUntil: "" } });
+
+  const blocked = await call("/users/admin/staff/" + targetId.toHexString(), "DELETE", { version: 0 });
+  assert.equal(blocked.status, 403);
+  assert.equal((await blocked.json()).message, "Fresh authenticator code required");
+  assert.equal((await staff().findOne({ _id: targetId }))?.deletedAt, null, "nothing changes without the code");
+
+  await fresh(true);
+  assert.equal((await call("/users/admin/staff/" + targetId.toHexString(), "DELETE", { version: 0 })).status, 200);
+  const archived = await staff().findOne({ _id: targetId });
+  assert.ok(archived, "the record is never removed");
+  assert.ok(archived.deletedAt instanceof Date);
+  assert.ok(archived.deletedBy?.equals(actorId));
+  assert.ok(await audits().findOne({ action: "STAFF_ARCHIVED", entityId: targetId.toHexString() }));
+  const listed = await (await call("/users/admin/staff?archived=true", "GET")).json();
+  assert.ok(listed.some((member: { _id: string }) => member._id === targetId.toHexString()));
+  assert.equal((await post("/auth/login", { identifier: "leaving@example.com", password })).status, 401, "an archived account cannot sign in");
+
+  await fresh(false);
+  assert.equal((await call("/users/admin/staff/" + targetId.toHexString() + "/restore", "POST", { version: archived.version })).status, 403);
+  await fresh(true);
+  const restored = await call("/users/admin/staff/" + targetId.toHexString() + "/restore", "POST", { version: archived.version });
+  assert.equal(restored.status, 200);
+  const back = await staff().findOne({ _id: targetId });
+  assert.equal(back?.status, "Inactive", "a restored account must be activated again before it can sign in");
+  assert.equal((await staff().findOne({ _id: targetId }))?.deletedAt, null);
+});

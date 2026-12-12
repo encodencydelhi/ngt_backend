@@ -54,7 +54,8 @@ export interface Challenge {
   expiresAt: Date;
   usedAt?: Date;
   enrollment?: string;
-  purpose: "login" | "reset";
+  /** login: sign-in step; reset: forgot password (activated accounts); invite: first password for a new account */
+  purpose: "login" | "reset" | "invite";
 }
 export interface Session {
   _id: ObjectId;

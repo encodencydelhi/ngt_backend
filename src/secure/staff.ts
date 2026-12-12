@@ -8,10 +8,7 @@ import { HttpError, parse } from "./http.ts";
 import { audit, audits, challenges, live, roles, sessions, staff, type Role, type Staff } from "./store.ts";
 import { email, mobile, name, objectId, pagination, text } from "./validation.ts";
 import { sendLetter } from "./mail.ts";
-import { staffEnrollmentLetter, staffInviteLetter, staffTotpResetLetter } from "./staffEmails.ts";
-
-/** How long a new staff member's setup code stays valid. */
-const INVITE_HOURS = 48;
+import { INVITE_HOURS, staffEnrollmentLetter, staffInviteLetter, staffTotpResetLetter } from "./staffEmails.ts";
 
 const version = z.number().int().nonnegative();
 const empty = z.strictObject({});
@@ -83,7 +80,7 @@ export function createStaffRouter(config: Config, auth: ReturnType<typeof create
     const view = staffView(record);
     await audit(req, "STAFF_INVITED", "staff", record._id.toHexString(), undefined, view);
     const setupCode = randomToken();
-    await challenges().insertOne({ _id: sha256(setupCode), staffId: record._id, credentialVersion: 0, attempts: 0, purpose: "reset",
+    await challenges().insertOne({ _id: sha256(setupCode), staffId: record._id, credentialVersion: 0, attempts: 0, purpose: "invite",
       expiresAt: new Date(Date.now() + INVITE_HOURS * 60 * 60_000) });
     try {
       await sendLetter(config, record.email, staffInviteLetter({ name: input.name, email: record.email, employeeId: input.employeeId,
@@ -169,7 +166,8 @@ export function createStaffRouter(config: Config, auth: ReturnType<typeof create
     res.sendStatus(204);
   });
 
-  router.delete("/users/admin/staff/:id", ...permit("staff.archive"), async (req, res) => {
+  // Archiving is a staff change like any other: it always asks for a fresh authenticator code. Nothing is hard-deleted.
+  router.delete("/users/admin/staff/:id", ...permit("staff.archive", true), async (req, res) => {
     const input = parse(z.strictObject({ version }), req.body);
     await staffChange(req, res.locals.actor, res.locals.permissions, input.version, "STAFF_ARCHIVED",
       { deletedAt: new Date(), deletedBy: res.locals.actor._id }, {}, { preventSelf: true, resetSessions: true });
