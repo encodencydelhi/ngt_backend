@@ -96,6 +96,7 @@ const authenticatedCmsRoutes = [
   ["POST", /^\/about-page\/upload-image$/],
   ["POST", /^\/uploads$/],
   ["POST", /^\/seo\/create$/],
+  ["POST", /^\/seo\/generate$/],
   ["PUT", /^\/seo\/[^/]+$/],
   ["DELETE", /^\/seo\/[^/]+$/],
   ["GET", /^\/seo-code$/],

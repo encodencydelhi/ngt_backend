@@ -8,6 +8,7 @@ import {
   updateSeo,
   deleteSeo,
 } from "../../controllers/seo/seo.controller.js";
+import { generateSeo } from "../../controllers/seo/seoGenerate.controller.js";
 
 export function createSeoRoutes(auth) {
   const router = express.Router();
@@ -23,6 +24,9 @@ export function createSeoRoutes(auth) {
     validateImageUpload,
     createSeo,
   );
+
+  // Auto-generate SEO from the page's CMS content (OpenAI when configured); nothing is saved
+  router.post("/generate", ...auth.requirePermission("settings.update"), express.json({ limit: "64kb" }), generateSeo);
 
   // Read
   router.get("/", ...auth.requirePermission("settings.update"), getAllSeo);
