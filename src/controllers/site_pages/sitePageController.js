@@ -9,6 +9,7 @@ import {
 } from "../../models/site_pages/sitePageDefaults.js";
 import { AROGYA_SANGOSHTHI_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsArogyaSangoshthi.js";
 import { GRAND_MASTER_OF_YOGA_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsGrandMasterOfYoga.js";
+import { CONTACT_US_FOOTER_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsContactUsFooter.js";
 import { HttpError, parse } from "../../secure/http.ts";
 import { audit } from "../../secure/store.ts";
 
@@ -425,9 +426,9 @@ export const getSitePage = async (req, res, next) => {
   try {
     const key = pageKey(req.params.key);
     if (isDetailPageKey(key)) throw new HttpError(404, "Site page not found");
-    // Event pages are seeded on first read, and a Draft or Private page shows nothing to the public
+    // Event pages (and contactUsFooter) are seeded on first read, and a Draft or Private event page shows nothing to the public
     const eventPage = key === AROGYA_SANGOSHTHI_PAGE_KEY || key === GRAND_MASTER_OF_YOGA_PAGE_KEY;
-    const doc = await findPage(key, { ensure: eventPage, sync: true });
+    const doc = await findPage(key, { ensure: eventPage || key === CONTACT_US_FOOTER_PAGE_KEY, sync: true });
     const unpublished = doc.publish?.status === "Draft" || doc.publish?.visibility === "Private";
     if (eventPage && unpublished && !res.locals.permissions?.includes("settings.update")) {
       return res.json({

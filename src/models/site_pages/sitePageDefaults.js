@@ -12,6 +12,10 @@ import {
   GRAND_MASTER_OF_YOGA_PAGE_DEFAULT,
   GRAND_MASTER_OF_YOGA_PAGE_KEY,
 } from "./sitePageDefaultsGrandMasterOfYoga.js";
+import {
+  CONTACT_US_FOOTER_PAGE_DEFAULT,
+  CONTACT_US_FOOTER_PAGE_KEY,
+} from "./sitePageDefaultsContactUsFooter.js";
 import { EXTRA_SITE_PAGE_DEFAULTS } from "./sitePageDefaultsExtra.js";
 import { AYUSH_MITRA_PAGE_DEFAULTS, AYUSH_MITRA_PAGE_KEY } from "./sitePageDefaultsAyushMitra.js";
 import {
@@ -19,10 +23,11 @@ import {
   DONATE_MISSION_PAGE_KEYS,
 } from "./sitePageDefaultsDonateMissions.js";
 
-export const SITE_PAGE_KEYS = ["contactUs","csr","support","volunteer","membership","studentCampus","services","missions",AYUSH_MITRA_PAGE_KEY,"events","eventLanding",AROGYA_SANGOSHTHI_PAGE_KEY,GRAND_MASTER_OF_YOGA_PAGE_KEY,"preBooking","pastEvents","donate",...DONATE_MISSION_PAGE_KEYS,"media","photos","tvVideo","onlineNews","newsletter","resources","blogDetail","career","siteLayout","home",...Object.keys(SCREEN_COPY_DEFAULTS)];
+export const SITE_PAGE_KEYS = ["contactUs",CONTACT_US_FOOTER_PAGE_KEY,"csr","support","volunteer","membership","studentCampus","services","missions",AYUSH_MITRA_PAGE_KEY,"events","eventLanding",AROGYA_SANGOSHTHI_PAGE_KEY,GRAND_MASTER_OF_YOGA_PAGE_KEY,"preBooking","pastEvents","donate",...DONATE_MISSION_PAGE_KEYS,"media","photos","tvVideo","onlineNews","newsletter","resources","blogDetail","career","siteLayout","home",...Object.keys(SCREEN_COPY_DEFAULTS)];
 
 export const SITE_PAGE_DEFAULTS = {
   ...EXTRA_SITE_PAGE_DEFAULTS,
+  [CONTACT_US_FOOTER_PAGE_KEY]: CONTACT_US_FOOTER_PAGE_DEFAULT,
   [AROGYA_SANGOSHTHI_PAGE_KEY]: AROGYA_SANGOSHTHI_PAGE_DEFAULT,
   [GRAND_MASTER_OF_YOGA_PAGE_KEY]: GRAND_MASTER_OF_YOGA_PAGE_DEFAULT,
   ...DONATE_MISSION_PAGE_DEFAULTS,
@@ -5531,6 +5536,7 @@ export const SITE_PAGE_DEFAULTS = {
             { label: "MISSIONS", href: "/activities/missions", dropdownMenu: "" },
             { label: "All Events", href: "/event", dropdownMenu: "EVENTS" },
             { label: "Arogya Sangoshthi", href: "/event/arogya-sangoshthi", dropdownMenu: "EVENTS" },
+            { label: "The Grand Master of Yoga", href: "/event/grand-master-of-yoga", dropdownMenu: "EVENTS" },
             { label: "MEDIA & PRESS", href: "/media-press", dropdownMenu: "" },
             { label: "Media & Press", href: "/media-press", dropdownMenu: "MEDIA & PRESS" },
             { label: "News Letters", href: "/communication/newsLetter", dropdownMenu: "MEDIA & PRESS" },
