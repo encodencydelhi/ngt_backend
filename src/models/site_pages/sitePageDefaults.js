@@ -1,3 +1,9 @@
+import SCREEN_COPY_DEFAULTS from "./screenCopyDefaults.json" with { type: "json" };
+import {
+  DONATE_CATEGORY_CALLOUT_ICONS,
+  DONATE_CATEGORY_TAB_ICONS,
+  DONATE_LANDING_CARDS,
+} from "./sitePageDefaultsDonateCards.js";
 import { EXTRA_SITE_PAGE_DEFAULTS } from "./sitePageDefaultsExtra.js";
 import { AYUSH_MITRA_PAGE_DEFAULTS, AYUSH_MITRA_PAGE_KEY } from "./sitePageDefaultsAyushMitra.js";
 import {
@@ -5,7 +11,7 @@ import {
   DONATE_MISSION_PAGE_KEYS,
 } from "./sitePageDefaultsDonateMissions.js";
 
-export const SITE_PAGE_KEYS = ["contactUs","csr","support","volunteer","membership","studentCampus","services","missions",AYUSH_MITRA_PAGE_KEY,"events","eventLanding","arogyaSangoshthi","preBooking","pastEvents","donate",...DONATE_MISSION_PAGE_KEYS,"media","photos","tvVideo","onlineNews","newsletter","resources","blogDetail","career","siteLayout","home"];
+export const SITE_PAGE_KEYS = ["contactUs","csr","support","volunteer","membership","studentCampus","services","missions",AYUSH_MITRA_PAGE_KEY,"events","eventLanding","arogyaSangoshthi","preBooking","pastEvents","donate",...DONATE_MISSION_PAGE_KEYS,"media","photos","tvVideo","onlineNews","newsletter","resources","blogDetail","career","siteLayout","home",...Object.keys(SCREEN_COPY_DEFAULTS)];
 
 export const SITE_PAGE_DEFAULTS = {
   ...EXTRA_SITE_PAGE_DEFAULTS,
@@ -5247,7 +5253,7 @@ export const SITE_PAGE_DEFAULTS = {
                 { key: "steps" },
                 { key: "metaTitle" },
                 { key: "metaDescription" },
-                { key: "status" },
+                { key: "status", options: ["Published", "Draft"] },
               ],
             },
           },
@@ -5461,8 +5467,8 @@ export const SITE_PAGE_DEFAULTS = {
           isActive: true,
           title: "Header, Footer & Contact Details",
           description: "Manage the Trust's site-wide heading, footer and contact details.",
-          image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796985473/site_pages/defaults/contact_namo-gange-logo.png",
-          imageAlt: "Namo Gange Trust logo",
+          image: "/logo.webp",
+          imageAlt: "Namo Gange",
           buttonHref: "/",
         },
         contact: {
@@ -5470,10 +5476,25 @@ export const SITE_PAGE_DEFAULTS = {
           siteName: "Namo Gange Trust",
           tagline: "A Journey to Healthy World",
           email: "info@namogange.org",
-          phone: "+91 96549 00525",
+          phone: "+91 9654900525",
           address: "Plot No. 12/52, Site II Industrial Area, Mohan Nagar, Ghaziabad – 201007, Uttar Pradesh, India",
           whatsappNumber: "919654900525",
           whatsappMessage: "Hello Namo Gange Trust, I need assistance.",
+        },
+        topbar: {
+          isActive: true,
+          sewaLabel: "Sewa",
+          adminLabel: "Admin",
+          mobileAdminLabel: "Admin Login",
+          adminHref: "",
+          items: [
+            { label: "Ann Sewa", href: "/donate/ann-sewa" },
+            { label: "Moksha Sewa", href: "/objectives/moksha-sewa" },
+          ],
+        },
+        music: {
+          isActive: true,
+          items: [{ title: "Background music", audioUrl: "/audio/bg-audio.mp3" }],
         },
         social: {
           isActive: true,
@@ -5488,6 +5509,10 @@ export const SITE_PAGE_DEFAULTS = {
           isActive: true,
           ctaLabel: "Join a Programme",
           ctaHref: "/contact",
+          donateLabel: "Donate",
+          donateHref: "/donate",
+          mokshaLabel: "Moksha Sewa",
+          mokshaHref: "https://mokshasewa.org/",
           // The website header. A link with a dropdownMenu shows inside that menu (created where its
           // first link sits, or attached to the top-level link with the same label).
           items: [
@@ -5524,11 +5549,17 @@ export const SITE_PAGE_DEFAULTS = {
           bookHref: "/support",
           volunteerLabel: "Become a volunteer",
           volunteerHref: "/join/volunteer",
+          donateLabel: "Donate",
+          donateHref: "/donate",
         },
         footerBrand: {
           isActive: true,
           tagline: "Public Charitable Trust · Est. 2015",
           brandOfLabel: "A Brand of",
+          logoImage: "/contact/namo-gange-logo.webp",
+          logoAlt: "Namo Gange Trust",
+          logoHref: "/",
+          socialLabel: "Follow us",
           companyName: "Namo Gange Trust",
           description: "We support communities through sewa, wellness, women's empowerment, environmental care, arts and culture.",
         },
@@ -5590,6 +5621,48 @@ export const SITE_PAGE_DEFAULTS = {
             },
           ],
         },
+        footerUtility: {
+          isActive: true,
+          sitemapLabel: "Sitemap",
+          sitemapHeading: "Website Sitemap",
+          xmlLabel: "XML Sitemap",
+          xmlHref: "/sitemap.xml",
+          faqLabel: "FAQ",
+          faqHeading: "Frequently Asked Questions",
+          faqLoading: "Loading FAQs...",
+          privacyLabel: "Privacy Enquiries",
+          privacyContactLabel: "Data & Privacy Contact",
+          privacyButtonLabel: "Contact Support Team",
+          privacyButtonHref: "/contact",
+          termsLabel: "Terms Enquiries",
+          termsHeading: "Terms & Conditions Enquiries",
+          termsContactLabel: "Terms & Compliance Desk",
+          termsOfficeAddress: "Office: Plot No. 12/52, Site II Industrial Area, Mohan Nagar, Ghaziabad 201007, UP, India",
+          termsButtonLabel: "Send an Enquiry",
+          termsButtonHref: "/contact",
+          creditLabel: "Designed & developed by",
+          creditName: "enCodency",
+          creditSuffix: "Pvt. Ltd.",
+          creditHref: "https://encodency.com",
+          backToTopLabel: "Back to top",
+          privacyParagraph2: "Information submitted through our forms is used solely for program coordination, donor communication, and statutory compliance. We never sell or rent personal data to third parties.",
+          privacyParagraph1: "Namo Gange Trust respects your privacy and protects any personal details shared while donating, volunteering, registering as a member, or requesting assistance.",
+          termsParagraph2: "Contributions made toward Namo Gange Trust initiatives are utilized in alignment with our charitable objectives including sewa, health, environment, education, and culture.",
+          termsParagraph1: "By accessing this website or participating in Namo Gange Trust activities, events, or donation programs, you agree to use the platform responsibly and provide accurate contact information.",
+          items: [
+            { group: "Main Pages", label: "Home", href: "/" },
+            { group: "Main Pages", label: "About Us", href: "/about" },
+            { group: "Main Pages", label: "Missions", href: "/activities/missions" },
+            { group: "Main Pages", label: "Contact Us", href: "/contact" },
+            { group: "Events & Media", label: "All Events", href: "/event" },
+            { group: "Events & Media", label: "Media & Press", href: "/media-press" },
+            { group: "Sewa & Support", label: "Moksha Sewa", href: "/objectives/moksha-sewa" },
+            { group: "Sewa & Support", label: "Support a Cause", href: "/support" },
+            { group: "Sewa & Support", label: "Donate", href: "/donate" },
+            { group: "Sewa & Support", label: "Become a Volunteer", href: "/join/volunteer" },
+            { group: "Sewa & Support", label: "Careers", href: "/career" },
+          ],
+        },
         footerBottom: {
           isActive: true,
           brandLine: "Namo Gange Trust",
@@ -5619,7 +5692,7 @@ export const SITE_PAGE_DEFAULTS = {
         sections: [
           {
             key: "hero",
-            name: "Hero Banner",
+            name: "Header Logo",
             fields: [
               { key: "title", required: true, max: 120 },
               { key: "description", max: 500 },
@@ -5631,7 +5704,7 @@ export const SITE_PAGE_DEFAULTS = {
           },
           {
             key: "contact",
-            name: "Contact details",
+            name: "Topbar & Footer Contact Details",
             fields: [
               { key: "siteName" },
               { key: "tagline" },
@@ -5642,6 +5715,30 @@ export const SITE_PAGE_DEFAULTS = {
               { key: "whatsappMessage" },
             ],
             items: null,
+          },
+          {
+            key: "topbar",
+            name: "Topbar — Sewa and Admin",
+            fields: [{ key: "sewaLabel" }, { key: "adminLabel" }, { key: "mobileAdminLabel" }, { key: "adminHref" }],
+            items: {
+              label: "Sewa menu links",
+              addLabel: "Add link",
+              canAdd: true,
+              max: 12,
+              fields: [{ key: "label", required: true }, { key: "href", required: true }],
+            },
+          },
+          {
+            key: "music",
+            name: "Topbar — Background Music",
+            fields: [],
+            items: {
+              label: "Background tracks",
+              addLabel: "Add track",
+              canAdd: true,
+              max: 20,
+              fields: [{ key: "title", required: true, max: 120 }, { key: "audioUrl", required: true }],
+            },
           },
           {
             key: "social",
@@ -5662,10 +5759,14 @@ export const SITE_PAGE_DEFAULTS = {
           },
           {
             key: "navigation",
-            name: "Navigation",
+            name: "Main Navigation & Buttons",
             fields: [
               { key: "ctaLabel" },
               { key: "ctaHref" },
+              { key: "donateLabel" },
+              { key: "donateHref" },
+              { key: "mokshaLabel" },
+              { key: "mokshaHref" },
             ],
             items: {
               label: "Navigation link",
@@ -5705,6 +5806,8 @@ export const SITE_PAGE_DEFAULTS = {
               { key: "bookHref" },
               { key: "volunteerLabel" },
               { key: "volunteerHref" },
+              { key: "donateLabel" },
+              { key: "donateHref" },
             ],
             items: null,
           },
@@ -5714,6 +5817,10 @@ export const SITE_PAGE_DEFAULTS = {
             fields: [
               { key: "tagline" },
               { key: "brandOfLabel" },
+              { key: "logoImage" },
+              { key: "logoAlt" },
+              { key: "logoHref" },
+              { key: "socialLabel" },
               { key: "companyName" },
               { key: "description", max: 500 },
             ],
@@ -5781,6 +5888,45 @@ export const SITE_PAGE_DEFAULTS = {
                 { key: "address", required: true, max: 500 },
                 { key: "mapQuery", max: 300 },
               ],
+            },
+          },
+          {
+            key: "footerUtility",
+            name: "Footer Sitemap, Privacy, Terms & Credits",
+            fields: [
+              { key: "sitemapLabel" },
+              { key: "sitemapHeading" },
+              { key: "xmlLabel" },
+              { key: "xmlHref" },
+              { key: "faqLabel" },
+              { key: "faqHeading" },
+              { key: "faqLoading" },
+              { key: "privacyLabel" },
+              { key: "privacyContactLabel" },
+              { key: "privacyButtonLabel" },
+              { key: "privacyButtonHref" },
+              { key: "termsLabel" },
+              { key: "termsHeading" },
+              { key: "termsContactLabel" },
+              { key: "termsOfficeAddress", max: 300 },
+              { key: "termsButtonLabel" },
+              { key: "termsButtonHref" },
+              { key: "creditLabel" },
+              { key: "creditName" },
+              { key: "creditSuffix" },
+              { key: "creditHref" },
+              { key: "backToTopLabel" },
+              { key: "privacyParagraph2", max: 600 },
+              { key: "privacyParagraph1", max: 600 },
+              { key: "termsParagraph2", max: 600 },
+              { key: "termsParagraph1", max: 600 },
+            ],
+            items: {
+              label: "Sitemap links",
+              addLabel: "Add sitemap link",
+              canAdd: true,
+              max: 40,
+              fields: [{ key: "group", required: true }, { key: "label", required: true }, { key: "href", required: true }],
             },
           },
           {
@@ -6139,3 +6285,74 @@ export const SITE_PAGE_DEFAULTS = {
       },
     },
   };
+
+
+const chooseMission = SITE_PAGE_DEFAULTS.donate.sections.chooseMission;
+chooseMission.missionCards = DONATE_LANDING_CARDS;
+chooseMission.items = chooseMission.items.map((item) => ({
+  ...item,
+  calloutIcon: DONATE_CATEGORY_CALLOUT_ICONS[item.id],
+  tabIcon: DONATE_CATEGORY_TAB_ICONS[item.id],
+}));
+const chooseMissionDefinition = SITE_PAGE_DEFAULTS.donate.definition.sections.find(({ key }) => key === "chooseMission");
+chooseMissionDefinition.items.fields.push({ key: "calloutIcon" }, { key: "tabIcon" });
+chooseMissionDefinition.extraLists = [{
+  key: "missionCards",
+  label: "Donation mission cards",
+  addLabel: "Add card",
+  canAdd: false,
+  min: DONATE_LANDING_CARDS.length,
+  max: DONATE_LANDING_CARDS.length,
+  fields: [
+    { key: "id", required: true, options: DONATE_LANDING_CARDS.map(({ id }) => id) },
+    { key: "tag" }, { key: "title", required: true }, { key: "description", max: 500 },
+    { key: "image" }, { key: "imageAlt" }, { key: "footerLabel" }, { key: "href" },
+  ],
+}];
+
+const careerPage = SITE_PAGE_DEFAULTS.career;
+careerPage.sections.whyWork.mobileImage = "/career/community-engagement-mobile.webp";
+careerPage.sections.lifeAtNamoGange.volunteerLinkText = "Looking to give your time as a volunteer?";
+careerPage.sections.lifeAtNamoGange.volunteerLinkLabel = "Visit the Volunteer page";
+careerPage.definition.sections.find(({ key }) => key === "whyWork").fields.push({ key: "mobileImage" });
+careerPage.definition.sections.find(({ key }) => key === "lifeAtNamoGange").fields.push({ key: "volunteerLinkLabel" });
+
+const coverageSections = [
+  ["featuredCoverage", "Featured Coverage", "Read published stories about the Trust's work and watch the videos on their original channels."],
+  ["tvCoverage", "TV & Video", "Videos about the Trust's work, from their original channels."],
+  ["digitalCoverage", "Digital News", "Read selected online coverage of the Trust's initiatives."],
+  ["newspaperCoverage", "Newspapers & Business Media", "Browse newspaper reports, archived clippings and industry coverage of the Trust's programmes."],
+  ["radioCoverage", "Radio Coverage", "For radio coverage of the Trust's work, we list the station, programme and original recording once verified."],
+  ["podcastCoverage", "Podcasts & Audio Briefs", "Short, narrated explainers about the Trust's initiatives and events."],
+  ["socialCoverage", "Social Media & Reels", "Short videos and social posts about the Trust's missions, events and community work."],
+];
+for (const [key, heading, description] of coverageSections) {
+  const mediaPage = SITE_PAGE_DEFAULTS.media;
+  mediaPage.sections[key] = { isActive: true, heading, description };
+  mediaPage.definition.sections.push({
+    key,
+    name: heading,
+    fields: [{ key: "heading", required: true, max: 100 }, { key: "description", max: 500 }],
+    items: null,
+  });
+}
+
+
+for (const [key, { title, path, sections }] of Object.entries(SCREEN_COPY_DEFAULTS)) {
+  SITE_PAGE_DEFAULTS[key] = {
+    title,
+    path,
+    seo: {},
+    sections: Object.fromEntries(Object.entries(sections).map(([id, section]) => [
+      id, { isActive: true, ...section.values },
+    ])),
+    definition: {
+      key, title, path,
+      sections: Object.entries(sections).map(([id, { name, values }]) => ({
+        key: id, name,
+        fields: Object.entries(values).map(([field, value]) => ({ key: field, max: Math.max(240, value.length + 300) })),
+        items: null,
+      })),
+    },
+  };
+}

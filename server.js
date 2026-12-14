@@ -110,6 +110,7 @@ const authenticatedCmsRoutes = [
   ["PUT", /^\/seo-code\/[^/]+$/],
   ["DELETE", /^\/seo-code\/[^/]+$/],
   ["GET", /^\/site-pages$/],
+  ["GET", /^\/site-pages\/detail-editor\/[^/]+$/],
   ["GET", /^\/site-pages\/[^/]+\/defaults$/],
   ["PUT", /^\/site-pages\/[^/]+\/section\/[^/]+$/],
   ["PUT", /^\/site-pages\/[^/]+\/publish$/],
@@ -219,6 +220,10 @@ app.use("/api/v1", (req, res, next) => {
       }
       if (publicReads.has(route)) {
         parse(route === "/galleryimage" ? galleryQuery : noQuery, req.query);
+        return next();
+      }
+      if (/^\/site-pages\/details\/(objective|initiative|album)\/[^/]+$/.test(routePath)) {
+        parse(noQuery, req.query);
         return next();
       }
       const sitePageMatch = /^\/site-pages\/([^/]+)$/.exec(routePath);
