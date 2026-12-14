@@ -5504,7 +5504,7 @@ export const SITE_PAGE_DEFAULTS = {
         },
         music: {
           isActive: true,
-          items: [{ title: "Background music", audioUrl: "/audio/bg-audio.mp3" }],
+          items: [{ title: "Background music", audioUrl: "https://res.cloudinary.com/dq8fqakjf/video/upload/v1797238839/site_pages/defaults/bg-audio.mp3" }],
         },
         social: {
           isActive: true,
