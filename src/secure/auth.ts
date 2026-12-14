@@ -26,7 +26,7 @@ const resetMessage = { message: "If the account exists, you will receive a reset
 export const SETUP_CODE_MESSAGE = "This is your one-time setup code, not a password. Choose your password to continue.";
 const refreshPath = "/api/v1/auth";
 
-export const modules = ["staff", "role", "audit", "donation", "contact", "csr", "support", "volunteer", "member", "campus", "ayush", "ayushProvider", "ayushFinance", "legacy", "settings", "media", "enquiry", "content", "seo", "career", "chatbot", "calling", "system"] as const;
+export const modules = ["staff", "role", "audit", "donation", "contact", "csr", "support", "volunteer", "member", "campus", "ayush", "ayushProvider", "ayushFinance", "tgmy", "tgmyFinance", "tgmyEnquiry", "tgmyUpdate", "legacy", "settings", "media", "enquiry", "content", "seo", "career", "chatbot", "calling", "system"] as const;
 export const operations = ["read", "create", "update", "archive", "restore", "export", "manage"] as const;
 export const permissions = modules.flatMap(module => operations.map(action => ({ _id: module + "." + action, key: module + "." + action, module, action, label: action })));
 export type Permission = `${typeof modules[number]}.${typeof operations[number]}`;

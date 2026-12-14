@@ -9,7 +9,7 @@ import { HttpError, parse } from "./http.ts";
 import { database } from "./store.ts";
 import { objectId } from "./validation.ts";
 
-export type NotificationType = "ENQUIRY" | "CSR" | "SUPPORT" | "VOLUNTEER" | "MEMBER" | "CAMPUS" | "CAREER" | "AYUSH" | "DONATION" | "SYSTEM";
+export type NotificationType = "ENQUIRY" | "CSR" | "SUPPORT" | "VOLUNTEER" | "MEMBER" | "CAMPUS" | "CAREER" | "AYUSH" | "TGMY" | "DONATION" | "SYSTEM";
 
 interface AdminNotification {
   _id: ObjectId;

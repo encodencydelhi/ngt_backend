@@ -8,6 +8,10 @@ import {
   AROGYA_SANGOSHTHI_PAGE_DEFAULT,
   AROGYA_SANGOSHTHI_PAGE_KEY,
 } from "./sitePageDefaultsArogyaSangoshthi.js";
+import {
+  GRAND_MASTER_OF_YOGA_PAGE_DEFAULT,
+  GRAND_MASTER_OF_YOGA_PAGE_KEY,
+} from "./sitePageDefaultsGrandMasterOfYoga.js";
 import { EXTRA_SITE_PAGE_DEFAULTS } from "./sitePageDefaultsExtra.js";
 import { AYUSH_MITRA_PAGE_DEFAULTS, AYUSH_MITRA_PAGE_KEY } from "./sitePageDefaultsAyushMitra.js";
 import {
@@ -15,11 +19,12 @@ import {
   DONATE_MISSION_PAGE_KEYS,
 } from "./sitePageDefaultsDonateMissions.js";
 
-export const SITE_PAGE_KEYS = ["contactUs","csr","support","volunteer","membership","studentCampus","services","missions",AYUSH_MITRA_PAGE_KEY,"events","eventLanding",AROGYA_SANGOSHTHI_PAGE_KEY,"preBooking","pastEvents","donate",...DONATE_MISSION_PAGE_KEYS,"media","photos","tvVideo","onlineNews","newsletter","resources","blogDetail","career","siteLayout","home",...Object.keys(SCREEN_COPY_DEFAULTS)];
+export const SITE_PAGE_KEYS = ["contactUs","csr","support","volunteer","membership","studentCampus","services","missions",AYUSH_MITRA_PAGE_KEY,"events","eventLanding",AROGYA_SANGOSHTHI_PAGE_KEY,GRAND_MASTER_OF_YOGA_PAGE_KEY,"preBooking","pastEvents","donate",...DONATE_MISSION_PAGE_KEYS,"media","photos","tvVideo","onlineNews","newsletter","resources","blogDetail","career","siteLayout","home",...Object.keys(SCREEN_COPY_DEFAULTS)];
 
 export const SITE_PAGE_DEFAULTS = {
   ...EXTRA_SITE_PAGE_DEFAULTS,
   [AROGYA_SANGOSHTHI_PAGE_KEY]: AROGYA_SANGOSHTHI_PAGE_DEFAULT,
+  [GRAND_MASTER_OF_YOGA_PAGE_KEY]: GRAND_MASTER_OF_YOGA_PAGE_DEFAULT,
   ...DONATE_MISSION_PAGE_DEFAULTS,
   ...AYUSH_MITRA_PAGE_DEFAULTS,
   contactUs: {

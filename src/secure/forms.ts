@@ -17,15 +17,16 @@ import { formTeamWhatsApp, formVisitorWhatsApp, otpWhatsApp } from "./whatsappMe
 import { contactPhone, siteSettings } from "./siteSettings.ts";
 import { pushNotification, type NotificationType } from "./notifications.ts";
 import { ayushPayToken } from "./ayushOps.ts";
+import { tgmyAfterSubmit, tgmyBeforeSave, tgmyToken } from "./tgmy/ops.ts";
 
-export const kindSchema = z.enum(["contact", "csr", "support", "volunteer", "member", "campus", "career", "ayush", "ayushProvider"]);
+export const kindSchema = z.enum(["contact", "csr", "support", "volunteer", "member", "campus", "career", "ayush", "ayushProvider", "tgmy", "tgmyEnquiry", "tgmyUpdate"]);
 export type Kind = z.infer<typeof kindSchema>;
 const minute = 60_000, hour = minute * 60, day = hour * 24;
 const optional = (max: number) => text(0, max).optional();
 const bot = z.strictObject({ formTicket: z.string().max(190), website: z.string().max(200).default(""), turnstileToken: z.string().max(2048).optional() });
 const empty = z.strictObject({});
-const referencePrefix: Record<Kind, string> = { contact: "ENQ", csr: "CSR", support: "SUP", volunteer: "VOL", member: "MEM", campus: "CMP", career: "CAR", ayush: "AYM", ayushProvider: "AYP" };
-const csrfActions = ["contact", "csr", "support", "volunteer", "member", "campus", "career", "ayush", "ayushProvider"] as const;
+const referencePrefix: Record<Kind, string> = { contact: "ENQ", csr: "CSR", support: "SUP", volunteer: "VOL", member: "MEM", campus: "CMP", career: "CAR", ayush: "AYM", ayushProvider: "AYP", tgmy: "TGM", tgmyEnquiry: "TGE", tgmyUpdate: "TGU" };
+const csrfActions = ["contact", "csr", "support", "volunteer", "member", "campus", "career", "ayush", "ayushProvider", "tgmy", "tgmyEnquiry", "tgmyUpdate"] as const;
 /** Student & Campus Engagement page: the programmes offered (same list as the page's dropdown) */
 export const campusProgrammes = ["Workshops & Talks", "Awareness Campaigns", "Community Sewa", "Yoga & Wellness", "Environment & Cleanliness", "Arts & Culture"] as const;
 const contactTopics = ["Volunteering", "Donations & Support", "CSR or partnerships", "Moksha Sewa / Last-rites assistance", "Media & Press", "General Enquiry"] as const;
@@ -87,6 +88,22 @@ const schemas = {
   // verifies the qualifications and then shares the registration fee and activation steps.
   ayushProvider: z.strictObject({ fullName: name, mobile, email, area: text(2, 90), services: text(2, 160),
     qualifications: text(2, 160), whatsappOptIn: z.boolean().optional(), consent: z.literal(true) }),
+  // The Grand Master of Yoga 2027 (src/secure/tgmy): the entry form of "Register to Participate". The age, the window
+  // and duplicates are checked in tgmyBeforeSave; the fee is paid right after, from the same browser.
+  // Junior entries use the parent or guardian's email and mobile (handoff "Registration" 2).
+  tgmy: z.strictObject({ track: z.enum(["adult", "junior"]), dob: z.iso.date(), certificate: z.boolean().optional(), guardianConsent: z.boolean().optional(),
+    guardianName: name.optional(), participantName: name, email, mobile, cityState: text(2, 120), reviewed: z.literal(true) }).superRefine((data, ctx) => {
+    if (data.track === "adult" && data.certificate !== true) ctx.addIssue({ code: "custom", path: ["certificate"], message: "Required for the Adult track" });
+    if (data.track === "junior" && data.guardianConsent !== true) ctx.addIssue({ code: "custom", path: ["guardianConsent"], message: "Required for the Junior track" });
+    if (data.track === "junior" && !data.guardianName) ctx.addIssue({ code: "custom", path: ["guardianName"], message: "Required for the Junior track" });
+    if (data.track === "adult" && (data.guardianConsent || data.guardianName)) ctx.addIssue({ code: "custom", path: ["guardianName"], message: "Not used for the Adult track" });
+  }),
+  // TGMY Championship Enquiry Form: never a registration. Email is optional.
+  tgmyEnquiry: z.strictObject({ role: z.enum(["Participant", "Partner", "Coordinator"]), fullName: name, mobile, cityState: text(2, 120),
+    email: email.optional(), message: text(2, 1600), consent: z.literal(true) }),
+  // TGMY "Get Registration Updates" before registration opens: interest only, no entry is created
+  tgmyUpdate: z.strictObject({ fullName: name, email, mobile: mobile.optional(), track: z.enum(["", "adult", "junior"]).optional(),
+    whatsappOptIn: z.boolean().optional(), consent: z.literal(true) }),
 };
 type FormRow = {
   _id: ObjectId; kind: Kind; reference: string; name: string; email: string; mobile?: string; data: Record<string, unknown>;
@@ -304,6 +321,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     await limit(req, "form-ip-hour:" + kind, ip(req), 5, hour);
     await limit(req, "form-ip-day:" + kind, ip(req), 20, day);
     const data = parse(schemas[kind] as z.ZodType<Record<string, unknown>>, body.fields);
+    await tgmyBeforeSave(kind, data);
     // CSR names its email field workEmail; every other form calls it email
     const given = data.email ?? data.workEmail;
     const address = typeof given === "string" ? given : "";
@@ -335,7 +353,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       }
       if (attach) fileIds = await attach();
       const reference = readableReference(referencePrefix[kind], id.toHexString(), now);
-      await forms().insertOne({ _id: id, kind, reference, name: String(data.name ?? data.contactName ?? data.fullName ?? data.contactPerson ?? data.facultyContact ?? (data.firstName + " " + data.lastName)),
+      await forms().insertOne({ _id: id, kind, reference, name: String(data.name ?? data.contactName ?? data.participantName ?? data.fullName ?? data.contactPerson ?? data.facultyContact ?? (data.firstName + " " + data.lastName)),
         email: address, mobile: typeof phone === "string" ? phone : undefined, data: fields, status: "NEW", notes: "", version: 0,
         createdAt: now, updatedAt: now, deletedAt: null, ...(fileIds?.length && { fileIds }),
         ...(kind === "support" && { emailProofDigest: sha256(String(emailProof)), mobileProofDigest: sha256(String(mobileProof)) }) });
@@ -365,6 +383,9 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       career: ["CAREER", "New job application", s(d.opening), "Careers"],
       ayush: ["AYUSH", "New Ayush Mitra service request", [s(d.service), s(d.area)].filter(Boolean).join(" · "), "Ayush Mitra"],
       ayushProvider: ["AYUSH", "New Ayush Mitra provider", [s(d.services), s(d.area)].filter(Boolean).join(" · "), "Ayush Mitra"],
+      tgmy: ["TGMY", "New TGMY 2027 entry (fee not yet paid)", s(d.track) === "junior" ? "Junior" : "Adult", "TGMY 2027"],
+      tgmyEnquiry: ["TGMY", "New TGMY 2027 enquiry", s(d.role), "TGMY 2027"],
+      tgmyUpdate: ["TGMY", "New TGMY 2027 update request", s(d.track) === "junior" ? "Junior" : s(d.track) === "adult" ? "Adult" : "", "TGMY 2027"],
     };
     const [type, title, detail, team] = copy[row.kind];
     return { type, title, team, message: [row.name, detail, row.reference].filter(Boolean).join(" · "),
@@ -373,12 +394,14 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   }
 
   function letterRecord(row: FormRow): FormRecord {
-    return { kind: row.kind, reference: row.reference, name: row.name, email: row.email, mobile: row.mobile, data: row.data, createdAt: row.createdAt, fileIds: row.fileIds };
+    return { kind: row.kind as FormRecord["kind"], reference: row.reference, name: row.name, email: row.email, mobile: row.mobile, data: row.data, createdAt: row.createdAt, fileIds: row.fileIds };
   }
 
   // Emails and WhatsApp messages go out after the record is safely stored and never delay or fail the submission.
   // Each channel can be switched off in Settings → Notifications.
   async function notify(row: FormRow) {
+    // TGMY sends its own approved messages (src/secure/tgmy/messages.ts)
+    if (row.kind === "tgmy" || row.kind === "tgmyEnquiry" || row.kind === "tgmyUpdate") return tgmyAfterSubmit(config, row as Parameters<typeof tgmyAfterSubmit>[1]);
     const settings = await siteSettings(config);
     const { teamEmail, teamWhatsApp, visitorEmail, visitorWhatsApp } = settings.notifications;
     const record = letterRecord(row);
@@ -403,14 +426,16 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   }
 
   const publicRoutes: Array<[string, Kind]> = [["/contact-enquiry", "contact"], ["/csr-partnerships/create", "csr"], ["/support/create", "support"], ["/volunteers/create", "volunteer"],
-    ["/campus-engagement/create", "campus"], ["/ayush-mitra/requests", "ayush"], ["/ayush-mitra/providers", "ayushProvider"]];
+    ["/campus-engagement/create", "campus"], ["/ayush-mitra/requests", "ayush"], ["/ayush-mitra/providers", "ayushProvider"],
+    ["/tgmy/registrations", "tgmy"], ["/tgmy/enquiries", "tgmyEnquiry"], ["/tgmy/updates", "tgmyUpdate"]];
   for (const [path, kind] of publicRoutes) {
     router.post(path, async (req, res) => {
       parse(empty, req.query);
       const reference = await submit(req, kind);
       if (!reference) { res.sendStatus(204); return; }
       // Ayush Mitra providers pay the registration fee right after submitting: the token opens that payment
-      res.status(201).json({ success: true, data: { referenceNumber: reference, ...(kind === "ayushProvider" && { paymentToken: ayushPayToken(config, reference) }) } });
+      res.status(201).json({ success: true, data: { referenceNumber: reference, ...(kind === "ayushProvider" && { paymentToken: ayushPayToken(config, reference) }),
+        ...(kind === "tgmy" && { paymentToken: tgmyToken(config, reference) }) } });
     });
   }
 

@@ -23,6 +23,7 @@ import { startMediaFeedSchedule } from "./src/secure/media/sync.ts";
 import { ip, limit } from "./src/secure/rate.ts";
 import { createPincode } from "./src/secure/pincode.ts";
 import { ayushIndexes, createAyushOps } from "./src/secure/ayushOps.ts";
+import { createTgmyOps, tgmyIndexes } from "./src/secure/tgmy/ops.ts";
 import { secureIndexes } from "./src/secure/store.ts";
 import { rejectUnsafeKeys, reportError, requestId, HttpError, parse } from "./src/secure/http.ts";
 import express from "express";
@@ -129,6 +130,8 @@ export function createApp(config) {
   const payments = createDonations(config, auth);
   // Ayush Mitra operations and its registration fee (separate from donations: own orders, records, receipts and webhook)
   const ayush = createAyushOps(config, auth);
+  // The Grand Master of Yoga 2027: entry fee, selection stages, enquiries and broadcasts (own orders, receipts and webhook)
+  const tgmy = createTgmyOps(config, auth);
   const intake = createForms(config, auth);
   // Logs whether Cloudflare accepts TURNSTILE_SECRET (never the secret itself); does not delay start-up
   void turnstileSelfCheck(config);
@@ -155,6 +158,7 @@ export function createApp(config) {
   }));
   app.use("/api/v1/payments/webhooks/razorpay", payments.webhook);
   app.use("/api/v1/payments/webhooks/ayush-mitra", ayush.webhook);
+  app.use("/api/v1/payments/webhooks/tgmy", tgmy.webhook);
   app.use("/api/v1", async (req, _res, next) => {
     if (!await auth.loadIdentity(req, req.res)) await limit(req, "global", ip(req), 300, 15 * 60_000);
     next();
@@ -170,6 +174,7 @@ export function createApp(config) {
   app.use("/api/v1", createNotifications(auth).router);
   // Ayush Mitra: provider assignment, registration payment and activation (Admin → Ayush Mitra Requests / Providers)
   app.use("/api/v1", ayush.router);
+  app.use("/api/v1", tgmy.router);
   app.use("/api/v1", createCareers(config, auth, intake));
   app.use("/api/v1", createIpLimits(auth));
   app.use("/api/v1", payments.router);
@@ -311,7 +316,7 @@ export async function start() {
   if (config.NODE_ENV === "production" && !config.OPUS_API_KEY) console.warn(JSON.stringify({ event: "opus_whatsapp_not_configured" }));
   if (config.NODE_ENV === "production" && !config.ADMIN_WHATSAPP_NUMBERS.length) console.warn(JSON.stringify({ event: "admin_whatsapp_numbers_not_set" }));
   await mongoose.connect(config.MONGO_URL, { serverSelectionTimeoutMS: 5000 });
-  await Promise.all([secureIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(), careerIndexes(), ipLimitIndexes(), ayushIndexes()]);
+  await Promise.all([secureIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(), careerIndexes(), ipLimitIndexes(), ayushIndexes(), tgmyIndexes()]);
   warmPosts();
   startMediaFeedSchedule();
   return createApp(config).listen(config.PORT, config.HOST, () => console.info(JSON.stringify({ event: "server_ready", port: config.PORT })));
