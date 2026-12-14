@@ -1,0 +1,282 @@
+{
+  "hero": {
+    "isActive": true,
+    "eyebrow": "Conference & Seminar",
+    "title": "Arogya Sangoshthi",
+    "subtitle": "A healthcare conference that brings AYUSH and modern medicine together.",
+    "upcomingLabel": "Upcoming Seminar · 19th Edition",
+    "upcomingDates": "19–21 August 2027",
+    "upcomingVenue": "Hall No. 12, Pragati Maidan, New Delhi",
+    "primaryCtaLabel": "August Seminar Enquiries",
+    "primaryCtaHref": "mailto:info@arogyasangoshthi.com?subject=Arogya%20Sangoshthi%20August%202027%20-%20Seminar%20enquiry",
+    "secondaryCtaLabel": "Official Website",
+    "secondaryCtaHref": "https://arogyasangoshthi.com/",
+    "imageCaption": "Seminar session · 18th edition, 2026",
+    "image": "/event/arogya-sangoshthi/hero-panel.webp",
+    "imageAlt": "Panelists seated on stage during a session at the 18th Arogya Sangoshthi",
+    "imageCaptionHref": "https://namogangewellness.com/gallery-list?e-gallery=19"
+  },
+  "upcomingSeminar": {
+    "isActive": true,
+    "eyebrow": "Upcoming Seminar",
+    "heading": "Arogya Sangoshthi",
+    "days": "19–21",
+    "monthYear": "August 2027",
+    "venue": "Hall No. 12, Pragati Maidan, New Delhi",
+    "description": "Three days of seminars and a health and wellness exhibition.",
+    "registerLabel": "Delegate Registration",
+    "registerHref": "mailto:info@arogyasangoshthi.com?subject=Arogya%20Sangoshthi%20August%202027%20-%20Delegate%20registration&body=Hello%20Conference%20Desk%2C%0A%0APlease%20share%20the%20registration%20steps%2C%20fees%20and%20pass%20options%20for%20Arogya%20Sangoshthi%20on%2019%E2%80%9321%20August%202027.%0A%0AThank%20you.",
+    "items": [
+      {
+        "dayLabel": "Day 1 · 19 Aug",
+        "title": "Ayurveda in Practice",
+        "description": "Preventive health, personalised nutrition and daily routines through an Ayurvedic lens."
+      },
+      {
+        "dayLabel": "Day 2 · 20 Aug",
+        "title": "AYUSH & Allopathy",
+        "description": "An integrated seminar on how AYUSH and modern medicine can work together to support patient care."
+      },
+      {
+        "dayLabel": "Day 3 · 21 Aug",
+        "title": "Organic Food & Wellness",
+        "description": "A seminar on organic farming, food quality and choosing certified organic products."
+      }
+    ],
+    "edition": "19th Edition",
+    "abstractLabel": "Request Abstract Form",
+    "abstractHref": "mailto:info@arogyasangoshthi.com?subject=Arogya%20Sangoshthi%20August%202027%20-%20Abstract%20submission%20form&body=Hello%20Conference%20Desk%2C%0A%0APlease%20share%20the%20abstract%20submission%20form%20and%20guidelines%20for%20Arogya%20Sangoshthi%20on%2019%E2%80%9321%20August%202027.%0A%0AThank%20you."
+  },
+  "visitorInfo": {
+    "isActive": true,
+    "heading": "Before You Visit",
+    "directionsLabel": "Entry Gate 10 · Directions ↗",
+    "directionsHref": "https://www.google.com/maps/dir/?api=1&destination=Pragati%20Maidan%2C%20New%20Delhi",
+    "venueTiming": "9:30 AM IST",
+    "reportingLabel": "Reporting at"
+  },
+  "officialWebsite": {
+    "isActive": true,
+    "eyebrow": "Seminar Spotlight",
+    "heading": "Inside the Seminar",
+    "websiteCtaLabel": "Visit Official Website",
+    "websiteCtaHref": "https://arogyasangoshthi.com/",
+    "logoImage": "/event/arogya-sangoshthi/spotlight-logo.png",
+    "logoImageAlt": "Arogya Sangoshthi",
+    "spotlightImage": "/event/arogya-sangoshthi/seminar-spotlight.png",
+    "spotlightImageAlt": "Illustrative seminar scene with a speaker and panel on stage, and delegates seated in front.",
+    "spotlightCaption": "Illustrative image",
+    "registrationNote": "For August registration,",
+    "registrationNoteEmphasis": "contact the Conference Desk"
+  },
+  "participation": {
+    "isActive": true,
+    "heading": "Who Can Participate & How to Join",
+    "delegateHeading": "Attend as a Delegate",
+    "audienceNote": "Doctors, AYUSH practitioners, faculty, researchers, students and professionals in healthcare, wellness or the organic sector.",
+    "delegateDescription": "Attend sessions covered by your pass, hear from speakers and exchange ideas with fellow delegates.",
+    "presenterHeading": "Present Your Research",
+    "presenterDescription": "Clinicians, AYUSH practitioners, researchers, faculty and students whose work relates to the seminar themes.",
+    "deadlineNote": "15 July 2027",
+    "eyebrow": "Participation",
+    "intro": "Attend the seminar as a delegate, or submit an abstract to be considered for a research presentation.",
+    "delegateTag": "Attend the Seminar",
+    "delegateNote": "Email the Conference Desk for August registration, fees and pass options.",
+    "presenterTag": "Share Your Research",
+    "presenterGuidelines": "Check the abstract guidelines and available paper or poster formats. Submissions are reviewed before presentation slots are confirmed.",
+    "deadlineLabel": "Abstract deadline",
+    "deadlineDate": "2027-07-15",
+    "expoNoteLabel": "Planning to visit the expo too?",
+    "expoNote": "Check the expo’s entry rules separately from seminar registration."
+  },
+  "aboutAndMilestones": {
+    "isActive": true,
+    "aboutEyebrow": "About the Conference",
+    "aboutHeading": "About Arogya Sangoshthi",
+    "aboutDescription": "Since 2016, Arogya Sangoshthi has brought clinicians, AYUSH practitioners, researchers, educators and students together. Across 18 editions, it has given them a place to present research and exchange practical ideas on preventive and integrated care.",
+    "topic1": "AYUSH & Integrated Care",
+    "topic2": "Prevention & Lifestyle",
+    "topic3": "Research & Innovation",
+    "editionsCount": "18",
+    "editionsLabel": "Editions completed",
+    "aboutAdditionalDescription": "Expert talks, panels and research presentations connect Ayurveda and other AYUSH systems with modern medicine. The seminar also explores the role of nutrition, organic food and everyday choices in health.",
+    "aboutImage": "/event/arogya-sangoshthi/chairman-with-guests.png",
+    "aboutImageAlt": "Chairman Vijay Sharma, right, with guests at the 18th Arogya Sangoshthi (retouched archival photo).",
+    "aboutCaption": "Chairman Vijay Sharma with guests",
+    "aboutCaptionDetail": "18th Arogya Sangoshthi · New Delhi, 2026",
+    "missionHeading": "Our Mission",
+    "missionDescription": "Make AYUSH knowledge and research more accessible through seminars and professional exchange. Give practitioners and researchers a place to discuss prevention, patient care and ways to work across disciplines.",
+    "visionHeading": "Our Vision",
+    "visionDescription": "Build a healthcare culture that values reliable evidence and respects traditional knowledge. Support collaboration between AYUSH and modern medicine so people can make informed choices about care, nutrition and lifestyle.",
+    "websiteLabel": "Visit Official Arogya Sangoshthi Website",
+    "websiteHref": "https://arogyasangoshthi.com/",
+    "websiteNote": "Explore the conference and its past editions.",
+    "launchYear": "2016",
+    "launchYearLabel": "Year the series began"
+  },
+  "impact": {
+    "isActive": true,
+    "eyebrow": "Purpose & Impact",
+    "heading": "Why Arogya Sangoshthi Matters",
+    "description": "The seminar gives AYUSH practitioners, clinicians and researchers space to ask where traditional knowledge and modern medicine can complement each other, what the evidence says and where more research is needed.",
+    "additionalDescription": "For Namo Gange Trust, it is a way to advance health awareness through education, with a focus on prevention and everyday well-being.",
+    "image": "/event/arogya-sangoshthi/seventeenth-edition.jpg",
+    "imageAlt": "A speaker addresses the 17th Arogya Sangoshthi from the lectern, with panelists seated on stage.",
+    "imageCaption": "Seminar session · 17th Edition, March 2026",
+    "evidenceEyebrow": "Documented Examples",
+    "evidenceHeading": "What Past Editions Delivered",
+    "items": [
+      {
+        "year": "2018",
+        "edition": "6th Edition",
+        "title": "Research Shared Beyond the Event",
+        "description": "The abstract book from the Lovely Professional University conference preserved research across Ayurveda, agriculture and pharmaceutical sciences.",
+        "href": "https://www.namogange.org/lpu/pdf/06th-Arogya-Sangoshthi-Abstract-Book.pdf#page=1",
+        "linkLabel": "Read the abstract book"
+      },
+      {
+        "year": "2023",
+        "edition": "Conference Proceedings",
+        "title": "Five Full Papers Documented",
+        "description": "The University School of Ayush’s annual report lists five full papers in the June 2023 Arogya Sangoshthi proceedings, including work on maternal nutrition and Ayurveda research.",
+        "href": "https://shmch.delhi.gov.in/sites/default/files/shmch/circulars-orders/annual_report_2023-24_usa_compiled.pdf#page=22",
+        "linkLabel": "Read the annual report"
+      },
+      {
+        "year": "2026",
+        "edition": "18th Edition",
+        "title": "Professional Exchange in Practice",
+        "description": "The 18th edition in New Delhi featured seminar presentations and panel sessions with delegates in attendance, as shown in the organiser’s event gallery.",
+        "href": "https://namogangewellness.com/gallery-list?e-gallery=19",
+        "linkLabel": "View the event gallery"
+      }
+    ]
+  },
+  "galleryRecap": {
+    "isActive": true,
+    "eyebrow": "Arogya Sangoshthi 2026 Recap",
+    "heading": "18th Edition Photo Gallery",
+    "dateText": "21–23 August 2026",
+    "venue": "Bharat Mandapam, New Delhi",
+    "galleryCtaLabel": "View Full Gallery",
+    "galleryCtaHref": "https://namogangewellness.com/gallery-list?e-gallery=19",
+    "dateStart": "2026-08-21",
+    "credit": "From the 18th Edition event archive",
+    "instruction": "Select a photo to enlarge it",
+    "items": [
+      {
+        "title": "Seminar Presentation",
+        "image": "/event/arogya-sangoshthi/gallery-seminar.jpg",
+        "imageAlt": "A speaker at the lectern with health professionals seated on the seminar stage."
+      },
+      {
+        "title": "Ceremonial Lamp Lighting",
+        "image": "/event/arogya-sangoshthi/gallery-lamp-lighting.jpg",
+        "imageAlt": "Guests light the ceremonial lamp at Arogya Sangoshthi."
+      },
+      {
+        "title": "Conference Delegates",
+        "image": "/event/arogya-sangoshthi/gallery-delegates.jpg",
+        "imageAlt": "Delegates wearing conference badges seated in the seminar hall."
+      },
+      {
+        "title": "Guests on Stage",
+        "image": "/event/arogya-sangoshthi/gallery-guests.jpg",
+        "imageAlt": "Guests and participants gather under the Arogya Sangoshthi stage banner."
+      },
+      {
+        "title": "Recognition on Stage",
+        "image": "/event/arogya-sangoshthi/gallery-recognition.jpg",
+        "imageAlt": "A participant is recognised on stage alongside event guests."
+      }
+    ]
+  },
+  "faq": {
+    "isActive": true,
+    "eyebrow": "Seminar Help",
+    "heading": "Frequently Asked Questions",
+    "intro": "What delegates and presenters need to know before taking part.",
+    "registrationHeading": "Registration & Attendance",
+    "abstractsHeading": "Abstracts & Presentations",
+    "followUpHeading": "Still have a question?",
+    "followUpText": "Get in touch with the conference team.",
+    "contactLabel": "Contact Conference Desk",
+    "image": "/event/arogya-sangoshthi/faq-information-desk.webp",
+    "imageAlt": "Illustrative image of a seminar information desk assisting two delegates.",
+    "imageCaption": "Illustrative image",
+    "items": [
+      {
+        "category": "Registration",
+        "question": "When and where is the seminar?",
+        "answer": "19–21 August 2027 at Hall No. 12, Pragati Maidan, New Delhi. Use Entry Gate 10. Reporting starts at 9:30 a.m."
+      },
+      {
+        "category": "Registration",
+        "question": "Who can register as a delegate?",
+        "answer": "Doctors, AYUSH practitioners, faculty, researchers, students and professionals in healthcare, wellness or the organic sector may enquire. Confirm eligibility with the Conference Desk."
+      },
+      {
+        "category": "Registration",
+        "question": "How do I register as a delegate?",
+        "answer": "Select Delegate Registration to request August registration instructions from the Conference Desk. An enquiry does not confirm your place."
+      },
+      {
+        "category": "Registration",
+        "question": "What does a delegate pass include?",
+        "answer": "Inclusions depend on the pass you choose. Ask the Conference Desk about fees, session access and other inclusions before registering."
+      },
+      {
+        "category": "Registration",
+        "question": "Does a seminar pass include expo entry?",
+        "answer": "The medical expo is for medical industry professionals only. Expo admission is separate from seminar registration."
+      },
+      {
+        "category": "Abstracts",
+        "question": "Who can submit an abstract?",
+        "answer": "Clinicians, AYUSH practitioners, researchers, faculty and students with work relevant to the programme may submit, subject to the official guidelines."
+      },
+      {
+        "category": "Abstracts",
+        "question": "What is the abstract deadline?",
+        "answer": "The abstract submission deadline is 15 July 2027."
+      },
+      {
+        "category": "Abstracts",
+        "question": "How do I submit an abstract?",
+        "answer": "Select Request Abstract Form in the participation section to ask the Conference Desk for the official form and submission guidelines."
+      },
+      {
+        "category": "Abstracts",
+        "question": "How are papers and posters selected?",
+        "answer": "Check the official guidelines for topics, abstract format and presentation requirements. The conference team reviews submissions before confirming presentation slots."
+      },
+      {
+        "category": "Abstracts",
+        "question": "Who can help with my enquiry?",
+        "answer": "Contact the Conference Desk for registration, passes, the programme or abstracts. Contact Namo Gange Trust for past editions and Trust-related enquiries. Both email options are below."
+      }
+    ]
+  },
+  "enquiries": {
+    "isActive": true,
+    "eyebrow": "Conference Enquiries",
+    "heading": "Have a question about Arogya Sangoshthi?",
+    "description": "Choose the team that can help with your enquiry.",
+    "contactEyebrow": "Trust Enquiries",
+    "email": "info@namogange.org",
+    "ctaLabel": "Email Namo Gange Trust",
+    "ctaHref": "mailto:info@namogange.org?subject=Arogya%20Sangoshthi%20%E2%80%94%20Namo%20Gange%20Trust%20Enquiry",
+    "archiveImage": "/event/arogya-sangoshthi/enquiries-delegates.jpg",
+    "archiveImageAlt": "Delegates and guests seated together at the 18th Arogya Sangoshthi.",
+    "archiveLabel": "FROM THE EVENT ARCHIVE",
+    "archiveCaption": "Delegates at the 18th Edition",
+    "conferenceEyebrow": "Upcoming Seminar",
+    "conferenceHeading": "Arogya Sangoshthi Conference Desk",
+    "conferenceDescription": "Delegate registration, passes, programme, venue, and paper or poster submissions.",
+    "conferenceCtaLabel": "Email Conference Desk",
+    "conferenceCtaHref": "mailto:info@arogyasangoshthi.com?subject=Arogya%20Sangoshthi%20August%202027%20-%20Seminar%20enquiry",
+    "conferenceEmail": "info@arogyasangoshthi.com",
+    "trustHeading": "Namo Gange Trust",
+    "trustDescription": "Past editions, the programme’s work and institutional enquiries."
+  }
+}

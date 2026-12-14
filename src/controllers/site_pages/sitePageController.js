@@ -6,6 +6,7 @@ import {
   SITE_PAGE_DEFAULTS,
   SITE_PAGE_KEYS,
 } from "../../models/site_pages/sitePageDefaults.js";
+import { AROGYA_SANGOSHTHI_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsArogyaSangoshthi.js";
 import { HttpError, parse } from "../../secure/http.ts";
 import { audit } from "../../secure/store.ts";
 
@@ -80,6 +81,7 @@ const fieldValidator = (field) => {
   const key = field.key;
   let base;
   if (field.options) base = z.string().refine((v) => field.options.includes(v));
+  else if (field.format === "date") base = z.union([z.iso.date(), z.literal("")]);
   else if (isImageField(key)) base = imageSchema;
   else if (isLinkField(key)) base = linkSchema;
   else if (field.max) base = textSchema(field.max);
@@ -91,7 +93,7 @@ const fieldValidator = (field) => {
   return base.optional();
 };
 
-const sectionSchema = (sectionMeta) => {
+const sectionSchema = (sectionMeta, strict) => {
   const shape = {
     isActive: z.boolean().optional(),
   };
@@ -103,7 +105,9 @@ const sectionSchema = (sectionMeta) => {
     for (const itemField of listMeta.fields || []) {
       itemShape[itemField.key] = fieldValidator(itemField);
     }
-    shape[listKey] = z.array(z.object(itemShape).passthrough()).optional();
+    let list = z.array(strict ? z.strictObject(itemShape) : z.object(itemShape).passthrough());
+    if (strict) list = list.min(listMeta.min ?? 0).max(listMeta.max);
+    shape[listKey] = list.optional();
   };
   if (sectionMeta.items) {
     addListShape("items", sectionMeta.items);
@@ -111,7 +115,7 @@ const sectionSchema = (sectionMeta) => {
   for (const extra of sectionMeta.extraLists || []) {
     if (extra?.key) addListShape(extra.key, extra);
   }
-  return z.object(shape).passthrough();
+  return strict ? z.strictObject(shape) : z.object(shape).passthrough();
 };
 
 const clone = (value) => JSON.parse(JSON.stringify(value ?? {}));
@@ -216,6 +220,14 @@ async function syncDocWithDefaults(doc) {
       let fieldAdded = false;
       const prevSection = prevDefaults?.[sKey];
       if (prevSection && typeof prevSection === "object") {
+        if (doc.key === AROGYA_SANGOSHTHI_PAGE_KEY) {
+          for (const [field, previousValue] of Object.entries(prevSection)) {
+            if (!(field in defSection) && field in merged && same(merged[field], previousValue)) {
+              delete merged[field];
+              fieldAdded = true;
+            }
+          }
+        }
         for (const [k, v] of Object.entries(defSection)) {
           if (k in prevSection && same(merged[k], prevSection[k]) && !same(v, prevSection[k])) {
             merged[k] = clone(v);
@@ -230,6 +242,12 @@ async function syncDocWithDefaults(doc) {
         }
       }
       for (const [k, v] of Object.entries(defSection)) {
+        // The old visit section stored this label and the time together.
+        if (doc.key === AROGYA_SANGOSHTHI_PAGE_KEY && sKey === "visitorInfo" &&
+            k === "venueTiming" && typeof merged[k] === "string" && /^reporting time\s+/i.test(merged[k])) {
+          merged[k] = merged[k].replace(/^reporting time\s+/i, "");
+          fieldAdded = true;
+        }
         if (shouldFillOrMigrateImage(merged[k], v)) {
           merged[k] = clone(v);
           fieldAdded = true;
@@ -283,7 +301,9 @@ async function syncDocWithDefaults(doc) {
     let seoFilled = false;
     for (const [field, value] of Object.entries(source.seo)) {
       const current = seo[field];
-      if (typeof value === "string" ? value && (current == null || current === "") : current == null) {
+      const missing = typeof value === "string" ? value && (current == null || current === "") : current == null;
+      const retired = doc.key === AROGYA_SANGOSHTHI_PAGE_KEY && !same(current, value) && isRetiredDefault(`${doc.key}.seo.${field}`, current);
+      if (missing || retired) {
         seo[field] = clone(value);
         seoFilled = true;
       }
@@ -313,38 +333,40 @@ async function syncDocWithDefaults(doc) {
   return doc;
 }
 
-async function ensureSeeded() {
-  for (const key of SITE_PAGE_KEYS) {
-    const source = SITE_PAGE_DEFAULTS[key];
-    if (!source) continue;
-    try {
-      await SitePage.updateOne(
-        { key },
-        {
-          $setOnInsert: {
-            key,
-            title: source.title,
-            path: source.path,
-            sections: clone(source.sections),
-            defaults: clone(source.sections),
-            seo: clone(source.seo),
-            publish: {},
-            definition: clone(source.definition),
-            updatedBy: null,
-          },
+async function seedSitePage(key) {
+  const source = SITE_PAGE_DEFAULTS[key];
+  if (!source) return;
+  try {
+    await SitePage.updateOne(
+      { key },
+      {
+        $setOnInsert: {
+          key,
+          title: source.title,
+          path: source.path,
+          sections: clone(source.sections),
+          defaults: clone(source.sections),
+          seo: clone(source.seo),
+          publish: {},
+          definition: clone(source.definition),
+          updatedBy: null,
         },
-        { upsert: true },
-      );
-    } catch (error) {
-      if (error?.code !== 11000) throw error;
-    }
+      },
+      { upsert: true },
+    );
+  } catch (error) {
+    if (error?.code !== 11000) throw error;
   }
+}
+
+async function ensureSeeded() {
+  for (const key of SITE_PAGE_KEYS) await seedSitePage(key);
 }
 
 async function findPage(key, { ensure = false, sync = false } = {}) {
   let doc = await SitePage.findOne({ key });
   if (!doc && ensure && SITE_PAGE_KEYS.includes(key)) {
-    await ensureSeeded();
+    await seedSitePage(key);
     doc = await SitePage.findOne({ key });
   }
   if (!doc) throw new HttpError(404, "Site page not found");
@@ -384,7 +406,15 @@ export const listSitePages = async (req, res, next) => {
 export const getSitePage = async (req, res, next) => {
   try {
     const key = pageKey(req.params.key);
-    const doc = await findPage(key, { sync: true });
+    const eventPage = key === AROGYA_SANGOSHTHI_PAGE_KEY;
+    const doc = await findPage(key, { ensure: eventPage, sync: true });
+    const unpublished = doc.publish?.status === "Draft" || doc.publish?.visibility === "Private";
+    if (eventPage && unpublished && !res.locals.permissions?.includes("settings.update")) {
+      return res.json({
+        success: true,
+        data: { key, path: doc.path, publish: { status: doc.publish.status, visibility: doc.publish.visibility }, sections: {} },
+      });
+    }
     const data = doc.toObject();
     delete data.defaults;
     res.json({ success: true, data });
@@ -414,7 +444,7 @@ const definitionFor = (doc, sectionKey) => {
 const validateSectionInput = (doc, sectionKey, input) => {
   const meta = definitionFor(doc, sectionKey);
   if (!meta) throw new HttpError(400, "Unknown section");
-  const schema = sectionSchema(meta);
+  const schema = sectionSchema(meta, doc.key === AROGYA_SANGOSHTHI_PAGE_KEY);
   const result = schema.safeParse(input);
   if (!result.success) {
     throw new HttpError(400, "Invalid section data: " + result.error.issues.map((i) => i.message).join("; "));
@@ -428,21 +458,13 @@ export const updateSection = async (req, res, next) => {
     const { sectionKey } = parse(sectionKeySchema, req.params);
     const doc = await findPage(key, { ensure: true, sync: true });
     const existing = (doc.sections || {})[sectionKey];
-    const input = req.body ?? {};
-    const meta = definitionFor(doc, sectionKey);
-    if (!meta) throw new HttpError(400, "Unknown section");
-    const schema = sectionSchema(meta);
-    const result = schema.safeParse(input);
-    if (!result.success) {
-      throw new HttpError(400, "Invalid section data: " + result.error.issues.map((i) => i.message).join("; "));
-    }
-    const validated = { ...(existing || {}), ...result.data };
-    const sections = { ...(doc.sections || {}) };
-    sections[sectionKey] = validated;
+    const input = validateSectionInput(doc, sectionKey, req.body ?? {});
+    const validated = { ...(existing || {}), ...input };
     const before = JSON.parse(JSON.stringify(existing || {}));
     const after = JSON.parse(JSON.stringify(validated));
-    doc.sections = sections;
-    doc.markModified("sections");
+    const sectionPath = `sections.${sectionKey}`;
+    doc.set(sectionPath, validated);
+    doc.markModified(sectionPath);
     doc.updatedBy = actorId(res);
     await doc.save();
     await audit(req, "SITE_PAGE_SECTION_UPDATE", "SitePage", key, before, after);
