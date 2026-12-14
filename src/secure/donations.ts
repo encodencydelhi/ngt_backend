@@ -21,6 +21,10 @@ import { pushNotification } from "./notifications.ts";
 const empty = z.strictObject({});
 const minute = 60_000;
 const amount = z.number().int().min(1).max(999999999);
+/** A payment above this many rupees must carry the donor's PAN (online and offline). */
+export const DONATION_PAN_LIMIT = 2000;
+const panFields = (key: string, value: string, id: ObjectId) => ({ protectedPan: packSecret(value, key, "pan:" + id),
+  panMask: value.slice(0, 5) + "****" + value.slice(-1) });
 const settingsSchema = z.strictObject({ minimum: amount, maximum: amount, oneTime: z.boolean(), monthly: z.boolean(), taxReceipt: z.boolean(), offline: z.boolean(), version: z.number().int().min(0) });
 const donorSchema = z.strictObject({
   missionSlug: text(1, 100), activityId: z.string().regex(/^\d{1,3}-\d{1,3}$/), amount, frequency: z.enum(["one-time", "monthly"]),
@@ -251,7 +255,9 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     if (!suggestions.includes(input.amount) && (mission.slug === "ann-sewa" || (!("amount" in card) || card.amount !== input.amount)) && (input.remark?.length ?? 0) < 50) {
       throw new HttpError(400, "Custom amounts require a remark of 50\u2013250 characters");
     }
-    if (input.taxReceipt && (!rules.taxReceipt || !input.pan || !input.address) || !input.taxReceipt && (input.pan || input.address)) {
+    const needsPan = input.taxReceipt || input.amount > DONATION_PAN_LIMIT;
+    if (needsPan && !input.pan) throw new HttpError(400, input.taxReceipt ? "Invalid 80G details" : "PAN is required for donations above \u20B92,000");
+    if (input.taxReceipt && (!rules.taxReceipt || !input.address) || !input.taxReceipt && input.address || !needsPan && input.pan) {
       throw new HttpError(400, "Invalid 80G details");
     }
     const requestHash = sha256(input.requestKey);
@@ -262,8 +268,7 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
       _id: id, requestHash, payloadDigest, accessDigest: sha256(accessToken), amountPaise: input.amount * 100, frequency: input.frequency,
       missionSlug: mission.slug, activityId: input.activityId, missionTitle: mission.title, activityTitle: card.title,
       donorName: input.name, email: input.email, phone: input.mobile, remark: input.remark,
-      taxReceipt: input.taxReceipt, ...(input.pan && { protectedPan: packSecret(input.pan, config.DATA_ENCRYPTION_KEY, "pan:" + id),
-        panMask: input.pan.slice(0, 5) + "****" + input.pan.slice(-1) }),
+      taxReceipt: input.taxReceipt, ...(input.pan && panFields(config.DATA_ENCRYPTION_KEY, input.pan, id)),
       ...(input.address && { protectedAddress: packSecret(input.address, config.DATA_ENCRYPTION_KEY, "address:" + id) }),
       status: "PENDING", provisioning: provider.configured ? "starting" : "unavailable", createdAt: now, updatedAt: now, version: 0, deletedAt: null,
     };
@@ -458,15 +463,16 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
   });
   router.post("/donations/admin/offline", ...permit("donation.create", "offlineDonation"), async (req, res) => {
     parse(empty, req.query);
-    const input = parse(z.strictObject({ sewaTitle: text(2, 100), amount, fullName: name, email, phone: mobile,
+    const input = parse(z.strictObject({ sewaTitle: text(2, 100), amount, fullName: name, email, phone: mobile, pan: pan.optional(),
       paymentMethod: z.enum(["cash", "cheque", "bank_transfer", "upi", "card", "other"]), transactionId: text(2, 100), notes: text(0, 2000).optional() }), req.body);
-    const config = await policy();
-    if (!config.offline) throw new HttpError(403, "Offline donation entry is disabled");
-    if (input.amount < config.minimum || input.amount > config.maximum) throw new HttpError(400, "Donation is outside the configured amount limits");
+    if (input.amount > DONATION_PAN_LIMIT && !input.pan) throw new HttpError(400, "PAN is required for donations above \u20B92,000");
+    const rules = await policy();
+    if (!rules.offline) throw new HttpError(403, "Offline donation entry is disabled");
+    if (input.amount < rules.minimum || input.amount > rules.maximum) throw new HttpError(400, "Donation is outside the configured amount limits");
     const now = new Date(), id = new ObjectId(), key = "offline-" + sha256(input.paymentMethod + ":" + input.transactionId);
     const record: Donation = { _id: id, requestHash: key, accessDigest: "", payloadDigest: "", amountPaise: input.amount * 100, frequency: "one-time",
       missionSlug: "offline", activityId: "offline", missionTitle: input.sewaTitle, activityTitle: input.sewaTitle, donorName: input.fullName,
-      phone: input.phone, email: input.email, taxReceipt: false, offline: true, paymentMethod: input.paymentMethod, paymentReference: input.transactionId,
+      phone: input.phone, email: input.email, taxReceipt: false, ...(input.pan && panFields(config.DATA_ENCRYPTION_KEY, input.pan, id)), offline: true, paymentMethod: input.paymentMethod, paymentReference: input.transactionId,
       status: "PENDING", version: 0, deletedAt: null, createdAt: now, updatedAt: now, createdBy: res.locals.actor._id, updatedBy: res.locals.actor._id, notes: input.notes };
     let saved = record;
     try { await donations().insertOne(record); }
