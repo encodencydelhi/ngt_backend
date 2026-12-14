@@ -175,7 +175,14 @@ import { SITE_PAGE_DEFAULTS } from "../../models/site_pages/sitePageDefaults.js"
 import cloudinary from "../../config/cloudinary.js";
 import { audit } from "../../secure/store.ts";
 import { validateCloudinaryUrl, validateImageBuffer } from "../../secure/imageValidation.ts";
+import { AROGYA_SANGOSHTHI_PAGE_DEFAULT } from "../../models/site_pages/sitePageDefaultsArogyaSangoshthi.js";
 import { HttpError } from "../../secure/http.ts";
+
+function validateOpenGraphImage(url, pagePath) {
+  const { path, seo } = AROGYA_SANGOSHTHI_PAGE_DEFAULT;
+  if (pagePath === path && url === seo.ogImage) return;
+  validateCloudinaryUrl(url);
+}
 
 /* ================= CLOUDINARY HELPER ================= */
 const uploadToCloudinary = (buffer) =>
@@ -222,7 +229,7 @@ export const createSeo = async (req, res) => {
         const uploadResult = await uploadToCloudinary(validated.buffer);
         openGraphImageUrl = uploadResult.secure_url;
       } else if (typeof req.body.open_graph === "string" && req.body.open_graph) {
-        validateCloudinaryUrl(req.body.open_graph);
+        validateOpenGraphImage(req.body.open_graph, path);
         openGraphImageUrl = req.body.open_graph;
       }
     } else if (!req.file) {
@@ -231,7 +238,7 @@ export const createSeo = async (req, res) => {
         pageBannerUrl = req.body.page_banner;
       }
       if (typeof req.body.open_graph === "string" && req.body.open_graph) {
-        validateCloudinaryUrl(req.body.open_graph);
+        validateOpenGraphImage(req.body.open_graph, path);
         openGraphImageUrl = req.body.open_graph;
       }
     }
@@ -467,7 +474,7 @@ export const updateSeo = async (req, res) => {
       if (req.files.open_graph) {
         const validated = await validateImageBuffer(req.files.open_graph[0].buffer);
         // Delete old image from Cloudinary if exists
-        if (seo.open_graph) {
+        if (seo.open_graph?.startsWith("https://res.cloudinary.com/")) {
           const publicId = seo.open_graph.split("/").slice(-1)[0].split(".")[0];
           await cloudinary.uploader
             .destroy(`namo_gange/seo/${publicId}`)
@@ -476,7 +483,7 @@ export const updateSeo = async (req, res) => {
         const uploadResult = await uploadToCloudinary(validated.buffer);
         openGraphImageUrl = uploadResult.secure_url;
       } else if (typeof req.body.open_graph === "string" && req.body.open_graph) {
-        validateCloudinaryUrl(req.body.open_graph);
+        validateOpenGraphImage(req.body.open_graph, req.body.page_path || seo.page_path);
         openGraphImageUrl = req.body.open_graph;
       }
     } else if (!req.file) {
@@ -485,7 +492,7 @@ export const updateSeo = async (req, res) => {
         pageBannerUrl = req.body.page_banner;
       }
       if (typeof req.body.open_graph === "string" && req.body.open_graph) {
-        validateCloudinaryUrl(req.body.open_graph);
+        validateOpenGraphImage(req.body.open_graph, req.body.page_path || seo.page_path);
         openGraphImageUrl = req.body.open_graph;
       }
     }
