@@ -5492,7 +5492,6 @@ export const SITE_PAGE_DEFAULTS = {
             { label: "HOME", href: "/", dropdownMenu: "" },
             { label: "ABOUT US", href: "/about", dropdownMenu: "" },
             { label: "MISSIONS", href: "/activities/missions", dropdownMenu: "" },
-            { label: "OUR JOURNEY", href: "/about#our-journey", dropdownMenu: "" },
             { label: "All Events", href: "/event", dropdownMenu: "EVENTS" },
             { label: "Arogya Sangoshthi", href: "/event/arogya-sangoshthi", dropdownMenu: "EVENTS" },
             { label: "MEDIA & PRESS", href: "/media-press", dropdownMenu: "" },
