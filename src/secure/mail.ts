@@ -4,9 +4,12 @@ import { HttpError } from "./http.ts";
 import { emailAttachments, renderEmail } from "./emailLayout.ts";
 import type { Letter } from "./emailTemplates.ts";
 
-interface Extra { html?: string; replyTo?: string; attachments?: ReturnType<typeof emailAttachments> }
+interface Extra {
+  html?: string; replyTo?: string; cc?: string[]; bcc?: string[];
+  attachments?: Array<{ filename: string; content: Buffer; cid?: string; contentType?: string; contentDisposition?: "inline" | "attachment" }>;
+}
 
-export async function mail(config: Config, address: string, subject: string, text: string, extra: Extra = {}) {
+export async function mail(config: Config, address: string | string[], subject: string, text: string, extra: Extra = {}) {
   if (!config.SMTP_HOST || !config.SMTP_FROM) throw new HttpError(503, "Email is not configured");
   const transport = nodemailer.createTransport({
     host: config.SMTP_HOST,

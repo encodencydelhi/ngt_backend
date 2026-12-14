@@ -371,7 +371,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   }
 
   const publicRoutes: Array<[string, Kind]> = [["/contact-enquiry", "contact"], ["/csr-partnerships/create", "csr"], ["/support/create", "support"], ["/volunteers/create", "volunteer"],
-    ["/campus-engagement/create", "campus"], ["/careers/apply", "career"]];
+    ["/campus-engagement/create", "campus"]];
   for (const [path, kind] of publicRoutes) {
     router.post(path, async (req, res) => {
       parse(empty, req.query);

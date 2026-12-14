@@ -13,7 +13,9 @@ import { createDonations, donationIndexes } from "./src/secure/donations.ts";
 import { createAuth } from "./src/secure/auth.ts";
 import { createStaffRouter } from "./src/secure/staff.ts";
 import { createSiteSettings } from "./src/secure/siteSettings.ts";
-import { careerIndexes, createCareers } from "./src/secure/careers.ts";
+import { createCareers } from "./src/secure/careers/routes.ts";
+import { careerIndexes } from "./src/secure/careers/store.ts";
+import { createIpLimits, ipBlockGuard, ipLimitIndexes } from "./src/secure/ipLimits.ts";
 import { createMedia } from "./src/secure/media/routes.ts";
 import { createNotifications, notificationIndexes } from "./src/secure/notifications.ts";
 import { mediaIndexes, warmPosts } from "./src/secure/media/store.ts";
@@ -151,6 +153,7 @@ export function createApp(config) {
     if (!await auth.loadIdentity(req, req.res)) await limit(req, "global", ip(req), 300, 15 * 60_000);
     next();
   });
+  app.use(ipBlockGuard(config));
   app.use(express.json({ limit: "100kb" }));
   app.use("/api/v1", rejectUnsafeKeys);
   app.use("/api/v1/auth", auth.router);
@@ -159,7 +162,8 @@ export function createApp(config) {
   // Media & Press: website feed, visitor counts and Admin → Media Feed (media.* permissions)
   app.use("/api/v1", createMedia(config, auth).router);
   app.use("/api/v1", createNotifications(auth).router);
-  app.use("/api/v1", createCareers(auth).router);
+  app.use("/api/v1", createCareers(config, auth, intake));
+  app.use("/api/v1", createIpLimits(auth));
   app.use("/api/v1", payments.router);
 app.use("/api/v1", createUploads(config, auth, intake));
 app.use("/api/v1", intake.router);
@@ -293,7 +297,7 @@ export async function start() {
   if (config.NODE_ENV === "production" && !config.OPUS_API_KEY) console.warn(JSON.stringify({ event: "opus_whatsapp_not_configured" }));
   if (config.NODE_ENV === "production" && !config.ADMIN_WHATSAPP_NUMBERS.length) console.warn(JSON.stringify({ event: "admin_whatsapp_numbers_not_set" }));
   await mongoose.connect(config.MONGO_URL, { serverSelectionTimeoutMS: 5000 });
-  await Promise.all([secureIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(), careerIndexes()]);
+  await Promise.all([secureIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(), careerIndexes(), ipLimitIndexes()]);
   warmPosts();
   startMediaFeedSchedule();
   return createApp(config).listen(config.PORT, config.HOST, () => console.info(JSON.stringify({ event: "server_ready", port: config.PORT })));

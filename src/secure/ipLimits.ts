@@ -1,0 +1,167 @@
+import { Router, type RequestHandler } from "express";
+import { ObjectId } from "mongodb";
+import { z } from "zod";
+import type { Config } from "./env.ts";
+import type { createAuth } from "./auth.ts";
+import { audit, database } from "./store.ts";
+import { HttpError, parse } from "./http.ts";
+import { ip } from "./rate.ts";
+
+/*
+ * Admin → Careers & Applications → IP Block Limits. Each protected public API gives one IP `maxAttempts` accepted requests
+ * within `blockHours`; the next attempt blocks that IP on that API for `blockHours`, until it ends or staff lift it.
+ * This sits on top of the fixed per-route limits in rate.ts (those always apply; these are the ones staff can tune).
+ * Outside production every test comes from one machine, so blocks only start in production.
+ */
+
+interface ProtectedApi { key: string; label: string; method: "POST" | "PATCH"; paths: RegExp[]; display: string; maxAttempts: number; blockHours: number }
+
+export const PROTECTED_APIS: ProtectedApi[] = [
+  { key: "resume-upload", label: "Resume Upload", method: "POST", paths: [/^\/careers\/cv\/upload$/], display: "/careers/cv/upload", maxAttempts: 5, blockHours: 24 },
+  { key: "cv-analysis", label: "AI CV Check", method: "POST", paths: [/^\/careers\/cv\/analyze$/], display: "/careers/cv/analyze", maxAttempts: 10, blockHours: 24 },
+  { key: "candidate-photo", label: "Candidate Photo", method: "POST", paths: [/^\/careers\/candidates\/[a-f\d]{24}\/photo$/i], display: "/careers/candidates/:id/photo", maxAttempts: 10, blockHours: 24 },
+  { key: "job-application", label: "Job Application", method: "POST", paths: [/^\/careers\/applications(?:\/[^/]+\/submit)?$/], display: "/careers/applications", maxAttempts: 10, blockHours: 24 },
+  { key: "contact-enquiry", label: "Contact Enquiry", method: "POST", paths: [/^\/contact-enquiry$/], display: "/contact-enquiry", maxAttempts: 5, blockHours: 24 },
+  { key: "csr-enquiry", label: "CSR Partnership", method: "POST", paths: [/^\/csr-partnerships\/create$/], display: "/csr-partnerships/create", maxAttempts: 5, blockHours: 24 },
+  { key: "support-form", label: "Support Form", method: "POST", paths: [/^\/support\/create$/], display: "/support/create", maxAttempts: 5, blockHours: 24 },
+  { key: "volunteer-form", label: "Volunteer / Member", method: "POST", paths: [/^\/volunteers\/create$/, /^\/members\/create$/], display: "/volunteers/create", maxAttempts: 5, blockHours: 24 },
+  { key: "campus-form", label: "Campus Engagement", method: "POST", paths: [/^\/campus-engagement\/create$/], display: "/campus-engagement/create", maxAttempts: 5, blockHours: 24 },
+  { key: "phone-otp", label: "Phone OTP (WhatsApp)", method: "POST", paths: [/^\/otp\/send-mobile-otp$/], display: "/otp/send-mobile-otp", maxAttempts: 8, blockHours: 24 },
+  { key: "email-otp", label: "Email OTP", method: "POST", paths: [/^\/otp\/send-email-otp$/], display: "/otp/send-email-otp", maxAttempts: 8, blockHours: 24 },
+];
+
+interface Rule { key: string; enabled: boolean; maxAttempts: number; blockHours: number }
+interface Attempt { _id: ObjectId; ip: string; api: string; createdAt: Date }
+interface Block { _id: ObjectId; ip: string; api: string; path: string; blockedUntil: Date; attempts: number; isBlock: boolean; liftedAt?: Date; liftedBy?: string; createdAt: Date }
+
+const settings = () => database().collection<{ _id: "ipLimits"; rules: Rule[]; updatedAt: Date }>("ngt_settings_ip_limits");
+const attempts = () => database().collection<Attempt>("ngt_ip_attempts");
+const blocks = () => database().collection<Block>("ngt_ip_blocks");
+const HOUR = 60 * 60 * 1000;
+const byKey = (key: string) => PROTECTED_APIS.find(api => api.key === key);
+
+export async function ipLimitIndexes() {
+  await Promise.all([
+    attempts().createIndex({ ip: 1, api: 1, createdAt: -1 }),
+    attempts().createIndex({ createdAt: 1 }, { expireAfterSeconds: 60 * 24 * 60 * 60 }),
+    blocks().createIndex({ ip: 1, api: 1, createdAt: -1 }),
+    blocks().createIndex({ createdAt: 1 }, { expireAfterSeconds: 90 * 24 * 60 * 60 }),
+  ]);
+}
+
+let cache: { at: number; rules: Map<string, Rule> } | null = null;
+async function rules() {
+  if (cache && Date.now() - cache.at < 15_000) return cache.rules;
+  const saved = new Map((await settings().findOne({ _id: "ipLimits" }))?.rules.map(rule => [rule.key, rule]) ?? []);
+  const map = new Map(PROTECTED_APIS.map(api => {
+    const s = saved.get(api.key);
+    return [api.key, { key: api.key, enabled: s?.enabled ?? true, maxAttempts: s?.maxAttempts ?? api.maxAttempts, blockHours: s?.blockHours ?? api.blockHours }];
+  }));
+  cache = { at: Date.now(), rules: map };
+  return map;
+}
+
+const blockEnd = (block: Pick<Block, "blockedUntil" | "liftedAt">) => block.liftedAt && block.liftedAt < block.blockedUntil ? block.liftedAt : block.blockedUntil;
+
+/** Mounted before the routes (and before any upload body is read). Never stops a visitor because the check itself failed. */
+export function ipBlockGuard(config: Config): RequestHandler {
+  return async (req, res, next) => {
+    if (config.NODE_ENV !== "production") return next();
+    const path = req.originalUrl.split("?")[0].replace(/^\/api\/v1/, "").replace(/\/$/, "");
+    const api = PROTECTED_APIS.find(item => item.method === req.method && item.paths.some(re => re.test(path)));
+    if (!api) return next();
+    try {
+      const rule = (await rules()).get(api.key);
+      if (!rule?.enabled) return next();
+      const address = ip(req), now = new Date();
+      const last = await blocks().find({ ip: address, api: api.key }).sort({ createdAt: -1 }).limit(1).next();
+      let blockedUntil = last && blockEnd(last) > now ? blockEnd(last) : null;
+      if (!blockedUntil) {
+        const windowStart = new Date(now.getTime() - rule.blockHours * HOUR);
+        const since = last && blockEnd(last) > windowStart ? blockEnd(last) : windowStart;
+        const used = await attempts().countDocuments({ ip: address, api: api.key, createdAt: { $gt: since } });
+        if (used >= rule.maxAttempts) {
+          blockedUntil = new Date(now.getTime() + rule.blockHours * HOUR);
+          await blocks().insertOne({ _id: new ObjectId(), ip: address, api: api.key, path: path.slice(0, 200), blockedUntil, attempts: used, isBlock: true, createdAt: now });
+        }
+      }
+      if (blockedUntil) {
+        const hours = Math.max(1, Math.ceil((blockedUntil.getTime() - Date.now()) / HOUR));
+        res.setHeader("Retry-After", String(hours * 3600));
+        res.status(429).json({ success: false, code: "API_BLOCKED", message: `Too many attempts. ${api.label} is blocked for your network for the next ${hours} hour${hours === 1 ? "" : "s"}.`, retryAt: blockedUntil.toISOString() });
+        return;
+      }
+      res.on("finish", () => {
+        if (res.statusCode < 400) attempts().insertOne({ _id: new ObjectId(), ip: address, api: api.key, createdAt: new Date() }).catch(() => undefined);
+      });
+    } catch {
+      console.warn(JSON.stringify({ event: "ip_block_check_failed", api: api.key }));
+    }
+    next();
+  };
+}
+
+const empty = z.strictObject({ _: z.string().max(20).optional() });
+const ruleInput = z.strictObject({ key: z.string().max(40), enabled: z.boolean().optional(), maxAttempts: z.number().int().min(1).max(1000).optional(), blockHours: z.number().int().min(1).max(720).optional() });
+const ipAddress = z.string().trim().min(2).max(64).regex(/^[\da-fA-F:.]+$/, "Enter a valid IP address");
+
+export function createIpLimits(auth: ReturnType<typeof createAuth>) {
+  const router = Router();
+  const notLifted = { $or: [{ liftedAt: { $exists: false } }, { liftedAt: null as unknown as Date }] };
+
+  router.get("/api-limits/admin", ...auth.requirePermission("system.read"), async (req, res) => {
+    parse(empty, req.query);
+    const current = await rules(), now = new Date();
+    const today = new Date(now); today.setHours(0, 0, 0, 0);
+    const [todayRows, activeRows, recent, ips7d] = await Promise.all([
+      attempts().aggregate<{ _id: string; n: number }>([{ $match: { createdAt: { $gte: today } } }, { $group: { _id: "$api", n: { $sum: 1 } } }]).toArray(),
+      blocks().aggregate<{ _id: string; n: number }>([{ $match: { isBlock: true, blockedUntil: { $gt: now }, ...notLifted } }, { $group: { _id: "$api", n: { $sum: 1 } } }]).toArray(),
+      blocks().find({ isBlock: true, createdAt: { $gte: new Date(now.getTime() - 30 * 24 * HOUR) } }).sort({ createdAt: -1 }).limit(500).toArray(),
+      attempts().distinct("ip", { createdAt: { $gte: new Date(now.getTime() - 7 * 24 * HOUR) } }),
+    ]);
+    const todayBy = new Map(todayRows.map(row => [row._id, row.n])), activeBy = new Map(activeRows.map(row => [row._id, row.n]));
+    const ruleRows = PROTECTED_APIS.map(api => ({ ...current.get(api.key)!, label: api.label, path: api.display,
+      defaults: { maxAttempts: api.maxAttempts, blockHours: api.blockHours }, attemptsToday: todayBy.get(api.key) ?? 0, blockedNow: activeBy.get(api.key) ?? 0 }));
+    const blockRows = recent.map(block => ({
+      id: block._id.toHexString(), ip: block.ip, api: block.api, apiLabel: byKey(block.api)?.label ?? block.api, path: block.path,
+      attempts: block.attempts, blockedAt: block.createdAt, blockedUntil: block.blockedUntil,
+      status: block.liftedAt && block.liftedAt < block.blockedUntil ? "Unblocked" : blockEnd(block) > now ? "Blocked" : "Expired",
+      liftedAt: block.liftedAt ?? null, liftedBy: block.liftedBy ?? null,
+    }));
+    res.json({ rules: ruleRows, blocks: blockRows, stats: {
+      blockedNow: blockRows.filter(row => row.status === "Blocked").length, blocks30d: blockRows.length,
+      attemptsToday: ruleRows.reduce((n, row) => n + row.attemptsToday, 0), ips7d: ips7d.length,
+      protectedOn: ruleRows.filter(row => row.enabled).length, protectedTotal: ruleRows.length } });
+  });
+
+  router.put("/api-limits/admin", ...auth.requirePermission("system.manage"), async (req, res) => {
+    parse(empty, req.query);
+    const { rules: incoming } = parse(z.strictObject({ rules: z.array(ruleInput).max(PROTECTED_APIS.length) }), req.body);
+    const current = await rules(), before = [...current.values()].map(rule => ({ ...rule }));
+    for (const item of incoming) {
+      const rule = current.get(item.key);
+      if (!rule) throw new HttpError(400, "Unknown API");
+      current.set(item.key, { ...rule, ...Object.fromEntries(Object.entries(item).filter(([, v]) => v !== undefined)) });
+    }
+    const next = [...current.values()];
+    await settings().updateOne({ _id: "ipLimits" }, { $set: { rules: next, updatedAt: new Date() } }, { upsert: true });
+    cache = null;
+    await audit(req, "IP_LIMITS_UPDATED", "settings", "ipLimits", before, next);
+    res.json(next);
+  });
+
+  router.post("/api-limits/admin/unblock", ...auth.requirePermission("system.manage"), async (req, res) => {
+    parse(empty, req.query);
+    const body = parse(z.strictObject({ ip: ipAddress, api: z.string().max(40).optional() }), req.body);
+    if (body.api && !byKey(body.api)) throw new HttpError(400, "Unknown API");
+    const keys = body.api ? [body.api] : PROTECTED_APIS.map(api => api.key);
+    const actor = res.locals.actor, by = [actor.first_name, actor.last_name].filter(Boolean).join(" ") || actor.email, now = new Date();
+    const lifted = await blocks().updateMany({ ip: body.ip, api: { $in: keys }, isBlock: true, blockedUntil: { $gt: now }, ...notLifted }, { $set: { liftedAt: now, liftedBy: by } });
+    // zero-length rows mark where each API's count starts again
+    await blocks().insertMany(keys.map(api => ({ _id: new ObjectId(), ip: body.ip, api, path: "", blockedUntil: now, attempts: 0, isBlock: false, liftedAt: now, liftedBy: by, createdAt: now })));
+    await audit(req, "IP_UNBLOCKED", "settings", "ipLimits", undefined, { ip: body.ip, api: body.api ?? "all", lifted: lifted.modifiedCount });
+    res.json({ lifted: lifted.modifiedCount });
+  });
+
+  return router;
+}
