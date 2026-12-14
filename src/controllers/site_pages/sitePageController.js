@@ -60,8 +60,10 @@ const IMAGE_FIELDS = new Set([
   "ctaIcon", "bannerImage", "photo", "cardImage",
 ]);
 
+// A backslash is read as "/" by browsers, so "/\evil.com" would leave the site like "//evil.com": refused
 const linkSchema = z.string().refine((v) => {
   if (!v) return true;
+  if (v.includes("\\")) return false;
   if (v.startsWith("http")) return /^https?:\/\//.test(v);
   if (v.startsWith("//")) return false;
   return /^\/#?[^ ]*/.test(v) || /^(#|tel:|mailto:)/.test(v);
@@ -69,7 +71,7 @@ const linkSchema = z.string().refine((v) => {
 
 const imageSchema = z.string().refine((v) => {
   if (!v) return true;
-  if (v.startsWith("//")) return false;
+  if (v.startsWith("//") || v.includes("\\")) return false;
   return v.startsWith("https://res.cloudinary.com/") || v.startsWith("/");
 }, { message: "Image must be a Cloudinary URL or a relative path" });
 
