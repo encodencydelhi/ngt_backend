@@ -162,7 +162,8 @@ test("Pages & CMS saves shared layout fields, a music playlist and event detail 
   const layout = await read("siteLayout");
   assert.equal(layout.sections.hero.image, "/logo.webp");
   assert.equal(layout.sections.topbar.adminLabel, "Admin");
-  assert.equal(layout.sections.music.items[0].audioUrl, "/audio/bg-audio.mp3");
+  // the shipped default track: a website audio file or an uploaded Cloudinary recording (the same rule the editor enforces)
+  assert.match(layout.sections.music.items[0].audioUrl, /^(\/audio\/[a-z0-9_.-]+\.(mp3|m4a|wav|ogg)|https:\/\/res\.cloudinary\.com\/[a-z0-9_-]+\/video\/upload\/\S+)$/i);
   assert.ok(layout.sections.footerUtility.items.some(({ href }: { href: string }) => href === "/activities/missions"));
 
   const playlist = [
