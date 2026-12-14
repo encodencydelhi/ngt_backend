@@ -26,6 +26,7 @@ export const PROTECTED_APIS: ProtectedApi[] = [
   { key: "support-form", label: "Support Form", method: "POST", paths: [/^\/support\/create$/], display: "/support/create", maxAttempts: 5, blockHours: 24 },
   { key: "volunteer-form", label: "Volunteer / Member", method: "POST", paths: [/^\/volunteers\/create$/, /^\/members\/create$/], display: "/volunteers/create", maxAttempts: 5, blockHours: 24 },
   { key: "campus-form", label: "Campus Engagement", method: "POST", paths: [/^\/campus-engagement\/create$/], display: "/campus-engagement/create", maxAttempts: 5, blockHours: 24 },
+  { key: "ayush-mitra-form", label: "Ayush Mitra Forms", method: "POST", paths: [/^\/ayush-mitra\/(?:requests|providers)$/], display: "/ayush-mitra/requests", maxAttempts: 5, blockHours: 24 },
   { key: "phone-otp", label: "Phone OTP (WhatsApp)", method: "POST", paths: [/^\/otp\/send-mobile-otp$/], display: "/otp/send-mobile-otp", maxAttempts: 8, blockHours: 24 },
   { key: "email-otp", label: "Email OTP", method: "POST", paths: [/^\/otp\/send-email-otp$/], display: "/otp/send-email-otp", maxAttempts: 8, blockHours: 24 },
 ];

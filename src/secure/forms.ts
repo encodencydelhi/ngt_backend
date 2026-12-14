@@ -16,15 +16,16 @@ import { alertTeam, sendWhatsApp, whatsappConfigured } from "./whatsapp.ts";
 import { formTeamWhatsApp, formVisitorWhatsApp, otpWhatsApp } from "./whatsappMessages.ts";
 import { contactPhone, siteSettings } from "./siteSettings.ts";
 import { pushNotification, type NotificationType } from "./notifications.ts";
+import { ayushPayToken } from "./ayushOps.ts";
 
-export const kindSchema = z.enum(["contact", "csr", "support", "volunteer", "member", "campus", "career"]);
+export const kindSchema = z.enum(["contact", "csr", "support", "volunteer", "member", "campus", "career", "ayush", "ayushProvider"]);
 export type Kind = z.infer<typeof kindSchema>;
 const minute = 60_000, hour = minute * 60, day = hour * 24;
 const optional = (max: number) => text(0, max).optional();
 const bot = z.strictObject({ formTicket: z.string().max(190), website: z.string().max(200).default(""), turnstileToken: z.string().max(2048).optional() });
 const empty = z.strictObject({});
-const referencePrefix: Record<Kind, string> = { contact: "ENQ", csr: "CSR", support: "SUP", volunteer: "VOL", member: "MEM", campus: "CMP", career: "CAR" };
-const csrfActions = ["contact", "csr", "support", "volunteer", "member", "campus", "career"] as const;
+const referencePrefix: Record<Kind, string> = { contact: "ENQ", csr: "CSR", support: "SUP", volunteer: "VOL", member: "MEM", campus: "CMP", career: "CAR", ayush: "AYM", ayushProvider: "AYP" };
+const csrfActions = ["contact", "csr", "support", "volunteer", "member", "campus", "career", "ayush", "ayushProvider"] as const;
 /** Student & Campus Engagement page: the programmes offered (same list as the page's dropdown) */
 export const campusProgrammes = ["Workshops & Talks", "Awareness Campaigns", "Community Sewa", "Yoga & Wellness", "Environment & Cleanliness", "Arts & Culture"] as const;
 const contactTopics = ["Volunteering", "Donations & Support", "CSR or partnerships", "Moksha Sewa / Last-rites assistance", "Media & Press", "General Enquiry"] as const;
@@ -68,6 +69,24 @@ const schemas = {
   career: z.strictObject({ fullName: name, email, mobile, opening: text(2, 160), openingId: objectId.optional(), city: text(2, 120),
     experience: optional(60), currentRole: optional(160), resumeLink: z.literal("").or(z.url({ protocol: /^https$/ }).max(500)).optional(),
     coverNote: optional(2000), consent: z.literal(true) }),
+  // Ayush Mitra page: a service request (or a general / group enquiry). The service names come from the page's CMS.
+  // A booking or group request carries a preferred date (today to a year ahead, India time) and a half-hour slot.
+  ayush: z.strictObject({ service: text(2, 120), fullName: name, mobile, email, area: text(2, 90),
+    format: z.enum(["", "Home visit", "At a clinic or venue", "Online"]).optional(),
+    preferredDate: z.iso.date().optional(), preferredTime: z.string().regex(/^(0[6-9]|1\d|2[01]):(00|30)$/).optional(), notes: optional(500),
+    consentShare: z.literal(true), whatsappOptIn: z.boolean().optional() }).superRefine((data, ctx) => {
+    if (data.service === "General enquiry") return;
+    const now = new Date(Date.now() + 330 * 60_000).toISOString(), today = now.slice(0, 10);
+    const lastDay = new Date(Date.now() + 330 * 60_000 + 366 * 86_400_000).toISOString().slice(0, 10);
+    if (!data.preferredDate) ctx.addIssue({ code: "custom", path: ["preferredDate"], message: "Required" });
+    else if (data.preferredDate < today || data.preferredDate > lastDay) ctx.addIssue({ code: "custom", path: ["preferredDate"], message: "Choose a date from today to a year ahead" });
+    if (!data.preferredTime) ctx.addIssue({ code: "custom", path: ["preferredTime"], message: "Required" });
+    else if (data.preferredDate === today && data.preferredTime < now.slice(11, 16)) ctx.addIssue({ code: "custom", path: ["preferredTime"], message: "Choose a later time" });
+  }),
+  // Ayush Mitra page: a practitioner asking to join the provider network. No payment is taken online: the team
+  // verifies the qualifications and then shares the registration fee and activation steps.
+  ayushProvider: z.strictObject({ fullName: name, mobile, email, area: text(2, 90), services: text(2, 160),
+    qualifications: text(2, 160), whatsappOptIn: z.boolean().optional(), consent: z.literal(true) }),
 };
 type FormRow = {
   _id: ObjectId; kind: Kind; reference: string; name: string; email: string; mobile?: string; data: Record<string, unknown>;
@@ -285,9 +304,11 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     await limit(req, "form-ip-hour:" + kind, ip(req), 5, hour);
     await limit(req, "form-ip-day:" + kind, ip(req), 20, day);
     const data = parse(schemas[kind] as z.ZodType<Record<string, unknown>>, body.fields);
-    const address = String(data.email ?? data.workEmail);
+    // CSR names its email field workEmail; every other form calls it email
+    const given = data.email ?? data.workEmail;
+    const address = typeof given === "string" ? given : "";
     const phone = data.mobile ?? data.phone;
-    await limit(req, "form-destination-day:" + kind, address, 3, day);
+    if (address) await limit(req, "form-destination-day:" + kind, address, 3, day);
     if (typeof phone === "string") await limit(req, "form-destination-day:" + kind, phone, 3, day);
     const { emailProof, mobileProof, ...fields } = data;
     const referenceKey = hmac(key, kind + ":" + JSON.stringify(fields));
@@ -342,6 +363,8 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       member: ["MEMBER", "New membership application", ({ "1year": "1 year", "3year": "3 years", lifetime: "Lifetime" } as Record<string, string>)[s(d.membership)] ?? "", "Membership Team"],
       campus: ["CAMPUS", "New campus engagement request", campusType(d) + (s(d.institutionName) ? " · " + s(d.institutionName) : ""), "Campus Engagement"],
       career: ["CAREER", "New job application", s(d.opening), "Careers"],
+      ayush: ["AYUSH", "New Ayush Mitra service request", [s(d.service), s(d.area)].filter(Boolean).join(" · "), "Ayush Mitra"],
+      ayushProvider: ["AYUSH", "New Ayush Mitra provider", [s(d.services), s(d.area)].filter(Boolean).join(" · "), "Ayush Mitra"],
     };
     const [type, title, detail, team] = copy[row.kind];
     return { type, title, team, message: [row.name, detail, row.reference].filter(Boolean).join(" · "),
@@ -361,23 +384,33 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     const record = letterRecord(row);
     const team = row.kind === "csr" ? config.CSR_TEAM_EMAIL ?? config.FORM_NOTIFY_EMAIL : config.FORM_NOTIFY_EMAIL;
     const jobs: Array<[string, Promise<unknown>]> = [];
-    if (visitorEmail) jobs.push(["visitor", sendLetter(config, row.email, visitorLetter(record))]);
+    const letter = visitorLetter(record);
+    // Ayush Mitra providers can pay the registration fee later from their acknowledgement email
+    if (row.kind === "ayushProvider" && config.WEBSITE_URL) {
+      const link = config.WEBSITE_URL.replace(/\/$/, "") + "/activities/missions/ayush-mitra?pay=" + encodeURIComponent(row.reference) + "&t=" + ayushPayToken(config, row.reference);
+      letter.spec.buttons = [{ label: "Pay the registration fee", href: link }];
+      letter.spec.note = "If you haven’t paid the ₹2,100 registration fee yet, you can pay it securely online with the button above and see its status there.";
+    }
+    if (visitorEmail && row.email) jobs.push(["visitor", sendLetter(config, row.email, letter)]);
     if (teamEmail && team) jobs.push(["team", sendLetter(config, team, teamLetter(record, config.ADMIN_ORIGIN))]);
     for (const [audience, job] of jobs) job.catch(() => console.warn(JSON.stringify({ event: "form_email_unavailable", audience, formId: row._id })));
     if (teamWhatsApp) alertTeam(config, formTeamWhatsApp(record, config.ADMIN_ORIGIN), "form:" + row.kind);
     // Confirmation on the mobile entered in the form (fixed text; see formVisitorWhatsApp). CSR has no mobile field.
     const visitorText = formVisitorWhatsApp(record, contactPhone(settings, config));
-    if (visitorWhatsApp && visitorText && row.mobile) void sendWhatsApp(config, row.mobile, visitorText, "form:" + row.kind + ":visitor");
+    // Ayush Mitra asks "updates on WhatsApp?" on the form, so its confirmation goes only to those who ticked it
+    const declined = (row.kind === "ayush" || row.kind === "ayushProvider") && row.data.whatsappOptIn !== true;
+    if (visitorWhatsApp && visitorText && row.mobile && !declined) void sendWhatsApp(config, row.mobile, visitorText, "form:" + row.kind + ":visitor");
   }
 
   const publicRoutes: Array<[string, Kind]> = [["/contact-enquiry", "contact"], ["/csr-partnerships/create", "csr"], ["/support/create", "support"], ["/volunteers/create", "volunteer"],
-    ["/campus-engagement/create", "campus"]];
+    ["/campus-engagement/create", "campus"], ["/ayush-mitra/requests", "ayush"], ["/ayush-mitra/providers", "ayushProvider"]];
   for (const [path, kind] of publicRoutes) {
     router.post(path, async (req, res) => {
       parse(empty, req.query);
       const reference = await submit(req, kind);
       if (!reference) { res.sendStatus(204); return; }
-      res.status(201).json({ success: true, data: { referenceNumber: reference } });
+      // Ayush Mitra providers pay the registration fee right after submitting: the token opens that payment
+      res.status(201).json({ success: true, data: { referenceNumber: reference, ...(kind === "ayushProvider" && { paymentToken: ayushPayToken(config, reference) }) } });
     });
   }
 

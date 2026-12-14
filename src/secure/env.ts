@@ -13,6 +13,9 @@ const schema = z.object({
   HOST: z.string().min(1),
   MONGO_URL: z.string().regex(/^mongodb(?:\+srv)?:\/\//),
   ADMIN_ORIGIN: origin,
+  // Public website (also used by Media Feed): payment links in emails, e.g. the Ayush Mitra registration fee. Without it emails carry no link.
+  // lenient like Media Feed (a trailing slash is fine); only http(s) links are used
+  WEBSITE_URL: z.string().url().regex(/^https?:\/\//).transform(value => value.replace(/\/+$/, "")).optional().or(z.literal("").transform(() => undefined)),
   CORS_ORIGINS: z.string().transform(value => value.split(",").map(item => item.trim())).pipe(z.array(origin).min(1)),
   TRUST_PROXY: z.string().default("").transform(value => value.split(",").map(entry => entry.trim()).filter(entry => entry && entry !== "0")),
   ADMIN_PROXY_IPS: z.string().default("").transform(value => value.split(",").map(entry => entry.trim()).filter(Boolean)),

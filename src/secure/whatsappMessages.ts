@@ -3,21 +3,21 @@
 //
 // Visitor messages go to the mobile entered in the form (donors: only after a confirmed payment) and use fixed text.
 // Team alerts go to the Trust's own numbers (ADMIN_WHATSAPP_NUMBERS) and carry the details.
-import { campusType, formatInr, type DonationLetterData, type FormKind, type FormRecord } from "./emailTemplates.ts";
+import { ayushVariant, ayushWhen, campusType, formatInr, type DonationLetterData, type FormKind, type FormRecord } from "./emailTemplates.ts";
 
-type Line = string | false | null | undefined;
+export type Line = string | false | null | undefined;
 
 const SITE = "www.namogange.org";
 const MAIL = "info@namogange.org";
 
-const join = (lines: Line[]) => lines.filter((line): line is string => typeof line === "string").join("\n").replace(/\n{3,}/g, "\n\n").trim();
+export const join = (lines: Line[]) => lines.filter((line): line is string => typeof line === "string").join("\n").replace(/\n{3,}/g, "\n\n").trim();
 const str = (value: unknown) => typeof value === "string" ? value.trim() : typeof value === "number" ? String(value) : "";
 const list = (value: unknown) => Array.isArray(value) ? value.map(str).filter(Boolean).join(", ") : str(value);
 // WhatsApp formatting characters inside user text would change the look of the message. An underscore inside a
 // word (pay_Qx12, first_last@example.com) never formats, so only underscores at the edge of a word are removed.
-const plain = (value: string) => value.replace(/[*~`]/g, "").replace(/(^|\s)_+|_+(?=\s|$)/g, "$1").replace(/\s+/g, " ").trim();
+export const plain = (value: string) => value.replace(/[*~`]/g, "").replace(/(^|\s)_+|_+(?=\s|$)/g, "$1").replace(/\s+/g, " ").trim();
 const short = (value: string, max: number) => value.length > max ? value.slice(0, max - 1).trimEnd() + "…" : value;
-const row = (label: string, value: string | undefined, bold = false) => value ? "• " + (bold ? "*" + label + ":*" : label + ":") + " " + plain(value) : undefined;
+export const row = (label: string, value: string | undefined, bold = false) => value ? "• " + (bold ? "*" + label + ":*" : label + ":") + " " + plain(value) : undefined;
 
 /** 10-digit Indian numbers as "+91 98765 43210". */
 export function phoneText(value: unknown) {
@@ -32,7 +32,7 @@ const contribution = (d: Record<string, unknown>) =>
   str(d.prefferedContribution) === "Time" ? "Time and volunteering" : str(d.prefferedContribution) === "Financial" ? "Financial support" : str(d.prefferedContribution);
 const memberships: Record<string, string> = { "1year": "1 year", "3year": "3 years", lifetime: "Lifetime" };
 
-function closing(contactPhone?: string) {
+export function closing(contactPhone?: string) {
   return [
     "For any help, call or WhatsApp us:",
     contactPhone ? "*" + phoneText(contactPhone) + "*" : undefined,
@@ -46,7 +46,7 @@ function closing(contactPhone?: string) {
 
 /* ---------------- to the person ---------------- */
 
-interface VisitorCopy { intro: string; details: (d: Record<string, unknown>) => Line[]; next: string }
+interface VisitorCopy { intro: string | ((d: Record<string, unknown>) => string); details: (d: Record<string, unknown>) => Line[]; next: string | ((d: Record<string, unknown>) => string) }
 
 // CSR has no mobile field on the form, so it has no visitor WhatsApp message (the team alert still goes out).
 const visitor: Partial<Record<FormKind, VisitorCopy>> = {
@@ -75,6 +75,26 @@ const visitor: Partial<Record<FormKind, VisitorCopy>> = {
     details: d => [row("Role", str(d.opening)), row("City", str(d.city))],
     next: "Our team will review your profile and contact you if it matches the role.",
   },
+  // Ayush Mitra: sent only when the visitor ticked "updates on WhatsApp" (see forms.ts notify).
+  // Wording from "Ayush Mitra - Final Page" (WhatsApp and Email Examples), in this file's layout.
+  ayush: {
+    intro: d => ({
+      general: "We’ve received your *Ayush Mitra enquiry* about wellness services.",
+      group: "We’ve received your *group wellness session request*.",
+      booking: "We’ve received your *service request*.",
+    })[ayushVariant(d)],
+    details: d => [row("Service", str(d.service)), row("City or PIN code", str(d.area)), ayushVariant(d) !== "general" && row("Session format", str(d.format) || "Any available format"), row("Preferred time", ayushWhen(d))],
+    next: d => ({
+      general: "Our team will review what you’ve shared and contact you if we need more information. No appointment has been booked.",
+      group: "We’ll check whether a suitable provider is available. Your session is not yet confirmed.",
+      booking: "We’ll share your request with a suitable provider if one is available. This is not a confirmed booking.",
+    })[ayushVariant(d)],
+  },
+  ayushProvider: {
+    intro: "We’ve received your *Ayush Mitra application*.",
+    details: d => [row("Services", str(d.services)), row("Service area", str(d.area))],
+    next: "We’ll contact you if we need more information. Your profile is not active yet.",
+  },
   member: {
     intro: "Thank you for choosing to stand with Namo Gange Trust. Your *membership application has been received*.",
     details: d => [row("Membership", memberships[str(d.membership)] ?? str(d.membership)), row("City", str(d.city))],
@@ -93,14 +113,14 @@ export function formVisitorWhatsApp(record: FormRecord, contactPhone?: string) {
   return join([
     "*Namo Gange Namaskar, " + plain(record.name) + " ji*",
     "",
-    c.intro,
+    typeof c.intro === "string" ? c.intro : c.intro(record.data),
     "",
     "*Your Details*",
     row("Reference", record.reference),
     ...c.details(record.data),
     row("Date", date(record.createdAt)),
     "",
-    c.next,
+    typeof c.next === "string" ? c.next : c.next(record.data),
     "",
     ...closing(contactPhone),
   ]);
@@ -189,6 +209,26 @@ const team: Record<FormKind, TeamCopy> = {
     messageLabel: "Cover Note", message: d => str(d.coverNote),
     action: "Review the profile and reply to the candidate within five working days.",
   },
+  ayush: {
+    title: "New Ayush Mitra Service Request",
+    location: d => str(d.area),
+    details: d => [
+      row("Service", str(d.service), true), row("Session Format", str(d.format) || "Any available format", true), row("Preferred Time", ayushWhen(d), true),
+      row("Consent to Share Contact", d.consentShare === true ? "Recorded" : "", true), row("WhatsApp Updates", d.whatsappOptIn === true ? "Yes" : "No", true),
+    ],
+    messageLabel: "Additional Details", message: d => str(d.notes),
+    action: "Check provider availability, assign the enquiry if appropriate and update the reference. The customer's mobile number is in the admin panel.",
+  },
+  ayushProvider: {
+    title: "New Ayush Mitra Provider Registration",
+    location: d => str(d.area),
+    details: d => [
+      row("Services Offered", str(d.services), true), row("Qualifications", str(d.qualifications), true),
+      row("WhatsApp Updates", d.whatsappOptIn === true ? "Yes" : "No", true),
+    ],
+    messageLabel: "Message", message: () => "",
+    action: "Review the qualifications and update the status of the application.",
+  },
   member: {
     title: "New Membership Application",
     location: d => [str(d.city), str(d.state), str(d.country)].filter(Boolean).join(", "),
@@ -213,7 +253,8 @@ export function formTeamWhatsApp(record: FormRecord, adminOrigin: string) {
     "",
     "*Contact Details*",
     row("Name", [record.kind === "member" ? str(d.title) : "", record.name].filter(Boolean).join(" "), true),
-    row("Mobile", record.mobile ? phoneText(record.mobile) : str(d.phone) ? phoneText(d.phone) : "", true),
+    // Ayush Mitra: customer phone numbers stay out of routine WhatsApp alerts (sending rules of the message examples)
+    record.kind !== "ayush" && row("Mobile", record.mobile ? phoneText(record.mobile) : str(d.phone) ? phoneText(d.phone) : "", true),
     row("Email", record.email, true),
     row("Location", c.location(d), true),
     row("Reference", record.reference, true),

@@ -1,14 +1,16 @@
 import { EXTRA_SITE_PAGE_DEFAULTS } from "./sitePageDefaultsExtra.js";
+import { AYUSH_MITRA_PAGE_DEFAULTS, AYUSH_MITRA_PAGE_KEY } from "./sitePageDefaultsAyushMitra.js";
 import {
   DONATE_MISSION_PAGE_DEFAULTS,
   DONATE_MISSION_PAGE_KEYS,
 } from "./sitePageDefaultsDonateMissions.js";
 
-export const SITE_PAGE_KEYS = ["contactUs","csr","support","volunteer","membership","studentCampus","services","missions","events","eventLanding","arogyaSangoshthi","preBooking","pastEvents","donate",...DONATE_MISSION_PAGE_KEYS,"media","photos","tvVideo","onlineNews","newsletter","resources","blogDetail","career","siteLayout","home"];
+export const SITE_PAGE_KEYS = ["contactUs","csr","support","volunteer","membership","studentCampus","services","missions",AYUSH_MITRA_PAGE_KEY,"events","eventLanding","arogyaSangoshthi","preBooking","pastEvents","donate",...DONATE_MISSION_PAGE_KEYS,"media","photos","tvVideo","onlineNews","newsletter","resources","blogDetail","career","siteLayout","home"];
 
 export const SITE_PAGE_DEFAULTS = {
   ...EXTRA_SITE_PAGE_DEFAULTS,
   ...DONATE_MISSION_PAGE_DEFAULTS,
+  ...AYUSH_MITRA_PAGE_DEFAULTS,
   contactUs: {
     title: "Contact Us",
     path: "/contact",

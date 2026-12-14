@@ -3,7 +3,7 @@
 // confirmation must not become a way to send someone else arbitrary content. Team emails carry the details.
 import type { Field, EmailSpec } from "./emailLayout.ts";
 
-export type FormKind = "contact" | "csr" | "support" | "volunteer" | "member" | "campus" | "career";
+export type FormKind = "contact" | "csr" | "support" | "volunteer" | "member" | "campus" | "career" | "ayush" | "ayushProvider";
 export interface FormRecord {
   kind: FormKind; reference: string; name: string; email: string; mobile?: string;
   data: Record<string, unknown>; createdAt: Date; fileIds?: unknown[];
@@ -24,9 +24,36 @@ const memberships: Record<string, string> = { "1year": "1 year", "3year": "3 yea
 export const campusTypes: Record<string, string> = { institution: "Institution registration", student: "Student interest", chapter: "Campus chapter enquiry" };
 export const campusType = (d: Record<string, unknown>) => campusTypes[typeof d.formType === "string" ? d.formType : ""] ?? "Campus enquiry";
 
+// Ayush Mitra: the booking form sends one of these two, or the name of a service from the page.
+export const AYUSH_GENERAL = "General enquiry", AYUSH_GROUP = "Group session enquiry";
+export const ayushVariant = (d: Record<string, unknown>) => str(d.service) === AYUSH_GENERAL ? "general" : str(d.service) === AYUSH_GROUP ? "group" : "booking";
+// The form accepts any text as the service, so a visitor email only names it when it looks like a service name.
+const serviceName = (d: Record<string, unknown>) => { const s = str(d.service); return /^[A-Za-z][A-Za-z &-]{1,40}$/.test(s) ? s.toLowerCase() : ""; };
+/** "an at-home yoga session", "an online reiki session", "yoga" (wording of the Ayush Mitra message examples) */
+export const ayushSession = (service: string, format: unknown) => {
+  const name = service || "wellness";
+  return format === "Home visit" ? "an at-home " + name + " session" : format === "Online" ? "an online " + name + " session"
+    : format === "At a clinic or venue" ? "a " + name + " session at a clinic or venue" : name;
+};
+const inArea = (d: Record<string, unknown>) => str(d.area) ? " in " + str(d.area) : "";
+/** "21 January 2027 at 10:00 a.m. IST" from the Ayush Mitra date ("2027-01-21") and slot ("10:00") */
+export const ayushWhen = (d: Record<string, unknown>) => {
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str(d.preferredDate));
+  if (!day) return "";
+  const date = new Date(Date.UTC(+day[1], +day[2] - 1, +day[3])).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const time = /^(\d{2}):(\d{2})$/.exec(str(d.preferredTime));
+  if (!time) return date;
+  const hour = +time[1];
+  return date + " at " + (hour % 12 || 12) + ":" + time[2] + (hour < 12 ? " a.m." : " p.m.") + " IST";
+};
+const preferred = (d: Record<string, unknown>, lead: string) => ayushWhen(d) ? " " + lead + " " + ayushWhen(d) + "." : "";
+
+type Text = string | ((d: Record<string, unknown>, r: FormRecord) => string);
+const text = (value: Text, d: Record<string, unknown>, r: FormRecord) => typeof value === "string" ? value : value(d, r);
+
 interface Copy {
   department: string; signoff: string; noun: string;
-  visitor: { eyebrow: string; headline: string; accent: string; received: string; next: string; fields: (d: Record<string, unknown>, r: FormRecord) => Field[][] };
+  visitor: { eyebrow: string; headline: string; accent: string; received: Text; next: Text; subject?: (d: Record<string, unknown>, r: FormRecord) => string; fields: (d: Record<string, unknown>, r: FormRecord) => Field[][] };
   team: { eyebrow: string; headline: string; accent: string; summary: (d: Record<string, unknown>, r: FormRecord) => string; note: (d: Record<string, unknown>, r: FormRecord) => string;
     sections: (d: Record<string, unknown>, r: FormRecord) => EmailSpec["sections"]; subject: (d: Record<string, unknown>, r: FormRecord) => string };
 }
@@ -174,6 +201,83 @@ const copy: Record<FormKind, Copy> = {
       ],
     },
   },
+  // Ayush Mitra page: a request for an AYUSH or wellness service, a general enquiry or a group session. The Trust
+  // passes it to a suitable independent provider when one is available; the provider confirms timing and fees, so
+  // nothing here promises an appointment. Wording from "Ayush Mitra - Final Page" (WhatsApp and Email Examples).
+  ayush: {
+    department: "Ayush Mitra", signoff: "Ayush Mitra Team", noun: "Ayush Mitra service request",
+    visitor: {
+      eyebrow: "Service request received", headline: "Wellness, closer", accent: "to you.",
+      subject: (d, r) => ({
+        general: "We received your Ayush Mitra enquiry",
+        group: "We received your group wellness request",
+        booking: "We received your " + (serviceName(d) || "Ayush Mitra") + " booking request",
+      })[ayushVariant(d)] + " | " + r.reference,
+      received: d => ({
+        general: "Thank you for contacting Ayush Mitra. We’ve received your enquiry about wellness services" + inArea(d) + ". You don’t need to select a service to ask a general question.",
+        group: "We’ve received your request for a group wellness session" + inArea(d) + "." + preferred(d, "Your preferred time is"),
+        booking: "We’ve received your request for " + ayushSession(serviceName(d), d.format) + inArea(d) + "." + preferred(d, "Your preferred time is"),
+      })[ayushVariant(d)],
+      next: d => ({
+        general: "Our team will review what you’ve shared and contact you if we need more information. Please quote your reference number if you’d like to add information or follow up. This enquiry does not create a booking.",
+        group: "If a suitable provider is available, we’ll share your request with them. The provider will discuss the session format, venue, timing and fees with you directly before confirming the booking. Your session is not yet confirmed.",
+        booking: "If a suitable provider is available, we’ll share your request with them. The provider will discuss availability, timing and fees with you directly. Your appointment is not yet confirmed.",
+      })[ayushVariant(d)],
+      fields: (d, r) => [[["Service", str(d.service)], ["Submitted on", formatDate(r.createdAt)]], [["City or PIN code", str(d.area)], ["Session format", str(d.format) || "Any available format"]], [["Preferred time", ayushWhen(d)]]],
+    },
+    team: {
+      eyebrow: "New Ayush Mitra service request", headline: "Someone is looking", accent: "for wellness support.",
+      summary: d => ({
+        general: "A new general enquiry about wellness services has been received" + (str(d.area) ? " from " + str(d.area) : "") + ".",
+        group: "A new request has been received for a group wellness session" + inArea(d) + "." + preferred(d, "Preferred time is"),
+        booking: "A new request has been received for " + ayushSession(str(d.service).toLowerCase(), d.format) + inArea(d) + "." + preferred(d, "Preferred time is"),
+      })[ayushVariant(d)],
+      note: (d, r) => "Customer consent to share contact details is recorded. " + (ayushVariant(d) === "general"
+        ? "Please review the enquiry, contact the customer if more information is needed and update " + r.reference + "."
+        : "Please check provider availability, assign the enquiry if appropriate and update " + r.reference + "."),
+      subject: (d, r) => "New service request · " + (str(d.format) === "Home visit" && ayushVariant(d) === "booking" ? "At-home " + str(d.service).toLowerCase() : str(d.service) || "Ayush Mitra") + " · " + r.reference,
+      sections: (d, r) => [
+        { title: "Contact details", rows: [
+          [["Name", r.name], ["Mobile", phone(d.mobile)]],
+          [["Email", r.email], ["City or PIN code", str(d.area)]],
+        ] },
+        { title: "Request", rows: [
+          [["Service", str(d.service)], ["Session format", str(d.format) || "Any available format"]],
+          [["Sharing with a provider", yes(d.consentShare)], ["WhatsApp updates", d.whatsappOptIn === true ? "Yes" : "No"]],
+          [["Preferred time", ayushWhen(d)], ["Submitted on", formatDate(r.createdAt)]],
+        ], long: [["Additional details", str(d.notes)]] },
+      ],
+    },
+  },
+  // Ayush Mitra page: a practitioner asking to join the provider network. Activation and the registration fee
+  // are handled by the team after review, so the confirmation says the profile is not active yet.
+  ayushProvider: {
+    department: "Ayush Mitra", signoff: "Ayush Mitra Team", noun: "Ayush Mitra application",
+    visitor: {
+      eyebrow: "Application received", headline: "Thank you for", accent: "offering your care.",
+      subject: (d, r) => "Your Ayush Mitra application has been received | " + r.reference,
+      received: "Thank you for applying to join the Ayush Mitra provider network.",
+      next: "We’ve received your provider details and will contact you if we need clarification. This email acknowledges your application. We’ll notify you separately once your profile is active.",
+      fields: (d, r) => [[["Services", str(d.services)], ["Submitted on", formatDate(r.createdAt)]], [["Service area", str(d.area)]]],
+    },
+    team: {
+      eyebrow: "New provider application", headline: "A new provider", accent: "wants to serve.",
+      summary: (d, r) => r.name + " has applied to join Ayush Mitra as " + (str(d.services) ? "a " + str(d.services) + " provider" : "a provider") + (str(d.area) ? " serving " + str(d.area) : "") + ".",
+      note: (d, r) => "Please review the qualifications and update the status of application " + r.reference + ".",
+      subject: (d, r) => "New provider application · " + r.name + " · " + r.reference,
+      sections: (d, r) => [
+        { title: "Provider", rows: [
+          [["Name", r.name], ["Mobile", phone(d.mobile)]],
+          [["Email", r.email], ["Service area", str(d.area)]],
+        ] },
+        { title: "Services & qualifications", rows: [
+          [["Services offered", str(d.services)]],
+          [["Qualifications", str(d.qualifications)]],
+          [["WhatsApp updates", d.whatsappOptIn === true ? "Yes" : "No"], ["Submitted on", formatDate(r.createdAt)]],
+        ] },
+      ],
+    },
+  },
   member: {
     department: "Membership", signoff: "Membership Team", noun: "membership application",
     visitor: {
@@ -225,15 +329,15 @@ function firstName(record: FormRecord) {
 export function visitorLetter(record: FormRecord): Letter {
   const c = copy[record.kind], d = record.data;
   return {
-    subject: "We’ve received your " + c.noun + " | " + record.reference,
+    subject: c.visitor.subject?.(d, record) ?? "We’ve received your " + c.noun + " | " + record.reference,
     spec: {
       title: c.visitor.eyebrow + " | Namo Gange Trust",
       preheader: "Thank you for reaching out. Your reference is " + record.reference + ".",
       department: c.department, eyebrow: c.visitor.eyebrow, headline: c.visitor.headline, headlineAccent: c.visitor.accent,
       greeting: "Namo Gange Namaskar, " + firstName(record) + " ji.",
-      intro: [blessingVisitor + " " + c.visitor.received],
+      intro: [blessingVisitor + " " + text(c.visitor.received, d, record)],
       reference: { label: "Your reference number", value: record.reference, note: "Keep for follow-up", fields: c.visitor.fields(d, record) },
-      next: { title: "What happens next", text: c.visitor.next },
+      next: { title: "What happens next", text: text(c.visitor.next, d, record) },
       signoff: c.signoff,
     },
   };
@@ -244,7 +348,8 @@ export function teamLetter(record: FormRecord, adminOrigin: string): Letter {
   const c = copy[record.kind], d = record.data;
   return {
     subject: c.team.subject(d, record),
-    replyTo: record.email,
+    // Ayush Mitra forms make email optional: without one, the team calls the mobile number instead
+    replyTo: record.email || undefined,
     spec: {
       title: c.team.eyebrow + " | Namo Gange Trust",
       preheader: c.team.summary(d, record),
@@ -254,7 +359,8 @@ export function teamLetter(record: FormRecord, adminOrigin: string): Letter {
       reference: { label: "Reference number", value: record.reference, note: formatDate(record.createdAt) },
       sections: c.team.sections(d, record),
       buttons: [
-        { label: "Reply to " + (record.kind === "csr" ? "Enquirer" : record.kind === "volunteer" ? "Volunteer" : record.kind === "member" ? "Applicant" : record.kind === "support" ? "Supporter" : record.kind === "campus" ? "Requester" : record.kind === "career" ? "Candidate" : "Sender"),
+        !record.email && record.mobile ? { label: "Call " + phone(record.mobile), href: "tel:" + record.mobile } :
+        { label: "Reply to " + (record.kind === "csr" ? "Enquirer" : record.kind === "volunteer" ? "Volunteer" : record.kind === "member" ? "Applicant" : record.kind === "support" ? "Supporter" : record.kind === "campus" ? "Requester" : record.kind === "career" ? "Candidate" : record.kind === "ayush" ? "Requester" : record.kind === "ayushProvider" ? "Provider" : "Sender"),
           href: reply(record.email, "Re: Namo Gange Trust " + c.noun + " | " + record.reference) },
         { label: "Open in Admin", href: adminOrigin.replace(/\/$/, "") + "/forms/" + record.kind, tone: "outline" },
       ],
