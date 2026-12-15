@@ -14,7 +14,7 @@
     "primaryLabel": "Upcoming Festival",
     "secondaryHref": "#entry-guidelines",
     "secondaryLabel": "View Entry Guidelines",
-    "caption": "Illustrative visual"
+    "caption": ""
   },
   "upcoming": {
     "isActive": true,
@@ -42,7 +42,7 @@
     "imageAlt": "A cinema audience watches a film set on a farm",
     "screeningHref": "#awards",
     "screeningLink": "See Awards & Recognition for the screening dates.",
-    "caption": "Illustrative visual",
+    "caption": "",
     "registrationHeading": "Filmmaker registration details",
     "registrationFee": "₹2,500 per filmmaker",
     "registrationHelp": "Register and pay the ₹2,500 fee online. Your registration reference comes by email; use it with the same email address to submit your film.",
@@ -67,7 +67,7 @@
     "image": "/event/arogya-film-festival/filmmaker-conversation.webp",
     "imageAlt": "Two women take part in a panel discussion after a screening",
     "caption": "Filmmakers and audiences in conversation after a screening",
-    "captionNote": "Illustrative visual"
+    "captionNote": ""
   },
   "categories": {
     "isActive": true,
@@ -121,7 +121,7 @@
     "sideDescription": "Prepare your film title, synopsis, language and category.",
     "sideHref": "#entry-guidelines",
     "sideCta": "View Entry Guidelines",
-    "image": "/event/arogya-film-festival/film-editing.webp",
+    "image": "/event/arogya-film-festival/film-editing-v2.webp",
     "imageAlt": "A filmmaker edits footage of a farm",
     "items": [
       {
@@ -190,7 +190,7 @@
     "note": "A submitted film does not automatically qualify for an award.",
     "screeningLabel": "Grand Finale honours",
     "screeningTitle": "Celebrating the finalists",
-    "image": "/event/arogya-film-festival/finalist-award.webp",
+    "image": "/event/arogya-film-festival/finalist-award-v2.webp",
     "imageAlt": "A finalist receives a trophy on stage",
     "buttonHref": "#selection-process",
     "buttonLabel": "See Selection Process"
@@ -262,7 +262,7 @@
     "note": "Names, roles and short bios will be shared after confirmation.",
     "screeningLabel": "Behind film selection",
     "screeningTitle": "A film review session",
-    "image": "/event/arogya-film-festival/jury-review.webp",
+    "image": "/event/arogya-film-festival/jury-review-v2.webp",
     "imageAlt": "Three people review a film together in a screening room",
     "buttonHref": "#selection-process",
     "buttonLabel": "See Selection Process"
@@ -311,7 +311,7 @@
     "image": "/event/arogya-film-festival/community-screening.webp",
     "imageAlt": "Festival visitors sample food at a community screening",
     "caption": "A community film screening and organic food tasting",
-    "captionNote": "Illustrative visual",
+    "captionNote": "",
     "items": [
       {
         "title": "Short-film screenings",
@@ -344,7 +344,7 @@
     "sideDescription": "Help bring short films and conversations about conscious living to more people.",
     "sideHref": "mailto:info@namogange.org?subject=Arogya%20Film%20Festival%20%7C%20Partnership%20enquiry",
     "sideCta": "Enquire About Partnership",
-    "image": "/event/arogya-film-festival/festival-partners.webp",
+    "image": "/event/arogya-film-festival/festival-partners-v2.webp",
     "imageAlt": "A group of festival partners talk around a table",
     "items": [
       {
@@ -458,35 +458,35 @@
       {
         "title": "Caged",
         "credit": "Abhas Kumar",
-        "image": "/event/arogya-film-festival/caged.webp",
+        "image": "/event/arogya-film-festival/caged-v2.webp",
         "imageAlt": "Person looking through a barred window",
         "videoHref": "https://mokshasewa.org/"
       },
       {
         "title": "Cancer: An Ill Effect of Alcohol and Tobacco",
         "credit": "Shabir Anees",
-        "image": "/event/arogya-film-festival/cancer.webp",
+        "image": "/event/arogya-film-festival/cancer-v2.webp",
         "imageAlt": "Glass of water beside a notebook",
         "videoHref": "https://mokshasewa.org/"
       },
       {
         "title": "A Ray of Hope",
         "credit": "Raj Dutta",
-        "image": "/event/arogya-film-festival/ray-of-hope.webp",
+        "image": "/event/arogya-film-festival/ray-of-hope-v2.webp",
         "imageAlt": "Sunlight streaming into a corridor",
         "videoHref": "https://mokshasewa.org/"
       },
       {
         "title": "Zehar",
         "credit": "Abhishek Singh",
-        "image": "/event/arogya-film-festival/zehar.webp",
+        "image": "/event/arogya-film-festival/zehar-v2.webp",
         "imageAlt": "A narrow street at dusk",
         "videoHref": "https://mokshasewa.org/"
       },
       {
         "title": "Life in Smoke",
         "credit": "Gianluca Fratellini",
-        "image": "/event/arogya-film-festival/life-in-smoke.webp",
+        "image": "/event/arogya-film-festival/life-in-smoke-v2.webp",
         "imageAlt": "A person looking across a hazy city",
         "videoHref": "https://mokshasewa.org/"
       }
@@ -537,7 +537,7 @@
     "buttonLabel": "Explore Past Editions",
     "actionNote": "Figures reflect entries and screenings, not audience totals.",
     "sources": "Sources · NGT festival archive (2017) · Navbharat Times (2018) · World Cancer Day programme coverage (2019)",
-    "image": "/event/arogya-film-festival/festival-impact.webp",
+    "image": "/event/arogya-film-festival/festival-impact-v2.webp",
     "imageAlt": "A filmmaker answers questions from the audience",
     "photoTitle": "The conversation continues",
     "photoDescription": "Film gives audiences a shared starting point for asking questions and hearing new perspectives."
