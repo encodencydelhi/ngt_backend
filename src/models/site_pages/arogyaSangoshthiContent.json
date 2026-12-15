@@ -12,7 +12,7 @@
     "secondaryCtaLabel": "Official Website",
     "secondaryCtaHref": "https://arogyasangoshthi.com/",
     "imageCaption": "Seminar session · 18th edition, 2026",
-    "image": "/event/arogya-sangoshthi/hero-panel.webp",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797249251/site_pages/defaults/event/arogya-sangoshthi/hero-panel.webp",
     "imageAlt": "Panelists seated on stage during a session at the 18th Arogya Sangoshthi",
     "imageCaptionHref": "https://namogangewellness.com/gallery-list?e-gallery=19"
   },
@@ -61,9 +61,9 @@
     "heading": "Inside the Seminar",
     "websiteCtaLabel": "Visit Official Website",
     "websiteCtaHref": "https://arogyasangoshthi.com/",
-    "logoImage": "/event/arogya-sangoshthi/spotlight-logo.png",
+    "logoImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797249252/site_pages/defaults/event/arogya-sangoshthi/spotlight-logo.webp",
     "logoImageAlt": "Arogya Sangoshthi",
-    "spotlightImage": "/event/arogya-sangoshthi/seminar-spotlight.png",
+    "spotlightImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797249254/site_pages/defaults/event/arogya-sangoshthi/seminar-spotlight.webp",
     "spotlightImageAlt": "Illustrative seminar scene with a speaker and panel on stage, and delegates seated in front.",
     "spotlightCaption": "Illustrative image",
     "registrationNote": "For August registration,",
@@ -100,7 +100,7 @@
     "editionsCount": "18",
     "editionsLabel": "Editions completed",
     "aboutAdditionalDescription": "Expert talks, panels and research presentations connect Ayurveda and other AYUSH systems with modern medicine. The seminar also explores the role of nutrition, organic food and everyday choices in health.",
-    "aboutImage": "/event/arogya-sangoshthi/chairman-with-guests.png",
+    "aboutImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797249255/site_pages/defaults/event/arogya-sangoshthi/chairman-with-guests.webp",
     "aboutImageAlt": "Chairman Vijay Sharma, right, with guests at the 18th Arogya Sangoshthi (retouched archival photo).",
     "aboutCaption": "Chairman Vijay Sharma with guests",
     "aboutCaptionDetail": "18th Arogya Sangoshthi · New Delhi, 2026",
@@ -120,7 +120,7 @@
     "heading": "Why Arogya Sangoshthi Matters",
     "description": "The seminar gives AYUSH practitioners, clinicians and researchers space to ask where traditional knowledge and modern medicine can complement each other, what the evidence says and where more research is needed.",
     "additionalDescription": "For Namo Gange Trust, it is a way to advance health awareness through education, with a focus on prevention and everyday well-being.",
-    "image": "/event/arogya-sangoshthi/seventeenth-edition.jpg",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797249256/site_pages/defaults/event/arogya-sangoshthi/seventeenth-edition.webp",
     "imageAlt": "A speaker addresses the 17th Arogya Sangoshthi from the lectern, with panelists seated on stage.",
     "imageCaption": "Seminar session · 17th Edition, March 2026",
     "evidenceEyebrow": "Documented Examples",
@@ -166,27 +166,27 @@
     "items": [
       {
         "title": "Seminar Presentation",
-        "image": "/event/arogya-sangoshthi/gallery-seminar.jpg",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797249258/site_pages/defaults/event/arogya-sangoshthi/gallery-seminar.webp",
         "imageAlt": "A speaker at the lectern with health professionals seated on the seminar stage."
       },
       {
         "title": "Ceremonial Lamp Lighting",
-        "image": "/event/arogya-sangoshthi/gallery-lamp-lighting.jpg",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797249259/site_pages/defaults/event/arogya-sangoshthi/gallery-lamp-lighting.webp",
         "imageAlt": "Guests light the ceremonial lamp at Arogya Sangoshthi."
       },
       {
         "title": "Conference Delegates",
-        "image": "/event/arogya-sangoshthi/gallery-delegates.jpg",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797249261/site_pages/defaults/event/arogya-sangoshthi/gallery-delegates.webp",
         "imageAlt": "Delegates wearing conference badges seated in the seminar hall."
       },
       {
         "title": "Guests on Stage",
-        "image": "/event/arogya-sangoshthi/gallery-guests.jpg",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797249262/site_pages/defaults/event/arogya-sangoshthi/gallery-guests.webp",
         "imageAlt": "Guests and participants gather under the Arogya Sangoshthi stage banner."
       },
       {
         "title": "Recognition on Stage",
-        "image": "/event/arogya-sangoshthi/gallery-recognition.jpg",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797249264/site_pages/defaults/event/arogya-sangoshthi/gallery-recognition.webp",
         "imageAlt": "A participant is recognised on stage alongside event guests."
       }
     ]
@@ -201,7 +201,7 @@
     "followUpHeading": "Still have a question?",
     "followUpText": "Get in touch with the conference team.",
     "contactLabel": "Contact Conference Desk",
-    "image": "/event/arogya-sangoshthi/faq-information-desk.webp",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797249265/site_pages/defaults/event/arogya-sangoshthi/faq-information-desk.webp",
     "imageAlt": "Illustrative image of a seminar information desk assisting two delegates.",
     "imageCaption": "Illustrative image",
     "items": [
@@ -266,7 +266,7 @@
     "email": "info@namogange.org",
     "ctaLabel": "Email Namo Gange Trust",
     "ctaHref": "mailto:info@namogange.org?subject=Arogya%20Sangoshthi%20%E2%80%94%20Namo%20Gange%20Trust%20Enquiry",
-    "archiveImage": "/event/arogya-sangoshthi/enquiries-delegates.jpg",
+    "archiveImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797249266/site_pages/defaults/event/arogya-sangoshthi/enquiries-delegates.webp",
     "archiveImageAlt": "Delegates and guests seated together at the 18th Arogya Sangoshthi.",
     "archiveLabel": "FROM THE EVENT ARCHIVE",
     "archiveCaption": "Delegates at the 18th Edition",

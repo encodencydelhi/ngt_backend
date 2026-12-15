@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
+import { getDetailPageBy, getDetailPageDefaults, isDetailPageKey, listDetailPageDefaults, sanitizeDetailHtml } from "../../models/site_pages/detailPageDefaults.js";
 import SitePage from "../../models/site_pages/sitePageModel.js";
 import {
   PUBLISH_PROTECTED_SITE_PAGE_KEYS,
@@ -8,6 +9,7 @@ import {
   SITE_PAGE_KEYS,
 } from "../../models/site_pages/sitePageDefaults.js";
 import { AROGYA_SANGOSHTHI_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsArogyaSangoshthi.js";
+import { CONTACT_US_FOOTER_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsContactUsFooter.js";
 import { normalize } from "../../secure/validation.ts";
 import { HttpError, parse } from "../../secure/http.ts";
 import { audit } from "../../secure/store.ts";
@@ -60,8 +62,10 @@ const IMAGE_FIELDS = new Set([
   "ctaIcon", "bannerImage", "photo", "cardImage",
 ]);
 
+// A backslash is read as "/" by browsers, so "/\evil.com" would leave the site like "//evil.com": refused
 const linkSchema = z.string().refine((v) => {
   if (!v) return true;
+  if (v.includes("\\")) return false;
   if (v.startsWith("http")) return /^https?:\/\//.test(v);
   if (v.startsWith("//")) return false;
   return /^\/#?[^ ]*/.test(v) || /^(#|tel:|mailto:)/.test(v);
@@ -69,7 +73,7 @@ const linkSchema = z.string().refine((v) => {
 
 const imageSchema = z.string().refine((v) => {
   if (!v) return true;
-  if (v.startsWith("//")) return false;
+  if (v.startsWith("//") || v.includes("\\")) return false;
   return v.startsWith("https://res.cloudinary.com/") || v.startsWith("/");
 }, { message: "Image must be a Cloudinary URL or a relative path" });
 
@@ -82,7 +86,11 @@ const isImageField = (key) =>
 const fieldValidator = (field) => {
   const key = field.key;
   let base;
-  if (field.options) base = z.string().refine((v) => field.options.includes(v));
+  if (field.options) base = z.string().refine((v) => (!field.required && v === "") || field.options.includes(v));
+  else if (key === "audioUrl") base = z.string().max(2048).refine((value) =>
+    /^\/audio\/[a-z0-9_.-]+\.(mp3|m4a|wav|ogg)$/i.test(value) ||
+    /^https:\/\/res\.cloudinary\.com\/[a-z0-9_-]+\/video\/upload\//i.test(value),
+    { message: "Use a website audio file or an uploaded Cloudinary recording" });
   else if (field.format === "date") base = z.union([z.iso.date(), z.literal("")]);
   else if (field.format === "indiaDateTime") base = z.union([z.iso.datetime({ offset: true }).refine(value => value.endsWith("+05:30")), z.literal("")]);
   else if (field.format === "slug") base = z.string().max(field.max).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
@@ -198,11 +206,15 @@ const pageKey = (value) => {
 
 const actorId = (res) => res.locals.actor?._id?.toString() ?? null;
 
-async function syncDocWithDefaults(doc) {
-  const source = SITE_PAGE_DEFAULTS[doc?.key];
+async function syncDocWithDefaults(doc, source = SITE_PAGE_DEFAULTS[doc?.key]) {
   if (!doc || !source) return doc;
 
   let changed = false;
+  if (isDetailPageKey(doc.key) && (doc.path !== source.path || doc.title !== source.title)) {
+    doc.path = source.path;
+    doc.title = source.title;
+    changed = true;
+  }
   const nextDef = clone(source.definition);
   const nextDefaults = clone(source.sections);
   // The defaults this page was last synced with: a field still equal to its old default was never
@@ -356,47 +368,38 @@ async function syncDocWithDefaults(doc) {
   return doc;
 }
 
-async function seedSitePage(key) {
-  const source = SITE_PAGE_DEFAULTS[key];
-  if (!source) return;
+async function seedPage(key, source) {
+  const { title, path, sections, seo, definition } = source;
   try {
-    await SitePage.updateOne(
-      { key },
-      {
-        $setOnInsert: {
-          key,
-          title: source.title,
-          path: source.path,
-          sections: clone(source.sections),
-          defaults: clone(source.sections),
-          seo: clone(source.seo),
-          publish: {},
-          definition: clone(source.definition),
-          updatedBy: null,
-        },
-      },
-      { upsert: true },
-    );
+    await SitePage.updateOne({ key }, {
+      $setOnInsert: { key, title, path, sections: clone(sections), defaults: clone(sections),
+        seo: clone(seo), publish: {}, definition: clone(definition), updatedBy: null },
+    }, { upsert: true });
   } catch (error) {
     if (error?.code !== 11000) throw error;
   }
 }
 
 async function ensureSeeded() {
-  for (const key of SITE_PAGE_KEYS) await seedSitePage(key);
+  for (const key of SITE_PAGE_KEYS) {
+    if (SITE_PAGE_DEFAULTS[key]) await seedPage(key, SITE_PAGE_DEFAULTS[key]);
+  }
 }
 
 async function findPage(key, { ensure = false, sync = false } = {}) {
+  let source = SITE_PAGE_DEFAULTS[key];
+  if (isDetailPageKey(key)) {
+    source = await getDetailPageDefaults(key);
+    if (!source) throw new HttpError(404, "Site page not found");
+    await seedPage(key, source);
+  }
   let doc = await SitePage.findOne({ key });
-  if (!doc && ensure && SITE_PAGE_KEYS.includes(key)) {
-    await seedSitePage(key);
+  if (!doc && ensure && source) {
+    await seedPage(key, source);
     doc = await SitePage.findOne({ key });
   }
   if (!doc) throw new HttpError(404, "Site page not found");
-  if (sync) {
-    return await syncDocWithDefaults(doc);
-  }
-  return doc;
+  return sync ? syncDocWithDefaults(doc, source) : doc;
 }
 
 function summary(doc) {
@@ -418,19 +421,35 @@ function summary(doc) {
 export const listSitePages = async (req, res, next) => {
   try {
     await ensureSeeded();
-    const docs = await SitePage.find({}).sort({ key: 1 });
-    await Promise.all(docs.map((doc) => syncDocWithDefaults(doc)));
-    res.json({ success: true, count: docs.length, data: docs.map(summary) });
+    const [docs, details] = await Promise.all([SitePage.find({}).sort({ key: 1 }), listDetailPageDefaults()]);
+    const defaultsByKey = new Map(details.map((source) => [source.key, source]));
+    const rows = [];
+    await Promise.all(docs.map(async (doc) => {
+      const source = defaultsByKey.get(doc.key);
+      if (isDetailPageKey(doc.key) && !source) return;
+      await syncDocWithDefaults(doc, source);
+    }));
+    const stored = new Map(docs.map((doc) => [doc.key, doc]));
+    for (const doc of docs) if (!isDetailPageKey(doc.key)) rows.push(summary(doc));
+    for (const source of details) rows.push(summary(stored.get(source.key) ?? source));
+    res.json({ success: true, count: rows.length, data: rows });
   } catch (error) {
     next(error);
   }
 };
 
+function sendPage(doc, res) {
+  const data = doc.toObject();
+  delete data.defaults;
+  res.json({ success: true, data });
+}
+
 export const getSitePage = async (req, res, next) => {
   try {
     const key = pageKey(req.params.key);
+    if (isDetailPageKey(key)) throw new HttpError(404, "Site page not found");
     const eventPage = PUBLISH_PROTECTED_SITE_PAGE_KEYS.has(key);
-    const doc = await findPage(key, { ensure: eventPage, sync: true });
+    const doc = await findPage(key, { ensure: eventPage || key === CONTACT_US_FOOTER_PAGE_KEY, sync: true });
     const unpublished = doc.publish?.status === "Draft" || doc.publish?.visibility === "Private";
     if (eventPage && unpublished && !res.locals.permissions?.includes("settings.update")) {
       return res.json({
@@ -438,9 +457,45 @@ export const getSitePage = async (req, res, next) => {
         data: { key, path: doc.path, publish: { status: doc.publish.status, visibility: doc.publish.visibility }, sections: {} },
       });
     }
-    const data = doc.toObject();
-    delete data.defaults;
-    res.json({ success: true, data });
+    sendPage(doc, res);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getDetailEditorPage = async (req, res, next) => {
+  try {
+    const key = pageKey(req.params.key);
+    if (!isDetailPageKey(key)) throw new HttpError(404, "Site page not found");
+    sendPage(await findPage(key, { sync: true }), res);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getPublicDetailPage = async (req, res, next) => {
+  try {
+    const { kind, slug } = parse(z.object({
+      kind: z.enum(["objective", "initiative", "album"]),
+      slug: z.string().max(180).regex(/^[a-z0-9]+(?:[-_][a-z0-9]+)*$/),
+    }), req.params);
+    const source = await getDetailPageBy(kind, { slug });
+    if (!source) throw new HttpError(404, "Site page not found");
+    const saved = await SitePage.findOne({ key: source.key });
+    const doc = saved ? await syncDocWithDefaults(saved, source) : null;
+    if (doc?.publish?.status === "Draft" || doc?.publish?.visibility === "Private") {
+      res.json({ success: true, data: { key: source.key, publish: { status: "Draft" }, sections: {} } });
+      return;
+    }
+    const sections = clone(doc?.sections ?? source.sections);
+    for (const key of ["content", "photos"]) {
+      if (typeof sections[key]?.description === "string") sections[key].description = sanitizeDetailHtml(sections[key].description);
+    }
+    if (Array.isArray(sections.related?.items)) {
+      sections.related.items = sections.related.items.map((item) => ({ ...item, description: sanitizeDetailHtml(item.description) }));
+    }
+    res.json({ success: true, data: { key: source.key, title: source.title, path: source.path,
+      sections, seo: doc?.seo ?? source.seo, publish: doc?.publish ?? {} } });
   } catch (error) {
     next(error);
   }
@@ -482,7 +537,20 @@ export const updateSection = async (req, res, next) => {
     const doc = await findPage(key, { ensure: true, sync: true });
     const existing = (doc.sections || {})[sectionKey];
     const input = validateSectionInput(doc, sectionKey, req.body ?? {});
+    const meta = definitionFor(doc, sectionKey);
     const validated = { ...(existing || {}), ...input };
+    if (isDetailPageKey(key) && typeof validated.description === "string" && meta.fields.some((field) => field.key === "description" && field.rich)) {
+      validated.description = sanitizeDetailHtml(validated.description);
+    }
+    if (isDetailPageKey(key) && sectionKey === "related" && Array.isArray(validated.items)) {
+      validated.items = validated.items.map((item) => ({ ...item, description: sanitizeDetailHtml(item.description) }));
+    }
+    if (key === "eventLanding" && sectionKey === "directory" && Array.isArray(validated.items)) {
+      const slugs = validated.items.map(({ slug }) => slug);
+      if (slugs.some((slug) => typeof slug !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) || new Set(slugs).size !== slugs.length) {
+        throw new HttpError(400, "Event slugs must be unique and use lowercase letters, numbers and hyphens.");
+      }
+    }
     const before = JSON.parse(JSON.stringify(existing || {}));
     const after = JSON.parse(JSON.stringify(validated));
     const sectionPath = `sections.${sectionKey}`;

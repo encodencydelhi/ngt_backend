@@ -22,7 +22,7 @@ export const siteSettingsSchema = z.strictObject({
     supportEmail: z.literal("").or(email),
     address: text(0, 300),
   }),
-  forms: z.strictObject({ contact: flag, csr: flag, support: flag, volunteer: flag, member: flag, campus: flag, career: flag, ayush: flag, ayushProvider: flag }),
+  forms: z.strictObject({ contact: flag, csr: flag, support: flag, volunteer: flag, member: flag, campus: flag, career: flag, ayush: flag, ayushProvider: flag, tgmy: flag, tgmyEnquiry: flag, tgmyUpdate: flag }),
   notifications: z.strictObject({ teamEmail: flag, teamWhatsApp: flag, visitorEmail: flag, visitorWhatsApp: flag }),
   security: z.strictObject({ exportData: flag, offlineDonation: flag, editDonation: flag, refund: flag, viewPan: flag, restoreForms: flag }),
   version: z.number().int().min(0),
@@ -39,7 +39,7 @@ export function defaultSiteSettings(config: Pick<Config, "WHATSAPP_CONTACT_PHONE
   return {
     general: { siteName: "Namo Gange Trust", helplineNumber: config.WHATSAPP_CONTACT_PHONE ?? "", whatsappNumber: config.WHATSAPP_CONTACT_PHONE ?? "",
       supportEmail: "info@namogange.org", address: "" },
-    forms: { contact: true, csr: true, support: true, volunteer: true, member: true, campus: true, career: true, ayush: true, ayushProvider: true },
+    forms: { contact: true, csr: true, support: true, volunteer: true, member: true, campus: true, career: true, ayush: true, ayushProvider: true, tgmy: true, tgmyEnquiry: true, tgmyUpdate: true },
     notifications: { teamEmail: true, teamWhatsApp: true, visitorEmail: true, visitorWhatsApp: true },
     security: { exportData: true, offlineDonation: true, editDonation: true, refund: true, viewPan: true, restoreForms: true },
     version: 0,

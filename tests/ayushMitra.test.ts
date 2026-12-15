@@ -146,6 +146,99 @@ test("the CMS page is served with every section, and unknown pages are not", asy
   assert.equal((await fetch(base + "/site-pages/ayushMitraX")).status, 404);
 });
 
+test("Pages & CMS saves shared layout fields, a music playlist and event detail content", async () => {
+  assert.equal((await admin("/site-pages")).status, 200);
+  const read = async (key: string) => (await (await fetch(base + "/site-pages/" + key)).json()).data;
+  const save = (key: string, section: string, value: unknown) => fetch(base + `/site-pages/${key}/section/${section}`, {
+    method: "PUT",
+    headers: {
+      Authorization: "Bearer " + token,
+      Origin: "http://localhost:3003",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(value),
+  });
+
+  const layout = await read("siteLayout");
+  assert.equal(layout.sections.hero.image, "/logo.webp");
+  assert.equal(layout.sections.topbar.adminLabel, "Admin");
+  // the shipped default track: a website audio file or an uploaded Cloudinary recording (the same rule the editor enforces)
+  assert.match(layout.sections.music.items[0].audioUrl, /^(\/audio\/[a-z0-9_.-]+\.(mp3|m4a|wav|ogg)|https:\/\/res\.cloudinary\.com\/[a-z0-9_-]+\/video\/upload\/\S+)$/i);
+  assert.ok(layout.sections.footerUtility.items.some(({ href }: { href: string }) => href === "/activities/missions"));
+
+  const playlist = [
+    { title: "First track", audioUrl: "/audio/bg-audio.mp3" },
+    { title: "Second track", audioUrl: "https://res.cloudinary.com/demo/video/upload/second.mp3" },
+  ];
+  assert.equal((await save("siteLayout", "music", { isActive: true, items: playlist })).status, 200);
+  assert.deepEqual((await read("siteLayout")).sections.music.items, playlist);
+  assert.equal((await save("siteLayout", "music", { items: [{ title: "A page", audioUrl: "/contact" }] })).status, 400);
+
+  const upload = new FormData();
+  upload.append("file", new Blob(["This is not a recording"], { type: "audio/mpeg" }), "track.mp3");
+  const response = await fetch(base + "/site-pages/siteLayout/music/upload", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + token, Origin: "http://localhost:3003" },
+    body: upload,
+  });
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).message, /MP3/);
+
+  const directory = (await read("eventLanding")).sections.directory;
+  const event = { group: "Programmes & Competitions", slug: "test-programme", title: "CMS Test Programme",
+    description: "Programme detail saved through Pages & CMS.", referenceLabel: "Trust website", referenceHref: "/" };
+  const items = [...directory.items, event];
+  assert.equal((await save("eventLanding", "directory", { ...directory, items })).status, 200);
+  assert.deepEqual((await read("eventLanding")).sections.directory.items.at(-1), event);
+  assert.equal((await save("eventLanding", "directory", { ...directory, items: [...items, event] })).status, 400);
+
+  assert.equal((await read("donate")).sections.chooseMission.missionCards.length, 17);
+});
+
+test("existing objective, initiative and album routes have Pages & CMS editors", async () => {
+  const db = mongoose.connection.db!;
+  const objectiveId = new ObjectId();
+  await db.collection("objectives").insertOne({
+    _id: objectiveId, title: "Community Health", slug: "community-health", desc: "<p>Original overview</p>",
+    image: "/about/health.webp", status: "Active",
+  });
+  await db.collection("initiatives").insertOne({
+    title: "Health Camp", slug: "health-camp", image: "/health.webp", status: "Active",
+    objective_catagory: "Community Health", desc: "Local health support",
+    page_description: "<p>Camp details</p>", pages_images: [{ url: "/camp.webp", alt: "Health camp photo" }],
+  });
+  await db.collection("galleryimages").insertOne({
+    category: "Camp Album", slug: "camp-album", status: "Active", images: [{ url: "/camp.webp", alt: "Album photo" }],
+  });
+
+  const pages = (await (await admin("/site-pages")).json()).data;
+  const objective = pages.find((page: { path: string }) => page.path === "/objectives/community-health");
+  assert.equal(objective.key, "obj" + objectiveId.toHexString());
+  assert.ok(pages.some((page: { path: string }) => page.path === "/initiatives/health-camp"));
+  assert.ok(pages.some((page: { path: string }) => page.path === "/gallery/photos/camp-album"));
+  assert.ok(pages.some((page: { key: string }) => page.key === "websiteAccount"));
+  assert.ok(pages.some((page: { key: string }) => page.key === "careerApplication"));
+
+  const publicPath = "/site-pages/details/objective/community-health";
+  const publicPage = async () => (await (await fetch(base + publicPath)).json()).data;
+  assert.equal((await publicPage()).sections.related.items[0].title, "Health Camp");
+  assert.equal((await fetch(base + "/site-pages/" + objective.key)).status, 404);
+  assert.equal((await admin("/site-pages/detail-editor/" + objective.key)).status, 200);
+  assert.equal((await fetch(base + "/site-pages/detail-editor/" + objective.key)).status, 401);
+
+  const put = (suffix: string, data: unknown) => fetch(base + "/site-pages/" + objective.key + "/" + suffix, {
+    method: "PUT",
+    headers: { Authorization: "Bearer " + token, Origin: "http://localhost:3003", "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  assert.equal((await put("section/content", { description: "<p style='color:red'><strong>Updated overview</strong></p>" })).status, 200);
+  assert.equal((await publicPage()).sections.content.description, "<p><strong>Updated overview</strong></p>");
+  assert.equal((await put("publish", { status: "Draft" })).status, 200);
+  const hidden = await publicPage();
+  assert.equal(hidden.publish.status, "Draft");
+  assert.deepEqual(hidden.sections, {});
+});
+
 test("templates: confirmations never promise an appointment and work without an email", () => {
   const record: FormRecord = { kind: "ayush", reference: "AYM-TEST-1", name: "Ananya Sharma", email: "", mobile: "+919812345678",
     data: { service: "Yoga", area: "Ghaziabad", format: "", notes: "Saturday", consentShare: true, whatsappOptIn: true }, createdAt: new Date() };

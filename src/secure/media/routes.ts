@@ -245,6 +245,31 @@ function uploadToCloudinary(data: Buffer, kind: Upload["kind"]): Promise<{ secur
 
 /* ───────────── router ───────────── */
 
+const mediaUpload: import("express").RequestHandler = (req, res, next) => {
+  multer({ storage: multer.memoryStorage(), limits: { files: 1, fileSize: 100 * mb, fields: 2, parts: 3 } }).single("file")(req, res, (error: unknown) => {
+    if (error) return next(new HttpError(error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE" ? 413 : 400, "Upload a picture (up to 10 MB), a recording or a video (up to 100 MB)."));
+    next();
+  });
+};
+
+function storeUpload(audioOnly: boolean): import("express").RequestHandler {
+  return async (req, res) => {
+    const file = req.file;
+    if (!file) throw new HttpError(400, "Choose a file to upload.");
+    const type = sniff(file.buffer.subarray(0, 16));
+    if (audioOnly && type?.kind !== "audio") throw new HttpError(400, "Choose an MP3, M4A, WAV or OGG recording.");
+    if (!type) throw new HttpError(400, "Use a JPEG, PNG or WebP picture, an MP3 / M4A / WAV / OGG recording, or an MP4 / WebM / MOV video.");
+    if (file.size > type.max) throw new HttpError(413, type.kind === "image" ? "A picture can be at most 10 MB." : "A recording or video can be at most 100 MB.");
+    if (!isCloudinaryConfigured()) throw new HttpError(503, "File storage (Cloudinary) is not set up on the server.");
+    const stored = await uploadToCloudinary(file.buffer, type.kind).catch(() => { throw new HttpError(502, "The file could not be stored. Try again."); });
+    await audit(req, "MEDIA_FILE_UPLOADED", "media_file", stored.public_id, undefined, { kind: type.kind, bytes: file.size });
+    res.status(201).json({ url: stored.secure_url, publicId: stored.public_id, kind: type.kind });
+  };
+}
+
+const storeMediaUpload = storeUpload(false);
+const storeSiteMusicUpload = storeUpload(true);
+
 export function createMedia(config: Config, auth: ReturnType<typeof createAuth>) {
   const router = Router();
   // any admin change (approve, edit, hide, order, settings, sync) shows on the website at the next visit
@@ -341,22 +366,9 @@ export function createMedia(config: Config, auth: ReturnType<typeof createAuth>)
     await limit(req, "media-draft", ip(req), 30, 60 * 60_000);
     res.json(await draftFromLink(parse(draftSchema, req.body), await readFeedSettings()));
   });
-  router.post("/media-feed/admin/upload", ...create, (req, res, next) => {
-    multer({ storage: multer.memoryStorage(), limits: { files: 1, fileSize: 100 * mb, fields: 2, parts: 3 } }).single("file")(req, res, (error: unknown) => {
-      if (error) return next(new HttpError(error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE" ? 413 : 400, "Upload a picture (up to 10 MB), a recording or a video (up to 100 MB)."));
-      next();
-    });
-  }, async (req, res) => {
-    const file = req.file;
-    if (!file) throw new HttpError(400, "Choose a file to upload.");
-    const type = sniff(file.buffer.subarray(0, 16));
-    if (!type) throw new HttpError(400, "Use a JPEG, PNG or WebP picture, an MP3 / M4A / WAV / OGG recording, or an MP4 / WebM / MOV video.");
-    if (file.size > type.max) throw new HttpError(413, type.kind === "image" ? "A picture can be at most 10 MB." : "A recording or video can be at most 100 MB.");
-    if (!isCloudinaryConfigured()) throw new HttpError(503, "File storage (Cloudinary) is not set up on the server.");
-    const stored = await uploadToCloudinary(file.buffer, type.kind).catch(() => { throw new HttpError(502, "The file could not be stored. Try again."); });
-    await audit(req, "MEDIA_FILE_UPLOADED", "media_file", stored.public_id, undefined, { kind: type.kind, bytes: file.size });
-    res.status(201).json({ url: stored.secure_url, publicId: stored.public_id, kind: type.kind });
-  });
+  router.post("/media-feed/admin/upload", ...create, mediaUpload, storeMediaUpload);
+  router.post("/site-pages/siteLayout/music/upload",
+    ...auth.requirePermission("settings.update"), mediaUpload, storeSiteMusicUpload);
   router.patch("/media-feed/admin/posts/:id", ...update, async (req, res) => {
     parse(empty, req.query);
     const { id } = parse(idParam, req.params);

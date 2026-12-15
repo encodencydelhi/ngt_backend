@@ -1,0 +1,359 @@
+{
+  "websiteAccount": {
+    "title": "Login & Profile",
+    "path": "/auth/login",
+    "sections": {
+      "loginBanner": {
+        "name": "Login Banner",
+        "values": {
+          "welcomeLogin": "Welcome Login",
+          "home": "Home",
+          "login": "- Login"
+        }
+      },
+      "loginForm": {
+        "name": "Login Form",
+        "values": {
+          "welcomeBack": "Welcome Back",
+          "signInToAccessYourDashboard": "Sign in to access your dashboard and continue contributing toward a stronger, more connected community.",
+          "organizationLogo": "Organization Logo",
+          "manageInitiativesCollaborateWithYourTeam": "Manage initiatives, collaborate with your team, track progress, and make a meaningful impact—all from one secure platform.",
+          "secureLogin": "Secure Login",
+          "logInToSecurelyAccessYour": "Log in to securely access your account and manage your data with confidence.",
+          "mobileNumber": "Mobile Number",
+          "enterYourMobileNumberPlaceholder": "Enter your mobile number",
+          "sendOtp": "Send OTP",
+          "otpSentTo": "OTP sent to",
+          "changeMobileNumber": "Change Mobile Number",
+          "login": "Login"
+        }
+      },
+      "profile": {
+        "name": "Profile Header",
+        "values": {
+          "back": "Back",
+          "home": "Home",
+          "myProfile": "My Profile",
+          "manageYourProfile": "Manage Your Profile"
+        }
+      },
+      "profileSidebar": {
+        "name": "Profile Navigation",
+        "values": {
+          "profileAriaLabel": "Profile",
+          "id": "ID:",
+          "personalDetails": "Personal Details",
+          "bankAccountDetails": "Bank Account Details"
+        }
+      },
+      "profileForm": {
+        "name": "Personal Details Form",
+        "values": {
+          "myProfile": "My Profile",
+          "edit": "Edit",
+          "fullName": "Full Name",
+          "gender": "Gender",
+          "male": "Male",
+          "female": "Female",
+          "other": "Other",
+          "dateOfBirth": "Date of Birth",
+          "panNo": "PAN No",
+          "mobileNumber": "Mobile Number",
+          "whatsapp": "WhatsApp",
+          "email": "Email",
+          "pinCode": "Pin Code",
+          "country": "Country",
+          "india": "India",
+          "state": "State",
+          "delhi": "Delhi",
+          "uttarPradesh": "Uttar Pradesh",
+          "district": "District",
+          "city": "City",
+          "fullAddress": "Full Address",
+          "cancel": "Cancel",
+          "save": "Save"
+        }
+      },
+      "bankDetails": {
+        "name": "Bank Account Screen",
+        "values": {
+          "bankAccountDetails": "Bank Account Details",
+          "youCanDirectlyTransferMoneyTo": "You can directly transfer money to this account number/UPI ID. Your donation receipt will be generated automatically and sent to you.",
+          "thisAccountDetailIsValidFor": "This account detail is valid for you only and doesn’t expire.",
+          "generateBankAccount": "Generate Bank Account"
+        }
+      },
+      "bankDialog": {
+        "name": "Bank Account Dialog",
+        "values": {
+          "yourBankAccountDetails": "Your Bank Account Details",
+          "scanTheQrCodeBelowTo": "Scan the QR code below to make a donation securely.",
+          "theQrCodeIsNotAvailable": "The QR code is not available right now. Please use the bank details shown on this page.",
+          "bankAccountQr": "Bank Account QR",
+          "accountName": "Account Name:",
+          "accountNo": "Account No:",
+          "ifscCode": "IFSC Code:",
+          "upiId": "UPI ID:",
+          "close": "Close"
+        }
+      }
+    }
+  },
+  "careerApplication": {
+    "title": "Career Application Screens",
+    "path": "/career",
+    "sections": {
+      "cvUpload": {
+        "name": "CV Upload",
+        "values": {
+          "applyToNamoGangeTrust": "Apply to Namo Gange Trust",
+          "viewCurrentOpenings": "View current openings",
+          "loadingJobDetails": "Loading job details…",
+          "uploadYourCv": "Upload your CV",
+          "startWithARecentCvWe": "Start with a recent CV. We'll check it against the requirements for this role.",
+          "yourApplicationSessionHasEndedUpload": "Your application session has ended. Upload your CV again to continue.",
+          "dropYourCvHere": "Drop your CV here",
+          "replaceYourCv": "Replace your CV",
+          "dragAndDropYourCvHere": "Drag and drop your CV here",
+          "pdfOrDocxUpTo5": "PDF or DOCX, up to 5 MB",
+          "chooseAnotherFile": "Choose another file",
+          "browseFiles": "Browse files",
+          "replaceCvAriaLabel": "Replace CV",
+          "browseCvFilesAriaLabel": "Browse CV files",
+          "removeCvAriaLabel": "Remove CV",
+          "iAgreeThatNamoGangeTrust": "I agree that Namo Gange Trust may process my CV for this application.",
+          "uploading": "Uploading…",
+          "uploadAndCheckCv": "Upload and check CV",
+          "onlineApplicationsClosed": "Online applications closed",
+          "thisRoleIsCurrentlyClosedTo": "This role is currently closed to online applications.",
+          "aboutTheRole": "About the role",
+          "department": "Department",
+          "location": "Location",
+          "employmentType": "Employment type",
+          "downloadJobDescription": "Download job description"
+        }
+      },
+      "cvCheck": {
+        "name": "CV Check",
+        "values": {
+          "checkingYourCv": "Checking your CV",
+          "loadingYourApplication": "Loading your application…",
+          "cvCheckPaused": "CV check paused",
+          "retryCvCheck": "Retry CV check",
+          "uploadAnotherCv": "Upload another CV",
+          "reviewingYourExperience": "Reviewing your experience",
+          "weReComparingYourCvWith": "We’re comparing your CV with the role requirements. This may take a moment.",
+          "readingCv": "Reading CV",
+          "matchingSkills": "Matching skills",
+          "checkingExperience": "Checking experience",
+          "preparingResult": "Preparing result"
+        }
+      },
+      "cvResult": {
+        "name": "CV Result",
+        "values": {
+          "yourCvCheckResult": "Your CV check result",
+          "loadingYourResult": "Loading your result…",
+          "checkYourCv": "Check your CV",
+          "uploadYourCv": "Upload your CV",
+          "matchScore": "Match score",
+          "reviewYourDetails": "Review your details",
+          "seeOtherOpenings": "See other openings",
+          "reloadResultMessages": "Reload result messages",
+          "scoreBreakdown": "Score breakdown",
+          "needHelpWithYourApplication": "Need help with your application…"
+        }
+      },
+      "repeatableDetails": {
+        "name": "Education and Experience",
+        "values": {
+          "remove": "Remove",
+          "add": "Add",
+          "qualificationLabel": "Qualification",
+          "instituteLabel": "Institute",
+          "yearLabel": "Year",
+          "scoreLabel": "Score or grade",
+          "specializationLabel": "Specialisation",
+          "organizationLabel": "Organisation",
+          "designationLabel": "Designation",
+          "durationLabel": "Duration",
+          "locationLabel": "Location",
+          "responsibilitiesLabel": "Responsibilities"
+        }
+      },
+      "verification": {
+        "name": "Mobile Verification",
+        "values": {
+          "verifyWithWhatsapp": "Verify with WhatsApp",
+          "weSentACodeTo91": "We sent a code to +91",
+          "verificationCode": "Verification code",
+          "changeNumberOrResend": "Change number or resend",
+          "phoneNumbersOnYourProfile": "Phone numbers on your profile",
+          "useAnotherNumber": "Use another number",
+          "indianMobileNumber": "Indian mobile number",
+          "pleaseWait": "Please wait…",
+          "verifyNumber": "Verify number",
+          "sendCode": "Send code",
+          "close": "Close"
+        }
+      },
+      "reviewForm": {
+        "name": "Review Form",
+        "values": {
+          "personalDetails": "Personal details",
+          "checkTheInformationFromYourCv": "Check the information from your CV and fill in any missing details.",
+          "fullName": "Full name",
+          "emailAddress": "Email address",
+          "location": "Location",
+          "address": "Address",
+          "dateOfBirth": "Date of birth",
+          "gender": "Gender",
+          "selectIfApplicable": "Select if applicable",
+          "female": "Female",
+          "male": "Male",
+          "linkedinProfile": "LinkedIn profile",
+          "currentEmployer": "Current employer",
+          "currentDesignation": "Current designation",
+          "totalExperience": "Total experience",
+          "willingToRelocate": "Willing to relocate",
+          "applicationChecks": "Application checks",
+          "mobileVerification": "Mobile verification",
+          "verifyYourNumberWithAWhatsapp": "Verify your number with a WhatsApp code.",
+          "verifiedMobile": "Verified mobile",
+          "verifyAnotherNumber": "Verify another number",
+          "verifyMobile": "Verify mobile",
+          "profilePhoto": "Profile photo",
+          "required": "Required",
+          "optional": "Optional",
+          "useAClearJpegPngOr": "Use a clear JPEG, PNG or WebP photo up to 5 MB.",
+          "yourProfilePhoto": "Your profile photo",
+          "replacePhoto": "Replace photo",
+          "uploadPhoto": "Upload photo",
+          "checkingYourPhoto": "Checking your photo…",
+          "education": "Education",
+          "workExperience": "Work experience",
+          "skills": "Skills",
+          "addASkill": "Add a skill",
+          "addSkill": "Add skill",
+          "backToResult": "Back to result",
+          "saving": "Saving…",
+          "saveAndContinue": "Save and continue"
+        }
+      },
+      "review": {
+        "name": "Review Screen",
+        "values": {
+          "reviewYourDetails": "Review your details",
+          "loadingYourDetails": "Loading your details…",
+          "viewYourCvResult": "View your CV result",
+          "uploadYourCv": "Upload your CV"
+        }
+      },
+      "applicationOptions": {
+        "name": "Application Choices",
+        "values": {
+          "selectAnOption": "Select an option"
+        }
+      },
+      "submitForm": {
+        "name": "Application Submission Form",
+        "values": {
+          "applicationDetails": "Application details",
+          "tellUsAboutYourInterestIn": "Tell us about your interest in the role and when you could start.",
+          "whyThisRole": "Why this role?",
+          "noticePeriod": "Notice period",
+          "joiningAvailability": "Joining availability",
+          "expectedCtc": "Expected CTC",
+          "preferredLocations": "Preferred locations",
+          "separateLocationsWithCommasPlaceholder": "Separate locations with commas",
+          "loadingApplicationOptions": "Loading application options…",
+          "reloadOptions": "Reload options",
+          "references": "References",
+          "youCanAddUpToFive": "You can add up to five references.",
+          "reference": "Reference",
+          "remove": "Remove",
+          "addReference": "Add reference",
+          "backToReview": "Back to review",
+          "submitting": "Submitting…",
+          "submitApplication": "Submit application",
+          "referenceName": "Name",
+          "referenceDesig": "Designation",
+          "referenceOrg": "Organisation",
+          "referenceContact": "Phone",
+          "referenceEmail": "Email"
+        }
+      },
+      "submit": {
+        "name": "Submit Screen",
+        "values": {
+          "completeYourApplication": "Complete your application",
+          "loadingYourApplication": "Loading your application…",
+          "reviewYourDetails": "Review your details",
+          "checkYourCv": "Check your CV",
+          "uploadYourCv": "Upload your CV"
+        }
+      },
+      "applicationHeader": {
+        "name": "Application Header and Steps",
+        "values": {
+          "backToOpenings": "Back to openings",
+          "applicationStepsAriaLabel": "Application steps",
+          "complete": ", complete",
+          "uploadCvStep": "Upload CV",
+          "cvCheckStep": "CV check",
+          "resultStep": "Result",
+          "reviewStep": "Review",
+          "submitStep": "Submit"
+        }
+      },
+      "missingStep": {
+        "name": "Missing Application Session",
+        "values": {
+          "completeThePreviousStepsToContinue": "Complete the previous steps to continue this application."
+        }
+      },
+      "submitted": {
+        "name": "Application Confirmation",
+        "values": {
+          "applicationSubmitted": "Application submitted",
+          "applicationConfirmation": "Application confirmation",
+          "loadingYourConfirmation": "Loading your confirmation…",
+          "applicationId": "Application ID",
+          "location": "Location",
+          "weSentAConfirmationToYour": "We sent a confirmation to your email address.",
+          "keepYourApplicationIdForYour": "Keep your application ID for your records. A confirmation email could not be sent.",
+          "thereSNoApplicationConfirmationIn": "There’s no application confirmation in this browser session.",
+          "exploreCurrentOpenings": "Explore current openings",
+          "whatHappensNext": "What happens next",
+          "ourRecruitmentTeamWillReviewYour": "Our recruitment team will review your application and contact you if you’re shortlisted."
+        }
+      },
+      "resultLists": {
+        "name": "CV Result Details",
+        "values": {
+          "strengths": "Strengths",
+          "gaps": "Gaps",
+          "matchedRequirements": "Matched requirements",
+          "missingRequirements": "Missing requirements"
+        }
+      }
+    }
+  },
+  "notFoundCopy": {
+    "title": "Page Not Found Screen",
+    "path": "/404",
+    "sections": {
+      "message": {
+        "name": "Page Not Found",
+        "values": {
+          "heading": "Page Not Found",
+          "description": "The page you are looking for might have been removed, had its name changed, or is temporarily unavailable. Please double-check the URL or return to the homepage.",
+          "homeLabel": "Go Back Home",
+          "contactLabel": "Contact Support",
+          "image": "",
+          "imageAlt": "404 Illustration"
+        }
+      }
+    }
+  }
+}
