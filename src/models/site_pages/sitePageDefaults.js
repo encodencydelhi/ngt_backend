@@ -13,6 +13,10 @@ import {
   AROGYA_FILM_FESTIVAL_PAGE_KEY,
 } from "./sitePageDefaultsArogyaFilmFestival.js";
 import {
+  HEALTH_WELLNESS_EXPO_PAGE_DEFAULT,
+  HEALTH_WELLNESS_EXPO_PAGE_KEY,
+} from "./sitePageDefaultsHealthWellnessExpo.js";
+import {
   GRAND_MASTER_OF_YOGA_PAGE_DEFAULT,
   GRAND_MASTER_OF_YOGA_PAGE_KEY,
 } from "./sitePageDefaultsGrandMasterOfYoga.js";
@@ -28,7 +32,7 @@ import {
   DONATE_MISSION_PAGE_KEYS,
 } from "./sitePageDefaultsDonateMissions.js";
 
-export const PUBLISH_PROTECTED_SITE_PAGE_KEYS = new Set([AROGYA_SANGOSHTHI_PAGE_KEY, AROGYA_FILM_FESTIVAL_PAGE_KEY, GRAND_MASTER_OF_YOGA_PAGE_KEY, SHRIMAD_BHAGWAT_KATHA_PAGE_KEY]);
+export const PUBLISH_PROTECTED_SITE_PAGE_KEYS = new Set([AROGYA_SANGOSHTHI_PAGE_KEY, AROGYA_FILM_FESTIVAL_PAGE_KEY, GRAND_MASTER_OF_YOGA_PAGE_KEY, SHRIMAD_BHAGWAT_KATHA_PAGE_KEY, HEALTH_WELLNESS_EXPO_PAGE_KEY]);
 
 export const SITE_PAGE_KEYS = ["contactUs",CONTACT_US_FOOTER_PAGE_KEY,"csr","support","volunteer","membership","studentCampus","services","missions",AYUSH_MITRA_PAGE_KEY,"events","eventLanding",...PUBLISH_PROTECTED_SITE_PAGE_KEYS,"preBooking","pastEvents","donate",...DONATE_MISSION_PAGE_KEYS,"media","photos","tvVideo","onlineNews","newsletter","resources","blogDetail","career","siteLayout","home",...Object.keys(SCREEN_COPY_DEFAULTS)];
 
@@ -39,6 +43,7 @@ export const SITE_PAGE_DEFAULTS = {
   [AROGYA_FILM_FESTIVAL_PAGE_KEY]: AROGYA_FILM_FESTIVAL_PAGE_DEFAULT,
   [GRAND_MASTER_OF_YOGA_PAGE_KEY]: GRAND_MASTER_OF_YOGA_PAGE_DEFAULT,
   [SHRIMAD_BHAGWAT_KATHA_PAGE_KEY]: SHRIMAD_BHAGWAT_KATHA_PAGE_DEFAULT,
+  [HEALTH_WELLNESS_EXPO_PAGE_KEY]: HEALTH_WELLNESS_EXPO_PAGE_DEFAULT,
   ...DONATE_MISSION_PAGE_DEFAULTS,
   ...AYUSH_MITRA_PAGE_DEFAULTS,
   contactUs: {
@@ -5548,6 +5553,7 @@ export const SITE_PAGE_DEFAULTS = {
             { label: "The Grand Master of Yoga", href: "/event/grand-master-of-yoga", dropdownMenu: "EVENTS" },
             { label: "Shrimad Bhagwat Katha", href: "/event/shrimad-bhagwat-katha", dropdownMenu: "EVENTS" },
             { label: "Arogya Film Festival", href: "/event/arogya-film-festival", dropdownMenu: "EVENTS" },
+            { label: "International Health & Wellness Expo", href: "/event/international-health-wellness-expo", dropdownMenu: "EVENTS" },
             { label: "MEDIA & PRESS", href: "/media-press", dropdownMenu: "" },
             { label: "Media & Press", href: "/media-press", dropdownMenu: "MEDIA & PRESS" },
             { label: "News Letters", href: "/communication/newsLetter", dropdownMenu: "MEDIA & PRESS" },
