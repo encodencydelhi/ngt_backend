@@ -386,7 +386,12 @@ async function ensureSeeded() {
   }
 }
 
+// Pages folded into another one. Their stored record stays (no hard delete) but is no longer served or edited.
+// "grandMasterYoga" (hero and enquiry copy) duplicated "grandMasterOfYoga", which holds the whole championship page.
+const RETIRED_SITE_PAGE_KEYS = new Set(["grandMasterYoga"]);
+
 async function findPage(key, { ensure = false, sync = false } = {}) {
+  if (RETIRED_SITE_PAGE_KEYS.has(key)) throw new HttpError(404, "Site page not found");
   let source = SITE_PAGE_DEFAULTS[key];
   if (isDetailPageKey(key)) {
     source = await getDetailPageDefaults(key);
@@ -421,7 +426,9 @@ function summary(doc) {
 export const listSitePages = async (req, res, next) => {
   try {
     await ensureSeeded();
-    const [docs, details] = await Promise.all([SitePage.find({}).sort({ key: 1 }), listDetailPageDefaults()]);
+    // Retired pages keep their stored record but are no longer listed or synced
+    const [docs, details] = await Promise.all([SitePage.find({}).sort({ key: 1 }), listDetailPageDefaults()])
+      .then(([all, sources]) => [all.filter((doc) => !RETIRED_SITE_PAGE_KEYS.has(doc.key)), sources]);
     const defaultsByKey = new Map(details.map((source) => [source.key, source]));
     const rows = [];
     await Promise.all(docs.map(async (doc) => {
