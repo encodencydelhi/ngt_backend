@@ -7,7 +7,7 @@ import type { Permission, createAuth } from "./auth.ts";
 import { compareSecret, randomToken, readableReference, sha256 } from "./crypto.ts";
 import { hmac } from "./donations.ts";
 import { HttpError, parse } from "./http.ts";
-import { name, email, mobile, objectId, opaqueToken, pagination, pincode, text, totp } from "./validation.ts";
+import { name, email, mobile, normalize, objectId, opaqueToken, pagination, pincode, text, totp } from "./validation.ts";
 import { ip, limit } from "./rate.ts";
 import { audit, database } from "./store.ts";
 import { mail, sendLetter } from "./mail.ts";
@@ -18,19 +18,44 @@ import { contactPhone, siteSettings } from "./siteSettings.ts";
 import { pushNotification, type NotificationType } from "./notifications.ts";
 import { ayushPayToken } from "./ayushOps.ts";
 import { tgmyAfterSubmit, tgmyBeforeSave, tgmyToken } from "./tgmy/ops.ts";
+import { isKathaKind, kathaAfterSubmit } from "./katha/ops.ts";
 
-export const kindSchema = z.enum(["contact", "csr", "support", "volunteer", "member", "campus", "career", "ayush", "ayushProvider", "tgmy", "tgmyEnquiry", "tgmyUpdate"]);
+export const kindSchema = z.enum(["contact", "csr", "support", "volunteer", "member", "campus", "career", "ayush", "ayushProvider", "tgmy", "tgmyEnquiry", "tgmyUpdate", "kathaUpdate", "kathaHosting", "kathaSewa"]);
 export type Kind = z.infer<typeof kindSchema>;
 const minute = 60_000, hour = minute * 60, day = hour * 24;
 const optional = (max: number) => text(0, max).optional();
 const bot = z.strictObject({ formTicket: z.string().max(190), website: z.string().max(200).default(""), turnstileToken: z.string().max(2048).optional() });
 const empty = z.strictObject({});
-const referencePrefix: Record<Kind, string> = { contact: "ENQ", csr: "CSR", support: "SUP", volunteer: "VOL", member: "MEM", campus: "CMP", career: "CAR", ayush: "AYM", ayushProvider: "AYP", tgmy: "TGM", tgmyEnquiry: "TGE", tgmyUpdate: "TGU" };
-const csrfActions = ["contact", "csr", "support", "volunteer", "member", "campus", "career", "ayush", "ayushProvider", "tgmy", "tgmyEnquiry", "tgmyUpdate"] as const;
+const referencePrefix: Record<Kind, string> = { contact: "ENQ", csr: "CSR", support: "SUP", volunteer: "VOL", member: "MEM", campus: "CMP", career: "CAR", ayush: "AYM", ayushProvider: "AYP", tgmy: "TGM", tgmyEnquiry: "TGE", tgmyUpdate: "TGU", kathaUpdate: "KTU", kathaHosting: "KTH", kathaSewa: "KTS" };
+const csrfActions = ["contact", "csr", "support", "volunteer", "member", "campus", "career", "ayush", "ayushProvider", "tgmy", "tgmyEnquiry", "tgmyUpdate", "kathaUpdate", "kathaHosting", "kathaSewa"] as const;
 /** Student & Campus Engagement page: the programmes offered (same list as the page's dropdown) */
 export const campusProgrammes = ["Workshops & Talks", "Awareness Campaigns", "Community Sewa", "Yoga & Wellness", "Environment & Cleanliness", "Arts & Culture"] as const;
 const contactTopics = ["Volunteering", "Donations & Support", "CSR or partnerships", "Moksha Sewa / Last-rites assistance", "Media & Press", "General Enquiry"] as const;
 const campusCommon = { email, city: text(2, 120), phone: mobile.optional(), details: optional(2000), consent: z.literal(true) };
+// Shrimad Bhagwat Katha (handoff "Form Fields"): phone numbers are 8–15 digits once spaces, dots, dashes and brackets are
+// removed, with an optional leading +. Ten-digit Indian numbers are stored with +91; anything else as +<digits>.
+// Without + the number is an Indian mobile (10 digits from 6–9, optionally written with a leading 0 or 91); with + it
+// carries a country code: +91 needs the same 10 digits, any other code 8–15 digits. Same rule as the public site.
+export const isKathaPhone = (value: string) => {
+  if (!/^\+?[\d\s().-]+$/.test(value)) return false;
+  const digits = value.replace(/\D/g, "");
+  if (/^(\d)\1+$/.test(digits)) return false;
+  if (!value.startsWith("+")) return /^(?:0|91)?[6-9]\d{9}$/.test(digits);
+  if (digits.startsWith("91")) return /^91[6-9]\d{9}$/.test(digits);
+  return /^[1-9]\d{7,14}$/.test(digits);
+};
+const kathaPhone = z.string().max(32).transform(normalize).refine(isKathaPhone,
+  "Enter a valid 10-digit mobile number, or add + and the country code.").transform(value => {
+  let digits = value.replace(/\D/g, "");
+  if (!value.startsWith("+") && digits.length === 11 && digits.startsWith("0")) digits = digits.slice(1);
+  return "+" + (!value.startsWith("+") && digits.length === 10 ? "91" + digits : digits);
+});
+const kathaPerson = text(2, 120).refine(value => /^\p{L}[\p{L}\p{M} .'-]*$/u.test(value) && /\p{L}.*\p{L}/u.test(value), "Use letters only");
+const kathaPlace = text(2, 120).refine(value => /^\p{L}[\p{L}\p{M}\d .,'()/&-]*$/u.test(value), "Enter a city or district name");
+const hasLetter = (value: string | undefined) => !value || /\p{L}/u.test(value);
+const kathaWords = (min: number, max: number) => text(min, max).refine(hasLetter, "Enter words, not only numbers or symbols");
+const kathaOptionalWords = (max: number) => optional(max).refine(hasLetter, "Enter words, not only numbers or symbols");
+export const kathaSupport = ["Volunteer Sewa", "Local Event Support", "Institutional Partnership", "Yajman Support"] as const;
 const schemas = {
   contact: z.strictObject({ name, email, phone: mobile.optional(), enquiryType: z.enum(contactTopics), message: text(2, 2000) }),
   csr: z.strictObject({
@@ -104,6 +129,28 @@ const schemas = {
   // TGMY "Get Registration Updates" before registration opens: interest only, no entry is created
   tgmyUpdate: z.strictObject({ fullName: name, email, mobile: mobile.optional(), track: z.enum(["", "adult", "junior"]).optional(),
     whatsappOptIn: z.boolean().optional(), consent: z.literal(true) }),
+  // Katha Updates: updates only, not attendance registration. The contact is a WhatsApp number or an email address,
+  // checked against the chosen channel and stored as the record's mobile or email (the other is left empty).
+  kathaUpdate: z.strictObject({ fullName: kathaPerson, city: kathaPlace, channel: z.enum(["WhatsApp", "Email"]), contact: z.string().max(254),
+    consent: z.literal(true) }).transform((data, ctx) => {
+    const { contact, ...rest } = data;
+    if (data.channel === "Email") {
+      const parsed = email.safeParse(contact);
+      if (parsed.success) return { ...rest, email: parsed.data };
+      ctx.addIssue({ code: "custom", path: ["contact"], message: "Enter a valid email address" });
+    } else {
+      const parsed = kathaPhone.safeParse(contact);
+      if (parsed.success) return { ...rest, mobile: parsed.data };
+      ctx.addIssue({ code: "custom", path: ["contact"], message: "Enter a valid WhatsApp number" });
+    }
+    return z.NEVER;
+  }),
+  // Hosting Enquiry: never a booking
+  kathaHosting: z.strictObject({ fullName: kathaPerson, mobile: kathaPhone, cityDistrict: kathaPlace, group: kathaOptionalWords(120),
+    preferredDates: optional(120), venue: kathaOptionalWords(160), request: kathaWords(10, 1500), consent: z.literal(true) }),
+  // Sewa Interest: never assigns a role
+  kathaSewa: z.strictObject({ fullName: kathaPerson, mobile: kathaPhone, city: kathaPlace, support: z.enum(kathaSupport),
+    organisation: kathaOptionalWords(120), email: email.optional(), availability: kathaOptionalWords(1500), consent: z.literal(true) }),
 };
 type FormRow = {
   _id: ObjectId; kind: Kind; reference: string; name: string; email: string; mobile?: string; data: Record<string, unknown>;
@@ -386,6 +433,10 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       tgmy: ["TGMY", "New TGMY 2027 entry (fee not yet paid)", s(d.track) === "junior" ? "Junior" : "Adult", "TGMY 2027"],
       tgmyEnquiry: ["TGMY", "New TGMY 2027 enquiry", s(d.role), "TGMY 2027"],
       tgmyUpdate: ["TGMY", "New TGMY 2027 update request", s(d.track) === "junior" ? "Junior" : s(d.track) === "adult" ? "Adult" : "", "TGMY 2027"],
+      // Katha alerts carry no contact details (template rule); the record holds them
+      kathaUpdate: ["KATHA", "New Bhagwat Katha update request", s(d.channel), "Bhagwat Katha"],
+      kathaHosting: ["KATHA", "New Bhagwat Katha hosting enquiry", s(d.cityDistrict), "Bhagwat Katha"],
+      kathaSewa: ["KATHA", "New Bhagwat Katha sewa offer", [s(d.support), s(d.city)].filter(Boolean).join(" · "), "Bhagwat Katha"],
     };
     const [type, title, detail, team] = copy[row.kind];
     return { type, title, team, message: [row.name, detail, row.reference].filter(Boolean).join(" · "),
@@ -402,6 +453,8 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   async function notify(row: FormRow) {
     // TGMY sends its own approved messages (src/secure/tgmy/messages.ts)
     if (row.kind === "tgmy" || row.kind === "tgmyEnquiry" || row.kind === "tgmyUpdate") return tgmyAfterSubmit(config, row as Parameters<typeof tgmyAfterSubmit>[1]);
+    // Bhagwat Katha sends its own approved messages (src/secure/katha/messages.ts)
+    if (isKathaKind(row.kind)) return kathaAfterSubmit(config, row as Parameters<typeof kathaAfterSubmit>[1]);
     const settings = await siteSettings(config);
     const { teamEmail, teamWhatsApp, visitorEmail, visitorWhatsApp } = settings.notifications;
     const record = letterRecord(row);
@@ -427,7 +480,8 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
 
   const publicRoutes: Array<[string, Kind]> = [["/contact-enquiry", "contact"], ["/csr-partnerships/create", "csr"], ["/support/create", "support"], ["/volunteers/create", "volunteer"],
     ["/campus-engagement/create", "campus"], ["/ayush-mitra/requests", "ayush"], ["/ayush-mitra/providers", "ayushProvider"],
-    ["/tgmy/registrations", "tgmy"], ["/tgmy/enquiries", "tgmyEnquiry"], ["/tgmy/updates", "tgmyUpdate"]];
+    ["/tgmy/registrations", "tgmy"], ["/tgmy/enquiries", "tgmyEnquiry"], ["/tgmy/updates", "tgmyUpdate"],
+    ["/bhagwat-katha/updates", "kathaUpdate"], ["/bhagwat-katha/hosting", "kathaHosting"], ["/bhagwat-katha/sewa", "kathaSewa"]];
   for (const [path, kind] of publicRoutes) {
     router.post(path, async (req, res) => {
       parse(empty, req.query);
