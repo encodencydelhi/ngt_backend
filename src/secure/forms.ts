@@ -19,6 +19,7 @@ import { pushNotification, type NotificationType } from "./notifications.ts";
 import { ayushPayToken } from "./ayushOps.ts";
 import { festivalRegistrationSchema, festivalRegistrations, festivalTopic, parseFestivalSubmission } from "./festivalIntake.ts";
 import { attendeeDecisions, buildEventMessage, festivalTeamAlert } from "./eventMessages.ts";
+import { buildIhweNotifications, IHWE_FORM_IDS, isIhweRow } from "./ihweMessages.ts";
 import { tgmyAfterSubmit, tgmyBeforeSave, tgmyToken } from "./tgmy/ops.ts";
 import { isKathaKind, kathaAfterSubmit } from "./katha/ops.ts";
 
@@ -47,7 +48,11 @@ const kathaWords = (min: number, max: number) => text(min, max).refine(hasLetter
 const kathaOptionalWords = (max: number) => optional(max).refine(hasLetter, "Enter words, not only numbers or symbols");
 export const kathaSupport = ["Volunteer Sewa", "Local Event Support", "Institutional Partnership", "Yajman Support"] as const;
 const schemas = {
-  contact: z.strictObject({ name, email, phone: mobile.optional(), enquiryType: z.enum(contactTopics), message: text(2, 2000) }),
+  contact: z.strictObject({
+    name, email, phone: mobile.optional(), enquiryType: z.enum(contactTopics), message: text(2, 2000),
+    ihweFormId: z.enum(IHWE_FORM_IDS).optional(),
+    ihweDetails: z.record(z.string().max(40), z.string().max(500)).optional(),
+  }),
   csr: z.strictObject({
     purpose: z.enum(["Discuss a partnership", "Request project documents", "Employee volunteering", "In-kind support", "Joint implementation", "General partnership enquiry"]),
     project: z.enum(["Ann Sewa", "Meri Beti Mera Abhimaan", "Community Health Camps", "Aviral Ganga", "Traditional Arts & Crafts", "Moksha Sewa", "Other mission"]),
@@ -482,11 +487,12 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     const record = letterRecord(row);
     const team = row.kind === "csr" ? config.CSR_TEAM_EMAIL ?? config.FORM_NOTIFY_EMAIL : config.FORM_NOTIFY_EMAIL;
     const jobs: Array<[string, Promise<unknown>]> = [];
+    const ihwe = isIhweRow(row) ? buildIhweNotifications(row, config.ADMIN_ORIGIN) : undefined;
     const festival = isFestivalEntry(row);
     const eventReceipt = festival ? buildEventMessage(row.data.submissionType === "film" ? "AFF-01" : "AFF-02", {
       recipient_name: row.name, enquiry_id: row.reference, support_link: festivalSupportLink(),
     }) : undefined;
-    const letter = eventReceipt?.letter ?? visitorLetter(record);
+    const letter = ihwe?.applicantLetter ?? eventReceipt?.letter ?? visitorLetter(record);
     // Ayush Mitra providers can pay the registration fee later from their acknowledgement email
     if (row.kind === "ayushProvider" && config.WEBSITE_URL) {
       const link = config.WEBSITE_URL.replace(/\/$/, "") + "/activities/missions/ayush-mitra?pay=" + encodeURIComponent(row.reference) + "&t=" + ayushPayToken(config, row.reference);
@@ -498,11 +504,11 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     const festivalAlert = festival
       ? festivalTeamAlert(row, config.ADMIN_ORIGIN.replace(/\/$/, "") + festivalInbox + "?open=" + row._id.toHexString())
       : undefined;
-    if (teamEmail && team) jobs.push(["team", sendLetter(config, team, festivalAlert?.letter ?? teamLetter(record, config.ADMIN_ORIGIN))]);
+    if (teamEmail && team) jobs.push(["team", sendLetter(config, team, ihwe?.staffLetter ?? festivalAlert?.letter ?? teamLetter(record, config.ADMIN_ORIGIN))]);
     for (const [audience, job] of jobs) job.catch(() => console.warn(JSON.stringify({ event: "form_email_unavailable", audience, formId: row._id })));
-    if (teamWhatsApp) alertTeam(config, festivalAlert?.whatsapp ?? formTeamWhatsApp(record, config.ADMIN_ORIGIN), "form:" + row.kind);
+    if (teamWhatsApp) alertTeam(config, ihwe?.staffWhatsapp ?? festivalAlert?.whatsapp ?? formTeamWhatsApp(record, config.ADMIN_ORIGIN), "form:" + row.kind);
     // Confirmation on the mobile entered in the form (fixed text; see formVisitorWhatsApp). CSR has no mobile field.
-    const visitorText = eventReceipt?.whatsapp ?? formVisitorWhatsApp(record, contactPhone(settings, config));
+    const visitorText = ihwe?.applicantWhatsapp ?? eventReceipt?.whatsapp ?? formVisitorWhatsApp(record, contactPhone(settings, config));
     // Ayush Mitra asks "updates on WhatsApp?" on the form, so its confirmation goes only to those who ticked it
     const declined = (festival || row.kind === "ayush" || row.kind === "ayushProvider") && row.data.whatsappOptIn !== true;
     if (visitorWhatsApp && visitorText && row.mobile && !declined) void sendWhatsApp(config, row.mobile, visitorText, "form:" + row.kind + ":visitor");
