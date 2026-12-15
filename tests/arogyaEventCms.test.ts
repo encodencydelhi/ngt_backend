@@ -227,7 +227,8 @@ test("validates festival entries against CMS choices and stores both types for a
   const sessionId = "cms-evening-screening";
   const registration = { email: "filmmaker@example.test", reference: "QA-FILM-2027", active: true };
   assert.equal((await updateFestivalSection("categories", { items: [{ title: category, description: "Selected category." }] })).status, 200);
-  assert.equal((await updateFestivalSection("attendeeRegistration", { items: [{ title: session, sessionId }] })).status, 200);
+  // the approved attendee window opens on 1 January 2027; this test runs inside it
+  assert.equal((await updateFestivalSection("attendeeRegistration", { items: [{ title: session, sessionId }], opensAt: "2020-01-01T00:00:00+05:30" })).status, 200);
   const registrationAdmin = "/admin/film-festival/registrations";
   assert.equal((await admin(registrationAdmin, "PUT", registration)).status, 200);
   assert.equal((await admin(registrationAdmin, "PUT", { ...registration, email: "someone-else@example.test" })).status, 409);
@@ -264,7 +265,7 @@ test("validates festival entries against CMS choices and stores both types for a
   const abroad = await send({ ...attendee, name: "Overseas Tester", email: "overseas@example.test", phone: "+44 7700 900123", whatsappOptIn: true }, "192.0.2.23");
   assert.equal(abroad.status, 201);
   assert.equal((await send({ ...attendee, email: "short@example.test", phone: "+44 12" }, "192.0.2.23")).status, 400);
-  assert.equal((await updateFestivalSection("attendeeRegistration", { closesAt: "2000-01-01T12:00:00+05:30" })).status, 200);
+  assert.equal((await updateFestivalSection("attendeeRegistration", { opensAt: "", closesAt: "2000-01-01T12:00:00+05:30" })).status, 200);
   assert.equal((await send(attendee)).status, 403);
 
   const inbox = "/forms/admin/contact";
@@ -345,7 +346,7 @@ test("renders every event message with the shared email branding and authenticat
   const templates = eventMessageList();
   // TGMY's messages live in src/secure/tgmy/messages.ts; the event list holds the festival's
   assert.equal(templates.filter(({ id }) => id.startsWith("TGMY-")).length, 0);
-  assert.equal(templates.filter(({ id }) => id.startsWith("AFF-")).length, 4);
+  assert.equal(templates.filter(({ id }) => id.startsWith("AFF-")).length, 6);
   for (const { id } of templates) {
     const { letter, whatsapp } = sampleEventMessage(id as Parameters<typeof sampleEventMessage>[0]);
     const { html, text } = renderEmail(letter.spec);

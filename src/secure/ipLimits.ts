@@ -23,7 +23,7 @@ export const PROTECTED_APIS: ProtectedApi[] = [
   { key: "job-application", label: "Job Application", method: "POST", paths: [/^\/careers\/applications(?:\/[^/]+\/submit)?$/], display: "/careers/applications", maxAttempts: 10, blockHours: 24 },
   { key: "contact-enquiry", label: "Contact Enquiry", method: "POST", paths: [/^\/contact-enquiry$/], display: "/contact-enquiry", maxAttempts: 5, blockHours: 24 },
   // Its own budget: a filmmaker's entry and a screening request from a shared office or campus IP must not use up the Contact page's
-  { key: "film-festival", label: "Arogya Film Festival", method: "POST", paths: [/^\/arogya-film-festival\/submissions$/], display: "/arogya-film-festival/submissions", maxAttempts: 10, blockHours: 24 },
+  { key: "film-festival", label: "Arogya Film Festival", method: "POST", paths: [/^\/arogya-film-festival\/(?:submissions|registrations)$/], display: "/arogya-film-festival/submissions", maxAttempts: 10, blockHours: 24 },
   { key: "csr-enquiry", label: "CSR Partnership", method: "POST", paths: [/^\/csr-partnerships\/create$/], display: "/csr-partnerships/create", maxAttempts: 5, blockHours: 24 },
   { key: "support-form", label: "Support Form", method: "POST", paths: [/^\/support\/create$/], display: "/support/create", maxAttempts: 5, blockHours: 24 },
   { key: "volunteer-form", label: "Volunteer / Member", method: "POST", paths: [/^\/volunteers\/create$/, /^\/members\/create$/], display: "/volunteers/create", maxAttempts: 5, blockHours: 24 },

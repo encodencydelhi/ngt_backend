@@ -140,10 +140,12 @@ const sectionSchema = (sectionMeta, strict) => {
   for (const extra of sectionMeta.extraLists || []) {
     if (extra?.key) addListShape(extra.key, extra);
   }
-  const object = strict ? z.strictObject(shape) : z.object(shape).passthrough();
-  if (shape.opensAt && shape.closesAt) {
-    return object.refine((data) => !data.opensAt || !data.closesAt || Date.parse(data.opensAt) < Date.parse(data.closesAt), {
-      path: ["closesAt"], message: "The closing time must be after the opening time",
+  let object = strict ? z.strictObject(shape) : z.object(shape).passthrough();
+  // Each opening time must come before its closing time (form windows, and the festival's filmmaker registration)
+  for (const [opens, closes] of [["opensAt", "closesAt"], ["registrationOpensAt", "registrationClosesAt"]]) {
+    if (!shape[opens] || !shape[closes]) continue;
+    object = object.refine((data) => !data[opens] || !data[closes] || Date.parse(data[opens]) < Date.parse(data[closes]), {
+      path: [closes], message: "The closing time must be after the opening time",
     });
   }
   return object;

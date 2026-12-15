@@ -124,7 +124,12 @@ function view(record: Donation, payment?: Payment | null) {
     paidAt: payment?.capturedAt, createdAt: record.createdAt, updatedAt: record.updatedAt, deletedAt: record.deletedAt, version: record.version };
 }
 
-export function createDonations(config: Config, auth: ReturnType<typeof createAuth>) {
+/** Settles a paid Razorpay order that belongs to another fee (Ayush Mitra, TGMY, film festival); false when it is not theirs */
+export type PaymentHandler = (req: Request, payment: { id: string; order_id: string }) => Promise<boolean>;
+
+// The account has ONE Razorpay webhook (…/api/v1/payments/webhooks/razorpay; events order.paid, payment.captured,
+// subscription.charged, refund.processed). Donations are matched first; any other paid order goes to `handlers`.
+export function createDonations(config: Config, auth: ReturnType<typeof createAuth>, handlers: PaymentHandler[] = []) {
   const router = Router(), provider = gateway(config);
   const tokens = config.ACCESS_TOKEN_KEY;
   const defaultSettings: Settings = { minimum: config.DONATION_MIN_INR, maximum: config.DONATION_MAX_INR, oneTime: true, monthly: false, taxReceipt: false, offline: false, version: 0 };
@@ -530,6 +535,10 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
         }
       }
       else if (subscription) throw new HttpError(503, "Subscription reconciliation pending");
+      else if (payment.order_id) {
+        const order = { id: payment.id, order_id: payment.order_id };
+        for (const handle of handlers) if (await handle(req, order)) break;
+      }
     }
     if (event.event === "refund.processed" && event.payload.refund) {
       const paymentId = event.payload.refund.entity.payment_id;
