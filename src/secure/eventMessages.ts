@@ -41,6 +41,20 @@ const festivalMessages = {
   "AFF-04": festivalCopy("Screening request waitlisted", "Use after the organiser explicitly puts the attendee on the waitlist.",
     ["Your request is on the waitlist for {{session_details}}. We'll contact you if a place becomes available.", "For questions, contact the Trust: {{support_link}}."],
     "Hello {{recipient_name}}, your request for {{session_details}} is on the waitlist. Reference: {{enquiry_id}}. We'll notify you if a place opens. Help: {{support_link}}."),
+  "AFF-05": festivalCopy("Filmmaker registration received", "Send after a filmmaker registration is stored, before the fee is paid.",
+    [
+      "We received your filmmaker registration for the Arogya Film Festival 2027. Your reference is {{enquiry_id}}.",
+      "Your registration is confirmed once the {{fee_amount}} registration fee is paid. If your payment did not finish, complete it here: {{payment_link}}.",
+      "Submitting your film is a separate step after registration.",
+    ],
+    "Hello {{recipient_name}},\n\nWe received your Arogya Film Festival filmmaker registration. Reference: {{enquiry_id}}. It is confirmed once the {{fee_amount}} fee is paid. Complete the payment: {{payment_link}}\n\nNamo Gange Trust"),
+  "AFF-06": festivalCopy("Filmmaker registration confirmed", "Send once the registration fee is confirmed by the payment provider.",
+    [
+      "Your filmmaker registration for the Arogya Film Festival 2027 is confirmed. We received {{fee_amount}} (receipt {{receipt_number}}).",
+      "Your registration reference is {{enquiry_id}}. Use it with this email address in the Film Submission form: {{submission_link}}.",
+      "Registration does not mean selection. Selection and screening decisions are shared separately.",
+    ],
+    "Hello {{recipient_name}},\n\nYour Arogya Film Festival filmmaker registration is confirmed. Fee received: {{fee_amount}}, receipt {{receipt_number}}. Registration reference: {{enquiry_id}}. Use it with your email to submit your film: {{submission_link}}\n\nNamo Gange Trust"),
 };
 
 // The Grand Master of Yoga sends its own approved messages from src/secure/tgmy/messages.ts; these are the festival's.
@@ -61,7 +75,7 @@ export function isEventMessageId(value: string): value is EventMessageId {
 export function eventMessageList() {
   return Object.entries(messages).map(([id, copy]) => ({
     id, name: copy.name, useWhen: copy.useWhen, fields: fields(copy),
-    automatic: id === "AFF-01" || id === "AFF-02",
+    automatic: ["AFF-01", "AFF-02", "AFF-05", "AFF-06"].includes(id),
   }));
 }
 
@@ -104,6 +118,7 @@ export function buildEventMessage(id: EventMessageId, values: EventMessageValues
 const sampleValues: EventMessageValues = {
   recipient_name: "Sample Recipient", enquiry_id: "QA-ENQ-2027",
   session_details: "Sample screening, 20 August 2027, 11:00 AM IST",
+  fee_amount: "₹2,500", receipt_number: "QA-AFR-2027",
 };
 
 /** Sample links point to a reserved example domain. These previews never use personal or operational data. */
@@ -125,11 +140,12 @@ const str = (value: unknown) => typeof value === "string" ? value.trim() : typeo
  * password: those stay in the protected record that the admin link opens.
  */
 export function festivalTeamAlert(entry: FestivalEntry, adminLink: string): { letter: Letter; whatsapp: string } {
-  const d = entry.data, film = d.submissionType === "film";
-  const kind = film ? "Film submission" : "Screening request";
+  const d = entry.data, film = d.submissionType === "film", registration = d.submissionType === "registration";
+  const kind = film ? "Film submission" : registration ? "Paid filmmaker registration" : "Screening request";
   const details: Field[] = film
     ? [["Film title", str(d.title)], ["Category", str(d.category)], ["Duration", str(d.duration) && str(d.duration) + " minutes"],
       ["Language", str(d.language)], ["Registration reference", str(d.registrationReference)], ["City / State", str(d.city)]]
+    : registration ? [["Receipt", str(d.receiptNumber)], ["Amount", str(d.feeAmount)], ["City / State", str(d.city)]]
     : [["Preferred session", str(d.session) || "No preference"], ["City / State", str(d.city)]];
   const sections: EmailSection[] = [{ title: kind + " details", rows: details.map(field => [field]) }];
   const when = entry.createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) + " IST";
@@ -143,6 +159,7 @@ export function festivalTeamAlert(entry: FestivalEntry, adminLink: string): { le
         greeting: "Hello Festival Team,",
         intro: [film
           ? "A filmmaker has submitted a film. Check the registration, open the screener from the admin record and start the review."
+          : registration ? "A filmmaker paid the registration fee online. The registration is now active, so they can submit a film."
           : "A visitor has asked to attend a screening. No place is reserved until you confirm or waitlist the request in the admin."],
         reference: { label: "Reference", value: entry.reference, fields: [[["Submitted", when]]] },
         sections,
@@ -161,5 +178,26 @@ export function festivalTeamAlert(entry: FestivalEntry, adminLink: string): { le
       "",
       "_Internal notification for the authorised team only._",
     ].join("\n"),
+  };
+}
+
+/** Printable receipt for the filmmaker registration fee (opened from the website with the entrant's signed link). */
+export function festivalReceiptLetter(p: { reference: string; name: string; amount: string; receiptNumber: string; paidOn: string; method: string; transactionRef: string }): Letter {
+  const subject = "Arogya Film Festival 2027 | Receipt " + p.receiptNumber;
+  return {
+    subject,
+    spec: {
+      title: subject, preheader: "Filmmaker registration fee receipt " + p.receiptNumber,
+      department: "Arogya Film Festival", eyebrow: "Registration fee receipt", headline: "Registration fee", headlineAccent: "receipt.",
+      greeting: "Hello " + (p.name.trim() || "there") + ",",
+      intro: ["Received with thanks " + p.amount + " towards the Arogya Film Festival 2027 filmmaker registration fee."],
+      reference: { label: "Receipt number", value: p.receiptNumber, fields: [
+        [["Registration reference", p.reference], ["Amount", p.amount]],
+        [["Paid on", p.paidOn], ["Payment method", p.method]],
+        [["Payment reference", p.transactionRef]],
+      ] },
+      note: "This receipt is for the festival registration fee. It is not a donation receipt and does not carry a tax exemption.",
+      signoff: "Namo Gange Trust, Arogya Film Festival Team",
+    },
   };
 }

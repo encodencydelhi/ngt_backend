@@ -255,10 +255,10 @@ test("the registration fee is paid online once: signed checkout, status check an
     const thirdOrder = (await json(await open("POST", path(third) + "/order", { token: token(third) }))).body.checkout.orderId as string;
     paid.set("pay_failed", { id: "pay_failed", order_id: thirdOrder, amount: 210000, status: "failed" });
     assert.equal((await json(await open("GET", path(third) + "?token=" + token(third)))).body.status, "FAILED");
-    // its own Razorpay webhook settles it too (donations keep theirs)
+    // the account's one common Razorpay webhook settles it too
     paid.set("pay_hook", { id: "pay_hook", order_id: thirdOrder, amount: 210000, status: "captured" });
     const event = JSON.stringify({ event: "order.paid", payload: { payment: { entity: { id: "pay_hook", order_id: thirdOrder } } } });
-    const hook = await fetch(api + "/payments/webhooks/ayush-mitra", { method: "POST", headers: { "Content-Type": "application/json", "X-Razorpay-Event-Id": "evt_ayush_1",
+    const hook = await fetch(api + "/payments/webhooks/razorpay", { method: "POST", headers: { "Content-Type": "application/json", "X-Razorpay-Event-Id": "evt_ayush_1",
       "X-Razorpay-Signature": hmac(enabled.RAZORPAY_WEBHOOK_SECRET, event) }, body: event });
     assert.equal(hook.status, 204);
     const thirdPayment = await database().collection("ngt_ayush_payments").findOne({ applicationId: third._id });

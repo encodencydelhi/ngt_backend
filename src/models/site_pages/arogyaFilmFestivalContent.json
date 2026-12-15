@@ -45,10 +45,13 @@
     "caption": "Illustrative visual",
     "registrationHeading": "Filmmaker registration details",
     "registrationFee": "₹2,500 per filmmaker",
-    "registrationHelp": "Contact the Trust for the approved registration and payment instructions. Use your confirmed registration reference and the same email address to submit your film.",
+    "registrationHelp": "Register and pay the ₹2,500 fee online. Your registration reference comes by email; use it with the same email address to submit your film.",
     "registrationHref": "",
     "registrationContactHref": "mailto:info@namogange.org?subject=Arogya%20Film%20Festival%20%7C%20Filmmaker%20registration",
-    "registrationButtonLabel": "Ask About Filmmaker Registration"
+    "registrationButtonLabel": "Ask About Filmmaker Registration",
+    "registrationPayLabel": "Register & Pay ₹2,500",
+    "registrationOpensAt": "2027-01-01T00:00:00+05:30",
+    "registrationClosesAt": "2027-06-02T00:00:00+05:30"
   },
   "about": {
     "isActive": true,
@@ -297,8 +300,8 @@
         "sessionId": "grand-finale-top-10-2027"
       }
     ],
-    "opensAt": "",
-    "closesAt": ""
+    "opensAt": "2027-01-01T00:00:00+05:30",
+    "closesAt": "2027-08-19T00:00:00+05:30"
   },
   "programme": {
     "isActive": true,
@@ -423,21 +426,21 @@
         "title": "Swarg Ya Nark",
         "credit": "Aditya Narayan Ojha",
         "image": "/event/arogya-film-festival/swarg-ya-nark.webp",
-        "videoHref": ""
+        "videoHref": "https://mokshasewa.org/"
       },
       {
         "label": "Second Prize",
         "title": "Scent of Yoga",
         "credit": "Atul Bisht",
         "image": "/event/arogya-film-festival/scent-of-yoga.webp",
-        "videoHref": ""
+        "videoHref": "https://mokshasewa.org/"
       },
       {
         "label": "Third Prize",
         "title": "Yoga in Life",
         "credit": "Saurabh Suman Jha",
         "image": "/event/arogya-film-festival/yoga-in-life.webp",
-        "videoHref": ""
+        "videoHref": "https://mokshasewa.org/"
       }
     ],
     "creditLabel": "Filmmaker",
@@ -457,35 +460,35 @@
         "credit": "Abhas Kumar",
         "image": "/event/arogya-film-festival/caged.webp",
         "imageAlt": "Person looking through a barred window",
-        "videoHref": ""
+        "videoHref": "https://mokshasewa.org/"
       },
       {
         "title": "Cancer: An Ill Effect of Alcohol and Tobacco",
         "credit": "Shabir Anees",
         "image": "/event/arogya-film-festival/cancer.webp",
         "imageAlt": "Glass of water beside a notebook",
-        "videoHref": ""
+        "videoHref": "https://mokshasewa.org/"
       },
       {
         "title": "A Ray of Hope",
         "credit": "Raj Dutta",
         "image": "/event/arogya-film-festival/ray-of-hope.webp",
         "imageAlt": "Sunlight streaming into a corridor",
-        "videoHref": ""
+        "videoHref": "https://mokshasewa.org/"
       },
       {
         "title": "Zehar",
         "credit": "Abhishek Singh",
         "image": "/event/arogya-film-festival/zehar.webp",
         "imageAlt": "A narrow street at dusk",
-        "videoHref": ""
+        "videoHref": "https://mokshasewa.org/"
       },
       {
         "title": "Life in Smoke",
         "credit": "Gianluca Fratellini",
         "image": "/event/arogya-film-festival/life-in-smoke.webp",
         "imageAlt": "A person looking across a hazy city",
-        "videoHref": ""
+        "videoHref": "https://mokshasewa.org/"
       }
     ],
     "filmLabel": "Film",

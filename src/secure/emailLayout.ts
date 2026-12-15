@@ -30,8 +30,9 @@ const artwork = [
 ] as const;
 // Both images live in the Trust's Cloudinary account under versioned, content-hashed names, so a website redesign or a
 // changed file can never break the artwork in emails already sent. Download mode embeds the same files (data: URLs).
+export const EMAIL_LOGO_URL = "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797316974/namo-gange/email-assets/ngt-logo-8ca6917197a8.png";
 const emailImages = [
-  "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797316974/namo-gange/email-assets/ngt-logo-8ca6917197a8.png",
+  EMAIL_LOGO_URL,
   "https://res.cloudinary.com/dq8fqakjf/image/upload/f_png/v1797317005/namo-gange/email-assets/ngt-diya-38a759774f36.png",
 ] as const;
 /** Self-contained images for downloadable receipts (rendered to PDF in the browser). */

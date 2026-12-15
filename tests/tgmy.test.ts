@@ -183,6 +183,13 @@ test("an entry: eligibility on the server, one fee, one receipt, then the select
   const again = await json(await post(pay + "/payment/verify", { token: t, orderId, paymentId: "pay_tgm1", signature: sign("pay_tgm1") }));
   assert.equal(again.body.receiptNumber, state.body.receiptNumber);
   assert.equal(await database().collection("ngt_tgmy_payments").countDocuments({ applicationReference: reference }), 1);
+  // the account's one common Razorpay webhook routes the same paid order here; settling again changes nothing
+  const event = JSON.stringify({ event: "order.paid", payload: { payment: { entity: { id: "pay_tgm1", order_id: orderId } } } });
+  const hook = await fetch(base + "/payments/webhooks/razorpay", { method: "POST", headers: { "Content-Type": "application/json",
+    "X-Razorpay-Event-Id": "evt_tgmy_1", "X-Razorpay-Signature": hmac(config.RAZORPAY_WEBHOOK_SECRET!, event) }, body: event });
+  assert.equal(hook.status, 204);
+  assert.equal(await database().collection("ngt_tgmy_payments").countDocuments({ applicationReference: reference }), 1);
+  assert.equal((await database().collection("ngt_tgmy_payments").findOne({ applicationReference: reference }))?.receiptNumber, state.body.receiptNumber);
   const receipt = await get(pay + "/receipt?token=" + t);
   assert.equal(receipt.status, 200);
   assert.match(await receipt.text(), new RegExp(state.body.receiptNumber));

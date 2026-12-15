@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { EMAIL_LOGO_URL } from "../secure/emailLayout.ts";
 
 const escapeHtml = (value = "") =>
   String(value)
@@ -34,7 +35,7 @@ const buildEmailHeader = () => `
       <table width="100%" cellpadding="0" cellspacing="0" border="0">
         <tr>
           <td align="left" valign="middle">
-            <img src="https://namogange.org/logo.png" alt="Namo Gange Trust" height="38" style="display:block; border:0; max-height:38px;" />
+            <img src="${EMAIL_LOGO_URL}" alt="Namo Gange Trust" height="38" style="display:block; border:0; max-height:38px;" />
           </td>
           <td align="right" valign="middle" style="font-family: 'Segoe UI', Arial, sans-serif;">
             <div style="font-size: 10px; font-weight: 700; letter-spacing: 0.14em; color: #A83E24; text-transform: uppercase;">NAMO GANGE TRUST</div>

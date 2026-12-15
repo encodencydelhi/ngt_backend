@@ -11,7 +11,7 @@ import { name, email, mobile, normalize, objectId, opaqueToken, pagination, pinc
 import { ip, limit } from "./rate.ts";
 import { audit, database } from "./store.ts";
 import { mail, sendLetter } from "./mail.ts";
-import { campusType, teamLetter, visitorLetter, type FormRecord } from "./emailTemplates.ts";
+import { campusType, formatInr, teamLetter, visitorLetter, type FormRecord } from "./emailTemplates.ts";
 import { alertTeam, sendWhatsApp, whatsappConfigured } from "./whatsapp.ts";
 import { formTeamWhatsApp, formVisitorWhatsApp, otpWhatsApp } from "./whatsappMessages.ts";
 import { contactPhone, siteSettings } from "./siteSettings.ts";
@@ -19,6 +19,8 @@ import { pushNotification, type NotificationType } from "./notifications.ts";
 import { ayushPayToken } from "./ayushOps.ts";
 import { festivalRegistrationSchema, festivalRegistrations, festivalTopic, parseFestivalSubmission } from "./festivalIntake.ts";
 import { attendeeDecisions, buildEventMessage, festivalTeamAlert } from "./eventMessages.ts";
+import { festivalLinks, festivalPayToken } from "./festivalPayments.ts";
+import { FILM_REGISTRATION_FEE_RUPEES } from "./festivalIntake.ts";
 import { tgmyAfterSubmit, tgmyBeforeSave, tgmyToken } from "./tgmy/ops.ts";
 import { isKathaKind, kathaAfterSubmit } from "./katha/ops.ts";
 
@@ -483,6 +485,14 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     const team = row.kind === "csr" ? config.CSR_TEAM_EMAIL ?? config.FORM_NOTIFY_EMAIL : config.FORM_NOTIFY_EMAIL;
     const jobs: Array<[string, Promise<unknown>]> = [];
     const festival = isFestivalEntry(row);
+    // A filmmaker registration is not confirmed until the fee is paid (src/secure/festivalPayments.ts sends AFF-06 and
+    // alerts the desk then). Here the filmmaker only gets the link to finish paying, by email.
+    if (festival && row.data.submissionType === "registration") {
+      const pending = buildEventMessage("AFF-05", { recipient_name: row.name, enquiry_id: row.reference,
+        fee_amount: formatInr(FILM_REGISTRATION_FEE_RUPEES * 100), payment_link: festivalLinks(config).payment(row.reference) });
+      if (visitorEmail && row.email) sendLetter(config, row.email, pending.letter).catch(() => console.warn(JSON.stringify({ event: "form_email_unavailable", audience: "visitor", formId: row._id })));
+      return;
+    }
     const eventReceipt = festival ? buildEventMessage(row.data.submissionType === "film" ? "AFF-01" : "AFF-02", {
       recipient_name: row.name, enquiry_id: row.reference, support_link: festivalSupportLink(),
     }) : undefined;
@@ -523,9 +533,30 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     });
   }
 
+  // Filmmaker registration: stored unpaid; the token lets this browser (and the emailed link) pay the fee
+  router.post("/arogya-film-festival/registrations", async (req, res) => {
+    parse(empty, req.query);
+    const parseRegistration = async (input: unknown) => {
+      if (!input || typeof input !== "object" || (input as { submissionType?: unknown }).submissionType !== "registration") {
+        throw new HttpError(400, "Invalid filmmaker registration");
+      }
+      return parseFestivalSubmission(input);
+    };
+    const reference = await submit(req, "contact", { parseFields: parseRegistration, bucket: "film-festival" });
+    if (!reference) { res.sendStatus(204); return; }
+    res.status(201).json({ success: true, data: { referenceNumber: reference, paymentToken: festivalPayToken(config, reference) } });
+  });
+
   router.post("/arogya-film-festival/submissions", async (req, res) => {
     parse(empty, req.query);
-    const reference = await submit(req, "contact", { parseFields: parseFestivalSubmission, bucket: "film-festival" });
+    // Registrations have their own route (it returns the payment token)
+    const parseEntry = async (input: unknown) => {
+      if (input && typeof input === "object" && (input as { submissionType?: unknown }).submissionType === "registration") {
+        throw new HttpError(400, "Use the filmmaker registration form to register");
+      }
+      return parseFestivalSubmission(input);
+    };
+    const reference = await submit(req, "contact", { parseFields: parseEntry, bucket: "film-festival" });
     if (!reference) { res.sendStatus(204); return; }
     res.status(201).json({ success: true, data: { referenceNumber: reference } });
   });

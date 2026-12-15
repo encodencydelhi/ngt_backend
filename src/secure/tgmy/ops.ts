@@ -6,7 +6,7 @@
 //  • Update requests (kind "tgmyUpdate"): acknowledged at once; "registration open" and "deadline" go out as broadcasts.
 // Every step is version-checked, audited and kept on the record's history with what was sent.
 // Permissions: tgmy.* (registrations), tgmyFinance.* (payments, refunds), tgmyEnquiry.*, tgmyUpdate.*.
-import express, { Router, type Request } from "express";
+import { Router, type Request } from "express";
 import { ObjectId } from "mongodb";
 import { z } from "zod";
 import type { Config } from "../env.ts";
@@ -392,30 +392,18 @@ export function createTgmyOps(config: Config, auth: ReturnType<typeof createAuth
     res.set("Content-Security-Policy", "default-src 'none'; img-src data:; style-src 'unsafe-inline'; frame-ancestors 'none'").type("html").send(html);
   });
 
-  // Razorpay webhook for the TGMY fee only (…/api/v1/payments/webhooks/tgmy, events order.paid and payment.captured).
-  // Settling is idempotent; an order that is not a TGMY fee is ignored.
-  const webhook = Router();
-  webhook.post("/", express.raw({ type: "application/json", limit: "100kb" }), async (req, res) => {
-    const signature = req.get("X-Razorpay-Signature");
-    if (!config.RAZORPAY_WEBHOOK_SECRET || !Buffer.isBuffer(req.body) || !signature || !compareSecret(hmac(config.RAZORPAY_WEBHOOK_SECRET, req.body), signature)) {
-      throw new HttpError(401, "Invalid webhook signature");
+  // One Razorpay webhook serves the whole account (…/api/v1/payments/webhooks/razorpay, in donations.ts): it hands every
+  // paid order here. Returns false when the order is not a TGMY fee. Settling is idempotent.
+  async function onPayment(req: Request, payment: { id: string; order_id: string }) {
+    const record = await payments().findOne({ orderId: payment.order_id });
+    const row = record && await intake().findOne({ _id: record.applicationId, kind: "tgmy" });
+    if (!row) return false;
+    try { await confirmGateway(req, row, payment.id); } catch (error) {
+      if (!(error instanceof HttpError) || error.status !== 400) throw error;
+      await audit(req, "TGMY_WEBHOOK_MISMATCH", "tgmy", undefined, undefined, { orderId: payment.order_id });
     }
-    const event = parse(z.object({ event: z.string().max(80), payload: z.object({
-      payment: z.object({ entity: z.object({ id: z.string().regex(/^pay_[A-Za-z0-9]+$/).max(64), order_id: z.string().max(64).nullable().optional() }) }).optional() }) }),
-    JSON.parse(req.body.toString("utf8")));
-    const payment = event.payload.payment?.entity;
-    if (["order.paid", "payment.captured"].includes(event.event) && payment?.order_id) {
-      const record = await payments().findOne({ orderId: payment.order_id });
-      const row = record && await intake().findOne({ _id: record.applicationId, kind: "tgmy" });
-      if (row) {
-        try { await confirmGateway(req, row, payment.id); } catch (error) {
-          if (!(error instanceof HttpError) || error.status !== 400) throw error;
-          await audit(req, "TGMY_WEBHOOK_MISMATCH", "tgmy", undefined, undefined, { orderId: payment.order_id });
-        }
-      }
-    }
-    res.sendStatus(204);
-  });
+    return true;
+  }
 
   /* ================= Registrations: selection stages (admin) ================= */
 
@@ -635,5 +623,5 @@ export function createTgmyOps(config: Config, auth: ReturnType<typeof createAuth
     res.status(202).json({ queued });
   });
 
-  return { router, webhook };
+  return { router, onPayment };
 }
