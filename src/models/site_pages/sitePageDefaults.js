@@ -5537,6 +5537,7 @@ export const SITE_PAGE_DEFAULTS = {
           { label: "All Events", href: "/event", dropdownMenu: "EVENTS" },
           { label: "Arogya Sangoshthi", href: "/event/arogya-sangoshthi", dropdownMenu: "EVENTS" },
           { label: "The Grand Master of Yoga", href: "/event/grand-master-of-yoga", dropdownMenu: "EVENTS" },
+          { label: "Shrimad Bhagwat Katha", href: "/event/shrimad-bhagwat-katha", dropdownMenu: "EVENTS" },
           { label: "MEDIA & PRESS", href: "/media-press", dropdownMenu: "" },
           { label: "Media & Press", href: "/media-press", dropdownMenu: "MEDIA & PRESS" },
           { label: "News Letters", href: "/communication/newsLetter", dropdownMenu: "MEDIA & PRESS" },
