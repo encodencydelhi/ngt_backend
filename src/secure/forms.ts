@@ -380,16 +380,18 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       if (!timed(req, kind, formTicket, website)) return null;
       await captcha(req, kind, turnstileToken);
     }
-    await limit(req, "form-ip-hour:" + bucket, ip(req), 5, hour);
-    await limit(req, "form-ip-day:" + bucket, ip(req), 20, day);
+    if (config.NODE_ENV === "production") {
+      await limit(req, "form-ip-hour:" + bucket, ip(req), 5, hour);
+      await limit(req, "form-ip-day:" + bucket, ip(req), 20, day);
+    }
     const data = parseFields ? await parseFields(body.fields) : parse(schemas[kind] as z.ZodType<Record<string, unknown>>, body.fields);
     await tgmyBeforeSave(kind, data);
     // CSR names its email field workEmail; every other form calls it email
     const given = data.email ?? data.workEmail;
     const address = typeof given === "string" ? given : "";
     const phone = data.mobile ?? data.phone;
-    if (address) await limit(req, "form-destination-day:" + bucket, address, 3, day);
-    if (typeof phone === "string") await limit(req, "form-destination-day:" + bucket, phone, 3, day);
+    if (config.NODE_ENV === "production" && address) await limit(req, "form-destination-day:" + bucket, address, 3, day);
+    if (config.NODE_ENV === "production" && typeof phone === "string") await limit(req, "form-destination-day:" + bucket, phone, 3, day);
     const { emailProof, mobileProof, screenerPassword, ...fields } = data;
     const referenceKey = hmac(key, kind + ":" + JSON.stringify(screenerPassword ? { ...fields, screenerPassword } : fields));
     const now = new Date(), id = new ObjectId();
