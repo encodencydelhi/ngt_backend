@@ -83,7 +83,7 @@ export function createUploads(config: Config, auth: ReturnType<typeof createAuth
       try { decoded = JSON.parse(fields); } catch { throw new HttpError(400, "Invalid form fields"); }
       if (kind === "member" && !fileMap?.profileImage?.length) throw new HttpError(400, "A profile photo is required");
       req.body = { guard: { formTicket: res.locals.ingestTicket, website: "" }, fields: decoded };
-      const reference = await intake.submit(req, kind, undefined, true, async () => {
+      const reference = await intake.submit(req, kind, { verifiedBot: true, attach: async () => {
         const validated = await Promise.all(Object.values(fileMap ?? {}).flat().map(async file => {
           const sanitized = await cleanUpload(file.fieldname, file.buffer);
           if (sanitized.contentType === "application/pdf") await virusScan(config, sanitized.content);
@@ -97,7 +97,7 @@ export function createUploads(config: Config, auth: ReturnType<typeof createAuth
         });
         if (records.length) await privateFiles().insertMany(records);
         return records.map(record => record._id);
-      });
+      } });
       if (!reference) { res.sendStatus(204); return; }
       res.status(201).json({ success: true, data: { referenceNumber: reference } });
     });

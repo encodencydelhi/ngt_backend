@@ -4,13 +4,13 @@ import { z } from "zod";
 import { getDetailPageBy, getDetailPageDefaults, isDetailPageKey, listDetailPageDefaults, sanitizeDetailHtml } from "../../models/site_pages/detailPageDefaults.js";
 import SitePage from "../../models/site_pages/sitePageModel.js";
 import {
+  PUBLISH_PROTECTED_SITE_PAGE_KEYS,
   SITE_PAGE_DEFAULTS,
   SITE_PAGE_KEYS,
 } from "../../models/site_pages/sitePageDefaults.js";
 import { AROGYA_SANGOSHTHI_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsArogyaSangoshthi.js";
-import { GRAND_MASTER_OF_YOGA_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsGrandMasterOfYoga.js";
-import { SHRIMAD_BHAGWAT_KATHA_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsShrimadBhagwatKatha.js";
 import { CONTACT_US_FOOTER_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsContactUsFooter.js";
+import { normalize } from "../../secure/validation.ts";
 import { HttpError, parse } from "../../secure/http.ts";
 import { audit } from "../../secure/store.ts";
 
@@ -92,13 +92,25 @@ const fieldValidator = (field) => {
     /^https:\/\/res\.cloudinary\.com\/[a-z0-9_-]+\/video\/upload\//i.test(value),
     { message: "Use a website audio file or an uploaded Cloudinary recording" });
   else if (field.format === "date") base = z.union([z.iso.date(), z.literal("")]);
+  else if (field.format === "indiaDateTime") base = z.union([z.iso.datetime({ offset: true }).refine(value => value.endsWith("+05:30")), z.literal("")]);
+  else if (field.format === "slug") base = z.string().max(field.max).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+  else if (field.format === "link" || field.format === "https") {
+    base = linkSchema.refine((value) => {
+      if (!value) return true;
+      if (/[\\\s\u0000-\u001f\u007f]/u.test(value)) return false;
+      if (field.format === "link" && /^(?:\/|#|mailto:|tel:)/.test(value)) return true;
+      const url = URL.parse(value);
+      return Boolean(url && !url.username && !url.password &&
+        (url.protocol === "https:" || (field.format === "link" && url.protocol === "http:")));
+    }, { message: "Invalid link" });
+  }
   else if (isImageField(key)) base = imageSchema;
   else if (isLinkField(key)) base = linkSchema;
   else if (field.max) base = textSchema(field.max);
   else base = z.unknown();
 
   if (field.required) {
-    return z.string().min(1).pipe(base);
+    return z.string().refine((value) => value.trim().length > 0, { message: "Required" }).pipe(base);
   }
   return base.optional();
 };
@@ -117,7 +129,10 @@ const sectionSchema = (sectionMeta, strict) => {
     }
     let list = z.array(strict ? z.strictObject(itemShape) : z.object(itemShape).passthrough());
     if (strict) list = list.min(listMeta.min ?? 0).max(listMeta.max);
-    shape[listKey] = list.optional();
+    shape[listKey] = listMeta.uniqueField
+      ? list.refine((items) => new Set(items.map((item) => normalize(item[listMeta.uniqueField]).toLowerCase())).size === items.length,
+        { message: `${listMeta.label} must have unique ${listMeta.uniqueField === "title" ? "titles" : "IDs"}` }).optional()
+      : list.optional();
   };
   if (sectionMeta.items) {
     addListShape("items", sectionMeta.items);
@@ -125,7 +140,13 @@ const sectionSchema = (sectionMeta, strict) => {
   for (const extra of sectionMeta.extraLists || []) {
     if (extra?.key) addListShape(extra.key, extra);
   }
-  return strict ? z.strictObject(shape) : z.object(shape).passthrough();
+  const object = strict ? z.strictObject(shape) : z.object(shape).passthrough();
+  if (shape.opensAt && shape.closesAt) {
+    return object.refine((data) => !data.opensAt || !data.closesAt || Date.parse(data.opensAt) < Date.parse(data.closesAt), {
+      path: ["closesAt"], message: "The closing time must be after the opening time",
+    });
+  }
+  return object;
 };
 
 const clone = (value) => JSON.parse(JSON.stringify(value ?? {}));
@@ -427,8 +448,7 @@ export const getSitePage = async (req, res, next) => {
   try {
     const key = pageKey(req.params.key);
     if (isDetailPageKey(key)) throw new HttpError(404, "Site page not found");
-    // Event pages (and contactUsFooter) are seeded on first read, and a Draft or Private event page shows nothing to the public
-    const eventPage = key === AROGYA_SANGOSHTHI_PAGE_KEY || key === GRAND_MASTER_OF_YOGA_PAGE_KEY || key === SHRIMAD_BHAGWAT_KATHA_PAGE_KEY;
+    const eventPage = PUBLISH_PROTECTED_SITE_PAGE_KEYS.has(key);
     const doc = await findPage(key, { ensure: eventPage || key === CONTACT_US_FOOTER_PAGE_KEY, sync: true });
     const unpublished = doc.publish?.status === "Draft" || doc.publish?.visibility === "Private";
     if (eventPage && unpublished && !res.locals.permissions?.includes("settings.update")) {
@@ -502,8 +522,7 @@ const definitionFor = (doc, sectionKey) => {
 const validateSectionInput = (doc, sectionKey, input) => {
   const meta = definitionFor(doc, sectionKey);
   if (!meta) throw new HttpError(400, "Unknown section");
-  // Arogya Sangoshthi and Shrimad Bhagwat Katha: unknown fields are refused and list sizes are enforced
-  const schema = sectionSchema(meta, doc.key === AROGYA_SANGOSHTHI_PAGE_KEY || doc.key === SHRIMAD_BHAGWAT_KATHA_PAGE_KEY);
+  const schema = sectionSchema(meta, PUBLISH_PROTECTED_SITE_PAGE_KEYS.has(doc.key));
   const result = schema.safeParse(input);
   if (!result.success) {
     throw new HttpError(400, "Invalid section data: " + result.error.issues.map((i) => i.message).join("; "));

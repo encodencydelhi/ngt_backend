@@ -1,12 +1,18 @@
 import nodemailer from "nodemailer";
 import type { Config } from "./env.ts";
 import { HttpError } from "./http.ts";
-import { emailAttachments, renderEmail } from "./emailLayout.ts";
+import { renderEmail } from "./emailLayout.ts";
 import type { Letter } from "./emailTemplates.ts";
+
+interface MailAttachment {
+  filename: string;
+  content: Buffer;
+  contentType?: string;
+}
 
 interface Extra {
   html?: string; replyTo?: string; cc?: string[]; bcc?: string[];
-  attachments?: Array<{ filename: string; content: Buffer; cid?: string; contentType?: string; contentDisposition?: "inline" | "attachment" }>;
+  attachments?: MailAttachment[];
 }
 
 export async function mail(config: Config, address: string | string[], subject: string, text: string, extra: Extra = {}) {
@@ -24,8 +30,13 @@ export async function mail(config: Config, address: string | string[], subject: 
   await transport.sendMail({ from: config.SMTP_FROM, to: address, subject, text, ...extra });
 }
 
-/** Sends one of the designed NGT emails (HTML + plain-text alternative + inline images). */
-export function sendLetter(config: Config, address: string, letter: Letter) {
-  const { html, text } = renderEmail(letter.spec, "email");
-  return mail(config, address, letter.subject, text, { html, replyTo: letter.replyTo, attachments: emailAttachments() });
+/** Renders the branded email. Artwork is loaded by the HTML body, so it adds no message attachments. */
+export function sendLetter(
+  config: Config,
+  address: string | string[],
+  letter: Letter,
+  extra: Pick<Extra, "cc" | "bcc" | "attachments"> = {},
+) {
+  const { html, text } = renderEmail(letter.spec);
+  return mail(config, address, letter.subject, text, { ...extra, html, replyTo: letter.replyTo });
 }

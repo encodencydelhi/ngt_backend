@@ -176,11 +176,13 @@ import cloudinary from "../../config/cloudinary.js";
 import { audit } from "../../secure/store.ts";
 import { validateCloudinaryUrl, validateImageBuffer } from "../../secure/imageValidation.ts";
 import { AROGYA_SANGOSHTHI_PAGE_DEFAULT } from "../../models/site_pages/sitePageDefaultsArogyaSangoshthi.js";
+import { AROGYA_FILM_FESTIVAL_PAGE_DEFAULT } from "../../models/site_pages/sitePageDefaultsArogyaFilmFestival.js";
+import { GRAND_MASTER_YOGA_PAGE_DEFAULT } from "../../models/site_pages/sitePageDefaultsGrandMasterYoga.js";
 import { HttpError } from "../../secure/http.ts";
 
 function validateOpenGraphImage(url, pagePath) {
-  const { path, seo } = AROGYA_SANGOSHTHI_PAGE_DEFAULT;
-  if (pagePath === path && url === seo.ogImage) return;
+  const eventPages = [AROGYA_SANGOSHTHI_PAGE_DEFAULT, AROGYA_FILM_FESTIVAL_PAGE_DEFAULT, GRAND_MASTER_YOGA_PAGE_DEFAULT];
+  if (eventPages.some(({ path, seo }) => pagePath === path && url === seo.ogImage)) return;
   validateCloudinaryUrl(url);
 }
 

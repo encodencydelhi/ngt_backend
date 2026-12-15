@@ -6,7 +6,7 @@ import type { Field, EmailSpec } from "./emailLayout.ts";
 export type FormKind = "contact" | "csr" | "support" | "volunteer" | "member" | "campus" | "career" | "ayush" | "ayushProvider";
 export interface FormRecord {
   kind: FormKind; reference: string; name: string; email: string; mobile?: string;
-  data: Record<string, unknown>; createdAt: Date; fileIds?: unknown[];
+  data: Record<string, unknown>; createdAt: Date; fileIds?: unknown[]; adminPath?: string;
 }
 export interface Letter { subject: string; spec: EmailSpec; replyTo?: string }
 
@@ -362,7 +362,7 @@ export function teamLetter(record: FormRecord, adminOrigin: string): Letter {
         !record.email && record.mobile ? { label: "Call " + phone(record.mobile), href: "tel:" + record.mobile } :
         { label: "Reply to " + (record.kind === "csr" ? "Enquirer" : record.kind === "volunteer" ? "Volunteer" : record.kind === "member" ? "Applicant" : record.kind === "support" ? "Supporter" : record.kind === "campus" ? "Requester" : record.kind === "career" ? "Candidate" : record.kind === "ayush" ? "Requester" : record.kind === "ayushProvider" ? "Provider" : "Sender"),
           href: reply(record.email, "Re: Namo Gange Trust " + c.noun + " | " + record.reference) },
-        { label: "Open in Admin", href: adminOrigin.replace(/\/$/, "") + "/forms/" + record.kind, tone: "outline" },
+        { label: "Open in Admin", href: adminOrigin.replace(/\/$/, "") + (record.adminPath ?? "/forms/" + record.kind), tone: "outline" },
       ],
       note: c.team.note(d, record),
     },
