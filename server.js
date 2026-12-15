@@ -8,6 +8,7 @@ import multer from "multer";
 import cloudinary from "./src/config/cloudinary.js";
 import { loadConfig, trustedProxies } from "./src/secure/env.ts";
 import { createUploads } from "./src/secure/uploads.ts";
+import { createIhweIntake } from "./src/secure/ihweIntake.ts";
 import { createForms, formIndexes, turnstileSelfCheck } from "./src/secure/forms.ts";
 import { createEventTemplateRoutes } from "./src/secure/eventTemplateRoutes.ts";
 import { createDonations, donationIndexes } from "./src/secure/donations.ts";
@@ -188,6 +189,8 @@ export function createApp(config) {
   app.use("/api/v1", createIpLimits(auth));
   app.use("/api/v1", payments.router);
 app.use("/api/v1", createUploads(config, auth, intake));
+  // IHWE 2027: the nine Expo, conference and awards forms (multipart; abstract and award files)
+  app.use("/api/v1", createIhweIntake(config, intake));
 app.use("/api/v1", intake.router);
 // PIN code → city for the public forms (Ayush Mitra "City or PIN code")
 app.use("/api/v1", createPincode());

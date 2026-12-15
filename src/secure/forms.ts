@@ -19,7 +19,8 @@ import { pushNotification, type NotificationType } from "./notifications.ts";
 import { ayushPayToken } from "./ayushOps.ts";
 import { festivalRegistrationSchema, festivalRegistrations, festivalTopic, parseFestivalSubmission } from "./festivalIntake.ts";
 import { attendeeDecisions, buildEventMessage, festivalTeamAlert } from "./eventMessages.ts";
-import { buildIhweNotifications, IHWE_FORM_IDS, isIhweRow } from "./ihweMessages.ts";
+import { buildIhweNotifications, isIhweRow } from "./ihweMessages.ts";
+import { ihweInbox, ihweTopic } from "./ihweIntake.ts";
 import { festivalLinks, festivalPayToken } from "./festivalPayments.ts";
 import { FILM_REGISTRATION_FEE_RUPEES } from "./festivalIntake.ts";
 import { tgmyAfterSubmit, tgmyBeforeSave, tgmyToken } from "./tgmy/ops.ts";
@@ -52,8 +53,6 @@ export const kathaSupport = ["Volunteer Sewa", "Local Event Support", "Instituti
 const schemas = {
   contact: z.strictObject({
     name, email, phone: mobile.optional(), enquiryType: z.enum(contactTopics), message: text(2, 2000),
-    ihweFormId: z.enum(IHWE_FORM_IDS).optional(),
-    ihweDetails: z.record(z.string().max(40), z.string().max(500)).optional(),
   }),
   csr: z.strictObject({
     purpose: z.enum(["Discuss a partnership", "Request project documents", "Employee volunteering", "In-kind support", "Joint implementation", "General partnership enquiry"]),
@@ -162,6 +161,10 @@ const otp = () => database().collection<Otp>("ngt_public_otp");
 const dedup = () => database().collection<{ _id: string; formId: ObjectId; expiresAt: Date }>("ngt_intake_dedup");
 function duplicate(error: unknown) { return Boolean(error && typeof error === "object" && "code" in error && error.code === 11000); }
 const isFestivalEntry = (row: FormRow) => row.kind === "contact" && row.data.enquiryType === festivalTopic;
+/** IHWE 2027 bell titles, by the handoff's form id */
+const ihweFormTitles: Record<string, string> = { stall: "stall booking enquiry", visitor: "visitor registration", partner: "partnership enquiry",
+  buyer: "Buyer–Seller Meet request", group: "group visit enquiry", general: "general enquiry", delegate: "delegate registration",
+  abstract: "abstract submission", award: "award nomination" };
 const festivalInbox = "/film-festival-submissions";
 
 export async function formIndexes() {
@@ -360,9 +363,11 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   });
 
   async function submit(req: Request, kind: Kind, {
-    verifiedBot = false, attach, parseFields, bucket = kind,
+    verifiedBot = false, attach, parseFields, bucket = kind, prefix = referencePrefix[kind],
   }: {
     verifiedBot?: boolean;
+    /** Reference prefix when an event form stored as a contact record has its own (IHWE 2027: NGT-IHW-…) */
+    prefix?: string;
     /** Rate-limit bucket: an event form stored as a contact record keeps its own hourly and daily budget */
     bucket?: string;
     attach?: () => Promise<ObjectId[]>;
@@ -412,7 +417,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       const encryptedScreenerPassword = typeof screenerPassword === "string" && screenerPassword
         ? packSecret(screenerPassword, config.DATA_ENCRYPTION_KEY, "festival-screener:" + id)
         : undefined;
-      const reference = readableReference(referencePrefix[kind], id.toHexString(), now);
+      const reference = readableReference(prefix, id.toHexString(), now);
       await forms().insertOne({ _id: id, kind, reference, name: String(data.name ?? data.contactName ?? data.participantName ?? data.fullName ?? data.contactPerson ?? data.facultyContact ?? (data.firstName + " " + data.lastName)),
         email: address, mobile: typeof phone === "string" ? phone : undefined, data: fields, status: "NEW", notes: "", version: 0,
         createdAt: now, updatedAt: now, deletedAt: null, ...(fileIds?.length && { fileIds }),
@@ -453,10 +458,12 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       kathaSewa: ["KATHA", "New Bhagwat Katha sewa offer", [s(d.support), s(d.city)].filter(Boolean).join(" · "), "Bhagwat Katha"],
     };
     const festival = isFestivalEntry(row);
+    const ihwe = isIhweRow(row);
     const [type, title, detail, team] = festival
       ? ["ENQUIRY" as const, d.submissionType === "film" ? "New festival film submission" : "New festival attendee request", festivalTopic, festivalTopic]
+      : ihwe ? ["ENQUIRY" as const, "New IHWE 2027 " + (ihweFormTitles[s(d.formId)] ?? "submission"), ihweTopic, ihweTopic]
       : copy[row.kind];
-    const inbox = festival ? festivalInbox
+    const inbox = festival ? festivalInbox : ihwe ? ihweInbox
       : row.kind === "contact" && d.enquiryType === "Media & Press" ? "/media-enquiries" : "/forms/" + row.kind;
     // Festival alerts follow the event rule: no visitor name in the bell, the record holds it
     return { type, title, team, message: [festival ? "" : row.name, detail, row.reference].filter(Boolean).join(" · "),
@@ -469,6 +476,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       kind: row.kind as FormRecord["kind"], reference: row.reference, name: row.name, email: row.email, mobile: row.mobile,
       data: row.data, createdAt: row.createdAt, fileIds: row.fileIds,
       ...(isFestivalEntry(row) && { adminPath: festivalInbox + "?open=" + row._id.toHexString() }),
+      ...(isIhweRow(row) && { adminPath: ihweInbox + "?open=" + row._id.toHexString() }),
     };
   }
 
@@ -487,7 +495,8 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     const settings = await siteSettings(config);
     const { teamEmail, teamWhatsApp, visitorEmail, visitorWhatsApp } = settings.notifications;
     const record = letterRecord(row);
-    const team = row.kind === "csr" ? config.CSR_TEAM_EMAIL ?? config.FORM_NOTIFY_EMAIL : config.FORM_NOTIFY_EMAIL;
+    const team = row.kind === "csr" ? config.CSR_TEAM_EMAIL ?? config.FORM_NOTIFY_EMAIL
+      : isIhweRow(row) ? config.IHWE_TEAM_EMAIL ?? config.FORM_NOTIFY_EMAIL : config.FORM_NOTIFY_EMAIL;
     const jobs: Array<[string, Promise<unknown>]> = [];
     const ihwe = isIhweRow(row) ? buildIhweNotifications(row, config.ADMIN_ORIGIN) : undefined;
     const festival = isFestivalEntry(row);
@@ -658,7 +667,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     res.json({ ...show(updated, true), sent });
   });
 
-  const topicFor = (kind: Kind) => kind === "contact" ? z.enum([...contactTopics, festivalTopic]).optional() : z.never().optional();
+  const topicFor = (kind: Kind) => kind === "contact" ? z.enum([...contactTopics, festivalTopic, ihweTopic]).optional() : z.never().optional();
 
   for (const kind of csrfActions) {
     const prefix = "/forms/admin/" + kind;
@@ -666,7 +675,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       const query = parse(z.strictObject({ ...pagination, archived: z.enum(["true", "false"]).default("false"),
         status: z.enum(["NEW", "IN_PROGRESS", "CLOSED"]).optional(), topic: topicFor(kind) }), req.query);
       const filter = { kind, deletedAt: query.archived === "true" ? { $type: "date" as const } : null, ...(query.status && { status: query.status }),
-        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $ne: festivalTopic } }) };
+        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic] } }) };
       const [total, items] = await Promise.all([forms().countDocuments(filter),
         forms().find(filter).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray()]);
       res.json({ total, items: items.map(item => show(item)) });
