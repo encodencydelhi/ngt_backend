@@ -9,6 +9,7 @@ import {
 } from "../../models/site_pages/sitePageDefaults.js";
 import { AROGYA_SANGOSHTHI_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsArogyaSangoshthi.js";
 import { GRAND_MASTER_OF_YOGA_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsGrandMasterOfYoga.js";
+import { SHRIMAD_BHAGWAT_KATHA_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsShrimadBhagwatKatha.js";
 import { CONTACT_US_FOOTER_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsContactUsFooter.js";
 import { HttpError, parse } from "../../secure/http.ts";
 import { audit } from "../../secure/store.ts";
@@ -427,7 +428,7 @@ export const getSitePage = async (req, res, next) => {
     const key = pageKey(req.params.key);
     if (isDetailPageKey(key)) throw new HttpError(404, "Site page not found");
     // Event pages (and contactUsFooter) are seeded on first read, and a Draft or Private event page shows nothing to the public
-    const eventPage = key === AROGYA_SANGOSHTHI_PAGE_KEY || key === GRAND_MASTER_OF_YOGA_PAGE_KEY;
+    const eventPage = key === AROGYA_SANGOSHTHI_PAGE_KEY || key === GRAND_MASTER_OF_YOGA_PAGE_KEY || key === SHRIMAD_BHAGWAT_KATHA_PAGE_KEY;
     const doc = await findPage(key, { ensure: eventPage || key === CONTACT_US_FOOTER_PAGE_KEY, sync: true });
     const unpublished = doc.publish?.status === "Draft" || doc.publish?.visibility === "Private";
     if (eventPage && unpublished && !res.locals.permissions?.includes("settings.update")) {
@@ -501,7 +502,8 @@ const definitionFor = (doc, sectionKey) => {
 const validateSectionInput = (doc, sectionKey, input) => {
   const meta = definitionFor(doc, sectionKey);
   if (!meta) throw new HttpError(400, "Unknown section");
-  const schema = sectionSchema(meta, doc.key === AROGYA_SANGOSHTHI_PAGE_KEY);
+  // Arogya Sangoshthi and Shrimad Bhagwat Katha: unknown fields are refused and list sizes are enforced
+  const schema = sectionSchema(meta, doc.key === AROGYA_SANGOSHTHI_PAGE_KEY || doc.key === SHRIMAD_BHAGWAT_KATHA_PAGE_KEY);
   const result = schema.safeParse(input);
   if (!result.success) {
     throw new HttpError(400, "Invalid section data: " + result.error.issues.map((i) => i.message).join("; "));

@@ -1,0 +1,755 @@
+{
+  "hero": {
+    "badge": "Namo Gange Trust · Spiritual & Cultural Initiative",
+    "hindi": "श्रीमद्भागवत कथा",
+    "title": "Shrimad Bhagwat Katha",
+    "description": "Hear stories from the Bhagavata Purana, reflect together and carry the spirit of sewa into everyday life.",
+    "upcomingLabel": "Upcoming Katha",
+    "when": "April 2027",
+    "where": "Ghaziabad, Uttar Pradesh",
+    "note": "Exact dates, venue and Kathavachak to be announced.",
+    "updatesCta": "Get Next Katha Updates",
+    "hostCta": "Host a Katha in Your Area",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319308/site_pages/defaults/event/shrimad-bhagwat-katha/hero.webp",
+    "imageAlt": "A Kathavachak narrating the Bhagavata Purana to families seated in a decorated courtyard"
+  },
+  "upcoming": {
+    "eyebrow": "Upcoming Katha",
+    "heading": "Shrimad Bhagwat Katha",
+    "month": "April",
+    "year": "2027",
+    "city": "Ghaziabad",
+    "region": "Uttar Pradesh, India",
+    "initiative": "Spiritual & Cultural Initiative",
+    "hindi": "श्रीमद्भागवत कथा",
+    "expectLabel": "What to Expect",
+    "followLabel": "Details to Follow",
+    "updatesCta": "Get Next Katha Updates",
+    "pastCta": "Explore Past Kathas",
+    "informedTitle": "Stay informed",
+    "informedText": "Update requests do not count as registration.",
+    "spotlightEyebrow": "Katha Spotlight",
+    "spotlightTitle": "Come Together for Satsang",
+    "spotlightImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319309/site_pages/defaults/event/shrimad-bhagwat-katha/spotlight.webp",
+    "spotlightAlt": "Two women arranging a marigold rangoli for a gathering",
+    "organiser": "Organised by Namo Gange Trust",
+    "items": [
+      {
+        "title": "Bhagwat Katha",
+        "text": "Hear stories from the Bhagavata Purana and explore how their teachings relate to everyday choices.",
+        "linkLabel": "View proposed programme",
+        "href": "#programme"
+      },
+      {
+        "title": "Family Satsang",
+        "text": "Come with family or neighbours. First-time listeners can follow the stories without reading the scripture beforehand.",
+        "linkLabel": "See what a visit is like",
+        "href": "#visit"
+      },
+      {
+        "title": "Plan Your Visit",
+        "text": "Check entry instructions and ask the Trust about seating or mobility support once the venue is announced.",
+        "linkLabel": "Read the visitor FAQs",
+        "href": "#faq"
+      }
+    ],
+    "follow": [
+      {
+        "title": "Exact Dates",
+        "text": "Day-wise schedule"
+      },
+      {
+        "title": "Venue",
+        "text": "Address and entry"
+      },
+      {
+        "title": "Kathavachak",
+        "text": "Speaker announcement"
+      }
+    ]
+  },
+  "about": {
+    "imageCaptionLabel": "The Sacred Text",
+    "imageCaption": "The Bhagavata Purana",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319310/site_pages/defaults/event/shrimad-bhagwat-katha/bhagavata.webp",
+    "imageAlt": "An illustrated Bhagavata Purana open on a carved wooden stand beside a lit diya",
+    "eyebrow": "About the Katha",
+    "heading": "What Is Bhagwat Katha?",
+    "hindi": "श्रीमद्भागवत कथा का परिचय",
+    "description": "Shrimad Bhagwat Katha is the traditional oral narration of the Bhagavata Purana, a sacred Hindu text. A Kathavachak tells and explains stories of Shri Krishna, his devotees and the teachings within those stories.",
+    "glanceLabel": "The Katha at a Glance",
+    "items": [
+      {
+        "title": "The Sacred Text",
+        "text": "The Bhagavata Purana includes stories of Shri Krishna as well as other devotees, such as Prahlad and Dhruva."
+      },
+      {
+        "title": "The Storyteller",
+        "text": "A Kathavachak narrates selected episodes and explains their context in language listeners can follow."
+      },
+      {
+        "title": "The Gathering",
+        "text": "The Katha is heard in satsang, a devotional gathering. You do not need to have read the text to follow the stories."
+      }
+    ]
+  },
+  "teachings": {
+    "eyebrow": "Teachings for Everyday Life",
+    "heading": "Wisdom, Devotion & Detachment",
+    "subheading": "From Insight to Everyday Practice",
+    "description": "The stories of the Bhagavata Purana invite us to think clearly, care for others and stay steady when outcomes are uncertain.",
+    "items": [
+      {
+        "title": "Wisdom",
+        "tag": "Jnana",
+        "text": "Look beyond your first reaction. Before making a difficult choice, consider who will be affected and what would be fair and kind.",
+        "tipLabel": "In a disagreement",
+        "tip": "Hear the other person’s account before deciding."
+      },
+      {
+        "title": "Devotion",
+        "tag": "Bhakti",
+        "text": "Devotion can begin with prayer or gratitude and continue in how you care for someone when no one is watching.",
+        "tipLabel": "In an ordinary day",
+        "tip": "Take a moment for prayer or give someone your undivided attention."
+      },
+      {
+        "title": "Detachment",
+        "tag": "Vairagya",
+        "text": "Detachment is not indifference. Give the work your full effort while accepting that the result is not entirely within your control.",
+        "tipLabel": "When results are uncertain",
+        "tip": "Focus on the next step you can take, not the result you can’t guarantee."
+      }
+    ],
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319311/site_pages/defaults/event/shrimad-bhagwat-katha/devotion.webp",
+    "imageAlt": "A woman shaping clay diyas by hand",
+    "imageTitle": "Devotion in Everyday Work",
+    "imageText": "Give the work your care without needing to control every outcome."
+  },
+  "purpose": {
+    "sideEyebrow": "Shared Listening",
+    "sideTitle": "A Living Oral Tradition",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319312/site_pages/defaults/event/shrimad-bhagwat-katha/listening.webp",
+    "imageAlt": "Families listening attentively at a Katha",
+    "sideNote": "Kala & Sanskriti · Preserving the practice of listening and learning together",
+    "eyebrow": "Why Namo Gange Trust Organises It",
+    "heading": "Why We Organise the Katha",
+    "hindi": "संस्कृति, परिवार और सेवा",
+    "description": "For Namo Gange Trust, the Katha is part of its Kala & Sanskriti work. The Trust organises it to keep oral storytelling accessible, give generations a reason to gather and invite people to serve their communities.",
+    "listLabel": "Purpose of the Gathering",
+    "items": [
+      {
+        "title": "Culture",
+        "text": "Keep the oral tradition in reach of younger listeners and people who have not had the chance to read the original text."
+      },
+      {
+        "title": "Family",
+        "text": "Give children, parents and elders a shared occasion to hear the stories and talk about them together after the gathering."
+      },
+      {
+        "title": "Sewa",
+        "text": "Offer people a way to practise sewa through volunteering, helping at a local gathering or contributing practical support through an organisation."
+      }
+    ]
+  },
+  "mission": {
+    "eyebrow": "Shrimad Bhagwat Katha",
+    "heading": "Our Mission & Vision",
+    "hindi": "हमारा मिशन और दृष्टि",
+    "initiative": "A Namo Gange Trust Initiative",
+    "missionLabel": "Our Mission",
+    "missionTitle": "Make the Katha Accessible to All",
+    "missionText": "Help people of all ages hear and understand the Bhagavata Purana. The Trust makes room for first-time listeners, connects stories to everyday choices and invites families to explore sewa.",
+    "missionListLabel": "What We Do",
+    "visionLabel": "Our Vision",
+    "visionTitle": "Keep the Tradition Alive Across Generations",
+    "visionText": "We want younger generations to discover the Katha in their own way, families to share its stories at home and communities to carry compassion into everyday acts of service.",
+    "visionListLabel": "What We Hope to See",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319313/site_pages/defaults/event/shrimad-bhagwat-katha/mission.webp",
+    "imageAlt": "An evening Katha in a lit temple courtyard with families seated before the Kathavachak",
+    "imageTitle": "Bhakti, Satsang & Sewa",
+    "imageNote": "From Listening to Living the Teachings",
+    "missionList": [
+      {
+        "text": "Welcome first-time listeners"
+      },
+      {
+        "text": "Connect stories to everyday choices"
+      },
+      {
+        "text": "Point to practical ways to serve"
+      }
+    ],
+    "visionList": [
+      {
+        "text": "Elders and children sharing stories"
+      },
+      {
+        "text": "Young people passing on the tradition"
+      },
+      {
+        "text": "Care for others becoming a daily habit"
+      }
+    ]
+  },
+  "visit": {
+    "eyebrow": "What to Expect",
+    "heading": "A Day at the Katha",
+    "hindi": "कथा में आने का अनुभव",
+    "description": "Visiting for the first time? Here’s what to check before you go, how to follow a session and what you can share afterwards.",
+    "nextLabel": "Next Katha · April 2027, Ghaziabad",
+    "nextText": "Exact dates, venue and Kathavachak to be announced.",
+    "sideEyebrow": "Listening Together",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319314/site_pages/defaults/event/shrimad-bhagwat-katha/satsang.webp",
+    "imageAlt": "Listeners seated under a canopy as the Kathavachak speaks",
+    "imageTitle": "Listening in Satsang",
+    "imageText": "A space to hear the stories and reflect together.",
+    "items": [
+      {
+        "label": "Before You Arrive",
+        "title": "Arrive & Settle In",
+        "text": "Check the confirmed venue, session time and entry instructions. If you need help with seating or mobility, contact the Trust once the venue is announced."
+      },
+      {
+        "label": "During the Katha",
+        "title": "Listen at Your Own Pace",
+        "text": "The Kathavachak moves between a story from the Bhagavata Purana and its meaning. You can simply settle in and listen, even if you’re new to the text."
+      },
+      {
+        "label": "After the Session",
+        "title": "Share What Stayed With You",
+        "text": "Pick one moment, question or lesson that stayed with you. On the way home, ask someone what they noticed. Their answer may be different from yours."
+      }
+    ]
+  },
+  "highlights": {
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319314/site_pages/defaults/event/shrimad-bhagwat-katha/kalash.webp",
+    "imageAlt": "Brass kalash with coconut and mango leaves among marigolds",
+    "imageTitle": "Kalash and Marigolds",
+    "eyebrow": "Rituals, Music & Celebrations",
+    "heading": "Key Katha Highlights",
+    "items": [
+      {
+        "title": "Kalash Yatra & Invocation",
+        "text": "An opening procession and prayers may include Vedic chanting, worship of the sacred text and Guru Vandana."
+      },
+      {
+        "title": "Kathavachan",
+        "text": "The main discourse unfolds over the gathering, with the Kathavachak selecting stories and teachings from the Bhagavata Purana."
+      },
+      {
+        "title": "Tableaux & Key Episodes",
+        "text": "Jhankis, or tableaux, may depict Samudra Manthan, Prahlad, Vamana, the births of Rama and Krishna, Govardhan Puja, Rukmini’s wedding or Sudama."
+      },
+      {
+        "title": "Bhajans & Sankirtan",
+        "text": "Bhajans and collective chanting mark devotional moments during the gathering. Aarti may be included when scheduled."
+      },
+      {
+        "title": "Havan, Purnahuti & Mahaprasad",
+        "text": "The final day may include a Vedic fire ritual, a concluding offering, a traditional meal for Brahmins and mahaprasad for devotees."
+      }
+    ],
+    "note": "These are possible highlights. Check the announced programme for what is included at your event."
+  },
+  "programme": {
+    "eyebrow": "Day by Day",
+    "heading": "Seven-Day Katha Schedule",
+    "badge": "Proposed Programme",
+    "dayHeader": "Day",
+    "episodesHeader": "Main Episodes and Ceremonies",
+    "note": "This is a proposed sequence. Ghaziabad’s final programme and timings will be announced separately.",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319315/site_pages/defaults/event/shrimad-bhagwat-katha/diyas.webp",
+    "imageAlt": "Lit diyas arranged in a lotus pattern with marigolds and a peacock feather",
+    "imageTitle": "Seven Days of Devotion",
+    "items": [
+      {
+        "text": "Kalash Yatra, the significance of the Bhagavata Purana, and Gokarna and Dhundhukari"
+      },
+      {
+        "text": "Shukadeva’s arrival, his dialogue with Parikshit, and the story of creation"
+      },
+      {
+        "text": "Kapila’s dialogue with Devahuti, Dhruva, and Jada Bharata"
+      },
+      {
+        "text": "Prahlad, Gajendra Moksha, Vamana Avatar, and Krishna’s birth celebration (Nandotsav)"
+      },
+      {
+        "text": "Krishna’s childhood and stolen butter, the subduing of Kaliya, and Govardhan Puja"
+      },
+      {
+        "text": "Maha Raas, the defeat of Kamsa, Uddhava’s dialogue with the Gopis, and Rukmini’s wedding"
+      },
+      {
+        "text": "Sudama’s story, Parikshit’s liberation, Havan, Purnahuti, and Bhandara"
+      }
+    ]
+  },
+  "impact": {
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319316/site_pages/defaults/event/shrimad-bhagwat-katha/home.webp",
+    "imageAlt": "A grandfather reading to his granddaughter and son at home",
+    "imageTitle": "The Stories We Carry Home",
+    "imageText": "Small conversations can keep the teachings alive.",
+    "eyebrow": "Spiritual & Social Impact",
+    "heading": "What We Take Home",
+    "description": "The Katha gives families a shared space to reflect, talk about values and put compassion into practice.",
+    "items": [
+      {
+        "title": "Inner Reflection & Devotion",
+        "text": "The stories invite us to pause and consider how faith, patience and compassion shape the way we respond to others in everyday life.",
+        "tipLabel": "Try this",
+        "tip": "Take a quiet moment before responding in a difficult situation."
+      },
+      {
+        "title": "Shared Values Across Generations",
+        "text": "Children, parents and elders may hear the same story differently. A conversation at home gives each generation a chance to share what it noticed.",
+        "tipLabel": "Ask at home",
+        "tip": "Which part of the story stayed with you, and why?"
+      },
+      {
+        "title": "Service to the Community",
+        "text": "The Katha’s message of compassion can carry into the neighbourhood. Offer what you can sustain, whether it’s time, practical help or support for a local effort.",
+        "tipLabel": "Start nearby",
+        "tip": "Check in on a neighbour who may need help."
+      }
+    ]
+  },
+  "past": {
+    "eyebrow": "Shrimad Bhagwat Katha",
+    "heading": "Past Kathas",
+    "badge": "Delhi & Ghaziabad",
+    "description": "Explore the Trust’s four earlier gatherings and the records that survive from them.",
+    "delhiLabel": "Three Delhi Kathas · Kathavachak",
+    "delhiKathavachak": "Acharya Jagdish Ji Maharaj",
+    "items": [
+      {
+        "title": "Another Delhi Gathering",
+        "text": "Recorded separately from the Rajouri Garden and Laxmi Nagar Kathas. The exact locality, venue and date are not yet documented here.",
+        "tag": "Delhi"
+      },
+      {
+        "title": "Rajouri Garden",
+        "text": "The locality is known. The exact venue, date and original programme are still needed to complete this archive entry.",
+        "tag": "Delhi"
+      },
+      {
+        "title": "Laxmi Nagar",
+        "text": "The January 2019 bulletin names Shiv Mandir, East Laxmi Market, and records free consultations and checkups alongside the Katha.",
+        "tag": "Bulletin available"
+      }
+    ],
+    "archiveTitle": "What the archive shows",
+    "archiveText": "See the original photograph and invitation. The bulletin and invitation differ on the event year, so they are shown separately.",
+    "archiveCta": "Photos & Archives",
+    "sideEyebrow": "One Past Gathering · Uttar Pradesh",
+    "sideTitle": "Ghaziabad",
+    "sideKathavachakLabel": "Kathavachak",
+    "sideKathavachak": "Acharya Deepak Ji",
+    "sideItems": [
+      {
+        "title": "About This Record",
+        "text": "Acharya Deepak Ji narrated the earlier Ghaziabad Katha. It is listed separately from the three Delhi gatherings."
+      },
+      {
+        "title": "Details Still to Verify",
+        "text": "The date, exact venue and programme are not yet documented here. No original photograph is shown for this gathering."
+      },
+      {
+        "title": "A Separate Upcoming Katha",
+        "text": "The April 2027 Ghaziabad Katha is a new event. See Upcoming Katha for its venue, dates and Kathavachak once announced."
+      },
+      {
+        "title": "Help Complete the Archive",
+        "text": "If you have an original invitation, photograph or recording, share it with the Trust along with any date or venue you can confirm."
+      }
+    ]
+  },
+  "healthSewa": {
+    "sideEyebrow": "Community Health Sewa",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319317/site_pages/defaults/event/shrimad-bhagwat-katha/health.webp",
+    "imageAlt": "Illustration of a health worker checking an elderly visitor’s blood pressure at a Katha",
+    "imageTitle": "Making Time for Care",
+    "imageText": "An illustration of community health sewa. It is not an archival event photograph.",
+    "imageSource": "Historical source · Namo Gange Trust Bulletin, January 2019, page 5",
+    "eyebrow": "Katha & Community Service",
+    "heading": "From Katha to Sewa",
+    "subheading": "Free Health Checkups at the Delhi Katha",
+    "description": "Visitors at the Delhi Katha could listen to the Bhagavata Purana and receive free health consultations and checkups at the same gathering. The Trust reported both services in its January 2019 bulletin.",
+    "archiveLabel": "Delhi Katha archive",
+    "archivePlace": "Shiv Mandir, East Laxmi Market, Delhi",
+    "items": [
+      {
+        "title": "Free Health Consultations",
+        "text": "Visitors could raise basic health questions with a health professional while attending the Katha. The consultations were available without charge."
+      },
+      {
+        "title": "Free Health Checkups",
+        "text": "Visitors could receive a free checkup at the venue as well as a consultation. Both services were reported in the Trust’s bulletin."
+      },
+      {
+        "title": "Putting Compassion into Practice",
+        "text": "At the Delhi Katha, the Trust put the teachings on compassion into practice by offering health support where families had already gathered."
+      },
+      {
+        "title": "What to Expect at Future Kathas",
+        "text": "The Delhi Katha is a documented example of sewa. Check the confirmed programme for each future gathering to see which services will be available."
+      }
+    ],
+    "footer": "Read the January 2019 bulletin for the original report on the Delhi gathering and its services.",
+    "cta": "Explore Photos & Archives"
+  },
+  "glimpses": {
+    "eyebrow": "Namo Gange Trust · Shrimad Bhagwat Katha",
+    "heading": "Glimpses of the Katha",
+    "description": "From the opening procession to prasad and sewa, see the moments that bring families together.",
+    "noteTitle": "Illustrative Glimpses",
+    "noteText": "These scenes show typical Katha moments. For original event records, see Photos & Archives.",
+    "cta": "Explore Photos & Archives",
+    "items": [
+      {
+        "label": "The Procession",
+        "title": "Kalash Yatra",
+        "text": "Devotees carry ceremonial kalash as the gathering begins.",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319318/site_pages/defaults/event/shrimad-bhagwat-katha/glimpse-kalash.webp",
+        "imageAlt": "Women carrying kalash on their heads in a procession"
+      },
+      {
+        "label": "The Discourse",
+        "title": "Katha & Satsang",
+        "text": "Families gather to listen to stories from the Bhagavata Purana.",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319319/site_pages/defaults/event/shrimad-bhagwat-katha/glimpse-katha.webp",
+        "imageAlt": "A Kathavachak speaking beside the sacred text"
+      },
+      {
+        "label": "The Music",
+        "title": "Bhajan & Sankirtan",
+        "text": "Devotional singing gives listeners a way to take part together.",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319320/site_pages/defaults/event/shrimad-bhagwat-katha/glimpse-bhajan.webp",
+        "imageAlt": "Devotees singing bhajans with a harmonium"
+      },
+      {
+        "label": "The Service",
+        "title": "Prasad & Sewa",
+        "text": "Volunteers share prasad and help care for visitors.",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319321/site_pages/defaults/event/shrimad-bhagwat-katha/glimpse-sewa.webp",
+        "imageAlt": "Volunteers serving prasad to visitors"
+      }
+    ]
+  },
+  "archives": {
+    "eyebrow": "Namo Gange Trust · Katha Archives",
+    "heading": "Photos & Archives",
+    "collectionTitle": "Delhi Katha Collection",
+    "collectionText": "Recreated artwork based on an event photograph and invitation in the Trust’s bulletins.",
+    "otherTag": "Archive Details Pending",
+    "otherTitle": "Other Kathas",
+    "otherText": "Exact dates, venue details and original photographs are not yet documented here.",
+    "noteLabel": "Archive note",
+    "note": "The December 2018 invitation and January 2019 event report are shown separately because the report gives a different event year.",
+    "photoTag": "Recreated Artwork",
+    "photoSource": "From Jan 2019 Bulletin · P. 5",
+    "photoTitle": "Laxmi Nagar Katha",
+    "photoPlace": "Shiv Mandir, East Laxmi Market, Delhi",
+    "photoCta": "View Delhi Bulletin",
+    "photoImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319322/site_pages/defaults/event/shrimad-bhagwat-katha/archive-laxmi-nagar.webp",
+    "photoAlt": "Recreated artwork of the Laxmi Nagar Katha stage and audience, based on the January 2019 bulletin photograph.",
+    "photoViewerSource": "January 2019 Namo Gange Trust Bulletin · Page 5 · Shiv Mandir, East Laxmi Market, Delhi",
+    "photoViewerNote": "This is recreated artwork, not the original photograph. The original appears on page 5 of the January 2019 bulletin.",
+    "photoHref": "https://web.archive.org/web/20240808131708id_/https://namogange.org/images/newsletter/upload/Jan-2019.pdf#page=5",
+    "photoUrlLabel": "Open January 2019 Bulletin (PDF)",
+    "invitationTag": "Recreated Artwork",
+    "invitationSource": "From Dec 2018 Bulletin · P. 7",
+    "invitationTitle": "Delhi Katha Invitation",
+    "invitationPlace": "Based on the invitation published before the gathering",
+    "invitationCta": "View Invitation Artwork",
+    "invitationImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319323/site_pages/defaults/event/shrimad-bhagwat-katha/archive-invitation.webp",
+    "invitationAlt": "Recreated Delhi Katha artwork with the Kathavachak and a devotional message, based on the December 2018 bulletin invitation.",
+    "invitationViewerSource": "December 2018 Namo Gange Trust Bulletin · Page 7",
+    "invitationViewerNote": "This is recreated artwork, not the original invitation. The original appears on page 7 of the December 2018 bulletin.",
+    "invitationHref": "",
+    "invitationUrlLabel": "",
+    "items": [
+      {
+        "title": "Delhi · Another Gathering",
+        "by": "Acharya Jagdish Ji Maharaj"
+      },
+      {
+        "title": "Rajouri Garden, Delhi",
+        "by": "Acharya Jagdish Ji Maharaj"
+      },
+      {
+        "title": "Ghaziabad, Uttar Pradesh",
+        "by": "Acharya Deepak Ji"
+      }
+    ]
+  },
+  "join": {
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319323/site_pages/defaults/event/shrimad-bhagwat-katha/join.webp",
+    "imageAlt": "A grandmother, mother and son talking together at a Katha",
+    "imageTitle": "Share the Katha Across Generations",
+    "imageText": "Listen together. Carry the stories home.",
+    "eyebrow": "Take Part",
+    "heading": "Join the Katha",
+    "upcomingLabel": "Upcoming Katha",
+    "upcoming": "April 2027 · Ghaziabad, Uttar Pradesh, India",
+    "upcomingNote": "Exact dates, venue and Kathavachak to be announced.",
+    "items": [
+      {
+        "title": "Attend the Upcoming Katha",
+        "text": "Come with your family to listen, reflect and share time together. Get updates on confirmed dates, venue, daily sessions, registration and visitor information for the Ghaziabad gathering, including seating and access guidance.",
+        "cta": "Get Katha Updates",
+        "flow": "updates"
+      },
+      {
+        "title": "Host a Katha",
+        "text": "Bring the Katha to your neighbourhood, temple or institution. Share your city, suggested dates, proposed venue and expected attendance and available local support so the Trust can discuss the arrangements with your group.",
+        "cta": "Hosting Enquiry",
+        "flow": "hosting"
+      },
+      {
+        "title": "Become a Yajman or Support Sewa",
+        "text": "Explore becoming a yajman, volunteering at the venue or contributing resources through your organisation. Tell the Trust what you can offer and when, so the team can discuss a suitable role.",
+        "cta": "Express Interest",
+        "flow": "sewa"
+      }
+    ]
+  },
+  "host": {
+    "eyebrow": "Host With Us",
+    "heading": "Bring the Katha to Your Community",
+    "description": "If you would like to organise a Shrimad Bhagwat Katha in your area, start by sharing a few details with Namo Gange Trust.",
+    "whoLabel": "Who can enquire",
+    "who": "Families · Temple committees · Resident welfare associations · Local institutions",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319324/site_pages/defaults/event/shrimad-bhagwat-katha/host.webp",
+    "imageAlt": "A family and local organisers planning a Katha around a table",
+    "imageTitle": "Plan With Your Local Team",
+    "imageNote": "Community planning",
+    "bandTitle": "Start a Hosting Enquiry",
+    "bandText": "Submitting a request does not confirm a date, venue or Kathavachak.",
+    "bandCta": "Send a Hosting Enquiry",
+    "items": [
+      {
+        "title": "Share your proposal",
+        "text": "Share your city, preferred dates, proposed venue and estimated attendance. Let us know whether you are approaching as a family, institution or local group."
+      },
+      {
+        "title": "Discuss the arrangements",
+        "text": "The Trust can review the proposed format, Kathavachak availability and practical requirements such as seating, accessibility and local coordination."
+      },
+      {
+        "title": "Agree on the plan",
+        "text": "Discuss responsibilities, costs and what is included before confirming dates or making any commitments."
+      }
+    ]
+  },
+  "sewa": {
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319326/site_pages/defaults/event/shrimad-bhagwat-katha/sewa.webp",
+    "imageAlt": "A volunteer welcoming elderly visitors at a Katha",
+    "imageTitle": "A Welcome at the Katha",
+    "imageNote": "Volunteer Sewa",
+    "eyebrow": "Get Involved",
+    "heading": "Serve With Your Community",
+    "description": "Give your time, help organise locally or offer resources through your institution. Namo Gange Trust can discuss where your support would be useful.",
+    "items": [
+      {
+        "title": "Volunteer Sewa",
+        "tag": "Individual volunteers",
+        "text": "Welcome visitors, guide families to seating or share programme information. The team can discuss a role that suits your availability."
+      },
+      {
+        "title": "Local Event Support",
+        "tag": "Temple committees & resident groups",
+        "text": "Help reach nearby families, suggest a venue or connect the organisers with local groups that can coordinate on the day."
+      },
+      {
+        "title": "Institutional Partnership",
+        "tag": "Local institutions & community partners",
+        "text": "Discuss what your organisation can offer, such as space, equipment, outreach or staff time, and when that support is available."
+      }
+    ],
+    "bandTitle": "Tell Us How You Can Help",
+    "bandText": "Share your city, availability and the kind of support you can offer.",
+    "sewaCta": "Express Interest in Sewa",
+    "hostCta": "Host a Katha"
+  },
+  "faq": {
+    "eyebrow": "Katha Help",
+    "heading": "Frequently Asked Questions",
+    "badge": "April 2027 · Ghaziabad",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319327/site_pages/defaults/event/shrimad-bhagwat-katha/faq.webp",
+    "imageAlt": "A volunteer guiding elderly visitors at a Katha venue",
+    "imageTitle": "Before You Visit",
+    "imageNote": "Katha Visitor Guide",
+    "bandTitle": "Still have a question?",
+    "updatesCta": "Get Next Katha Updates",
+    "hostCta": "Host a Katha in Your Area",
+    "group1Title": "Plan Your Visit",
+    "group2Title": "Access, Hosting & Sewa",
+    "items": [
+      {
+        "category": "Plan Your Visit",
+        "question": "When and where is the next Katha?",
+        "answer": "April 2027 in Ghaziabad, Uttar Pradesh. Exact dates and venue are to be announced."
+      },
+      {
+        "category": "Plan Your Visit",
+        "question": "Do I need to register?",
+        "answer": "If registration is required, the Trust will share the steps. An update request is not registration."
+      },
+      {
+        "category": "Plan Your Visit",
+        "question": "Will there be an entry fee?",
+        "answer": "The event announcement will confirm entry conditions and any applicable fee."
+      },
+      {
+        "category": "Plan Your Visit",
+        "question": "Can children attend with their families?",
+        "answer": "Families can check the event announcement for age or seating guidance before their visit."
+      },
+      {
+        "category": "Plan Your Visit",
+        "question": "Can I attend just one session?",
+        "answer": "Check the daily timings and entry instructions for the session you want to attend."
+      },
+      {
+        "category": "Plan Your Visit",
+        "question": "Where can I find the daily programme?",
+        "answer": "The confirmed schedule will appear in the Upcoming Katha section."
+      },
+      {
+        "category": "Access, Hosting & Sewa",
+        "question": "Can I ask about seating or mobility access?",
+        "answer": "Once the venue is announced, contact the team about access, seating or assistance for older visitors."
+      },
+      {
+        "category": "Access, Hosting & Sewa",
+        "question": "Can we request a Katha in our area?",
+        "answer": "Yes. Use the hosting enquiry to share your city, preferred dates and group details."
+      },
+      {
+        "category": "Access, Hosting & Sewa",
+        "question": "Does a hosting enquiry confirm a booking?",
+        "answer": "No. The Trust discusses dates, arrangements and any costs before confirmation."
+      },
+      {
+        "category": "Access, Hosting & Sewa",
+        "question": "How can I volunteer or offer local support?",
+        "answer": "Use the sewa enquiry to share your city, availability and the help you can offer."
+      },
+      {
+        "category": "Access, Hosting & Sewa",
+        "question": "Where can I see photos from past Kathas?",
+        "answer": "Photos & Archives includes the original Laxmi Nagar photo and the Delhi invitation."
+      },
+      {
+        "category": "Access, Hosting & Sewa",
+        "question": "How do I contact the team?",
+        "answer": "Email info@namogange.org or call +91 96549 00525."
+      }
+    ]
+  },
+  "updatesForm": {
+    "eyebrow": "Katha Updates",
+    "title": "Get Next Katha Updates",
+    "intro": "Choose WhatsApp or email to hear from the Trust when event details are confirmed.",
+    "panel": "Upcoming Katha",
+    "panelKicker": "Shrimad Bhagwat Katha",
+    "panelTitle": "April 2027",
+    "panelLead": "Ghaziabad, Uttar Pradesh, India",
+    "panelIntro": "Exact dates, venue and Kathavachak to be announced.",
+    "consent": "I agree to receive Katha updates from Namo Gange Trust through my chosen channel.",
+    "submit": "Request Updates",
+    "noticeLead": "Updates only.",
+    "notice": "This form does not register you to attend the Katha.",
+    "ok": "Update Request Received",
+    "thanks": "Thank you for asking to hear about the next Shrimad Bhagwat Katha.",
+    "next": "Look for the announcement on your chosen channel, WhatsApp or email, once details are confirmed.",
+    "know": "Your request is for updates only. It does not register you to attend.",
+    "items": [
+      {
+        "title": "Dates and venue",
+        "text": "Know when and where the gathering will take place."
+      },
+      {
+        "title": "Daily programme",
+        "text": "See session timings once the schedule is published."
+      },
+      {
+        "title": "Entry and registration",
+        "text": "Find out whether registration is required and how to attend."
+      }
+    ]
+  },
+  "hostingForm": {
+    "eyebrow": "Hosting Request",
+    "title": "Request a Katha in Your Area",
+    "intro": "Tell us where you hope to host the Katha and how we can reach you.",
+    "panel": "Host With Us",
+    "panelKicker": "Shrimad Bhagwat Katha",
+    "panelTitle": "Hosting Enquiry",
+    "panelLead": "Bring the Katha to your community",
+    "panelIntro": "Tell us what you have in mind so the Trust can review the request before discussing arrangements.",
+    "consent": "I agree that Namo Gange Trust may contact me about this hosting request.",
+    "submit": "Send Hosting Request",
+    "noticeLead": "Enquiry only.",
+    "notice": "Sending this request does not confirm a date, venue or Kathavachak.",
+    "ok": "Hosting Request Received",
+    "thanks": "Thank you for sharing your plans to bring the Katha to your community.",
+    "next": "The Trust will review your proposal and may contact you to discuss the venue, dates and local arrangements.",
+    "know": "Your Katha is not booked. Dates, venue and Kathavachak still need to be agreed.",
+    "items": [
+      {
+        "title": "Who can enquire",
+        "text": "Families, temple committees, resident groups and local institutions."
+      },
+      {
+        "title": "What to prepare",
+        "text": "A proposed location, preferred dates and an idea of how many people may attend."
+      },
+      {
+        "title": "What the Trust reviews",
+        "text": "The proposed programme, Kathavachak availability and what your local team can help with."
+      }
+    ]
+  },
+  "sewaForm": {
+    "eyebrow": "Katha Sewa",
+    "title": "Express Interest in Sewa",
+    "intro": "Tell us how you would like to help so the Trust can match your offer to a suitable opportunity.",
+    "panel": "Sewa & Partnership",
+    "panelKicker": "Shrimad Bhagwat Katha",
+    "panelTitle": "Find a Way to Serve",
+    "panelLead": "",
+    "panelIntro": "Offer your time, help coordinate locally or share practical resources.",
+    "panelImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319327/site_pages/defaults/event/shrimad-bhagwat-katha/sewa-dialog.webp",
+    "panelImageAlt": "Volunteers rolling out a durrie to prepare seating for a Katha",
+    "consent": "I agree that Namo Gange Trust may contact me about my interest in sewa.",
+    "submit": "Submit Sewa Interest",
+    "noticeLead": "What happens next?",
+    "notice": "The team may contact you if there is a suitable opportunity.",
+    "ok": "Sewa Interest Received",
+    "thanks": "Thank you for offering your time or resources to support the Katha.",
+    "next": "The team may contact you if there is an opportunity that matches your availability and the support you offered.",
+    "know": "No sewa role has been assigned yet.",
+    "items": [
+      {
+        "title": "Volunteer Sewa",
+        "text": "Welcome visitors, help with seating or share programme information."
+      },
+      {
+        "title": "Local Event Support",
+        "text": "Help the team reach nearby families or coordinate with local groups."
+      },
+      {
+        "title": "Institutional Partnership",
+        "text": "Offer space, equipment, outreach or staff time through your organisation."
+      }
+    ]
+  },
+  "contact": {
+    "email": "info@namogange.org",
+    "phone": "+919654900525",
+    "phoneLabel": "+91 96549 00525"
+  }
+}
