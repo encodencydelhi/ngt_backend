@@ -10,7 +10,7 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 import { loadConfig } from "../src/secure/env.ts";
 import { hashPassword, newTotp, packSecret } from "../src/secure/crypto.ts";
 import { formIndexes } from "../src/secure/forms.ts";
-import { eventMessageList, sampleEventMessage } from "../src/secure/eventMessages.ts";
+import { eventMessageList, festivalTeamAlert, sampleEventMessage } from "../src/secure/eventMessages.ts";
 import { renderEmail } from "../src/secure/emailLayout.ts";
 import { sessions, staff } from "../src/secure/store.ts";
 // @ts-expect-error The Express entry point is JavaScript.
@@ -242,7 +242,7 @@ test("validates festival entries against CMS choices and stores both types for a
     submissionType: "film", name: "Festival Tester", email: "filmmaker@example.test", phone: "9123456789", city: "Delhi",
     registrationReference: registration.reference,
     title: "Film test", category, duration: 4.5, language: "Hindi", synopsis: "A short film synopsis.",
-    screener: "https://example.test/screening", screenerPassword: "screening only", permission: true,
+    screener: "https://vimeo.com/123456789", screenerPassword: "screening only", permission: true,
   };
   const attendee = {
     submissionType: "attendee", name: "Screening Tester", email: "attendee@example.test", phone: "9123456790", city: "Noida", sessionId,
@@ -250,6 +250,8 @@ test("validates festival entries against CMS choices and stores both types for a
   assert.equal((await send({ ...film, registrationReference: "wrong-ref" }, "192.0.2.21")).status, 400);
   assert.equal((await send({ ...film, category: "Retired Category" })).status, 400);
   assert.equal((await send({ ...film, permission: false })).status, 400);
+  // Screeners are YouTube, Vimeo or Google Drive links with a path
+  assert.equal((await send({ ...film, screener: "https://example.test/screening" }, "192.0.2.21")).status, 400);
   const savedFilm = await send(film);
   assert.equal(savedFilm.status, 201);
   const { data: filmReceipt } = await savedFilm.json();
@@ -258,6 +260,10 @@ test("validates festival entries against CMS choices and stores both types for a
   assert.equal((await repeat.json()).data.referenceNumber, filmReceipt.referenceNumber);
   const savedAttendee = await send(attendee);
   assert.equal(savedAttendee.status, 201);
+  // Visitors from outside India give a country code; it is stored as +<code><number>
+  const abroad = await send({ ...attendee, name: "Overseas Tester", email: "overseas@example.test", phone: "+44 7700 900123", whatsappOptIn: true }, "192.0.2.23");
+  assert.equal(abroad.status, 201);
+  assert.equal((await send({ ...attendee, email: "short@example.test", phone: "+44 12" }, "192.0.2.23")).status, 400);
   assert.equal((await updateFestivalSection("attendeeRegistration", { closesAt: "2000-01-01T12:00:00+05:30" })).status, 200);
   assert.equal((await send(attendee)).status, 403);
 
@@ -265,13 +271,25 @@ test("validates festival entries against CMS choices and stores both types for a
   const query = "?topic=" + encodeURIComponent(festivalTopic);
   assert.equal((await fetch(api + inbox + query)).status, 401);
   const { items, total } = await (await admin(inbox + query)).json();
-  assert.equal(total, 2);
+  assert.equal(total, 3);
   assert.ok(items.every((item: { data?: unknown }) => item.data === undefined));
+  // The general Contact inbox does not mix in festival entries; they have their own page
+  const general = await (await admin(inbox)).json();
+  assert.ok(general.items.every((item: { email: string }) => ![film.email, attendee.email, "overseas@example.test"].includes(item.email)));
   const filmItem = items.find((item: { reference: string }) => item.reference === filmReceipt.referenceNumber);
   const { data: filmDetails } = await (await admin(inbox + "/" + filmItem.id)).json();
   assert.equal(filmDetails.category, category);
   assert.equal(filmDetails.duration, 4.5);
-  assert.equal(filmDetails.screenerPassword, film.screenerPassword);
+  // The password is never part of the record view; a reviewer reveals it on its own audited action
+  assert.equal(filmDetails.screenerPassword, undefined);
+  const filmRecord = await (await admin(inbox + "/" + filmItem.id)).json();
+  assert.equal(filmRecord.hasScreenerPassword, true);
+  const reveal = "/admin/film-festival/submissions/" + filmItem.id + "/screener-password";
+  assert.equal((await fetch(api + reveal, { method: "POST" })).status, 401);
+  const revealed = await admin(reveal, "POST", {});
+  assert.equal(revealed.status, 200);
+  assert.equal((await revealed.json()).screenerPassword, film.screenerPassword);
+  assert.ok(await mongoose.connection.db!.collection("ngt_audit_events").findOne({ action: "FILM_SCREENER_PASSWORD_VIEWED", entityId: filmItem.id }));
   const storedFilm = await mongoose.connection.db!.collection("ngt_public_intake").findOne({ reference: filmReceipt.referenceNumber });
   assert.match(storedFilm?.encryptedScreenerPassword, /^v1\./);
   assert.equal(storedFilm?.data.screenerPassword, undefined);
@@ -280,53 +298,60 @@ test("validates festival entries against CMS choices and stores both types for a
   const { data: attendeeDetails } = await (await admin(inbox + "/" + attendeeItem.id)).json();
   assert.equal(attendeeDetails.session, session);
   assert.equal(attendeeDetails.sessionId, sessionId);
+  const overseas = items.find((item: { email: string }) => item.email === "overseas@example.test");
+  assert.equal(overseas.mobile, "+447700900123");
+
+  // Handoff A04: the organiser confirms or waitlists; the decision is saved on the record and the approved message goes out
+  const decide = (body: unknown) => admin("/admin/film-festival/submissions/" + attendeeItem.id + "/decision", "POST", body);
+  const attendeeRecord = await (await admin(inbox + "/" + attendeeItem.id)).json();
+  assert.equal((await decide({ decision: "confirmed", version: attendeeRecord.version, sessionDetails: "Top 10 screening, 20 August 2027" })).status, 400);
+  assert.equal((await decide({ decision: "confirmed", version: attendeeRecord.version, sessionDetails: "Top 10 screening, 20 August 2027",
+    instructionsLink: "http://example.test/entry" })).status, 400);
+  const confirmed = await decide({ decision: "confirmed", version: attendeeRecord.version, sessionDetails: "Top 10 screening, 20 August 2027",
+    instructionsLink: "https://namogange.org/event/arogya-film-festival#experience" });
+  assert.equal(confirmed.status, 200);
+  const decided = await confirmed.json();
+  assert.equal(decided.data.attendeeDecision.decision, "confirmed");
+  assert.equal(decided.status, "IN_PROGRESS");
+  assert.equal((await decide({ decision: "waitlisted", version: attendeeRecord.version, sessionDetails: "July screenings" })).status, 409);
+  assert.equal((await decide({ decision: "confirmed", version: decided.version, sessionDetails: "Top 10 screening, 20 August 2027",
+    instructionsLink: "https://namogange.org/event/arogya-film-festival#experience" })).status, 409);
+  assert.equal((await admin("/admin/film-festival/submissions/" + filmItem.id + "/decision", "POST",
+    { decision: "waitlisted", version: 0, sessionDetails: "July screenings" })).status, 404);
+
+  // Verified registrations are listed for staff
+  const registrations = await (await admin(registrationAdmin)).json();
+  assert.ok(registrations.items.some((item: { email: string; reference: string }) => item.email === registration.email && item.reference === registration.reference));
   assert.equal(filmDetails.rightsDeclarationVersion, "2027-01");
   assert.equal((await admin(registrationAdmin, "PUT", { ...registration, active: false })).status, 200);
   assert.equal((await send({ ...film, title: "Another film" }, "192.0.2.21")).status, 400);
 });
 
-test("stores yoga enquiries and opt-ins with real contact channels, and honours CMS visibility", async () => {
-  const cms = "/site-pages/grandMasterYoga";
-  const { data: page } = await (await fetch(api + cms)).json();
-  assert.equal(page.path, "/event/grand-master-of-yoga");
-  assert.equal(page.definition.sections.length, 2);
-  const seo = await fetch(api + "/seo/page/" + encodeURIComponent(page.path));
-  assert.equal((await seo.json()).data.open_graph, "/event/grand-master-of-yoga/hero.png");
-  assert.equal((await admin(cms + "/section/hero", "PUT", { ...page.sections.hero, title: "CMS test title" })).status, 200);
-  assert.equal((await (await fetch(api + cms)).json()).data.sections.hero.title, "CMS test title");
-  const headers = { Origin: origin, "Content-Type": "application/json", "X-Forwarded-For": "192.0.2.22" };
-  const { formTicket } = await (await fetch(api + "/forms/contact/ticket", { headers })).json();
+test("the yoga championship has one CMS page and one enquiry desk (TGMY)", async () => {
+  // The championship page reads only "grandMasterOfYoga"; enquiries and update requests go to /tgmy/enquiries and /tgmy/updates
+  assert.notEqual((await fetch(api + "/site-pages/grandMasterYoga")).status, 200);
+  const headers = { Origin: origin, "Content-Type": "application/json", "X-Forwarded-For": "192.0.2.24" };
+  const retired = await fetch(api + "/grand-master-of-yoga/enquiries", { method: "POST", headers, body: JSON.stringify({ guard: {}, fields: {} }) });
+  assert.equal(retired.status, 404);
+  const { formTicket } = await (await fetch(api + "/forms/tgmyUpdate/ticket", { headers })).json();
   await setTimeout(3050);
-  const enquiry = { name: "Yoga Tester", phone: "9123456793", city: "New Delhi", consent: true };
-  const send = (fields: unknown) => fetch(api + "/grand-master-of-yoga/enquiries", {
-    method: "POST", headers, body: JSON.stringify({ guard: { formTicket }, fields }),
-  });
-  assert.equal((await send({ ...enquiry, role: "Updates" })).status, 400);
-  assert.equal((await send({ ...enquiry, role: "Updates", email: "yoga@example.test" })).status, 201);
-  const response = await send({ ...enquiry, role: "Participant", message: "Question from a guardian." });
-  assert.equal(response.status, 201);
-  const { data: receipt } = await response.json();
-  const inbox = "/forms/admin/contact";
-  const { items } = await (await admin(inbox + "?topic=" + encodeURIComponent("The Grand Master of Yoga"))).json();
-  assert.equal(items.length, 2);
-  const row = items.find(({ reference }: { reference: string }) => reference === receipt.referenceNumber);
-  assert.equal(row.email, "");
-  assert.equal((await (await admin(inbox + "/" + row.id)).json()).data.ownerQueue, "TGMY Operations");
-  assert.equal((await admin(cms + "/publish", "PUT", { visibility: "Private" })).status, 200);
-  assert.deepEqual((await (await fetch(api + cms)).json()).data.sections, {});
-  assert.equal((await send({ ...enquiry, role: "Participant", message: "Question after closure." })).status, 403);
+  const update = await fetch(api + "/tgmy/updates", { method: "POST", headers, body: JSON.stringify({ guard: { formTicket }, fields: {
+    fullName: "Yoga Tester", email: "yoga@example.test", mobile: "9123456793", cityState: "New Delhi", whatsappOptIn: true, consent: true,
+  } }) });
+  assert.equal(update.status, 201);
 });
 
 test("renders every event message with the shared email branding and authenticated sample previews", async () => {
   const templates = eventMessageList();
-  assert.equal(templates.filter(({ id }) => id.startsWith("TGMY-")).length, 26);
+  // TGMY's messages live in src/secure/tgmy/messages.ts; the event list holds the festival's
+  assert.equal(templates.filter(({ id }) => id.startsWith("TGMY-")).length, 0);
   assert.equal(templates.filter(({ id }) => id.startsWith("AFF-")).length, 4);
   for (const { id } of templates) {
     const { letter, whatsapp } = sampleEventMessage(id as Parameters<typeof sampleEventMessage>[0]);
     const { html, text } = renderEmail(letter.spec);
     const sources = [...html.matchAll(/<img src="([^"]+)"/g)].map(match => match[1]);
     assert.equal(sources.length, 2);
-    assert.equal(sources[0], "https://namogange.org/logo.png");
+    assert.match(sources[0], /^https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/v\d+\/namo-gange\/email-assets\/ngt-logo-[a-f0-9]+\.png$/);
     assert.match(sources[1], /^https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/f_png\/v\d+\/namo-gange\/email-assets\/ngt-diya-[a-f0-9]+\.png$/);
     assert.match(html, /#A94328/);
     assert.doesNotMatch(letter.subject + html + text + whatsapp, /\{\{/);
@@ -334,8 +359,8 @@ test("renders every event message with the shared email branding and authenticat
   const endpoint = "/admin/event-templates";
   assert.equal((await fetch(api + endpoint)).status, 401);
   assert.equal((await admin(endpoint)).status, 200);
-  const { subject, html, whatsapp } = await (await admin(endpoint + "/TGMY-20/preview")).json();
-  assert.match(subject, /Participation enquiry received/);
+  const { subject, html, whatsapp } = await (await admin(endpoint + "/AFF-03/preview")).json();
+  assert.match(subject, /Screening place confirmed/);
   assert.match(html, /data:image\/png;base64/);
   assert.match(html, /data:image\/jpeg;base64/);
   assert.match(whatsapp, /QA-ENQ-2027/);
@@ -353,7 +378,19 @@ test("artwork is referenced in the email body without image attachments", async 
   const mime = message.toString("utf8").replace(/=\r?\n/g, "");
   assert.match(mime, /Content-Type: multipart\/alternative/);
   assert.match(mime, /Content-Type: text\/html/);
-  assert.match(mime, /https:\/\/namogange\.org\/logo\.png/);
+  assert.match(mime, /\/email-assets\/ngt-logo-/);
   assert.match(mime, /\/email-assets\/ngt-diya-/);
   assert.doesNotMatch(mime, /Content-Disposition:|Content-ID:|Content-Type: multipart\/(related|mixed)|Content-Type: image\//i);
+});
+
+test("the festival desk alert carries the entry details but no contact details or screener", () => {
+  const data = { submissionType: "film", title: "Film test", category: "Documentary", duration: 4.5, language: "Hindi", city: "Delhi",
+    registrationReference: "QA-FILM-2027", screener: "https://vimeo.com/123456789", email: "filmmaker@example.test", phone: "+919123456789", name: "Festival Tester" };
+  const { letter, whatsapp } = festivalTeamAlert({ reference: "NGT-ENQ-TEST", createdAt: new Date("2027-01-10T05:00:00Z"), data },
+    "https://admin.example.test/film-festival-submissions?open=1");
+  const { html, text } = renderEmail(letter.spec);
+  const all = letter.subject + html + text + whatsapp;
+  assert.match(letter.subject, /New Arogya Film Festival film submission \| NGT-ENQ-TEST/);
+  for (const value of ["Film test", "Documentary", "4.5 minutes", "QA-FILM-2027", "https://admin.example.test/film-festival-submissions?open=1"]) assert.ok(all.includes(value), value);
+  for (const secret of ["filmmaker@example.test", "9123456789", "Festival Tester", "vimeo.com"]) assert.ok(!all.includes(secret), secret);
 });
