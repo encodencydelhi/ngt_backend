@@ -24,20 +24,16 @@ export interface EmailSpec {
 }
 
 const asset = (name: string) => readFileSync(new URL("./email-assets/" + name, import.meta.url));
-const logoBytes = asset("ngt-logo.png");
-const diyaBytes = asset("ngt-diya.jpg");
-
-/** Inline attachments for email (cid: references work in Gmail, Outlook and Apple Mail). */
-export const emailAttachments = () => [
-  { filename: "ngt-logo.png", content: logoBytes, cid: "ngt-logo", contentType: "image/png", contentDisposition: "inline" as const },
-  { filename: "ngt-diya.jpg", content: diyaBytes, cid: "ngt-diya", contentType: "image/jpeg", contentDisposition: "inline" as const },
-];
-const cidImages = { logo: "cid:ngt-logo", diya: "cid:ngt-diya" };
+const artwork = [
+  { content: asset("ngt-logo.png"), contentType: "image/png" },
+  { content: asset("ngt-diya.jpg"), contentType: "image/jpeg" },
+] as const;
+const emailImages = [
+  "https://namogange.org/logo.png",
+  "https://res.cloudinary.com/dq8fqakjf/image/upload/f_png/v1797317005/namo-gange/email-assets/ngt-diya-38a759774f36.png",
+] as const;
 /** Self-contained images for downloadable receipts (rendered to PDF in the browser). */
-const inlineImages = {
-  logo: "data:image/png;base64," + logoBytes.toString("base64"),
-  diya: "data:image/jpeg;base64," + diyaBytes.toString("base64"),
-};
+const downloadImages = artwork.map(({ content, contentType }) => `data:${contentType};base64,${content.toString("base64")}`);
 
 const map: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export const esc = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, char => map[char]);
@@ -80,7 +76,7 @@ function button(item: EmailButton) {
 }
 
 export function renderEmail(spec: EmailSpec, mode: "email" | "download" = "email") {
-  const images = mode === "email" ? cidImages : inlineImages;
+  const [logo, diya] = mode === "email" ? emailImages : downloadImages;
   const refFields = (spec.reference.fields ?? []).map(row => row.filter(present)).filter(row => row.length);
   const html =
     `<!doctype html><html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"><head>` +
@@ -98,7 +94,7 @@ export function renderEmail(spec: EmailSpec, mode: "email" | "download" = "email
     `<table ${TABLE} width="100%" bgcolor="#FFFDFA" style="width:100%;max-width:640px;background:#FFFDFA;border-top:4px solid #A94328;">` +
     // header
     `<tr><td class="header-pad" style="padding:12px 26px;"><table ${TABLE} width="100%" style="width:100%;"><tr>` +
-    `<td valign="middle" width="44%"><img src="${images.logo}" width="134" height="56" alt="Namo Gange Trust" style="display:block;width:100%;max-width:134px;height:auto;border:0;"></td>` +
+    `<td valign="middle" width="44%"><img src="${logo}" width="134" height="56" alt="Namo Gange Trust" style="display:block;width:100%;max-width:134px;height:auto;border:0;"></td>` +
     `<td valign="middle" align="right" width="56%"><div style="${font(10, 15, "bold")}color:#89341F;">NAMO GANGE TRUST</div>` +
     `<div style="${font(13, 18, "bold")}color:#192538;">${esc(spec.department.toUpperCase())}</div></td></tr></table></td></tr>` +
     // hero
@@ -108,7 +104,7 @@ export function renderEmail(spec: EmailSpec, mode: "email" | "download" = "email
     `<h1 style="margin:0;${font(34, 39, "bold", SERIF)}color:#FFFFFF;">${esc(spec.headline)}<br><em style="font-weight:normal;color:#F3C890;">${esc(spec.headlineAccent)}</em></h1>` +
     `<p lang="hi" style="margin:13px 0 0;color:#F3C890;${font(15, 22, "normal", HINDI)}">सेवा ही साधना है</p></td>` +
     `<td class="stack hero-image" width="42%" valign="middle" align="center" bgcolor="#111D2D" style="background:#111D2D;padding:22px 26px 22px 6px;">` +
-    `<img src="${images.diya}" width="210" height="151" alt="A lit diya beside the Ganga at dawn" style="display:block;margin:0 auto;width:100%;max-width:210px;height:auto;border:1px solid #6B4A2E;border-radius:8px;"></td></tr></table></td></tr>` +
+    `<img src="${diya}" width="210" height="151" alt="A lit diya beside the Ganga at dawn" style="display:block;margin:0 auto;width:100%;max-width:210px;height:auto;border:1px solid #6B4A2E;border-radius:8px;"></td></tr></table></td></tr>` +
     // body
     `<tr><td class="body-pad" style="padding:23px 27px 25px;">` +
     `<p style="margin:0 0 8px;color:#192538;${font(17, 26, "bold")}">${esc(spec.greeting)}</p>` +

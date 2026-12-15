@@ -1,0 +1,617 @@
+{
+  "hero": {
+    "isActive": true,
+    "image": "/event/arogya-film-festival/hero.webp",
+    "imageAlt": "A filmmaker interviews a grower holding a basket of vegetables",
+    "badge": "A Namo Gange Trust Initiative",
+    "eyebrow": "Next edition",
+    "title": "Arogya Film",
+    "titleAccent": "Festival",
+    "subtitle": "Organic Short Film Festival",
+    "theme": "Prakriti Se Jeevan: Cinema for Conscious Living",
+    "description": "Short films about the food we grow, the homes we live in and the choices that shape our well-being.",
+    "primaryHref": "#upcoming-festival",
+    "primaryLabel": "Upcoming Festival",
+    "secondaryHref": "#entry-guidelines",
+    "secondaryLabel": "View Entry Guidelines",
+    "caption": "Illustrative visual"
+  },
+  "upcoming": {
+    "isActive": true,
+    "label": "Upcoming festival",
+    "title": "Organic Short Film Festival",
+    "description": "The 2027 edition of Arogya Film Festival",
+    "finaleLabel": "Grand Finale",
+    "finaleDates": "19–21 August 2027",
+    "venueLabel": "Venue",
+    "venue": "Pragati Maidan, New Delhi, India",
+    "registrationLabel": "Registration window",
+    "registrationDates": "1 January – 1 June 2027",
+    "registrationNote": "Complete registration before submitting.",
+    "deadlineLabel": "Film submission deadline",
+    "deadline": "15 July 2027",
+    "deadlineNote": "Send your finished film by this date.",
+    "actionNote": "Check your category and the entry requirements before applying.",
+    "primaryHref": "#filmmaker-registration",
+    "primaryLabel": "View Registration Details",
+    "secondaryHref": "#entry-guidelines",
+    "secondaryLabel": "View Entry Guidelines",
+    "screeningLabel": "On the big screen",
+    "screeningTitle": "Festival screenings",
+    "image": "/event/arogya-film-festival/festival-screening.webp",
+    "imageAlt": "A cinema audience watches a film set on a farm",
+    "screeningHref": "#awards",
+    "screeningLink": "See Awards & Recognition for the screening dates.",
+    "caption": "Illustrative visual",
+    "registrationHeading": "Filmmaker registration details",
+    "registrationFee": "₹2,500 per filmmaker",
+    "registrationHelp": "Contact the Trust for the approved registration and payment instructions. Use your confirmed registration reference and the same email address to submit your film.",
+    "registrationHref": "",
+    "registrationContactHref": "mailto:info@namogange.org?subject=Arogya%20Film%20Festival%20%7C%20Filmmaker%20registration",
+    "registrationButtonLabel": "Ask About Filmmaker Registration"
+  },
+  "about": {
+    "isActive": true,
+    "label": "About the festival",
+    "title": "Arogya Film",
+    "titleAccent": "Festival",
+    "organiser": "Namo Gange Trust",
+    "description": "started the festival to make health and well-being easier to understand through short films.",
+    "purposeLabel": "Our purpose",
+    "purpose": "Show how organic food, sustainable living and everyday habits shape our well-being.",
+    "visionLabel": "Our vision",
+    "vision": "Give audiences and filmmakers a place to talk about these choices and take those conversations back to their communities.",
+    "image": "/event/arogya-film-festival/filmmaker-conversation.webp",
+    "imageAlt": "Two women take part in a panel discussion after a screening",
+    "caption": "Filmmakers and audiences in conversation after a screening",
+    "captionNote": "Illustrative visual"
+  },
+  "categories": {
+    "isActive": true,
+    "label": "Festival theme & film categories",
+    "title": "Five ways to tell your story",
+    "description": "Choose the category that fits the short film you want to make.",
+    "badge": "Proposed categories",
+    "items": [
+      {
+        "title": "Farm-to-Plate & Organic Food",
+        "image": "/event/arogya-film-festival/category-farm.webp",
+        "description": "Follow food from the soil to the people who grow, cook and eat it.",
+        "idea": "A grower traces one crop from seed to supper."
+      },
+      {
+        "title": "Conscious Living & Eco-Homes",
+        "image": "/event/arogya-film-festival/category-home.webp",
+        "description": "Tell stories about homes and communities that use resources more carefully.",
+        "idea": "A family redesigns its home to save water."
+      },
+      {
+        "title": "Health, Ayurveda & Holistic Wellness",
+        "image": "/event/arogya-film-festival/category-wellness.webp",
+        "description": "Explore well-being and traditional practices through a personal or community story.",
+        "idea": "A family documents a traditional wellness routine."
+      },
+      {
+        "title": "Youth & Micro-Films",
+        "image": "/event/arogya-film-festival/category-youth.webp",
+        "description": "Use a very short film to share one clear idea about conscious living.",
+        "idea": "A student films one low-waste habit in a day."
+      },
+      {
+        "title": "Social Impact Documentaries",
+        "image": "/event/arogya-film-festival/category-documentary.webp",
+        "description": "Document a community initiative. Show who it reached and what changed.",
+        "idea": "Residents track the results of a waste project."
+      }
+    ],
+    "ideaLabel": "Story idea",
+    "durationLabel": "Duration · 3–5 minutes",
+    "noteLabel": "5-minute maximum",
+    "note": "The same limit applies across all categories. The official call will confirm the remaining entry rules and youth eligibility."
+  },
+  "timeline": {
+    "isActive": true,
+    "label": "Entry & selection timeline",
+    "title": "From registration to the Grand Finale",
+    "description": "How to enter your film and where the screenings take place.",
+    "sideLabel": "Before you start",
+    "sideDescription": "Prepare your film title, synopsis, language and category.",
+    "sideHref": "#entry-guidelines",
+    "sideCta": "View Entry Guidelines",
+    "image": "/event/arogya-film-festival/film-editing.webp",
+    "imageAlt": "A filmmaker edits footage of a farm",
+    "items": [
+      {
+        "label": "Registration",
+        "title": "Register for the festival",
+        "description": "Complete the festival registration first. Registering does not submit your film.",
+        "href": "#filmmaker-registration",
+        "linkLabel": "See Registration Dates"
+      },
+      {
+        "label": "Film entry",
+        "title": "Submit your film",
+        "description": "Send your film details, a viewable screener link and the required declaration before the deadline.",
+        "href": "#film-submission",
+        "linkLabel": "Use the official film submission form."
+      },
+      {
+        "label": "Screenings & review",
+        "title": "NGT Auditorium screenings",
+        "date": "20–21 July 2027",
+        "description": "Mohan Nagar, Ghaziabad, Uttar Pradesh, India."
+      },
+      {
+        "label": "Grand Finale",
+        "title": "Screening of the Top 10 films",
+        "date": "20 August 2027",
+        "description": "Pragati Maidan, New Delhi, India."
+      }
+    ]
+  },
+  "awards": {
+    "isActive": true,
+    "label": "Arogya Film Festival · 2027",
+    "title": "Awards, Prizes & Recognition",
+    "description": "Cash prizes and recognition for the Top 10 Grand Finale films.",
+    "tableLabel": "Festival cash prizes",
+    "awardColumn": "Award",
+    "cashColumn": "Cash prize",
+    "extraColumn": "Also included",
+    "items": [
+      {
+        "rank": "1st",
+        "title": "First Prize",
+        "cash": "₹51,000",
+        "extra": "Trophy + certificate"
+      },
+      {
+        "rank": "2nd",
+        "title": "Second Prize",
+        "cash": "₹31,000",
+        "extra": "Trophy + certificate"
+      },
+      {
+        "rank": "3rd",
+        "title": "Third Prize",
+        "cash": "₹21,000",
+        "extra": "Trophy + certificate"
+      },
+      {
+        "rank": "×7",
+        "title": "Consolation Prizes",
+        "cash": "₹3,100 each",
+        "extra": "Medal + certificate"
+      }
+    ],
+    "note": "A submitted film does not automatically qualify for an award.",
+    "screeningLabel": "Grand Finale honours",
+    "screeningTitle": "Celebrating the finalists",
+    "image": "/event/arogya-film-festival/finalist-award.webp",
+    "imageAlt": "A finalist receives a trophy on stage",
+    "buttonHref": "#selection-process",
+    "buttonLabel": "See Selection Process"
+  },
+  "guidelines": {
+    "isActive": true,
+    "label": "Rules, eligibility & submission guidelines",
+    "title": "Before you submit your film",
+    "description": "Arogya Film Festival · Review the requirements and check which details are still pending.",
+    "items": [
+      {
+        "label": "To be announced",
+        "title": "Eligibility & entries",
+        "description": "Age rules, including youth eligibility, and any limit on entries per filmmaker will be published in the official call."
+      },
+      {
+        "label": "Confirmed",
+        "title": "Film duration",
+        "description": "All five categories have a running time of 3–5 minutes. The maximum is 5 minutes. Check the official call for how credits are counted."
+      },
+      {
+        "label": "Proposed",
+        "title": "File & screening format",
+        "description": "MP4 or MOV in HD or 4K is proposed. Check the official call for the final file and screener specifications."
+      },
+      {
+        "label": "Proposed",
+        "title": "Language & subtitles",
+        "description": "English or Hindi subtitles are proposed. The official call will confirm accepted film languages and subtitle requirements."
+      },
+      {
+        "label": "Rights declaration",
+        "title": "Originality & permissions",
+        "description": "Submit only films you are authorised to share. Make sure you have permission to use and share the footage, music and other material in your film."
+      },
+      {
+        "label": "Confirmed fee",
+        "title": "Registration fee",
+        "date": "₹2,500",
+        "description": "See the official call for participation terms."
+      }
+    ],
+    "registrationLinkLabel": "Filmmaker Registration Details",
+    "registrationLinkHref": "#filmmaker-registration"
+  },
+  "jury": {
+    "isActive": true,
+    "label": "Arogya Film Festival · 2027",
+    "title": "Jury & Advisory Panel",
+    "description": "Three areas of expertise the festival plans to bring together.",
+    "items": [
+      {
+        "label": "Jury expertise",
+        "title": "Film & Storytelling",
+        "description": "Consider how clearly a film tells its story and how its visuals and sound support it."
+      },
+      {
+        "label": "Jury expertise",
+        "title": "Organic Farming",
+        "description": "Advise on how films portray organic farming, food systems and sustainability."
+      },
+      {
+        "label": "Advisory expertise",
+        "title": "Health & Well-being",
+        "description": "Provide context on health and wellness themes and support responsible discussion."
+      }
+    ],
+    "noteLabel": "Appointments pending",
+    "note": "Names, roles and short bios will be shared after confirmation.",
+    "screeningLabel": "Behind film selection",
+    "screeningTitle": "A film review session",
+    "image": "/event/arogya-film-festival/jury-review.webp",
+    "imageAlt": "Three people review a film together in a screening room",
+    "buttonHref": "#selection-process",
+    "buttonLabel": "See Selection Process"
+  },
+  "filmSubmission": {
+    "isActive": true,
+    "label": "For filmmakers",
+    "title": "Submit your film",
+    "description": "Enter the reference and email from your confirmed filmmaker registration.",
+    "buttonLabel": "Submit Film",
+    "successMessage": "Film submission received.",
+    "hintLabel": "Need a registration reference?",
+    "hint": "Check the filmmaker registration details or contact the Trust.",
+    "registrationLinkHref": "#filmmaker-registration",
+    "registrationLinkLabel": "See registration details",
+    "opensAt": "",
+    "closesAt": ""
+  },
+  "attendeeRegistration": {
+    "isActive": true,
+    "label": "For attendees",
+    "title": "Register as an attendee",
+    "description": "Request a place at a festival screening.",
+    "buttonLabel": "Register as Attendee",
+    "successMessage": "Screening request received. Please wait for confirmation.",
+    "hintLabel": "After you register",
+    "hint": "Please wait for confirmation before planning your visit.",
+    "items": [
+      {
+        "title": "NGT Auditorium screenings · 20–21 July 2027",
+        "sessionId": "ngt-auditorium-july-2027"
+      },
+      {
+        "title": "Top 10 films screening · 20 August 2027",
+        "sessionId": "grand-finale-top-10-2027"
+      }
+    ],
+    "opensAt": "",
+    "closesAt": ""
+  },
+  "programme": {
+    "isActive": true,
+    "label": "Arogya Film Festival · 2027",
+    "title": "Event Day Experience",
+    "description": "What’s planned for festival visitors.",
+    "image": "/event/arogya-film-festival/community-screening.webp",
+    "imageAlt": "Festival visitors sample food at a community screening",
+    "caption": "A community film screening and organic food tasting",
+    "captionNote": "Illustrative visual",
+    "items": [
+      {
+        "title": "Short-film screenings",
+        "description": "Watch short films about food, sustainable living and well-being."
+      },
+      {
+        "title": "Filmmaker Q&A",
+        "description": "Ask filmmakers about the stories and choices behind their films."
+      },
+      {
+        "title": "Organic food tasting",
+        "description": "Sample seasonal foods and learn how they are grown."
+      },
+      {
+        "title": "Workshops",
+        "description": "Explore practical ideas for everyday food and lifestyle choices."
+      }
+    ],
+    "buttonHref": "#attendee-registration",
+    "buttonLabel": "Register as Attendee",
+    "actionNote": "Activity details and session times will be in the final programme."
+  },
+  "partners": {
+    "isActive": true,
+    "label": "Arogya Film Festival · 2027",
+    "title": "Partners, Sponsors & Supporting Organisations",
+    "description": "Ways to support the Organic Short Film Festival.",
+    "sideLabel": "Festival organiser",
+    "sideTitle": "Namo Gange Trust",
+    "sideDescription": "Help bring short films and conversations about conscious living to more people.",
+    "sideHref": "mailto:info@namogange.org?subject=Arogya%20Film%20Festival%20%7C%20Partnership%20enquiry",
+    "sideCta": "Enquire About Partnership",
+    "image": "/event/arogya-film-festival/festival-partners.webp",
+    "imageAlt": "A group of festival partners talk around a table",
+    "items": [
+      {
+        "label": "Lead support",
+        "title": "Title Sponsor",
+        "description": "Support festival delivery, screenings and outreach as the lead sponsor."
+      },
+      {
+        "label": "Organic sector",
+        "title": "Organic Brand Partners",
+        "description": "Share expertise in organic food and farming or help support programme activities."
+      },
+      {
+        "label": "Outreach",
+        "title": "Media Partners",
+        "description": "Share festival updates and help more people discover the films and screenings."
+      },
+      {
+        "label": "Education",
+        "title": "Academic & Film Institutes",
+        "description": "Connect students, educators and emerging filmmakers with festival learning opportunities."
+      }
+    ],
+    "noteLabel": "What to include",
+    "note": "Your organisation’s name, the role you’re interested in, and how you’d like to help."
+  },
+  "editions": {
+    "isActive": true,
+    "label": "From the festival archive",
+    "title": "Glimpses from past editions",
+    "description": "Three editions brought health and wellness stories to audiences in Delhi, Ghaziabad and Noida.",
+    "badge": "2017–2019",
+    "items": [
+      {
+        "label": "First edition · 2017",
+        "title": "International Yoga Film Festival",
+        "date": "20 March 2017",
+        "venue": "ICCR Azad Bhavan, Delhi",
+        "description": "Short films explored yoga in everyday life.",
+        "image": "/event/arogya-film-festival/archive-2017.webp",
+        "caption": "Festival archive slide"
+      },
+      {
+        "label": "Second edition · 2018",
+        "title": "International Ayuryog Film Festival",
+        "date": "6 January 2018",
+        "venue": "ITS College, Ghaziabad",
+        "description": "Films explored yoga, Ayurveda and the environment. Inaugurated by UP Minister of State Atul Garg.",
+        "image": "/event/arogya-film-festival/archive-2018.webp",
+        "caption": "Original festival poster"
+      },
+      {
+        "label": "Third edition · 2019",
+        "title": "Arogya Film Festival",
+        "date": "4 February 2019",
+        "venue": "Marwah Studios, Noida",
+        "description": "The screenings marked World Cancer Day.",
+        "caption": "Programme recap"
+      }
+    ],
+    "recapLabel": "2019 screening recap",
+    "recapTitle": "World Cancer Day",
+    "recapDescription": "Cancer awareness through cinema",
+    "archiveLabel": "Explore the archive",
+    "primaryHref": "#award-winning-films",
+    "primaryLabel": "View Award-Winning Films",
+    "secondaryHref": "#screening-recap",
+    "secondaryLabel": "View 2019 Screening Recap"
+  },
+  "winningFilms": {
+    "isActive": true,
+    "label": "From the festival archive",
+    "title": "Past Award-Winning Films",
+    "description": "First International Yoga Film Festival · 20 March 2017 · ICCR Azad Bhavan, Delhi",
+    "badge": "2017 · First edition",
+    "items": [
+      {
+        "label": "First Prize",
+        "title": "Swarg Ya Nark",
+        "credit": "Aditya Narayan Ojha",
+        "image": "/event/arogya-film-festival/swarg-ya-nark.webp",
+        "videoHref": ""
+      },
+      {
+        "label": "Second Prize",
+        "title": "Scent of Yoga",
+        "credit": "Atul Bisht",
+        "image": "/event/arogya-film-festival/scent-of-yoga.webp",
+        "videoHref": ""
+      },
+      {
+        "label": "Third Prize",
+        "title": "Yoga in Life",
+        "credit": "Saurabh Suman Jha",
+        "image": "/event/arogya-film-festival/yoga-in-life.webp",
+        "videoHref": ""
+      }
+    ],
+    "creditLabel": "Filmmaker",
+    "noteLabel": "Archive note",
+    "note": "Prize ranks and thumbnails are from the 2017 awards slide. Play buttons are examples only. No verified video links are available."
+  },
+  "recap": {
+    "isActive": true,
+    "label": "Arogya Film Festival · 2019 Archive",
+    "title": "World Cancer Day Screening Recap",
+    "description": "4 February 2019 · Marwah Studios, Film City, Noida",
+    "badge": "Video layout demo",
+    "dedication": "Dedicated to people affected by cancer and to survivors.",
+    "items": [
+      {
+        "title": "Caged",
+        "credit": "Abhas Kumar",
+        "image": "/event/arogya-film-festival/caged.webp",
+        "imageAlt": "Person looking through a barred window",
+        "videoHref": ""
+      },
+      {
+        "title": "Cancer: An Ill Effect of Alcohol and Tobacco",
+        "credit": "Shabir Anees",
+        "image": "/event/arogya-film-festival/cancer.webp",
+        "imageAlt": "Glass of water beside a notebook",
+        "videoHref": ""
+      },
+      {
+        "title": "A Ray of Hope",
+        "credit": "Raj Dutta",
+        "image": "/event/arogya-film-festival/ray-of-hope.webp",
+        "imageAlt": "Sunlight streaming into a corridor",
+        "videoHref": ""
+      },
+      {
+        "title": "Zehar",
+        "credit": "Abhishek Singh",
+        "image": "/event/arogya-film-festival/zehar.webp",
+        "imageAlt": "A narrow street at dusk",
+        "videoHref": ""
+      },
+      {
+        "title": "Life in Smoke",
+        "credit": "Gianluca Fratellini",
+        "image": "/event/arogya-film-festival/life-in-smoke.webp",
+        "imageAlt": "A person looking across a hazy city",
+        "videoHref": ""
+      }
+    ],
+    "filmLabel": "Film",
+    "screenedLabel": "Screened",
+    "creditLabel": "Director",
+    "noteLabel": "Layout preview only",
+    "note": "Thumbnails are illustrative, not original film stills. Play buttons are examples only. No verified video links are available."
+  },
+  "impact": {
+    "isActive": true,
+    "label": "Arogya Film Festival · Festival impact",
+    "title": "Short films. Real conversations.",
+    "description": "Namo Gange Trust uses short films to bring health, wellness and the environment into public conversation while giving filmmakers a platform for stories that matter.",
+    "items": [
+      {
+        "label": "2017 · First edition",
+        "value": "218",
+        "title": "Entries reported",
+        "foot": "17 selected for screening"
+      },
+      {
+        "label": "2018 · Second edition",
+        "value": "980+",
+        "title": "Films submitted",
+        "foot": "Health, wellness & environment"
+      },
+      {
+        "label": "2018 · Second edition",
+        "value": "80+",
+        "title": "Countries represented",
+        "foot": "Among the films submitted"
+      },
+      {
+        "label": "2019 · Third edition",
+        "value": "5",
+        "title": "Films screened",
+        "foot": "World Cancer Day programme"
+      }
+    ],
+    "pointsLabel": "What the festival makes possible",
+    "storiesTitle": "A screen for meaningful stories",
+    "storiesDescription": "Selected screenings bring filmmakers’ work to audiences and make room for perspectives from different countries.",
+    "healthTitle": "A way to discuss public health",
+    "healthDescription": "The 2019 World Cancer Day programme used film to raise awareness and was dedicated to people affected by cancer and survivors.",
+    "buttonHref": "#past-editions",
+    "buttonLabel": "Explore Past Editions",
+    "actionNote": "Figures reflect entries and screenings, not audience totals.",
+    "sources": "Sources · NGT festival archive (2017) · Navbharat Times (2018) · World Cancer Day programme coverage (2019)",
+    "image": "/event/arogya-film-festival/festival-impact.webp",
+    "imageAlt": "A filmmaker answers questions from the audience",
+    "photoTitle": "The conversation continues",
+    "photoDescription": "Film gives audiences a shared starting point for asking questions and hearing new perspectives."
+  },
+  "contact": {
+    "isActive": true,
+    "label": "Arogya Film Festival · 2027",
+    "title": "FAQs & Contact Desk",
+    "description": "Answers for filmmakers, screening attendees and festival partners.",
+    "navigationLabel": "Festival quick links",
+    "linksLabel": "Quick links",
+    "primaryHref": "#entry-guidelines",
+    "primaryLabel": "Entry Guidelines",
+    "secondaryHref": "#attendee-registration",
+    "secondaryLabel": "Attendee Registration",
+    "filmmakerLabel": "For filmmakers",
+    "filmmakerFaqs": [
+      {
+        "question": "When can I register and submit?",
+        "answer": "Register from 1 January to 1 June 2027. Submit your film separately by 15 July 2027."
+      },
+      {
+        "question": "What is the filmmaker registration fee?",
+        "answer": "The filmmaker registration fee is ₹2,500. See Entry Guidelines for participation terms."
+      },
+      {
+        "question": "How long can my short film be?",
+        "answer": "All categories use a 3–5 minute running time. Check the official call for how credits are counted."
+      },
+      {
+        "question": "How do I send my film?",
+        "answer": "Use the Film Submission form with a screener link. Test the link in a private browser first."
+      },
+      {
+        "question": "Does my entry guarantee a screening?",
+        "answer": "No. Film selections are announced separately after review."
+      }
+    ],
+    "attendeeLabel": "For attendees",
+    "attendeeFaqs": [
+      {
+        "question": "When and where is the Grand Finale?",
+        "answer": "19–21 August 2027 at Pragati Maidan, New Delhi. Check the final programme for session times."
+      },
+      {
+        "question": "Where are the July screenings?",
+        "answer": "20–21 July 2027 at NGT Auditorium, Mohan Nagar, Ghaziabad, Uttar Pradesh."
+      },
+      {
+        "question": "When will the Top 10 films be screened?",
+        "answer": "20 August 2027 at Pragati Maidan. The Top 10 screening is part of the Grand Finale."
+      },
+      {
+        "question": "How do I request a place at a screening?",
+        "answer": "Use the Attendee Registration form on this page. Wait for confirmation before planning your visit."
+      },
+      {
+        "question": "Can I ask about accessibility?",
+        "answer": "Yes. Email the Trust with the session you wish to attend and the support you need."
+      }
+    ],
+    "contactLabel": "Contact the Trust",
+    "organiser": "Namo Gange Trust",
+    "role": "Organiser · Arogya Film Festival",
+    "emailLabel": "Email",
+    "email": "info@namogange.org",
+    "phoneLabel": "Trust office",
+    "phone": "+91 96549 00525",
+    "emailCta": "Email the Trust",
+    "phoneCta": "Call Trust Office",
+    "partnerLabel": "Partnership enquiries",
+    "partnerNote": "Email your organisation’s name and a brief proposal.",
+    "filmLabel": "Film enquiries",
+    "filmNote": "Include your film title and the email address you registered with.",
+    "visitLabel": "Visit enquiries",
+    "visitNote": "Mention the screening date and the session you’re asking about.",
+    "emailHref": "mailto:info@namogange.org?subject=Arogya%20Film%20Festival%202027",
+    "phoneHref": "tel:+919654900525"
+  }
+}

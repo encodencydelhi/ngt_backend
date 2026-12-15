@@ -2,6 +2,11 @@ import {
   AROGYA_SANGOSHTHI_PAGE_DEFAULT,
   AROGYA_SANGOSHTHI_PAGE_KEY,
 } from "./sitePageDefaultsArogyaSangoshthi.js";
+import {
+  AROGYA_FILM_FESTIVAL_PAGE_DEFAULT,
+  AROGYA_FILM_FESTIVAL_PAGE_KEY,
+} from "./sitePageDefaultsArogyaFilmFestival.js";
+import { GRAND_MASTER_YOGA_PAGE_DEFAULT, GRAND_MASTER_YOGA_PAGE_KEY } from "./sitePageDefaultsGrandMasterYoga.js";
 import { EXTRA_SITE_PAGE_DEFAULTS } from "./sitePageDefaultsExtra.js";
 import { AYUSH_MITRA_PAGE_DEFAULTS, AYUSH_MITRA_PAGE_KEY } from "./sitePageDefaultsAyushMitra.js";
 import {
@@ -9,11 +14,15 @@ import {
   DONATE_MISSION_PAGE_KEYS,
 } from "./sitePageDefaultsDonateMissions.js";
 
-export const SITE_PAGE_KEYS = ["contactUs","csr","support","volunteer","membership","studentCampus","services","missions",AYUSH_MITRA_PAGE_KEY,"events","eventLanding",AROGYA_SANGOSHTHI_PAGE_KEY,"preBooking","pastEvents","donate",...DONATE_MISSION_PAGE_KEYS,"media","photos","tvVideo","onlineNews","newsletter","resources","blogDetail","career","siteLayout","home"];
+export const PUBLISH_PROTECTED_SITE_PAGE_KEYS = new Set([AROGYA_SANGOSHTHI_PAGE_KEY, AROGYA_FILM_FESTIVAL_PAGE_KEY, GRAND_MASTER_YOGA_PAGE_KEY]);
+
+export const SITE_PAGE_KEYS = ["contactUs","csr","support","volunteer","membership","studentCampus","services","missions",AYUSH_MITRA_PAGE_KEY,"events","eventLanding",...PUBLISH_PROTECTED_SITE_PAGE_KEYS,"preBooking","pastEvents","donate",...DONATE_MISSION_PAGE_KEYS,"media","photos","tvVideo","onlineNews","newsletter","resources","blogDetail","career","siteLayout","home"];
 
 export const SITE_PAGE_DEFAULTS = {
   ...EXTRA_SITE_PAGE_DEFAULTS,
   [AROGYA_SANGOSHTHI_PAGE_KEY]: AROGYA_SANGOSHTHI_PAGE_DEFAULT,
+  [AROGYA_FILM_FESTIVAL_PAGE_KEY]: AROGYA_FILM_FESTIVAL_PAGE_DEFAULT,
+  [GRAND_MASTER_YOGA_PAGE_KEY]: GRAND_MASTER_YOGA_PAGE_DEFAULT,
   ...DONATE_MISSION_PAGE_DEFAULTS,
   ...AYUSH_MITRA_PAGE_DEFAULTS,
   contactUs: {
@@ -4026,7 +4035,7 @@ export const SITE_PAGE_DEFAULTS = {
             { title: "Anna Sewa", desc: "Serving nutritious meals with love, compassion, and dignity to the needy.", slug: "anna-sewa", image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797005346/site_pages/defaults/site_pages/defaults/OurInitiatives/ourIni12.png" },
             { title: "NGT Farms", desc: "Promoting sustainable natural farming and eco-friendly agriculture.", slug: "ngt-farms", image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797005347/site_pages/defaults/site_pages/defaults/OurInitiatives/ourIni13.png" },
             { title: "Grand Master of Yoga", desc: "Honoring yogic excellence and spreading ancient wisdom globally.", slug: "grand-master-of-yoga", image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797005348/site_pages/defaults/site_pages/defaults/OurInitiatives/ourIni14.png" },
-            { title: "Arogya Sangoshti", desc: "A platform for Ayurvedic experts to share research and healing wisdom.", slug: "arogya-sangoshti", image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797005348/site_pages/defaults/site_pages/defaults/OurInitiatives/ourIni15.png" },
+            { title: "Arogya Sangoshthi", desc: "A platform for Ayurvedic experts to share research and healing wisdom.", slug: "arogya-sangoshthi", image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797005348/site_pages/defaults/site_pages/defaults/OurInitiatives/ourIni15.png" },
             { title: "Rangshala", desc: "A celebration of India’s art, culture, theatre and traditional heritage.", slug: "rangshala", image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797005349/site_pages/defaults/site_pages/defaults/OurInitiatives/ourIni16.png" },
             { title: "Ayush Mitra", desc: "Youth volunteers promoting health awareness and holistic living.", slug: "ayush-mitra", image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797005350/site_pages/defaults/site_pages/defaults/OurInitiatives/ourIni17.png" },
           ],

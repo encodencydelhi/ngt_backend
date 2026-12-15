@@ -1,5 +1,5 @@
 import express from "express";
-import { AROGYA_SANGOSHTHI_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsArogyaSangoshthi.js";
+import { PUBLISH_PROTECTED_SITE_PAGE_KEYS } from "../../models/site_pages/sitePageDefaults.js";
 import {
   getSiteDefaults,
   getSitePage,
@@ -21,7 +21,7 @@ export function createSitePageRoutes(auth) {
   router.put("/:key/seo", ...permit(), updateSeo);
   router.post("/:key/reset", ...permit(), resetSitePage);
   router.get("/:key", async (req, res, next) => {
-    if (req.params.key === AROGYA_SANGOSHTHI_PAGE_KEY && req.get("Authorization")) {
+    if (PUBLISH_PROTECTED_SITE_PAGE_KEYS.has(req.params.key) && req.get("Authorization")) {
       await auth.loadIdentity(req, res);
     }
     return getSitePage(req, res, next);

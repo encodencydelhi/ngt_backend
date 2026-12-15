@@ -9,6 +9,7 @@ import cloudinary from "./src/config/cloudinary.js";
 import { loadConfig, trustedProxies } from "./src/secure/env.ts";
 import { createUploads } from "./src/secure/uploads.ts";
 import { createForms, formIndexes, turnstileSelfCheck } from "./src/secure/forms.ts";
+import { createEventTemplateRoutes } from "./src/secure/eventTemplateRoutes.ts";
 import { createDonations, donationIndexes } from "./src/secure/donations.ts";
 import { createAuth } from "./src/secure/auth.ts";
 import { createStaffRouter } from "./src/secure/staff.ts";
@@ -167,6 +168,7 @@ export function createApp(config) {
   // Media & Press: website feed, visitor counts and Admin → Media Feed (media.* permissions)
   app.use("/api/v1", createMedia(config, auth).router);
   app.use("/api/v1", createNotifications(auth).router);
+  app.use("/api/v1", createEventTemplateRoutes(auth));
   // Ayush Mitra: provider assignment, registration payment and activation (Admin → Ayush Mitra Requests / Providers)
   app.use("/api/v1", ayush.router);
   app.use("/api/v1", createCareers(config, auth, intake));

@@ -266,7 +266,7 @@ export function formTeamWhatsApp(record: FormRecord, adminOrigin: string) {
     message && short(plain(message), 600),
     "",
     "Submitted on: " + dateTime(record.createdAt),
-    "Open in admin panel: " + adminOrigin.replace(/\/$/, "") + "/forms/" + record.kind,
+    "Open in admin panel: " + adminOrigin.replace(/\/$/, "") + (record.adminPath ?? "/forms/" + record.kind),
     "",
     "*Action Required*",
     c.action,

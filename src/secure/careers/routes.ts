@@ -15,8 +15,7 @@ import { email as emailField, mobile, normalize, objectId, opaqueToken, text } f
 import { inspectPdf, virusScan } from "../fileScan.ts";
 import { siteSettings } from "../siteSettings.ts";
 import { pushNotification } from "../notifications.ts";
-import { mail, sendLetter } from "../mail.ts";
-import { emailAttachments, renderEmail } from "../emailLayout.ts";
+import { sendLetter } from "../mail.ts";
 import { sendWhatsApp, alertTeam } from "../whatsapp.ts";
 import {
   analyses, applicationEvents, applications, candidates, careerConfig, careerEvents, careerFiles, careerOptions, jobs, jobDefaults, nextApplicationId,
@@ -1022,7 +1021,7 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
           const s = (analysis ?? app.scoreSnapshot ?? {}) as Partial<CvAnalysis>;
           const score = Math.round(Number(s.matchScore ?? 0)) || 0;
           const c = (candidate ?? app.candidateSnapshot ?? {}) as Partial<Candidate>;
-          const attachments: Array<{ filename: string; content: Buffer; cid?: string; contentType?: string; contentDisposition?: "inline" | "attachment" }> = [...emailAttachments()];
+          const attachments: Array<{ filename: string; content: Buffer; contentType?: string }> = [];
           let cvFileName = "";
           if (mailPlan.share.includes("Uploaded CV (Resume)") && candidate?.cv.fileId) {
             const file = await readFile(candidate.cv.fileId);
@@ -1035,8 +1034,7 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
             job: { title: job?.title ?? "Unknown position", department: job?.department, screeningQuestions: job?.screeningQuestions ?? [] },
             analysis: { score, result: aiResultFor(score, s.eligibilityThreshold ?? job?.eligibilityThreshold), summary: str(s.explanation), strengths: strings(s.strengths), gaps: strings(s.gaps) },
             whyInterested: str(app.whyInterested), applicationDetails: app.applicationDetails, cvFileName }, adminOrigin);
-          const { html, text: plainText } = renderEmail(letter.spec, "email");
-          await mail(config, mailPlan.to, letter.subject, plainText, { html, cc: mailPlan.cc, bcc: mailPlan.bcc, attachments });
+          await sendLetter(config, mailPlan.to, letter, { cc: mailPlan.cc, bcc: mailPlan.bcc, attachments });
           email = { sent: true };
         } catch {
           email = { sent: false, error: "Email could not be sent" };
