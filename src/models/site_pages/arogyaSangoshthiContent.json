@@ -64,8 +64,7 @@
     "logoImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797249252/site_pages/defaults/event/arogya-sangoshthi/spotlight-logo.webp",
     "logoImageAlt": "Arogya Sangoshthi",
     "spotlightImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797249254/site_pages/defaults/event/arogya-sangoshthi/seminar-spotlight.webp",
-    "spotlightImageAlt": "Illustrative seminar scene with a speaker and panel on stage, and delegates seated in front.",
-    "spotlightCaption": "Illustrative image",
+    "spotlightImageAlt": "Seminar scene with a speaker and panel on stage, and delegates seated in front.",
     "registrationNote": "For August registration,",
     "registrationNoteEmphasis": "contact the Conference Desk"
   },
@@ -202,8 +201,8 @@
     "followUpText": "Get in touch with the conference team.",
     "contactLabel": "Contact Conference Desk",
     "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797249265/site_pages/defaults/event/arogya-sangoshthi/faq-information-desk.webp",
-    "imageAlt": "Illustrative image of a seminar information desk assisting two delegates.",
-    "imageCaption": "Illustrative image",
+    "imageAlt": "Image of a seminar information desk assisting two delegates.",
+    "imageCaption": "",
     "items": [
       {
         "category": "Registration",

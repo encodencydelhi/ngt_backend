@@ -15,7 +15,7 @@
     "openStateText": "Registration open · 1 January – 1 June 2027.",
     "closedStateText": "Registration closed on 1 June 2027.",
     "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797244744/site_pages/defaults/event/grand-master-of-yoga/hero.png",
-    "imageAlt": "Illustrative visual of an adult yoga practitioner outdoors."
+    "imageAlt": "Visual of an adult yoga practitioner outdoors."
   },
   "upcoming": {
     "isActive": true,
@@ -84,9 +84,18 @@
     "barText": "Compare the Adult and Junior categories and what each one looks for.",
     "ctaLabel": "Explore Adult & Junior Tracks",
     "items": [
-      { "title": "Prepare with Purpose", "text": "Set a clear training goal. Work on steadiness and breath awareness, and practise explaining why you use a technique." },
-      { "title": "Build Confidence on Stage", "text": "Get comfortable demonstrating yoga in front of others. Junior participants can show age-appropriate practice and explain it in their own words." },
-      { "title": "Learn from Peers", "text": "See how other participants approach the same posture or principle, and take useful ideas back to your own practice." }
+      {
+        "title": "Prepare with Purpose",
+        "text": "Set a clear training goal. Work on steadiness and breath awareness, and practise explaining why you use a technique."
+      },
+      {
+        "title": "Build Confidence on Stage",
+        "text": "Get comfortable demonstrating yoga in front of others. Junior participants can show age-appropriate practice and explain it in their own words."
+      },
+      {
+        "title": "Learn from Peers",
+        "text": "See how other participants approach the same posture or principle, and take useful ideas back to your own practice."
+      }
     ]
   },
   "adultTrack": {
@@ -105,11 +114,26 @@
     "imageAlt": "A yoga participant demonstrating a standing asana outdoors.",
     "infoText": "18 or over on 1 June 2027. A yoga course completion certificate from a recognised organisation is required. Expect asanas, practice and teaching, yoga theory and philosophy, and a Viva during the in-person round.",
     "items": [
-      { "title": "Asana, Breath & Meditation", "text": "Practise steadiness, alignment, pranayama and mental focus." },
-      { "title": "Yoga Theory & Philosophy", "text": "Explain the Eight Limbs, Yama, Niyama and their application." },
-      { "title": "Teaching & Demonstration", "text": "Use clear instructions and explain suitable adaptations." },
-      { "title": "Discipline & Yogic Values", "text": "Show self-discipline, respect and responsible conduct." },
-      { "title": "Viva & Communication", "text": "Explain your choices and answer questions during the in-person selection round." }
+      {
+        "title": "Asana, Breath & Meditation",
+        "text": "Practise steadiness, alignment, pranayama and mental focus."
+      },
+      {
+        "title": "Yoga Theory & Philosophy",
+        "text": "Explain the Eight Limbs, Yama, Niyama and their application."
+      },
+      {
+        "title": "Teaching & Demonstration",
+        "text": "Use clear instructions and explain suitable adaptations."
+      },
+      {
+        "title": "Discipline & Yogic Values",
+        "text": "Show self-discipline, respect and responsible conduct."
+      },
+      {
+        "title": "Viva & Communication",
+        "text": "Explain your choices and answer questions during the in-person selection round."
+      }
     ]
   },
   "juniorTrack": {
@@ -128,11 +152,26 @@
     "imageAlt": "A Junior yoga participant demonstrating a standing posture.",
     "infoText": "Ages 8–17 on 1 June 2027. A parent or guardian must consent. No certificate is required. Participants are assessed in age-appropriate groups with one set of Junior awards.",
     "items": [
-      { "title": "Asana & Balance", "text": "Practise age-appropriate poses with steadiness and control." },
-      { "title": "Breath & Focus", "text": "Use simple breathing and attention exercises." },
-      { "title": "Yoga Knowledge", "text": "Recognise basic poses and explain their purpose in simple words." },
-      { "title": "Demonstration & Viva", "text": "Show a short sequence and explain it in your own words." },
-      { "title": "Yogic Values & Fair Play", "text": "Show discipline, patience, respect and sportsmanship." }
+      {
+        "title": "Asana & Balance",
+        "text": "Practise age-appropriate poses with steadiness and control."
+      },
+      {
+        "title": "Breath & Focus",
+        "text": "Use simple breathing and attention exercises."
+      },
+      {
+        "title": "Yoga Knowledge",
+        "text": "Recognise basic poses and explain their purpose in simple words."
+      },
+      {
+        "title": "Demonstration & Viva",
+        "text": "Show a short sequence and explain it in your own words."
+      },
+      {
+        "title": "Yogic Values & Fair Play",
+        "text": "Show discipline, patience, respect and sportsmanship."
+      }
     ]
   },
   "howToParticipate": {
@@ -151,10 +190,22 @@
     "barNote": "No separate video audition fee.",
     "guideCtaLabel": "Participation Guide",
     "items": [
-      { "title": "Register for Your Track", "text": "Check age and certificate or consent rules before using the common entry form." },
-      { "title": "Send a Video Audition", "text": "Show your best asanas in one genuine 4–5 minute take, with no cuts or edits." },
-      { "title": "Attend the Practical & Viva", "text": "If shortlisted by the Jury, attend on 16–18 July 2027 in Mohan Nagar, Ghaziabad." },
-      { "title": "Reach the Grand Finale", "text": "The Jury selects 10 per track for the 19–21 August 2027 Grand Finale in New Delhi." }
+      {
+        "title": "Register for Your Track",
+        "text": "Check age and certificate or consent rules before using the common entry form."
+      },
+      {
+        "title": "Send a Video Audition",
+        "text": "Show your best asanas in one genuine 4–5 minute take, with no cuts or edits."
+      },
+      {
+        "title": "Attend the Practical & Viva",
+        "text": "If shortlisted by the Jury, attend on 16–18 July 2027 in Mohan Nagar, Ghaziabad."
+      },
+      {
+        "title": "Reach the Grand Finale",
+        "text": "The Jury selects 10 per track for the 19–21 August 2027 Grand Finale in New Delhi."
+      }
     ]
   },
   "selection": {
@@ -165,9 +216,21 @@
     "logisticsLabel": "Accommodation & Food",
     "logisticsText": "Participants must arrange their own accommodation and food.",
     "items": [
-      { "title": "Video Audition", "text": "The Jury shortlists from a genuine 4–5 minute asana video, recorded in one take with no cuts.", "note": "" },
-      { "title": "In-Person Practical & Viva", "text": "16–18 July 2027 · Namo Gange Trust Head Office, Mohan Nagar, Ghaziabad", "note": "" },
-      { "title": "Grand Finale", "text": "19–21 August 2027 · Hall No. 12, Pragati Maidan, New Delhi", "note": "The Jury selects 10 finalists per track." }
+      {
+        "title": "Video Audition",
+        "text": "The Jury shortlists from a genuine 4–5 minute asana video, recorded in one take with no cuts.",
+        "note": ""
+      },
+      {
+        "title": "In-Person Practical & Viva",
+        "text": "16–18 July 2027 · Namo Gange Trust Head Office, Mohan Nagar, Ghaziabad",
+        "note": ""
+      },
+      {
+        "title": "Grand Finale",
+        "text": "19–21 August 2027 · Hall No. 12, Pragati Maidan, New Delhi",
+        "note": "The Jury selects 10 finalists per track."
+      }
     ]
   },
   "prizes": {
@@ -186,10 +249,30 @@
     "poolText": "Total cash prize pool · ₹2,23,400",
     "awardsText": "6 Trophies · 14 Medals",
     "items": [
-      { "prize": "First Prize", "note": "Cash + trophy", "adult": "₹51,000", "junior": "₹31,000" },
-      { "prize": "Second Prize", "note": "Cash + trophy", "adult": "₹31,000", "junior": "₹21,000" },
-      { "prize": "Third Prize", "note": "Cash + trophy", "adult": "₹21,000", "junior": "₹11,000" },
-      { "prize": "7 Consolation Prizes", "note": "Per category · Cash + medal", "adult": "₹5,100 each", "junior": "₹3,100 each" }
+      {
+        "prize": "First Prize",
+        "note": "Cash + trophy",
+        "adult": "₹51,000",
+        "junior": "₹31,000"
+      },
+      {
+        "prize": "Second Prize",
+        "note": "Cash + trophy",
+        "adult": "₹31,000",
+        "junior": "₹21,000"
+      },
+      {
+        "prize": "Third Prize",
+        "note": "Cash + trophy",
+        "adult": "₹21,000",
+        "junior": "₹11,000"
+      },
+      {
+        "prize": "7 Consolation Prizes",
+        "note": "Per category · Cash + medal",
+        "adult": "₹5,100 each",
+        "junior": "₹3,100 each"
+      }
     ]
   },
   "jury": {
@@ -214,12 +297,36 @@
     "juniorText": "Parent or guardian consent is required. A yoga course certificate is not required.",
     "juniorFootnote": "Age on 1 June 2027. Junior groups 8–12 and 13–17 are for assessment only, with one set of Junior awards.",
     "items": [
-      { "track": "Adult", "title": "Practice & Control", "text": "Alignment, stability, balance, breath coordination and steady transitions." },
-      { "track": "Adult", "title": "Theory & Philosophy", "text": "Yoga principles, the Eight Limbs, Yama and Niyama, and their application." },
-      { "track": "Adult", "title": "Teaching & Adaptation", "text": "Explain a technique clearly and suggest a suitable adaptation." },
-      { "track": "Adult", "title": "Viva & Conduct", "text": "Explain practice choices and demonstrate discipline and respect." },
-      { "track": "Junior", "title": "Practice & Understanding", "text": "Age-appropriate asanas, balance, breath awareness and simple yoga knowledge." },
-      { "track": "Junior", "title": "Demonstration & Viva", "text": "Follow instructions and explain a short practice in your own words." }
+      {
+        "track": "Adult",
+        "title": "Practice & Control",
+        "text": "Alignment, stability, balance, breath coordination and steady transitions."
+      },
+      {
+        "track": "Adult",
+        "title": "Theory & Philosophy",
+        "text": "Yoga principles, the Eight Limbs, Yama and Niyama, and their application."
+      },
+      {
+        "track": "Adult",
+        "title": "Teaching & Adaptation",
+        "text": "Explain a technique clearly and suggest a suitable adaptation."
+      },
+      {
+        "track": "Adult",
+        "title": "Viva & Conduct",
+        "text": "Explain practice choices and demonstrate discipline and respect."
+      },
+      {
+        "track": "Junior",
+        "title": "Practice & Understanding",
+        "text": "Age-appropriate asanas, balance, breath awareness and simple yoga knowledge."
+      },
+      {
+        "track": "Junior",
+        "title": "Demonstration & Viva",
+        "text": "Follow instructions and explain a short practice in your own words."
+      }
     ]
   },
   "journey": {
@@ -229,9 +336,30 @@
     "description": "From the first championship in New Delhi to regional auditions across India.",
     "ctaLabel": "View Glimpses",
     "items": [
-      { "year": "2018", "badge": "First Championship", "title": "The First Championship", "meta": "4–6 May · Pragati Maidan, New Delhi", "text": "The first edition was held at The Yogshala Expo, bringing yoga practitioners together for the championship.", "source": "CCRH Newsletter 86 · Event archive" },
-      { "year": "2019", "badge": "Regional Auditions", "title": "Auditions for the Second Edition", "meta": "Mumbai, Haridwar, Jaipur and other cities", "text": "The Trust’s January bulletin reported nine auditions as it prepared for the 2019 edition.", "source": "Namo Gange Trust · January 2019 bulletin" },
-      { "year": "2020", "badge": "State-Level Audition", "title": "Jalgaon Audition", "meta": "Jalgaon, Maharashtra", "text": "Regional coverage reported about 150 students at the state-level selection round.", "source": "Satyamev Jayate · February 2020" }
+      {
+        "year": "2018",
+        "badge": "First Championship",
+        "title": "The First Championship",
+        "meta": "4–6 May · Pragati Maidan, New Delhi",
+        "text": "The first edition was held at The Yogshala Expo, bringing yoga practitioners together for the championship.",
+        "source": "CCRH Newsletter 86 · Event archive"
+      },
+      {
+        "year": "2019",
+        "badge": "Regional Auditions",
+        "title": "Auditions for the Second Edition",
+        "meta": "Mumbai, Haridwar, Jaipur and other cities",
+        "text": "The Trust’s January bulletin reported nine auditions as it prepared for the 2019 edition.",
+        "source": "Namo Gange Trust · January 2019 bulletin"
+      },
+      {
+        "year": "2020",
+        "badge": "State-Level Audition",
+        "title": "Jalgaon Audition",
+        "meta": "Jalgaon, Maharashtra",
+        "text": "Regional coverage reported about 150 students at the state-level selection round.",
+        "source": "Satyamev Jayate · February 2020"
+      }
     ]
   },
   "glimpses": {
@@ -243,10 +371,34 @@
     "ctaHref": "https://www.youtube.com/watch?v=o5I7I5B_Myk",
     "sourcesNote": "Archive sources: Yoga Sudha, CCRH Newsletter 86 and Namo Gange Trust.",
     "items": [
-      { "year": "2019 Edition", "title": "Mumbai audition qualifiers", "source": "Yoga Sudha · November 2018", "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797244739/site_pages/defaults/event/grand-master-of-yoga/archive-mumbai-reconstruction.webp", "imageAlt": "Mumbai audition qualifiers" },
-      { "year": "2018", "title": "Onstage asana", "source": "", "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797244741/site_pages/defaults/event/grand-master-of-yoga/archive-onstage-reconstruction.webp", "imageAlt": "Onstage asana" },
-      { "year": "2018", "title": "Group yoga demonstration", "source": "", "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797244738/site_pages/defaults/event/grand-master-of-yoga/archive-group-reconstruction.webp", "imageAlt": "Group yoga demonstration" },
-      { "year": "2018", "title": "The Yogshala Expo, New Delhi", "source": "CCRH Newsletter 86", "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797244736/site_pages/defaults/event/grand-master-of-yoga/archive-expo-reconstruction.webp", "imageAlt": "The Yogshala Expo, New Delhi" }
+      {
+        "year": "2019 Edition",
+        "title": "Mumbai audition qualifiers",
+        "source": "Yoga Sudha · November 2018",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797244739/site_pages/defaults/event/grand-master-of-yoga/archive-mumbai-reconstruction.webp",
+        "imageAlt": "Mumbai audition qualifiers"
+      },
+      {
+        "year": "2018",
+        "title": "Onstage asana",
+        "source": "",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797244741/site_pages/defaults/event/grand-master-of-yoga/archive-onstage-reconstruction.webp",
+        "imageAlt": "Onstage asana"
+      },
+      {
+        "year": "2018",
+        "title": "Group yoga demonstration",
+        "source": "",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797244738/site_pages/defaults/event/grand-master-of-yoga/archive-group-reconstruction.webp",
+        "imageAlt": "Group yoga demonstration"
+      },
+      {
+        "year": "2018",
+        "title": "The Yogshala Expo, New Delhi",
+        "source": "CCRH Newsletter 86",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797244736/site_pages/defaults/event/grand-master-of-yoga/archive-expo-reconstruction.webp",
+        "imageAlt": "The Yogshala Expo, New Delhi"
+      }
     ]
   },
   "partner": {
@@ -260,10 +412,26 @@
     "partnerCtaLabel": "Partner With Us",
     "coordinatorCtaLabel": "Become a Coordinator",
     "items": [
-      { "title": "Lead Local Outreach", "text": "Share official entry dates and video audition guidance with families, local yoga groups and community organisations.", "tags": "Community networks | Registration awareness" },
-      { "title": "Involve a School or Yoga Institute", "text": "Help students and members choose their track and understand the entry process. Involve parents or guardians in Junior entries.", "tags": "Schools & colleges | Yoga institutes & associations" },
-      { "title": "Become a Coordinator", "text": "Be a local point of contact. Help groups use official registration channels and pass unresolved questions to the Trust.", "tags": "Participant guidance | Official updates" },
-      { "title": "Contribute Expertise or Support", "text": "Offer educator time, practice space, outreach materials or sponsorship for Namo Gange Trust to consider.", "tags": "Expertise | Resources & sponsorship" }
+      {
+        "title": "Lead Local Outreach",
+        "text": "Share official entry dates and video audition guidance with families, local yoga groups and community organisations.",
+        "tags": "Community networks | Registration awareness"
+      },
+      {
+        "title": "Involve a School or Yoga Institute",
+        "text": "Help students and members choose their track and understand the entry process. Involve parents or guardians in Junior entries.",
+        "tags": "Schools & colleges | Yoga institutes & associations"
+      },
+      {
+        "title": "Become a Coordinator",
+        "text": "Be a local point of contact. Help groups use official registration channels and pass unresolved questions to the Trust.",
+        "tags": "Participant guidance | Official updates"
+      },
+      {
+        "title": "Contribute Expertise or Support",
+        "text": "Offer educator time, practice space, outreach materials or sponsorship for Namo Gange Trust to consider.",
+        "tags": "Expertise | Resources & sponsorship"
+      }
     ]
   },
   "enquiry": {
@@ -300,19 +468,71 @@
     "stripText": "Still have a question?",
     "stripCtaLabel": "Send an Enquiry",
     "items": [
-      { "category": "Registration & Eligibility", "question": "What are the age and eligibility rules?", "answer": "Age on 1 June 2027: Adult 18+, Junior 8–17. A recognised yoga course certificate is required only for Adult entry." },
-      { "category": "Registration & Eligibility", "question": "When can I register and what is the fee?", "answer": "Register from 1 January to 1 June 2027. The fee is ₹2,500 per participant for either track." },
-      { "category": "Registration & Eligibility", "question": "Do both tracks need a certificate?", "answer": "No. Adults need a yoga course completion certificate from a recognised organisation. Junior entrants do not need a certificate." },
-      { "category": "Registration & Eligibility", "question": "How do I register a Junior participant?", "answer": "A parent or guardian must consent to the Junior entry and should help complete the form." },
-      { "category": "Registration & Eligibility", "question": "Does sending an enquiry register me?", "answer": "No. Use Register to enter the competition. The enquiry form is for questions or support." },
-      { "category": "Competition & Grand Finale", "question": "What should Adult entrants prepare?", "answer": "Prepare asanas, breathwork, yoga theory, philosophy and clear teaching demonstrations for the Practical and Viva." },
-      { "category": "Competition & Grand Finale", "question": "What should Junior entrants prepare?", "answer": "Practise age-appropriate asanas, simple breathing and yoga basics. The 8–12 and 13–17 groups are for assessment only." },
-      { "category": "Competition & Grand Finale", "question": "What are the video audition rules?", "answer": "Use one genuine 4–5 minute recording of your best asanas with no cuts or edits. There is no separate video audition fee." },
-      { "category": "Competition & Grand Finale", "question": "When is the Viva and who selects finalists?", "answer": "The Viva takes place at the in-person Practical from 16–18 July 2027. The Jury selects 10 finalists per track and its selection decision is final." },
-      { "category": "Competition & Grand Finale", "question": "When and where is the Grand Finale?", "answer": "19–21 August 2027 at Hall No. 12, Pragati Maidan, New Delhi." },
-      { "category": "Purpose & Community Impact", "question": "Why do we organise the championship?", "answer": "Namo Gange Trust gives adults and juniors a platform to demonstrate yoga practice, explain what they learn and develop their skills. Awards recognise their effort." },
-      { "category": "Purpose & Community Impact", "question": "What impact do we hope to see?", "answer": "We aim to help more adults and children start or sustain regular yoga practice and share what they learn with their families, schools and local groups." },
-      { "category": "Purpose & Community Impact", "question": "How will we measure the impact?", "answer": "We plan to track adult and junior participation and the schools and yoga institutes involved, then ask participants after 30 days whether they are still practising." }
+      {
+        "category": "Registration & Eligibility",
+        "question": "What are the age and eligibility rules?",
+        "answer": "Age on 1 June 2027: Adult 18+, Junior 8–17. A recognised yoga course certificate is required only for Adult entry."
+      },
+      {
+        "category": "Registration & Eligibility",
+        "question": "When can I register and what is the fee?",
+        "answer": "Register from 1 January to 1 June 2027. The fee is ₹2,500 per participant for either track."
+      },
+      {
+        "category": "Registration & Eligibility",
+        "question": "Do both tracks need a certificate?",
+        "answer": "No. Adults need a yoga course completion certificate from a recognised organisation. Junior entrants do not need a certificate."
+      },
+      {
+        "category": "Registration & Eligibility",
+        "question": "How do I register a Junior participant?",
+        "answer": "A parent or guardian must consent to the Junior entry and should help complete the form."
+      },
+      {
+        "category": "Registration & Eligibility",
+        "question": "Does sending an enquiry register me?",
+        "answer": "No. Use Register to enter the competition. The enquiry form is for questions or support."
+      },
+      {
+        "category": "Competition & Grand Finale",
+        "question": "What should Adult entrants prepare?",
+        "answer": "Prepare asanas, breathwork, yoga theory, philosophy and clear teaching demonstrations for the Practical and Viva."
+      },
+      {
+        "category": "Competition & Grand Finale",
+        "question": "What should Junior entrants prepare?",
+        "answer": "Practise age-appropriate asanas, simple breathing and yoga basics. The 8–12 and 13–17 groups are for assessment only."
+      },
+      {
+        "category": "Competition & Grand Finale",
+        "question": "What are the video audition rules?",
+        "answer": "Use one genuine 4–5 minute recording of your best asanas with no cuts or edits. There is no separate video audition fee."
+      },
+      {
+        "category": "Competition & Grand Finale",
+        "question": "When is the Viva and who selects finalists?",
+        "answer": "The Viva takes place at the in-person Practical from 16–18 July 2027. The Jury selects 10 finalists per track and its selection decision is final."
+      },
+      {
+        "category": "Competition & Grand Finale",
+        "question": "When and where is the Grand Finale?",
+        "answer": "19–21 August 2027 at Hall No. 12, Pragati Maidan, New Delhi."
+      },
+      {
+        "category": "Purpose & Community Impact",
+        "question": "Why do we organise the championship?",
+        "answer": "Namo Gange Trust gives adults and juniors a platform to demonstrate yoga practice, explain what they learn and develop their skills. Awards recognise their effort."
+      },
+      {
+        "category": "Purpose & Community Impact",
+        "question": "What impact do we hope to see?",
+        "answer": "We aim to help more adults and children start or sustain regular yoga practice and share what they learn with their families, schools and local groups."
+      },
+      {
+        "category": "Purpose & Community Impact",
+        "question": "How will we measure the impact?",
+        "answer": "We plan to track adult and junior participation and the schools and yoga institutes involved, then ask participants after 30 days whether they are still practising."
+      }
     ]
   },
   "dialogs": {

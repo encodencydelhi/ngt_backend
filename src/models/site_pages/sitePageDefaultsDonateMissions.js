@@ -1,4 +1,4 @@
-export const DONATE_MISSION_PAGE_KEYS = ["donateDisasterRelief","donateMeriBetiMeraAbhiman","donateWomensSkills","donateHealthCamps","donateArogyaSangoshthi","donateGrandMasterYoga","donateAyuryujam","donateAyushMitra","donateArogyaFilmFestival","donateAviralGanga","donateSwachhSwasthBharat","donatePlantation","donateRangshala","donateFolkTribalArt","donateBhagwatKatha","donateAnnSewa","donateMokshaSewa"];
+export const DONATE_MISSION_PAGE_KEYS = ["donateDisasterRelief", "donateMeriBetiMeraAbhiman", "donateWomensSkills", "donateHealthCamps", "donateArogyaSangoshthi", "donateGrandMasterYoga", "donateAyuryujam", "donateAyushMitra", "donateArogyaFilmFestival", "donateAviralGanga", "donateSwachhSwasthBharat", "donatePlantation", "donateRangshala", "donateFolkTribalArt", "donateBhagwatKatha", "donateAnnSewa", "donateMokshaSewa"];
 
 export const DONATE_MISSION_PAGE_DEFAULTS = {
   "donateDisasterRelief": {
@@ -11,7 +11,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
         "title": "Disaster Relief",
         "subtitle": "When a disaster disrupts daily life, help families meet immediate food needs through dry ration relief.",
         "heroImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073047/site_pages/defaults/donate/missions/disaster-relief-hero.webp",
-        "heroImageAlt": "Disaster Relief – illustrative image"
+        "heroImageAlt": "Disaster Relief."
       },
       "supportSection": {
         "isActive": true,
@@ -226,7 +226,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
         "title": "Meri Beti Mera Abhiman",
         "subtitle": "A mentor beside her can give a girl the confidence to ask questions and keep learning. Support learning materials and practical sessions.",
         "heroImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073059/site_pages/defaults/donate/missions/meri-beti-mera-abhiman-hero.webp",
-        "heroImageAlt": "Meri Beti Mera Abhiman – illustrative image"
+        "heroImageAlt": "Meri Beti Mera Abhiman"
       },
       "supportSection": {
         "isActive": true,
@@ -441,7 +441,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
         "title": "Women’s Skills & Participation",
         "subtitle": "Help women build practical skills and take a more active role in their communities.",
         "heroImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073078/site_pages/defaults/donate/missions/womens-skills-participation-hero.webp",
-        "heroImageAlt": "Women’s Skills & Participation – illustrative image"
+        "heroImageAlt": "Women’s Skills & Participation"
       },
       "supportSection": {
         "isActive": true,
@@ -656,7 +656,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
         "title": "Health Camps",
         "subtitle": "A check-up close to home can make it easier to take that first step. Support community camps and basic screening.",
         "heroImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073053/site_pages/defaults/donate/missions/health-camps-hero.webp",
-        "heroImageAlt": "Health Camps – illustrative image"
+        "heroImageAlt": "Health Camps"
       },
       "supportSection": {
         "isActive": true,
@@ -871,7 +871,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
         "title": "Arogya Sangoshthi",
         "subtitle": "Help bring people and practitioners together to share knowledge about health and holistic wellness.",
         "heroImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073032/site_pages/defaults/donate/missions/arogya-sangoshthi-hero.webp",
-        "heroImageAlt": "Arogya Sangoshthi – illustrative image"
+        "heroImageAlt": "Arogya Sangoshthi"
       },
       "supportSection": {
         "isActive": true,
@@ -1086,7 +1086,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
         "title": "The Grand Master of Yoga",
         "subtitle": "Help more people take part in yoga and build the confidence to practise it regularly.",
         "heroImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073050/site_pages/defaults/donate/missions/grand-master-of-yoga-hero.webp",
-        "heroImageAlt": "The Grand Master of Yoga – illustrative image"
+        "heroImageAlt": "The Grand Master of Yoga"
       },
       "supportSection": {
         "isActive": true,
@@ -1301,7 +1301,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
         "title": "Ayuryujam",
         "subtitle": "Ask how your donation can support Ayuryujam and the Trust’s work in Ayurveda and yoga.",
         "heroImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073038/site_pages/defaults/donate/missions/ayuryujam-hero.webp",
-        "heroImageAlt": "Ayuryujam – illustrative image"
+        "heroImageAlt": "Ayuryujam"
       },
       "supportSection": {
         "isActive": true,
@@ -1516,7 +1516,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
         "title": "Ayush Mitra",
         "subtitle": "Enquire about supporting AYUSH awareness and community outreach through Ayush Mitra.",
         "heroImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073041/site_pages/defaults/donate/missions/ayush-mitra-hero.webp",
-        "heroImageAlt": "Ayush Mitra – illustrative image"
+        "heroImageAlt": "Ayush Mitra "
       },
       "supportSection": {
         "isActive": true,
@@ -1731,7 +1731,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
         "title": "Arogya Film Festival",
         "subtitle": "Help the Trust use film to start conversations on health and wellness.",
         "heroImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073029/site_pages/defaults/donate/missions/arogya-film-festival-hero.webp",
-        "heroImageAlt": "Arogya Film Festival – illustrative image"
+        "heroImageAlt": "Arogya Film Festival"
       },
       "supportSection": {
         "isActive": true,
@@ -1946,7 +1946,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
         "title": "Aviral Ganga",
         "subtitle": "Help protect the Ganga through conservation awareness and community-led action along the river.",
         "heroImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073035/site_pages/defaults/donate/missions/aviral-ganga-hero.webp",
-        "heroImageAlt": "Aviral Ganga – illustrative image"
+        "heroImageAlt": "Aviral Ganga"
       },
       "supportSection": {
         "isActive": true,
@@ -2161,7 +2161,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
         "title": "Swachh & Swasth Bharat Sankalp",
         "subtitle": "Help communities care for their shared spaces through cleanliness and awareness drives.",
         "heroImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073076/site_pages/defaults/donate/missions/swachh-swasth-bharat-sankalp-hero.webp",
-        "heroImageAlt": "Swachh & Swasth Bharat Sankalp – illustrative image"
+        "heroImageAlt": "Swachh & Swasth Bharat Sankalp"
       },
       "supportSection": {
         "isActive": true,
@@ -2376,7 +2376,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
         "title": "Plantation & Conservation",
         "subtitle": "Help community volunteers plant and care for saplings that can grow with their neighbourhood.",
         "heroImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073069/site_pages/defaults/donate/missions/plantation-conservation-hero.webp",
-        "heroImageAlt": "Plantation & Conservation – illustrative image"
+        "heroImageAlt": "Plantation & Conservation"
       },
       "supportSection": {
         "isActive": true,
@@ -2591,7 +2591,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
         "title": "Bachchon Ki Rangshala",
         "subtitle": "Give children time and materials to explore art and learn traditional techniques with a mentor.",
         "heroImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073044/site_pages/defaults/donate/missions/bachchon-ki-rangshala-hero.webp",
-        "heroImageAlt": "Bachchon Ki Rangshala – illustrative image"
+        "heroImageAlt": "Bachchon Ki Rangshala"
       },
       "supportSection": {
         "isActive": true,
@@ -2806,7 +2806,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
         "title": "Indian Folk & Tribal Art",
         "subtitle": "Help keep knowledge of Indian folk and tribal art alive through cultural learning and participation.",
         "heroImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073056/site_pages/defaults/donate/missions/indian-folk-tribal-art-hero.webp",
-        "heroImageAlt": "Indian Folk & Tribal Art – illustrative image"
+        "heroImageAlt": "Indian Folk & Tribal Art"
       },
       "supportSection": {
         "isActive": true,
@@ -3021,7 +3021,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
         "title": "Shrimad Bhagwat Katha",
         "subtitle": "Help bring people together for Shrimad Bhagwat Katha and shared spiritual learning.",
         "heroImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073072/site_pages/defaults/donate/missions/shrimad-bhagwat-katha-hero.webp",
-        "heroImageAlt": "Shrimad Bhagwat Katha – illustrative image"
+        "heroImageAlt": "Shrimad Bhagwat Katha"
       },
       "supportSection": {
         "isActive": true,
