@@ -18,6 +18,7 @@ import { createApp } from "../server.js";
 
 const key = "arogyaSangoshthi";
 const pagePath = "/event/arogya-sangoshthi";
+const sangoshthiHeroImage = "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797249251/site_pages/defaults/event/arogya-sangoshthi/hero-panel.webp";
 const endpoint = "/site-pages/" + key;
 const origin = "http://localhost:3003";
 const tokenKey = randomBytes(32).toString("hex");
@@ -99,7 +100,7 @@ test("seeds and migrates the event, preserves admin edits and serves the new pag
   const { data: migrated } = await (await fetch(api + endpoint)).json();
   assert.equal(migrated.sections.hero.title, "Edited conference title");
   assert.equal(migrated.sections.hero.upcomingDates, "19–21 August 2027");
-  assert.equal(migrated.sections.hero.image, "/event/arogya-sangoshthi/hero-panel.webp");
+  assert.equal(migrated.sections.hero.image, sangoshthiHeroImage);
   assert.equal(migrated.sections.hero.outdatedField, undefined);
   assert.equal(migrated.sections.faq.items.length, 10);
   const { data: reread } = await (await fetch(api + endpoint)).json();
@@ -123,7 +124,7 @@ test("saves CMS content and SEO, validates administrator requests and resets to 
 
   const seo = {
     page_name: "Arogya Sangoshthi", page_path: pagePath, metaTitle: "Arogya Sangoshthi test",
-    metaDescription: "Seminar information and registration.", open_graph: "/event/arogya-sangoshthi/hero-panel.webp",
+    metaDescription: "Seminar information and registration.", open_graph: sangoshthiHeroImage,
   };
   const createdSeo = await admin("/seo/create", "POST", seo);
   assert.equal(createdSeo.status, 201);
