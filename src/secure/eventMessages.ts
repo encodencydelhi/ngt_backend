@@ -1,6 +1,6 @@
-import yogaCopy from "./yogaMessageCopy.json" with { type: "json" };
 import type { Letter } from "./emailTemplates.ts";
 import { HttpError } from "./http.ts";
+import type { EmailSection, Field } from "./emailLayout.ts";
 
 type MessageCopy = {
   name: string;
@@ -43,7 +43,8 @@ const festivalMessages = {
     "Hello {{recipient_name}}, your request for {{session_details}} is on the waitlist. Reference: {{enquiry_id}}. We'll notify you if a place opens. Help: {{support_link}}."),
 };
 
-const messages = { ...yogaCopy, ...festivalMessages } satisfies Record<string, MessageCopy>;
+// The Grand Master of Yoga sends its own approved messages from src/secure/tgmy/messages.ts; these are the festival's.
+const messages = festivalMessages satisfies Record<string, MessageCopy>;
 export type EventMessageId = keyof typeof messages;
 export type EventMessageValues = Record<string, string>;
 const placeholders = /\{\{([a-z_]+)\}\}/g;
@@ -60,7 +61,7 @@ export function isEventMessageId(value: string): value is EventMessageId {
 export function eventMessageList() {
   return Object.entries(messages).map(([id, copy]) => ({
     id, name: copy.name, useWhen: copy.useWhen, fields: fields(copy),
-    automatic: ["TGMY-01", "TGMY-20", "TGMY-21", "TGMY-22", "TGMY-24", "AFF-01", "AFF-02"].includes(id),
+    automatic: id === "AFF-01" || id === "AFF-02",
   }));
 }
 
@@ -78,9 +79,8 @@ export function buildEventMessage(id: EventMessageId, values: EventMessageValues
   }
   const fill = (line: string) => line.replace(placeholders, (_, key: string) => values[key].trim());
   const subject = fill(copy.subject).replace(/[\r\n]/g, " ");
-  const isYoga = id.startsWith("TGMY-");
-  const department = isYoga ? "The Grand Master of Yoga" : "Arogya Film Festival";
-  const reference = values.enquiry_id || values.application_id || values.order_reference;
+  const department = "Arogya Film Festival";
+  const reference = values.enquiry_id;
   const linkKey = fields(copy).find(key => key.endsWith("_link") && copy.body.some(text => text.includes("{{" + key + "}}")));
   return {
     letter: {
@@ -93,7 +93,7 @@ export function buildEventMessage(id: EventMessageId, values: EventMessageValues
         greeting: fill(copy.greeting),
         intro: copy.body.flatMap(text => fill(text).split("\n")),
         reference: reference ? { label: "Reference", value: reference } : { label: "Edition", value: "2027" },
-        ...(linkKey && { buttons: [{ label: linkKey === "staff_case_link" ? "Open in Admin" : "View details", href: values[linkKey].trim() }] }),
+        ...(linkKey && { buttons: [{ label: "View details", href: values[linkKey].trim() }] }),
         signoff: copy.signoff,
       },
     },
@@ -102,19 +102,8 @@ export function buildEventMessage(id: EventMessageId, values: EventMessageValues
 }
 
 const sampleValues: EventMessageValues = {
-  recipient_name: "Sample Recipient", participant_name: "Sample Participant", track: "Adult",
-  enquiry_role: "Participant", enquiry_id: "QA-ENQ-2027", application_id: "QA-APP-2027",
-  order_reference: "QA-ORDER-2027", video_reference: "QA-VIDEO-2027", refund_reference: "QA-REFUND-2027",
-  reporting_date: "16 July 2027", reporting_time_ist: "9:30 AM",
-  video_deadline_ist: "10 July 2027, 5:00 PM IST",
-  correction_deadline_ist: "12 July 2027, 5:00 PM IST",
-  correction_reason: "The sample certificate is unreadable.",
-  correction_instructions: "Upload a clearer copy using the test link.",
-  award_title: "Sample Award", award_details: "Example award for template testing",
-  refund_amount: "₹2,500", affected_stage: "Sample reporting slot", updated_schedule_ist: "17 July 2027, 10:00 AM IST",
-  updated_venue: "Sample venue", session_details: "Sample screening, 20 August 2027, 11:00 AM IST",
-  reply_summary: "This is an example reply for template testing.", next_step: "Review the sample instructions.",
-  owner_queue: "TGMY Operations",
+  recipient_name: "Sample Recipient", enquiry_id: "QA-ENQ-2027",
+  session_details: "Sample screening, 20 August 2027, 11:00 AM IST",
 };
 
 /** Sample links point to a reserved example domain. These previews never use personal or operational data. */
@@ -123,4 +112,54 @@ export function sampleEventMessage(id: EventMessageId) {
     [key, key.endsWith("_link") ? "https://example.com/" + key.replace(/_/g, "-") : sampleValues[key]],
   ));
   return buildEventMessage(id, values);
+}
+
+/** The two follow-ups staff send from Admin → Film Festival Submissions after deciding on an attendee request. */
+export const attendeeDecisions = { confirmed: "AFF-03", waitlisted: "AFF-04" } as const satisfies Record<string, EventMessageId>;
+
+type FestivalEntry = { reference: string; createdAt: Date; data: Record<string, unknown> };
+const str = (value: unknown) => typeof value === "string" ? value.trim() : typeof value === "number" ? String(value) : "";
+
+/**
+ * Alert for the festival desk. Like the TGMY and Katha alerts it carries no name, email, mobile, screener link or
+ * password: those stay in the protected record that the admin link opens.
+ */
+export function festivalTeamAlert(entry: FestivalEntry, adminLink: string): { letter: Letter; whatsapp: string } {
+  const d = entry.data, film = d.submissionType === "film";
+  const kind = film ? "Film submission" : "Screening request";
+  const details: Field[] = film
+    ? [["Film title", str(d.title)], ["Category", str(d.category)], ["Duration", str(d.duration) && str(d.duration) + " minutes"],
+      ["Language", str(d.language)], ["Registration reference", str(d.registrationReference)], ["City / State", str(d.city)]]
+    : [["Preferred session", str(d.session) || "No preference"], ["City / State", str(d.city)]];
+  const sections: EmailSection[] = [{ title: kind + " details", rows: details.map(field => [field]) }];
+  const when = entry.createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) + " IST";
+  const subject = "New Arogya Film Festival " + kind.toLowerCase() + " | " + entry.reference;
+  return {
+    letter: {
+      subject,
+      spec: {
+        title: subject, preheader: "Arogya Film Festival · " + kind + " · " + entry.reference,
+        department: "Arogya Film Festival", eyebrow: "Festival desk", headline: "New " + kind.toLowerCase(), headlineAccent: "received.",
+        greeting: "Hello Festival Team,",
+        intro: [film
+          ? "A filmmaker has submitted a film. Check the registration, open the screener from the admin record and start the review."
+          : "A visitor has asked to attend a screening. No place is reserved until you confirm or waitlist the request in the admin."],
+        reference: { label: "Reference", value: entry.reference, fields: [[["Submitted", when]]] },
+        sections,
+        buttons: [{ label: "Open in Admin", href: adminLink }],
+        note: "Contact details, the screener link and any password are only in the admin record. Do not forward this alert outside the festival team.",
+        signoff: "Namo Gange Trust website",
+      },
+    },
+    whatsapp: [
+      "*NEW AROGYA FILM FESTIVAL " + kind.toUpperCase() + "*",
+      "Reference: " + entry.reference,
+      ...details.filter(([, value]) => str(value)).map(([label, value]) => label + ": " + str(value)),
+      "Submitted: " + when,
+      "",
+      "Open in admin panel: " + adminLink,
+      "",
+      "_Internal notification for the authorised team only._",
+    ].join("\n"),
+  };
 }

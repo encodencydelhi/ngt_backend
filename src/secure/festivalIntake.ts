@@ -3,14 +3,22 @@ import { ObjectId } from "mongodb";
 import defaults from "../models/site_pages/arogyaFilmFestivalContent.json" with { type: "json" };
 import { HttpError, parse } from "./http.ts";
 import { database } from "./store.ts";
-import { email, mobile, name, normalize, text } from "./validation.ts";
+import { email, name, normalize, text, worldPhone } from "./validation.ts";
 
 export const festivalTopic = "Arogya Film Festival";
 export const festivalRegistrationSchema = z.strictObject({ email, reference: text(3, 120) });
 type Registration = { _id: string; reference: string; active: boolean; verifiedAt: Date; verifiedBy: ObjectId };
 export const festivalRegistrations = () => database().collection<Registration>("ngt_film_festival_registrations");
 const placeOrLanguage = (max: number) => text(1, max).refine((value) => /\p{L}/u.test(value));
-const contact = { name, email, phone: mobile, city: placeOrLanguage(100), whatsappOptIn: z.boolean().optional() };
+// Handoff "Field Specs": filmmakers and visitors may write from outside India, so the mobile takes a country code.
+const contact = { name, email, phone: worldPhone, city: placeOrLanguage(100), whatsappOptIn: z.boolean().optional() };
+// Handoff "Field Specs": screeners are YouTube, Vimeo or Google Drive links with a path (never fetched by the server).
+export const screenerHosts = ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "vimeo.com", "www.vimeo.com", "player.vimeo.com", "drive.google.com"];
+export function isScreenerLink(value: string) {
+  if (!/^https:\/\//i.test(value) || /[\\\s\u0000-\u001f\u007f]/u.test(value)) return false;
+  const url = URL.parse(value);
+  return Boolean(url && !url.username && !url.password && !url.port && url.pathname !== "/" && screenerHosts.includes(url.hostname.toLowerCase()));
+}
 const fields = z.discriminatedUnion("submissionType", [
   z.strictObject({
     ...contact,
@@ -21,11 +29,7 @@ const fields = z.discriminatedUnion("submissionType", [
     duration: z.number().min(3).max(5),
     language: placeOrLanguage(80),
     synopsis: text(1, 1500),
-    screener: z.string().max(400).refine((value) => {
-      if (!/^https:\/\//i.test(value) || /[\\\s\u0000-\u001f\u007f]/u.test(value)) return false;
-      const url = URL.parse(value);
-      return Boolean(url && !url.username && !url.password && url.pathname !== "/");
-    }, "Enter an HTTPS screener link without URL credentials"),
+    screener: z.string().max(400).refine(isScreenerLink, "Enter a YouTube, Vimeo or Google Drive link to your film"),
     screenerPassword: z.string().max(100).optional(),
     permission: z.literal(true),
   }),
