@@ -15,8 +15,37 @@
       { "key": "organisation", "label": "Organisation", "kind": "text", "required": false },
       { "key": "city", "label": "City", "kind": "text", "required": true },
       { "key": "state_ut", "label": "State / UT", "kind": "text", "required": true },
-      { "key": "product_category", "label": "Product category", "kind": "text", "required": false },
-      { "key": "stall_area_sq_m", "label": "Stall area (sq. m)", "kind": "decimal", "required": false },
+      {
+        "key": "product_category",
+        "label": "Product category",
+        "kind": "select",
+        "required": false,
+        "options": [
+          "Healthcare & Medical Devices",
+          "AYUSH & Traditional Medicine",
+          "Nutrition & Functional Foods",
+          "Beauty, Personal Care & Spa",
+          "Fitness & Lifestyle",
+          "Organic & Sustainable Products",
+          "Digital Health, HealthTech & AI",
+          "Hospitals & Infrastructure",
+          "Medical Tourism & Wellness Travel",
+          "CSR & Public Health"
+        ]
+      },
+      {
+        "key": "stall_area_sq_m",
+        "label": "Stall area (sq. m)",
+        "kind": "select",
+        "required": false,
+        "options": [
+          "Up to 9 sq m",
+          "10–18 sq m",
+          "19–36 sq m",
+          "Over 36 sq m",
+          "Discuss with the IHWE team"
+        ]
+      },
       { "key": "display_requirements", "label": "Display requirements", "kind": "text", "required": false }
     ]
   },
