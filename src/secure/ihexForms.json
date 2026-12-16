@@ -21,16 +21,16 @@
         "kind": "select",
         "required": false,
         "options": [
-          "Healthcare & Medical Devices",
-          "AYUSH & Traditional Medicine",
-          "Nutrition & Functional Foods",
-          "Beauty, Personal Care & Spa",
-          "Fitness & Lifestyle",
-          "Organic & Sustainable Products",
-          "Digital Health, HealthTech & AI",
-          "Hospitals & Infrastructure",
-          "Medical Tourism & Wellness Travel",
-          "CSR & Public Health"
+          "Agriculture",
+          "Ayurveda",
+          "Handicrafts",
+          "Herbal Products",
+          "Water Treatment",
+          "Higher Education",
+          "Natural Foods",
+          "Traditional Textiles",
+          "Wellness Products",
+          "Public Institutions"
         ]
       },
       {
@@ -66,7 +66,24 @@
       { "key": "city", "label": "City", "kind": "text", "required": true },
       { "key": "state_ut", "label": "State / UT", "kind": "text", "required": true },
       { "key": "visitor_type", "label": "Visitor type", "kind": "text", "required": false },
-      { "key": "sector_of_interest", "label": "Sector of interest", "kind": "text", "required": false },
+      {
+        "key": "sector_of_interest",
+        "label": "Sector of interest",
+        "kind": "select",
+        "required": false,
+        "options": [
+          "Agriculture",
+          "Ayurveda",
+          "Handicrafts",
+          "Herbal Products",
+          "Water Treatment",
+          "Higher Education",
+          "Natural Foods",
+          "Traditional Textiles",
+          "Wellness Products",
+          "Public Institutions"
+        ]
+      },
       { "key": "purpose_of_visit", "label": "Purpose of visit", "kind": "text", "required": false }
     ]
   },
@@ -149,7 +166,24 @@
       { "key": "organisation", "label": "Organisation", "kind": "text", "required": false },
       { "key": "city", "label": "City", "kind": "text", "required": true },
       { "key": "state_ut", "label": "State / UT", "kind": "text", "required": true },
-      { "key": "enquiry_category", "label": "Enquiry category", "kind": "text", "required": false },
+      {
+        "key": "enquiry_category",
+        "label": "Enquiry category",
+        "kind": "select",
+        "required": false,
+        "options": [
+          "Agriculture",
+          "Ayurveda",
+          "Handicrafts",
+          "Herbal Products",
+          "Water Treatment",
+          "Higher Education",
+          "Natural Foods",
+          "Traditional Textiles",
+          "Wellness Products",
+          "Public Institutions"
+        ]
+      },
       { "key": "subject", "label": "Subject", "kind": "text", "required": false },
       { "key": "preferred_contact", "label": "Preferred contact", "kind": "select", "required": false, "options": ["Email", "Phone", "WhatsApp"] }
     ]
@@ -213,7 +247,24 @@
       { "key": "city", "label": "City", "kind": "text", "required": true },
       { "key": "state_ut", "label": "State / UT", "kind": "text", "required": true },
       { "key": "enterprise_name", "label": "Enterprise name", "kind": "text", "required": false },
-      { "key": "suggested_category", "label": "Suggested category", "kind": "text", "required": false },
+      {
+        "key": "suggested_category",
+        "label": "Suggested category",
+        "kind": "select",
+        "required": false,
+        "options": [
+          "Agriculture",
+          "Ayurveda",
+          "Handicrafts",
+          "Herbal Products",
+          "Water Treatment",
+          "Higher Education",
+          "Natural Foods",
+          "Traditional Textiles",
+          "Wellness Products",
+          "Public Institutions"
+        ]
+      },
       { "key": "evidence_link", "label": "Evidence link", "kind": "url", "required": false }
     ]
   }

@@ -28,6 +28,8 @@ import { boeConsent, boeConsentVersion, boeInbox, boeTopic, parseBoeSubmission }
 import { initialBoeDelivery, type BoeDelivery } from "./boeNotifications.ts";
 import { ihexConsent, ihexConsentVersion, ihexInbox, ihexTopic, parseIhexSubmission } from "./ihexIntake.ts";
 import { initialIhexDelivery, type IhexDelivery } from "./ihexNotifications.ts";
+import { phweConsent, phweConsentVersion, phweInbox, phweTopic, parsePhweSubmission } from "./phweIntake.ts";
+import { initialPhweDelivery, type PhweDelivery } from "./phweNotifications.ts";
 import { isKathaKind, kathaAfterSubmit } from "./katha/ops.ts";
 
 export const kindSchema = z.enum(["contact", "csr", "support", "volunteer", "member", "campus", "career", "ayush", "ayushProvider", "tgmy", "tgmyEnquiry", "tgmyUpdate", "kathaUpdate", "kathaHosting", "kathaSewa"]);
@@ -162,6 +164,8 @@ type FormRow = {
   boeDelivery?: BoeDelivery;
   ihexRequest?: string; ihexPayload?: string;
   ihexDelivery?: IhexDelivery;
+  phweRequest?: string; phwePayload?: string;
+  phweDelivery?: PhweDelivery;
 };
 type Otp = { _id: string; destination: string; codeHash: string; attempts: number; sentAt: Date; expiresAt: Date; proofDigest?: string; verifiedAt?: Date };
 const forms = () => database().collection<FormRow>("ngt_public_intake");
@@ -181,6 +185,7 @@ export async function formIndexes() {
     forms().createIndex({ reference: 1 }, { unique: true }),
     forms().createIndex({ boeRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ ihexRequest: 1 }, { unique: true, sparse: true }),
+    forms().createIndex({ phweRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ boePhoneDate: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ boeEmailDate: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ emailProofDigest: 1 }, { unique: true, sparse: true }),
@@ -247,8 +252,8 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   function show(row: FormRow, detail = false) {
     return { id: row._id, reference: row.reference, name: row.name, email: row.email, mobile: row.mobile,
       status: row.status, notes: row.notes, version: row.version, createdAt: row.createdAt, deletedAt: row.deletedAt,
-      ...(detail && { data: (row.boeDelivery || row.ihexDelivery)
-        ? { ...row.data, ...Object.fromEntries(Object.entries(row.boeDelivery ?? row.ihexDelivery ?? {})
+      ...(detail && { data: (row.boeDelivery || row.ihexDelivery || row.phweDelivery)
+        ? { ...row.data, ...Object.fromEntries(Object.entries(row.boeDelivery ?? row.ihexDelivery ?? row.phweDelivery ?? {})
           .map(([channel, delivery]) => [channel + "Delivery", delivery.state])) }
         : row.data, files: row.fileIds ?? [], ...(row.encryptedScreenerPassword && { hasScreenerPassword: true }) }) };
   }
@@ -420,6 +425,58 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     void pushNotification({
       type: "ENQUIRY", title: "New IHEX 2027 " + input.requestType, team: ihexTopic, message: reference,
       link: ihexInbox + "?open=" + _id.toHexString(), permission: "contact.read", entity: { collection: "forms", id: _id },
+    });
+    respond(row, true);
+  });
+
+  router.post("/phwe/2018/submissions", async (req, res) => {
+    parse(empty, req.query);
+    if (!req.is("application/json")) throw new HttpError(415, "Send the form as JSON");
+    const body = parse(z.strictObject({ guard: bot, fields: z.unknown() }), req.body);
+    if (!timed(req, "contact", body.guard.formTicket, body.guard.website)) { res.sendStatus(204); return; }
+    const input = parsePhweSubmission(body.fields);
+    const phweRequest = hmac(key, "phwe:request:" + input.idempotencyKey);
+    const phwePayload = hmac(key, JSON.stringify([input.screen, input.data]));
+    const respond = (row: FormRow, created: boolean) => {
+      if (row.phwePayload !== phwePayload) throw new HttpError(409, "This submission has already been used. Start a new form.");
+      res.status(created ? 201 : 200).json({ success: true, data: { reference: row.reference, form_id: input.messageId } });
+    };
+    const prior = await forms().findOne({ phweRequest });
+    if (prior) { respond(prior, false); return; }
+    await ensureOpen("contact");
+    await limit(req, "phwe:ip:hour", ip(req), 15, hour);
+    await limit(req, "phwe:ip:day", ip(req), 40, day);
+    await captcha(req, "contact", body.guard.turnstileToken);
+    const _id = new ObjectId(), now = new Date();
+    const reference = "PHWE-2018-" + randomBytes(6).toString("hex").toUpperCase();
+    const settings = await siteSettings(config);
+    const row: FormRow = {
+      _id, kind: "contact", reference, name: input.name, email: input.email, mobile: input.mobile, phweRequest, phwePayload,
+      data: {
+        ...input.data,
+        enquiryType: phweTopic,
+        screen: input.screen,
+        requestType: input.requestType,
+        messageId: input.messageId,
+        ...(input.sourceCta && { sourceCta: input.sourceCta }),
+        consentAt: now.toISOString(),
+        consentVersion: phweConsentVersion,
+        consentWording: phweConsent,
+      },
+      phweDelivery: initialPhweDelivery(config, settings.notifications, input, now),
+      status: "NEW", notes: "", version: 0, createdAt: now, updatedAt: now, deletedAt: null,
+    };
+    try { await forms().insertOne(row); }
+    catch (error) {
+      if (!duplicate(error)) throw error;
+      const existing = await forms().findOne({ phweRequest });
+      if (existing) { respond(existing, false); return; }
+      throw error;
+    }
+    await audit(req, "FORM_SUBMITTED", "contact", _id.toHexString(), undefined, { reference });
+    void pushNotification({
+      type: "ENQUIRY", title: "New PHWE 2018 " + input.requestType, team: phweTopic, message: reference,
+      link: phweInbox + "?open=" + _id.toHexString(), permission: "contact.read", entity: { collection: "forms", id: _id },
     });
     respond(row, true);
   });

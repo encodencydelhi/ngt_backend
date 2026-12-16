@@ -3,7 +3,7 @@ import sections from "./indoHimalayanExpoContent.json" with { type: "json" };
 export const INDO_HIMALAYAN_EXPO_PAGE_KEY = "indoHimalayanExpo";
 const title = "Indo Himalayan Expo 2027";
 const path = "/event/indo-himalayan-expo";
-const description = "Explore the 3rd Indo Himalayan Expo (19–21 October 2027, Haridwar, Uttarakhand) — exhibition sectors, buyer–seller meets, Himalayan Enterprise Forum, visitor registration and stall enquiries.";
+const description = "Explore the 3rd Indo Himalayan Expo (19–21 Oct 2027, Haridwar) — exhibition sectors, buyer–seller meets, visitor registration and stall enquiries.";
 
 function fields(keys, required) {
   return keys.map(key => ({

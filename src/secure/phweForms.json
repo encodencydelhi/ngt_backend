@@ -1,0 +1,588 @@
+{
+  "20": {
+    "id": "F01",
+    "navLabel": "Exhibitor Archive",
+    "group": "EXPO ENQUIRIES",
+    "title": "Exhibitor archive enquiry",
+    "submitLabel": "Submit Enquiry",
+    "lead": "Request past exhibitor records or share your interest in future collaboration.",
+    "noteLabel": "Exhibition record or enquiry",
+    "notePlaceholder": "Tell us which historical record you need or describe your collaboration interest.",
+    "noteRequired": false,
+    "headline": "Thank you for your enquiry",
+    "message": "The Namo Gange Trust team has received your details.",
+    "fields": [
+      { "key": "full_name", "label": "Full Name", "kind": "text", "required": true, "placeholder": "Enter your full name" },
+      { "key": "email_address", "label": "Email Address", "kind": "email", "required": true, "placeholder": "name@example.com" },
+      { "key": "mobile_number", "label": "Mobile Number", "kind": "tel", "required": true, "placeholder": "+91 98765 43210" },
+      { "key": "organisation_brand", "label": "Organisation / Brand", "kind": "text", "required": true, "placeholder": "Enter your organisation’s name" },
+      {
+        "key": "exhibition_sector",
+        "label": "Exhibition Sector",
+        "kind": "select",
+        "required": true,
+        "placeholder": "Select relevant sector",
+        "options": [
+          "Ayurveda & AYUSH",
+          "Yoga & Holistic Wellness",
+          "Agriculture & Nutrition",
+          "Pharmaceutical Science",
+          "Health & Wellness Industry",
+          "Government & Academic Institutions",
+          "Other"
+        ]
+      },
+      {
+        "key": "country",
+        "label": "Country",
+        "kind": "select",
+        "required": false,
+        "placeholder": "Select country",
+        "options": [
+          "India",
+          "United Kingdom",
+          "United States",
+          "Canada",
+          "Nepal",
+          "Sri Lanka",
+          "Bangladesh",
+          "United Arab Emirates",
+          "Other"
+        ]
+      },
+      {
+        "key": "request_type",
+        "label": "Request Type",
+        "kind": "select",
+        "required": true,
+        "placeholder": "Select request type",
+        "options": [
+          "Exhibitor participation record",
+          "Exhibition information",
+          "Future collaboration",
+          "Other"
+        ]
+      },
+      { "key": "past_participation", "label": "Past Participation", "kind": "text", "required": false, "placeholder": "Enter year or detail, if known" },
+      { "key": "website", "label": "Website", "kind": "text", "required": false, "placeholder": "www.example.com" }
+    ]
+  },
+  "21": {
+    "id": "F02",
+    "navLabel": "Visitor Archive",
+    "group": "EXPO ENQUIRIES",
+    "title": "Visitor archive enquiry",
+    "submitLabel": "Submit Enquiry",
+    "lead": "Request information about the 2018 event or past visitor participation.",
+    "noteLabel": "Additional details",
+    "notePlaceholder": "Describe the record or event information you would like to request.",
+    "noteRequired": false,
+    "headline": "Thank you for your enquiry",
+    "message": "The Namo Gange Trust team has received your details.",
+    "fields": [
+      { "key": "full_name", "label": "Full Name", "kind": "text", "required": true, "placeholder": "Enter your full name" },
+      { "key": "email_address", "label": "Email Address", "kind": "email", "required": true, "placeholder": "name@example.com" },
+      { "key": "mobile_number", "label": "Mobile Number", "kind": "tel", "required": true, "placeholder": "+91 98765 43210" },
+      { "key": "city", "label": "City", "kind": "text", "required": false, "placeholder": "Enter your city" },
+      {
+        "key": "state_ut",
+        "label": "State / UT",
+        "kind": "select",
+        "required": false,
+        "placeholder": "Select state / UT",
+        "options": [
+          "Andaman and Nicobar Islands",
+          "Andhra Pradesh",
+          "Arunachal Pradesh",
+          "Assam",
+          "Bihar",
+          "Chandigarh",
+          "Chhattisgarh",
+          "Dadra and Nagar Haveli and Daman and Diu",
+          "Delhi",
+          "Goa",
+          "Gujarat",
+          "Haryana",
+          "Himachal Pradesh",
+          "Jammu and Kashmir",
+          "Jharkhand",
+          "Karnataka",
+          "Kerala",
+          "Ladakh",
+          "Lakshadweep",
+          "Madhya Pradesh",
+          "Maharashtra",
+          "Manipur",
+          "Meghalaya",
+          "Mizoram",
+          "Nagaland",
+          "Odisha",
+          "Puducherry",
+          "Punjab",
+          "Rajasthan",
+          "Sikkim",
+          "Tamil Nadu",
+          "Telangana",
+          "Tripura",
+          "Uttar Pradesh",
+          "Uttarakhand",
+          "West Bengal",
+          "Outside India"
+        ]
+      },
+      {
+        "key": "country",
+        "label": "Country",
+        "kind": "select",
+        "required": false,
+        "placeholder": "Select country",
+        "options": [
+          "India",
+          "United Kingdom",
+          "United States",
+          "Canada",
+          "Nepal",
+          "Sri Lanka",
+          "Bangladesh",
+          "United Arab Emirates",
+          "Other"
+        ]
+      },
+      { "key": "profession", "label": "Profession", "kind": "text", "required": false, "placeholder": "Enter your profession" },
+      {
+        "key": "request_type",
+        "label": "Request Type",
+        "kind": "select",
+        "required": true,
+        "placeholder": "Select request type",
+        "options": [
+          "Visitor information",
+          "Past visitor record",
+          "Event information",
+          "Other"
+        ]
+      },
+      { "key": "past_reference", "label": "Past Reference", "kind": "text", "required": false, "placeholder": "Enter reference, if known" }
+    ]
+  },
+  "22": {
+    "id": "F03",
+    "navLabel": "Partnership & Sponsorship",
+    "group": "EXPO ENQUIRIES",
+    "title": "Partnership & sponsorship enquiry",
+    "submitLabel": "Submit Enquiry",
+    "lead": "Tell us what institutional collaboration you would like to explore.",
+    "noteLabel": "Proposed collaboration",
+    "notePlaceholder": "Describe your proposal, audience and what your organisation can contribute.",
+    "noteRequired": false,
+    "headline": "Thank you for your enquiry",
+    "message": "The Namo Gange Trust team has received your details.",
+    "fields": [
+      { "key": "full_name", "label": "Full Name", "kind": "text", "required": true, "placeholder": "Enter your full name" },
+      { "key": "email_address", "label": "Email Address", "kind": "email", "required": true, "placeholder": "name@example.com" },
+      { "key": "mobile_number", "label": "Mobile Number", "kind": "tel", "required": true, "placeholder": "+91 98765 43210" },
+      { "key": "organisation", "label": "Organisation", "kind": "text", "required": true, "placeholder": "Enter your organisation’s name" },
+      { "key": "designation", "label": "Designation", "kind": "text", "required": false, "placeholder": "Enter your role" },
+      {
+        "key": "country",
+        "label": "Country",
+        "kind": "select",
+        "required": false,
+        "placeholder": "Select country",
+        "options": [
+          "India",
+          "United Kingdom",
+          "United States",
+          "Canada",
+          "Nepal",
+          "Sri Lanka",
+          "Bangladesh",
+          "United Arab Emirates",
+          "Other"
+        ]
+      },
+      {
+        "key": "enquiry_type",
+        "label": "Enquiry Type",
+        "kind": "select",
+        "required": true,
+        "placeholder": "Select enquiry type",
+        "options": [
+          "Institutional partnership",
+          "Sponsorship interest for future initiatives",
+          "Academic collaboration",
+          "Other"
+        ]
+      },
+      {
+        "key": "area_of_interest",
+        "label": "Area of Interest",
+        "kind": "select",
+        "required": false,
+        "placeholder": "Select area of collaboration",
+        "options": [
+          "Ayurveda & AYUSH",
+          "Yoga & Holistic Wellness",
+          "Agriculture & Nutrition",
+          "Pharmaceutical Science",
+          "Health & Wellness Industry",
+          "Government & Academic Institutions",
+          "Other"
+        ]
+      },
+      { "key": "website", "label": "Website", "kind": "text", "required": false, "placeholder": "www.example.com" }
+    ]
+  },
+  "23": {
+    "id": "F04",
+    "navLabel": "Media & Photo Request",
+    "group": "EXPO ENQUIRIES",
+    "title": "Media & photograph request",
+    "submitLabel": "Submit Enquiry",
+    "lead": "Request permission or information regarding the 2018 photographs and media coverage.",
+    "noteLabel": "Request details",
+    "notePlaceholder": "Explain the archive asset requested and your intended use.",
+    "noteRequired": true,
+    "headline": "Thank you for your enquiry",
+    "message": "The Namo Gange Trust team has received your details.",
+    "fields": [
+      { "key": "full_name", "label": "Full Name", "kind": "text", "required": true, "placeholder": "Enter your full name" },
+      { "key": "email_address", "label": "Email Address", "kind": "email", "required": true, "placeholder": "name@example.com" },
+      { "key": "mobile_number", "label": "Mobile Number", "kind": "tel", "required": true, "placeholder": "+91 98765 43210" },
+      { "key": "organisation_media", "label": "Organisation / Media", "kind": "text", "required": false, "placeholder": "Enter organisation, if applicable" },
+      {
+        "key": "request_type",
+        "label": "Request Type",
+        "kind": "select",
+        "required": true,
+        "placeholder": "Select asset type",
+        "options": [
+          "Photograph",
+          "Video / media coverage",
+          "Press material",
+          "Other"
+        ]
+      },
+      {
+        "key": "intended_use",
+        "label": "Intended Use",
+        "kind": "select",
+        "required": true,
+        "placeholder": "Select intended use",
+        "options": [
+          "Personal archive",
+          "Editorial / news",
+          "Academic / research",
+          "Institutional / promotional",
+          "Other"
+        ]
+      },
+      { "key": "image_or_record", "label": "Image or Record", "kind": "text", "required": false, "placeholder": "Describe photo or record" },
+      { "key": "publication_website", "label": "Publication / Website", "kind": "text", "required": false, "placeholder": "Enter name or link" },
+      { "key": "existing_reference", "label": "Existing Reference", "kind": "text", "required": false, "placeholder": "Enter reference, if available" }
+    ]
+  },
+  "24": {
+    "id": "F05",
+    "navLabel": "Academic / Group Enquiry",
+    "group": "EXPO ENQUIRIES",
+    "title": "Academic / group enquiry",
+    "submitLabel": "Submit Enquiry",
+    "lead": "Share your academic or institutional enquiry about the historical initiative.",
+    "noteLabel": "Academic or group enquiry",
+    "notePlaceholder": "Describe what your group wants to learn, request or discuss.",
+    "noteRequired": true,
+    "headline": "Thank you for your enquiry",
+    "message": "The Namo Gange Trust team has received your details.",
+    "fields": [
+      { "key": "full_name", "label": "Full Name", "kind": "text", "required": true, "placeholder": "Enter your full name" },
+      { "key": "email_address", "label": "Email Address", "kind": "email", "required": true, "placeholder": "name@example.com" },
+      { "key": "mobile_number", "label": "Mobile Number", "kind": "tel", "required": true, "placeholder": "+91 98765 43210" },
+      { "key": "institution_group", "label": "Institution / Group", "kind": "text", "required": true, "placeholder": "Enter institution or group name" },
+      { "key": "city", "label": "City", "kind": "text", "required": false, "placeholder": "Enter your city" },
+      {
+        "key": "country",
+        "label": "Country",
+        "kind": "select",
+        "required": false,
+        "placeholder": "Select country",
+        "options": [
+          "India",
+          "United Kingdom",
+          "United States",
+          "Canada",
+          "Nepal",
+          "Sri Lanka",
+          "Bangladesh",
+          "United Arab Emirates",
+          "Other"
+        ]
+      },
+      {
+        "key": "group_type",
+        "label": "Group Type",
+        "kind": "select",
+        "required": false,
+        "placeholder": "College, institution or other",
+        "options": [
+          "School",
+          "College / university",
+          "Research institution",
+          "Professional group",
+          "Other"
+        ]
+      },
+      {
+        "key": "area_of_interest",
+        "label": "Area of Interest",
+        "kind": "select",
+        "required": true,
+        "placeholder": "Select area of interest",
+        "options": [
+          "Ayurveda & AYUSH",
+          "Yoga & Holistic Wellness",
+          "Agriculture & Nutrition",
+          "Pharmaceutical Science",
+          "Health & Wellness Industry",
+          "Government & Academic Institutions",
+          "Other"
+        ]
+      },
+      {
+        "key": "enquiry_type",
+        "label": "Enquiry Type",
+        "kind": "select",
+        "required": false,
+        "placeholder": "Record / learning / collaboration",
+        "options": [
+          "Historical record",
+          "Learning / information",
+          "Institutional collaboration",
+          "Other"
+        ]
+      }
+    ]
+  },
+  "25": {
+    "id": "F06",
+    "navLabel": "General Enquiry",
+    "group": "EXPO ENQUIRIES",
+    "title": "General enquiry",
+    "submitLabel": "Submit Enquiry",
+    "lead": "Ask the Namo Gange Trust team about the 2018 expo or historical records.",
+    "noteLabel": "Message",
+    "notePlaceholder": "Describe your question so we can direct it to the appropriate team.",
+    "noteRequired": true,
+    "headline": "Thank you for your enquiry",
+    "message": "The Namo Gange Trust team has received your details.",
+    "fields": [
+      { "key": "full_name", "label": "Full Name", "kind": "text", "required": true, "placeholder": "Enter your full name" },
+      { "key": "email_address", "label": "Email Address", "kind": "email", "required": true, "placeholder": "name@example.com" },
+      { "key": "mobile_number", "label": "Mobile Number", "kind": "tel", "required": true, "placeholder": "+91 98765 43210" },
+      { "key": "organisation", "label": "Organisation", "kind": "text", "required": false, "placeholder": "Organisation or brand name" },
+      { "key": "city", "label": "City", "kind": "text", "required": false, "placeholder": "Enter your city" },
+      {
+        "key": "country",
+        "label": "Country",
+        "kind": "select",
+        "required": false,
+        "placeholder": "Select country",
+        "options": [
+          "India",
+          "United Kingdom",
+          "United States",
+          "Canada",
+          "Nepal",
+          "Sri Lanka",
+          "Bangladesh",
+          "United Arab Emirates",
+          "Other"
+        ]
+      },
+      { "key": "subject", "label": "Subject", "kind": "text", "required": true, "placeholder": "Enter the subject" },
+      {
+        "key": "enquiry_topic",
+        "label": "Enquiry Topic",
+        "kind": "select",
+        "required": false,
+        "placeholder": "Select an appropriate topic",
+        "options": [
+          "Event information",
+          "Exhibition archive",
+          "Conference archive",
+          "Competitions",
+          "Other"
+        ]
+      },
+      { "key": "existing_reference", "label": "Existing Reference", "kind": "text", "required": false, "placeholder": "Enter reference, if available" }
+    ]
+  },
+  "26": {
+    "id": "F07",
+    "navLabel": "Conference Delegate Record",
+    "group": "CONFERENCE & COMPETITIONS",
+    "title": "Conference delegate record",
+    "submitLabel": "Submit Enquiry",
+    "lead": "Request past delegate information or conference participation records.",
+    "noteLabel": "Conference record request",
+    "notePlaceholder": "Tell us which delegate record, session or information you would like to request.",
+    "noteRequired": true,
+    "headline": "Thank you for your enquiry",
+    "message": "The Namo Gange Trust team has received your details.",
+    "fields": [
+      { "key": "full_name", "label": "Full Name", "kind": "text", "required": true, "placeholder": "Enter your full name" },
+      { "key": "email_address", "label": "Email Address", "kind": "email", "required": true, "placeholder": "name@example.com" },
+      { "key": "mobile_number", "label": "Mobile Number", "kind": "tel", "required": true, "placeholder": "+91 98765 43210" },
+      { "key": "institution_practice", "label": "Institution / Practice", "kind": "text", "required": false, "placeholder": "Enter your institution or practice" },
+      { "key": "designation", "label": "Designation", "kind": "text", "required": false, "placeholder": "Enter your role" },
+      {
+        "key": "country",
+        "label": "Country",
+        "kind": "select",
+        "required": false,
+        "placeholder": "Select country",
+        "options": [
+          "India",
+          "United Kingdom",
+          "United States",
+          "Canada",
+          "Nepal",
+          "Sri Lanka",
+          "Bangladesh",
+          "United Arab Emirates",
+          "Other"
+        ]
+      },
+      {
+        "key": "delegate_category",
+        "label": "Delegate Category",
+        "kind": "select",
+        "required": false,
+        "placeholder": "Select category",
+        "options": [
+          "Student",
+          "Researcher",
+          "Faculty / academic",
+          "Healthcare practitioner",
+          "Industry professional",
+          "Other"
+        ]
+      },
+      {
+        "key": "discipline",
+        "label": "Discipline",
+        "kind": "select",
+        "required": false,
+        "placeholder": "Select relevant discipline",
+        "options": [
+          "Ayurveda & AYUSH",
+          "Yoga & Holistic Wellness",
+          "Agriculture & Nutrition",
+          "Pharmaceutical Science",
+          "Health & Wellness Industry",
+          "Government & Academic Institutions",
+          "Other"
+        ]
+      },
+      { "key": "past_participation", "label": "Past Participation", "kind": "text", "required": false, "placeholder": "Enter previous participation detail" }
+    ]
+  },
+  "27": {
+    "id": "F08",
+    "navLabel": "Abstract / Publication Request",
+    "group": "CONFERENCE & COMPETITIONS",
+    "title": "Abstract / publication request",
+    "submitLabel": "Submit Enquiry",
+    "lead": "Request information about historical abstracts or conference publications.",
+    "noteLabel": "Publication request",
+    "notePlaceholder": "Describe the conference publication or abstract you are seeking.",
+    "noteRequired": true,
+    "headline": "Thank you for your enquiry",
+    "message": "The Namo Gange Trust team has received your details.",
+    "fields": [
+      { "key": "full_name", "label": "Full Name", "kind": "text", "required": true, "placeholder": "Enter your full name" },
+      { "key": "email_address", "label": "Email Address", "kind": "email", "required": true, "placeholder": "name@example.com" },
+      { "key": "mobile_number", "label": "Mobile Number", "kind": "tel", "required": true, "placeholder": "+91 98765 43210" },
+      { "key": "institution_affiliation", "label": "Institution / Affiliation", "kind": "text", "required": false, "placeholder": "Enter your institution or organisation" },
+      { "key": "author_presenter", "label": "Author / Presenter", "kind": "text", "required": false, "placeholder": "Enter author, if known" },
+      {
+        "key": "conference_track",
+        "label": "Conference Track",
+        "kind": "select",
+        "required": false,
+        "placeholder": "Select relevant track",
+        "options": [
+          "Ayurveda",
+          "Agriculture",
+          "Pharmaceutical Science",
+          "Other"
+        ]
+      },
+      { "key": "abstract_title", "label": "Abstract Title", "kind": "text", "required": false, "placeholder": "Enter title, if known" },
+      {
+        "key": "record_type",
+        "label": "Record Type",
+        "kind": "select",
+        "required": true,
+        "placeholder": "Select record type",
+        "options": [
+          "Abstract",
+          "Proceedings",
+          "Publication information",
+          "Other"
+        ]
+      },
+      { "key": "existing_reference", "label": "Existing Reference", "kind": "text", "required": false, "placeholder": "Enter reference, if available" }
+    ]
+  },
+  "28": {
+    "id": "F09",
+    "navLabel": "Yoga & Competition Archive",
+    "group": "CONFERENCE & COMPETITIONS",
+    "title": "Yoga & competition archive enquiry",
+    "submitLabel": "Submit Enquiry",
+    "lead": "Ask about the Punjab auditions or other 2018 parallel competitions.",
+    "noteLabel": "Competition archive request",
+    "notePlaceholder": "Describe the relevant competition, participant details and record you are seeking.",
+    "noteRequired": true,
+    "headline": "Thank you for your enquiry",
+    "message": "The Namo Gange Trust team has received your details.",
+    "fields": [
+      { "key": "full_name", "label": "Full Name", "kind": "text", "required": true, "placeholder": "Enter your full name" },
+      { "key": "email_address", "label": "Email Address", "kind": "email", "required": true, "placeholder": "name@example.com" },
+      { "key": "mobile_number", "label": "Mobile Number", "kind": "tel", "required": true, "placeholder": "+91 98765 43210" },
+      { "key": "participant_name", "label": "Participant Name", "kind": "text", "required": false, "placeholder": "Enter participant’s name, if known" },
+      {
+        "key": "competition",
+        "label": "Competition",
+        "kind": "select",
+        "required": true,
+        "placeholder": "Select competition",
+        "options": [
+          "The Grand Master of Yoga – Punjab Auditions",
+          "Live Painting Competition",
+          "On-the-Spot Photography Contest",
+          "Nukkad Natak",
+          "Quiz Competition",
+          "Other"
+        ]
+      },
+      { "key": "district_city", "label": "District / City", "kind": "text", "required": false, "placeholder": "Enter district or city" },
+      { "key": "participation_detail", "label": "Participation Detail", "kind": "text", "required": false, "placeholder": "Enter historical participation detail" },
+      {
+        "key": "request_type",
+        "label": "Request Type",
+        "kind": "select",
+        "required": true,
+        "placeholder": "Select request type",
+        "options": [
+          "Participation record",
+          "Audition information",
+          "Competition information",
+          "Other"
+        ]
+      },
+      { "key": "existing_reference", "label": "Existing Reference", "kind": "text", "required": false, "placeholder": "Enter reference, if available" }
+    ]
+  }
+}
