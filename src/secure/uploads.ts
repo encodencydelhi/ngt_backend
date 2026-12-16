@@ -16,11 +16,16 @@ import { inspectPdf, virusScan } from "./fileScan.ts";
 
 const mb = 1024 * 1024;
 const empty = z.strictObject({});
+/** What a private upload is stored as: PDFs, Word documents (IHWE abstracts and award material) and re-encoded images */
+export type PrivateContentType = "application/pdf" | "image/webp" | "application/msword"
+  | "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const fileExtensions: Record<PrivateContentType, string> = { "application/pdf": "pdf", "image/webp": "webp", "application/msword": "doc",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx" };
 interface FileRecord {
   _id: ObjectId;
   kind: Kind;
   field: string;
-  contentType: "application/pdf" | "image/webp";
+  contentType: PrivateContentType;
   encrypted: string;
   createdAt: Date;
   updatedAt: Date;
@@ -57,6 +62,18 @@ export async function cleanUpload(field: string, content: Buffer) {
   }
 }
 
+/** Stores checked uploads encrypted (AES-GCM, bound to the file id) and returns their ids for the form record */
+export async function savePrivateFiles(config: Config, kind: Kind, files: Array<{ field: string; contentType: PrivateContentType; content: Buffer }>) {
+  const now = new Date();
+  const records = files.map(({ field, contentType, content }) => {
+    const id = new ObjectId();
+    return { _id: id, kind, field, contentType, version: 0, deletedAt: null as null, createdAt: now, updatedAt: now,
+      encrypted: packSecret(content.toString("base64"), config.DATA_ENCRYPTION_KEY, "file:" + id) };
+  });
+  if (records.length) await privateFiles().insertMany(records);
+  return records.map(record => record._id);
+}
+
 export function createUploads(config: Config, auth: ReturnType<typeof createAuth>, intake: ReturnType<typeof createForms>) {
   const router = Router();
   const buffer = multer({ storage: multer.memoryStorage(), limits: { files: 3, fileSize: 5 * mb, fields: 1, fieldSize: 100 * 1024, parts: 4, headerPairs: 20 } })
@@ -89,19 +106,15 @@ export function createUploads(config: Config, auth: ReturnType<typeof createAuth
           if (sanitized.contentType === "application/pdf") await virusScan(config, sanitized.content);
           return { file, sanitized };
         }));
-        const now = new Date();
-        const records = validated.map(({ file, sanitized }) => {
-          const id = new ObjectId();
-          return { _id: id, kind, field: file.fieldname, contentType: sanitized.contentType, version: 0, deletedAt: null as null,
-            createdAt: now, updatedAt: now, encrypted: packSecret(sanitized.content.toString("base64"), config.DATA_ENCRYPTION_KEY, "file:" + id) };
-        });
-        if (records.length) await privateFiles().insertMany(records);
-        return records.map(record => record._id);
+        return savePrivateFiles(config, kind, validated.map(({ file, sanitized }) => ({ field: file.fieldname, ...sanitized })));
       } });
       if (!reference) { res.sendStatus(204); return; }
       res.status(201).json({ success: true, data: { referenceNumber: reference } });
     });
+  }
 
+  // Signed one-minute download links for staff who can read the record (IHWE abstracts and award material are contact records)
+  for (const kind of ["member", "volunteer", "contact"] as const) {
     router.post("/forms/admin/" + kind + "/:id/files/:file", ...auth.requirePermission((kind + ".read") as Permission), async (req, res) => {
       parse(empty, req.query);
       parse(empty, req.body);
@@ -124,7 +137,8 @@ export function createUploads(config: Config, auth: ReturnType<typeof createAuth
     const item = await privateFiles().findOne({ _id: new ObjectId(file) });
     if (!item) throw new HttpError(404, "Attachment not found");
     await audit(req, "ATTACHMENT_DOWNLOADED", item.kind, file, undefined, { authorizedActor: actor });
-    res.set("Content-Disposition", 'attachment; filename="' + file + (item.contentType === "image/webp" ? '.webp"' : '.pdf"'));
+    res.set("Content-Disposition", 'attachment; filename="' + file + "." + (fileExtensions[item.contentType] ?? "bin") + '"');
+    res.set("X-Content-Type-Options", "nosniff");
     res.type(item.contentType).send(Buffer.from(unpackSecret(item.encrypted, config.DATA_ENCRYPTION_KEY, "file:" + file), "base64"));
   });
 

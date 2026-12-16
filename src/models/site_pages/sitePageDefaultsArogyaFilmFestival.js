@@ -12,7 +12,7 @@ function fields(keys, required = []) {
     ...(required.includes(key) && { required: true }),
     ...((key.endsWith("Href") || key === "href") && { format: ["videoHref", "registrationHref"].includes(key) ? "https" : "link" }),
     ...(key === "sessionId" && { format: "slug", max: 80 }),
-    ...((key === "opensAt" || key === "closesAt") && { format: "indiaDateTime" }),
+    ...(/^(?:opensAt|closesAt|registrationOpensAt|registrationClosesAt)$/.test(key) && { format: "indiaDateTime" }),
   }));
 }
 

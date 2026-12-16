@@ -21,7 +21,11 @@ export const PROTECTED_APIS: ProtectedApi[] = [
   { key: "cv-analysis", label: "AI CV Check", method: "POST", paths: [/^\/careers\/cv\/analyze$/], display: "/careers/cv/analyze", maxAttempts: 10, blockHours: 24 },
   { key: "candidate-photo", label: "Candidate Photo", method: "POST", paths: [/^\/careers\/candidates\/[a-f\d]{24}\/photo$/i], display: "/careers/candidates/:id/photo", maxAttempts: 10, blockHours: 24 },
   { key: "job-application", label: "Job Application", method: "POST", paths: [/^\/careers\/applications(?:\/[^/]+\/submit)?$/], display: "/careers/applications", maxAttempts: 10, blockHours: 24 },
-  { key: "contact-enquiry", label: "Contact Enquiry", method: "POST", paths: [/^\/contact-enquiry$/, /^\/arogya-film-festival\/submissions$/, /^\/grand-master-of-yoga\/enquiries$/], display: "/contact-enquiry", maxAttempts: 5, blockHours: 24 },
+  { key: "contact-enquiry", label: "Contact Enquiry", method: "POST", paths: [/^\/contact-enquiry$/], display: "/contact-enquiry", maxAttempts: 5, blockHours: 24 },
+  // Its own budget: a filmmaker's entry and a screening request from a shared office or campus IP must not use up the Contact page's
+  { key: "film-festival", label: "Arogya Film Festival", method: "POST", paths: [/^\/arogya-film-festival\/(?:submissions|registrations)$/], display: "/arogya-film-festival/submissions", maxAttempts: 10, blockHours: 24 },
+  // IHWE 2027: one visitor may send several of the nine forms (visitor pass, delegate, Buyer–Seller Meet…)
+  { key: "ihwe-2027", label: "IHWE 2027 Forms", method: "POST", paths: [/^\/ihwe\/2027\/submissions$/], display: "/ihwe/2027/submissions", maxAttempts: 15, blockHours: 24 },
   { key: "csr-enquiry", label: "CSR Partnership", method: "POST", paths: [/^\/csr-partnerships\/create$/], display: "/csr-partnerships/create", maxAttempts: 5, blockHours: 24 },
   { key: "support-form", label: "Support Form", method: "POST", paths: [/^\/support\/create$/], display: "/support/create", maxAttempts: 5, blockHours: 24 },
   { key: "volunteer-form", label: "Volunteer / Member", method: "POST", paths: [/^\/volunteers\/create$/, /^\/members\/create$/], display: "/volunteers/create", maxAttempts: 5, blockHours: 24 },

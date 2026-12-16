@@ -3,14 +3,25 @@ import { ObjectId } from "mongodb";
 import defaults from "../models/site_pages/arogyaFilmFestivalContent.json" with { type: "json" };
 import { HttpError, parse } from "./http.ts";
 import { database } from "./store.ts";
-import { email, mobile, name, normalize, text } from "./validation.ts";
+import { email, name, normalize, text, worldPhone } from "./validation.ts";
 
 export const festivalTopic = "Arogya Film Festival";
 export const festivalRegistrationSchema = z.strictObject({ email, reference: text(3, 120) });
-type Registration = { _id: string; reference: string; active: boolean; verifiedAt: Date; verifiedBy: ObjectId };
+// One record per filmmaker email. Active once the fee is paid online (paidReceipt) or staff record a confirmed registration.
+type Registration = { _id: string; reference: string; active: boolean; verifiedAt: Date; verifiedBy?: ObjectId | null; paidReceipt?: string };
+/** Handoff: ₹2,500 per filmmaker, collected online; registration and film submission are separate steps */
+export const FILM_REGISTRATION_FEE_RUPEES = 2500;
 export const festivalRegistrations = () => database().collection<Registration>("ngt_film_festival_registrations");
 const placeOrLanguage = (max: number) => text(1, max).refine((value) => /\p{L}/u.test(value));
-const contact = { name, email, phone: mobile, city: placeOrLanguage(100), whatsappOptIn: z.boolean().optional() };
+// Handoff "Field Specs": filmmakers and visitors may write from outside India, so the mobile takes a country code.
+const contact = { name, email, phone: worldPhone, city: placeOrLanguage(100), whatsappOptIn: z.boolean().optional() };
+// Handoff "Field Specs": screeners are YouTube, Vimeo or Google Drive links with a path (never fetched by the server).
+export const screenerHosts = ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "vimeo.com", "www.vimeo.com", "player.vimeo.com", "drive.google.com"];
+export function isScreenerLink(value: string) {
+  if (!/^https:\/\//i.test(value) || /[\\\s\u0000-\u001f\u007f]/u.test(value)) return false;
+  const url = URL.parse(value);
+  return Boolean(url && !url.username && !url.password && !url.port && url.pathname !== "/" && screenerHosts.includes(url.hostname.toLowerCase()));
+}
 const fields = z.discriminatedUnion("submissionType", [
   z.strictObject({
     ...contact,
@@ -21,13 +32,15 @@ const fields = z.discriminatedUnion("submissionType", [
     duration: z.number().min(3).max(5),
     language: placeOrLanguage(80),
     synopsis: text(1, 1500),
-    screener: z.string().max(400).refine((value) => {
-      if (!/^https:\/\//i.test(value) || /[\\\s\u0000-\u001f\u007f]/u.test(value)) return false;
-      const url = URL.parse(value);
-      return Boolean(url && !url.username && !url.password && url.pathname !== "/");
-    }, "Enter an HTTPS screener link without URL credentials"),
+    screener: z.string().max(400).refine(isScreenerLink, "Enter a YouTube, Vimeo or Google Drive link to your film"),
     screenerPassword: z.string().max(100).optional(),
     permission: z.literal(true),
+  }),
+  // Filmmaker registration: saved unpaid, then the fee is paid online; the paid record is the registration reference
+  z.strictObject({
+    ...contact,
+    submissionType: z.literal("registration"),
+    feeTerms: z.literal(true),
   }),
   z.strictObject({
     ...contact,
@@ -38,6 +51,7 @@ const fields = z.discriminatedUnion("submissionType", [
 ]);
 
 type Availability = { isActive?: boolean; opensAt?: string; closesAt?: string };
+type Upcoming = { registrationOpensAt?: string; registrationClosesAt?: string };
 type ChoiceSection = Availability & { items: { title: string; sessionId?: string }[] };
 type FestivalPage = {
   key: string;
@@ -46,24 +60,49 @@ type FestivalPage = {
     categories?: ChoiceSection;
     filmSubmission?: Availability;
     attendeeRegistration?: ChoiceSection;
+    upcoming?: Upcoming;
   };
 };
 
+const festivalPage = () => database().collection<FestivalPage>("ngt_site_pages").findOne(
+  { key: "arogyaFilmFestival" },
+  { projection: { publish: 1, "sections.categories": 1, "sections.filmSubmission": 1, "sections.attendeeRegistration": 1,
+    "sections.upcoming.registrationOpensAt": 1, "sections.upcoming.registrationClosesAt": 1 } },
+);
+const outside = (opensAt: string | undefined, closesAt: string | undefined, now = Date.now()) =>
+  Boolean((opensAt && now < Date.parse(opensAt)) || (closesAt && now >= Date.parse(closesAt)));
+const unpublished = (page: FestivalPage | null) => page?.publish?.status === "Draft" || page?.publish?.visibility === "Private";
+
+/** Filmmaker registration window (CMS: Upcoming Festival → registrationOpensAt / registrationClosesAt, India time) */
+export async function filmRegistrationState() {
+  const page = await festivalPage();
+  const window = { ...defaults.upcoming, ...page?.sections?.upcoming } as Upcoming;
+  const now = Date.now();
+  const state = unpublished(page) ? "closed" as const
+    : window.registrationOpensAt && now < Date.parse(window.registrationOpensAt) ? "pre" as const
+    : window.registrationClosesAt && now >= Date.parse(window.registrationClosesAt) ? "closed" as const : "open" as const;
+  return { state, opensAt: window.registrationOpensAt ?? "", closesAt: window.registrationClosesAt ?? "", feeRupees: FILM_REGISTRATION_FEE_RUPEES };
+}
+
 export async function parseFestivalSubmission(input: unknown) {
   const data = parse(fields, input);
-  const page = await database().collection<FestivalPage>("ngt_site_pages").findOne(
-    { key: "arogyaFilmFestival" },
-    { projection: { publish: 1, "sections.categories": 1, "sections.filmSubmission": 1, "sections.attendeeRegistration": 1 } },
-  );
+  const common = { ...data, enquiryType: festivalTopic };
+  const location = "City / State: " + data.city;
+  if (data.submissionType === "registration") {
+    if ((await filmRegistrationState()).state !== "open") throw new HttpError(403, "Filmmaker registration is not open right now.");
+    // One paid registration per email: a second one would charge the fee twice
+    if (await festivalRegistrations().findOne({ _id: data.email, active: true })) {
+      throw new HttpError(409, "This email already has a confirmed filmmaker registration. Use its reference to submit your film.");
+    }
+    return { ...common, paymentStatus: "PENDING", message: ["Filmmaker registration", location].join(" · ") };
+  }
+
+  const page = await festivalPage();
   const section = data.submissionType === "film" ? page?.sections?.filmSubmission : page?.sections?.attendeeRegistration;
-  const now = Date.now();
-  if (page?.publish?.status === "Draft" || page?.publish?.visibility === "Private" || section?.isActive === false ||
-    (section?.opensAt && now < Date.parse(section.opensAt)) || (section?.closesAt && now >= Date.parse(section.closesAt))) {
+  if (unpublished(page) || section?.isActive === false || outside(section?.opensAt, section?.closesAt)) {
     throw new HttpError(403, "This festival form is currently closed.");
   }
 
-  const common = { ...data, enquiryType: festivalTopic };
-  const location = "City / State: " + data.city;
   if (data.submissionType === "film") {
     const registration = await festivalRegistrations().findOne({
       _id: data.email, reference: data.registrationReference, active: true,

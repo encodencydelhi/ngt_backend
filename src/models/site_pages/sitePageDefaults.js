@@ -12,7 +12,10 @@ import {
   AROGYA_FILM_FESTIVAL_PAGE_DEFAULT,
   AROGYA_FILM_FESTIVAL_PAGE_KEY,
 } from "./sitePageDefaultsArogyaFilmFestival.js";
-import { GRAND_MASTER_YOGA_PAGE_DEFAULT, GRAND_MASTER_YOGA_PAGE_KEY } from "./sitePageDefaultsGrandMasterYoga.js";
+import {
+  HEALTH_WELLNESS_EXPO_PAGE_DEFAULT,
+  HEALTH_WELLNESS_EXPO_PAGE_KEY,
+} from "./sitePageDefaultsHealthWellnessExpo.js";
 import {
   GRAND_MASTER_OF_YOGA_PAGE_DEFAULT,
   GRAND_MASTER_OF_YOGA_PAGE_KEY,
@@ -22,13 +25,14 @@ import {
   CONTACT_US_FOOTER_PAGE_KEY,
 } from "./sitePageDefaultsContactUsFooter.js";
 import { EXTRA_SITE_PAGE_DEFAULTS } from "./sitePageDefaultsExtra.js";
+import { SHRIMAD_BHAGWAT_KATHA_PAGE_DEFAULT, SHRIMAD_BHAGWAT_KATHA_PAGE_KEY } from "./sitePageDefaultsShrimadBhagwatKatha.js";
 import { AYUSH_MITRA_PAGE_DEFAULTS, AYUSH_MITRA_PAGE_KEY } from "./sitePageDefaultsAyushMitra.js";
 import {
   DONATE_MISSION_PAGE_DEFAULTS,
   DONATE_MISSION_PAGE_KEYS,
 } from "./sitePageDefaultsDonateMissions.js";
 
-export const PUBLISH_PROTECTED_SITE_PAGE_KEYS = new Set([AROGYA_SANGOSHTHI_PAGE_KEY, AROGYA_FILM_FESTIVAL_PAGE_KEY, GRAND_MASTER_YOGA_PAGE_KEY, GRAND_MASTER_OF_YOGA_PAGE_KEY]);
+export const PUBLISH_PROTECTED_SITE_PAGE_KEYS = new Set([AROGYA_SANGOSHTHI_PAGE_KEY, AROGYA_FILM_FESTIVAL_PAGE_KEY, GRAND_MASTER_OF_YOGA_PAGE_KEY, SHRIMAD_BHAGWAT_KATHA_PAGE_KEY, HEALTH_WELLNESS_EXPO_PAGE_KEY]);
 
 export const SITE_PAGE_KEYS = ["contactUs",CONTACT_US_FOOTER_PAGE_KEY,"csr","support","volunteer","membership","studentCampus","services","missions",AYUSH_MITRA_PAGE_KEY,"events","eventLanding",...PUBLISH_PROTECTED_SITE_PAGE_KEYS,"preBooking","pastEvents","donate",...DONATE_MISSION_PAGE_KEYS,"media","photos","tvVideo","onlineNews","newsletter","resources","blogDetail","career","siteLayout","home",...Object.keys(SCREEN_COPY_DEFAULTS)];
 
@@ -37,8 +41,9 @@ export const SITE_PAGE_DEFAULTS = {
   [CONTACT_US_FOOTER_PAGE_KEY]: CONTACT_US_FOOTER_PAGE_DEFAULT,
   [AROGYA_SANGOSHTHI_PAGE_KEY]: AROGYA_SANGOSHTHI_PAGE_DEFAULT,
   [AROGYA_FILM_FESTIVAL_PAGE_KEY]: AROGYA_FILM_FESTIVAL_PAGE_DEFAULT,
-  [GRAND_MASTER_YOGA_PAGE_KEY]: GRAND_MASTER_YOGA_PAGE_DEFAULT,
   [GRAND_MASTER_OF_YOGA_PAGE_KEY]: GRAND_MASTER_OF_YOGA_PAGE_DEFAULT,
+  [SHRIMAD_BHAGWAT_KATHA_PAGE_KEY]: SHRIMAD_BHAGWAT_KATHA_PAGE_DEFAULT,
+  [HEALTH_WELLNESS_EXPO_PAGE_KEY]: HEALTH_WELLNESS_EXPO_PAGE_DEFAULT,
   ...DONATE_MISSION_PAGE_DEFAULTS,
   ...AYUSH_MITRA_PAGE_DEFAULTS,
   contactUs: {
@@ -131,7 +136,7 @@ export const SITE_PAGE_DEFAULTS = {
           "Contact the Trust head office or reach Moksha Sewa’s regional and UK teams.",
         visitEyebrow: "PLANNING A VISIT?",
         visitNote: "Please call the office before visiting.",
-        visitCaption: "Illustrative city views",
+        visitCaption: "City views",
         items: [
           {
             id: "ghaziabad",
@@ -4696,7 +4701,7 @@ export const SITE_PAGE_DEFAULTS = {
           deadlineNote: "Include your publication, topic and deadline, if you have one.",
           mediaDeskImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797005356/site_pages/defaults/site_pages/defaults/media-press/media-desk.webp",
           mediaDeskImageAlt: "Namo Gange Trust Media Desk representative",
-          mediaDeskBadge: "Illustrative image",
+          mediaDeskBadge: "",
           items: [
             { title: "Interviews & Statements", icon: "Mic" },
             { title: "Press Materials", icon: "FileText" },
@@ -5297,7 +5302,7 @@ export const SITE_PAGE_DEFAULTS = {
           description: "Bring your skills to work that supports communities, protects nature and keeps India’s living traditions alive.",
           image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796991990/site_pages/defaults/hero-community-reference.png",
           imageAlt: "Women discussing printed materials around a table during a community programme",
-          caption: "Illustrative visual · Community programme planning",
+          caption: "Visual · Community programme planning",
           primaryCtaLabel: "Explore Opportunities",
           secondaryCtaLabel: "Share Your Profile",
           badgeText: "Public Charitable Trust · Est. 2015",
@@ -5326,7 +5331,7 @@ export const SITE_PAGE_DEFAULTS = {
             "We listen to communities, work with local partners and take responsibility for what we deliver.",
           image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797005360/site_pages/defaults/site_pages/defaults/career/community-engagement.png",
           imageAlt: "A programme facilitator speaking with community members seated around her",
-          caption: "Illustrative visual · Community engagement",
+          caption: "Visual · Community engagement",
           bannerStrip: "Serving Humanity · Preserving Nature · Awakening Divinity",
           items: [
             {
@@ -5357,7 +5362,7 @@ export const SITE_PAGE_DEFAULTS = {
           heading: "Sewa in everyday work.",
           description:
             "Some days are spent planning with partners. Others take us into neighbourhoods, learning spaces and public places. In all of them, we start by listening.",
-          galleryCaption: "Illustrative visuals of community work",
+          galleryCaption: "Visuals of community work",
           shareProfileHeading: "Share Your Profile",
           shareProfileDescription:
             "Looking for a job or internship? Send us your CV and tell us what kind of work interests you. We may contact you if a suitable opportunity comes up.",
@@ -5546,7 +5551,9 @@ export const SITE_PAGE_DEFAULTS = {
             { label: "All Events", href: "/event", dropdownMenu: "EVENTS" },
             { label: "Arogya Sangoshthi", href: "/event/arogya-sangoshthi", dropdownMenu: "EVENTS" },
             { label: "The Grand Master of Yoga", href: "/event/grand-master-of-yoga", dropdownMenu: "EVENTS" },
+            { label: "Shrimad Bhagwat Katha", href: "/event/shrimad-bhagwat-katha", dropdownMenu: "EVENTS" },
             { label: "Arogya Film Festival", href: "/event/arogya-film-festival", dropdownMenu: "EVENTS" },
+            { label: "International Health & Wellness Expo", href: "/event/international-health-wellness-expo", dropdownMenu: "EVENTS" },
             { label: "MEDIA & PRESS", href: "/media-press", dropdownMenu: "" },
             { label: "Media & Press", href: "/media-press", dropdownMenu: "MEDIA & PRESS" },
             { label: "News Letters", href: "/communication/newsLetter", dropdownMenu: "MEDIA & PRESS" },

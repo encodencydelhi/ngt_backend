@@ -7,35 +7,53 @@ import type { Permission, createAuth } from "./auth.ts";
 import { compareSecret, packSecret, randomToken, readableReference, sha256, unpackSecret } from "./crypto.ts";
 import { hmac } from "./donations.ts";
 import { HttpError, parse } from "./http.ts";
-import { name, email, mobile, objectId, opaqueToken, pagination, pincode, text, totp } from "./validation.ts";
+import { name, email, mobile, normalize, objectId, opaqueToken, pagination, pincode, text, totp, isWorldPhone, worldPhone } from "./validation.ts";
 import { ip, limit } from "./rate.ts";
 import { audit, database } from "./store.ts";
 import { mail, sendLetter } from "./mail.ts";
-import { campusType, teamLetter, visitorLetter, type FormRecord } from "./emailTemplates.ts";
+import { campusType, formatInr, teamLetter, visitorLetter, type FormRecord } from "./emailTemplates.ts";
 import { alertTeam, sendWhatsApp, whatsappConfigured } from "./whatsapp.ts";
 import { formTeamWhatsApp, formVisitorWhatsApp, otpWhatsApp } from "./whatsappMessages.ts";
 import { contactPhone, siteSettings } from "./siteSettings.ts";
 import { pushNotification, type NotificationType } from "./notifications.ts";
 import { ayushPayToken } from "./ayushOps.ts";
 import { festivalRegistrationSchema, festivalRegistrations, festivalTopic, parseFestivalSubmission } from "./festivalIntake.ts";
-import { parseYogaEnquiry, yogaInbox, yogaTopic } from "./yogaIntake.ts";
-import { buildEventMessage, type EventMessageId } from "./eventMessages.ts";
+import { attendeeDecisions, buildEventMessage, festivalTeamAlert } from "./eventMessages.ts";
+import { buildIhweNotifications, isIhweRow } from "./ihweMessages.ts";
+import { ihweInbox, ihweTopic } from "./ihweIntake.ts";
+import { festivalLinks, festivalPayToken } from "./festivalPayments.ts";
+import { FILM_REGISTRATION_FEE_RUPEES } from "./festivalIntake.ts";
 import { tgmyAfterSubmit, tgmyBeforeSave, tgmyToken } from "./tgmy/ops.ts";
+import { isKathaKind, kathaAfterSubmit } from "./katha/ops.ts";
 
-export const kindSchema = z.enum(["contact", "csr", "support", "volunteer", "member", "campus", "career", "ayush", "ayushProvider", "tgmy", "tgmyEnquiry", "tgmyUpdate"]);
+export const kindSchema = z.enum(["contact", "csr", "support", "volunteer", "member", "campus", "career", "ayush", "ayushProvider", "tgmy", "tgmyEnquiry", "tgmyUpdate", "kathaUpdate", "kathaHosting", "kathaSewa"]);
 export type Kind = z.infer<typeof kindSchema>;
 const minute = 60_000, hour = minute * 60, day = hour * 24;
 const optional = (max: number) => text(0, max).optional();
 const bot = z.strictObject({ formTicket: z.string().max(190), website: z.string().max(200).default(""), turnstileToken: z.string().max(2048).optional() });
 const empty = z.strictObject({});
-const referencePrefix: Record<Kind, string> = { contact: "ENQ", csr: "CSR", support: "SUP", volunteer: "VOL", member: "MEM", campus: "CMP", career: "CAR", ayush: "AYM", ayushProvider: "AYP", tgmy: "TGM", tgmyEnquiry: "TGE", tgmyUpdate: "TGU" };
-const csrfActions = ["contact", "csr", "support", "volunteer", "member", "campus", "career", "ayush", "ayushProvider", "tgmy", "tgmyEnquiry", "tgmyUpdate"] as const;
+const referencePrefix: Record<Kind, string> = { contact: "ENQ", csr: "CSR", support: "SUP", volunteer: "VOL", member: "MEM", campus: "CMP", career: "CAR", ayush: "AYM", ayushProvider: "AYP", tgmy: "TGM", tgmyEnquiry: "TGE", tgmyUpdate: "TGU", kathaUpdate: "KTU", kathaHosting: "KTH", kathaSewa: "KTS" };
+const csrfActions = ["contact", "csr", "support", "volunteer", "member", "campus", "career", "ayush", "ayushProvider", "tgmy", "tgmyEnquiry", "tgmyUpdate", "kathaUpdate", "kathaHosting", "kathaSewa"] as const;
 /** Student & Campus Engagement page: the programmes offered (same list as the page's dropdown) */
 export const campusProgrammes = ["Workshops & Talks", "Awareness Campaigns", "Community Sewa", "Yoga & Wellness", "Environment & Cleanliness", "Arts & Culture"] as const;
 const contactTopics = ["Volunteering", "Donations & Support", "CSR or partnerships", "Moksha Sewa / Last-rites assistance", "Media & Press", "General Enquiry"] as const;
 const campusCommon = { email, city: text(2, 120), phone: mobile.optional(), details: optional(2000), consent: z.literal(true) };
+// Shrimad Bhagwat Katha (handoff "Form Fields"): phone numbers are 8–15 digits once spaces, dots, dashes and brackets are
+// removed, with an optional leading +. Ten-digit Indian numbers are stored with +91; anything else as +<digits>.
+// Without + the number is an Indian mobile (10 digits from 6–9, optionally written with a leading 0 or 91); with + it
+// carries a country code: +91 needs the same 10 digits, any other code 8–15 digits. Same rule as the public site.
+export const isKathaPhone = isWorldPhone;
+const kathaPhone = worldPhone;
+const kathaPerson = text(2, 120).refine(value => /^\p{L}[\p{L}\p{M} .'-]*$/u.test(value) && /\p{L}.*\p{L}/u.test(value), "Use letters only");
+const kathaPlace = text(2, 120).refine(value => /^\p{L}[\p{L}\p{M}\d .,'()/&-]*$/u.test(value), "Enter a city or district name");
+const hasLetter = (value: string | undefined) => !value || /\p{L}/u.test(value);
+const kathaWords = (min: number, max: number) => text(min, max).refine(hasLetter, "Enter words, not only numbers or symbols");
+const kathaOptionalWords = (max: number) => optional(max).refine(hasLetter, "Enter words, not only numbers or symbols");
+export const kathaSupport = ["Volunteer Sewa", "Local Event Support", "Institutional Partnership", "Yajman Support"] as const;
 const schemas = {
-  contact: z.strictObject({ name, email, phone: mobile.optional(), enquiryType: z.enum(contactTopics), message: text(2, 2000) }),
+  contact: z.strictObject({
+    name, email, phone: mobile.optional(), enquiryType: z.enum(contactTopics), message: text(2, 2000),
+  }),
   csr: z.strictObject({
     purpose: z.enum(["Discuss a partnership", "Request project documents", "Employee volunteering", "In-kind support", "Joint implementation", "General partnership enquiry"]),
     project: z.enum(["Ann Sewa", "Meri Beti Mera Abhimaan", "Community Health Camps", "Aviral Ganga", "Traditional Arts & Crafts", "Moksha Sewa", "Other mission"]),
@@ -105,8 +123,30 @@ const schemas = {
   tgmyEnquiry: z.strictObject({ role: z.enum(["Participant", "Partner", "Coordinator"]), fullName: name, mobile, cityState: text(2, 120),
     email: email.optional(), message: text(2, 1600), consent: z.literal(true) }),
   // TGMY "Get Registration Updates" before registration opens: interest only, no entry is created
-  tgmyUpdate: z.strictObject({ fullName: name, email, mobile: mobile.optional(), track: z.enum(["", "adult", "junior"]).optional(),
+  tgmyUpdate: z.strictObject({ fullName: name, email, mobile: mobile.optional(), cityState: text(2, 120).optional(), track: z.enum(["", "adult", "junior"]).optional(),
     whatsappOptIn: z.boolean().optional(), consent: z.literal(true) }),
+  // Katha Updates: updates only, not attendance registration. The contact is a WhatsApp number or an email address,
+  // checked against the chosen channel and stored as the record's mobile or email (the other is left empty).
+  kathaUpdate: z.strictObject({ fullName: kathaPerson, city: kathaPlace, channel: z.enum(["WhatsApp", "Email"]), contact: z.string().max(254),
+    consent: z.literal(true) }).transform((data, ctx) => {
+    const { contact, ...rest } = data;
+    if (data.channel === "Email") {
+      const parsed = email.safeParse(contact);
+      if (parsed.success) return { ...rest, email: parsed.data };
+      ctx.addIssue({ code: "custom", path: ["contact"], message: "Enter a valid email address" });
+    } else {
+      const parsed = kathaPhone.safeParse(contact);
+      if (parsed.success) return { ...rest, mobile: parsed.data };
+      ctx.addIssue({ code: "custom", path: ["contact"], message: "Enter a valid WhatsApp number" });
+    }
+    return z.NEVER;
+  }),
+  // Hosting Enquiry: never a booking
+  kathaHosting: z.strictObject({ fullName: kathaPerson, mobile: kathaPhone, cityDistrict: kathaPlace, group: kathaOptionalWords(120),
+    preferredDates: optional(120), venue: kathaOptionalWords(160), request: kathaWords(10, 1500), consent: z.literal(true) }),
+  // Sewa Interest: never assigns a role
+  kathaSewa: z.strictObject({ fullName: kathaPerson, mobile: kathaPhone, city: kathaPlace, support: z.enum(kathaSupport),
+    organisation: kathaOptionalWords(120), email: email.optional(), availability: kathaOptionalWords(1500), consent: z.literal(true) }),
 };
 type FormRow = {
   _id: ObjectId; kind: Kind; reference: string; name: string; email: string; mobile?: string; data: Record<string, unknown>;
@@ -121,11 +161,11 @@ const otp = () => database().collection<Otp>("ngt_public_otp");
 const dedup = () => database().collection<{ _id: string; formId: ObjectId; expiresAt: Date }>("ngt_intake_dedup");
 function duplicate(error: unknown) { return Boolean(error && typeof error === "object" && "code" in error && error.code === 11000); }
 const isFestivalEntry = (row: FormRow) => row.kind === "contact" && row.data.enquiryType === festivalTopic;
-const isYogaEntry = (row: FormRow) => row.kind === "contact" && row.data.enquiryType === yogaTopic;
+/** IHWE 2027 bell titles, by the handoff's form id */
+const ihweFormTitles: Record<string, string> = { stall: "stall booking enquiry", visitor: "visitor registration", partner: "partnership enquiry",
+  buyer: "Buyer–Seller Meet request", group: "group visit enquiry", general: "general enquiry", delegate: "delegate registration",
+  abstract: "abstract submission", award: "award nomination" };
 const festivalInbox = "/film-festival-submissions";
-const yogaReceipts: Record<string, EventMessageId> = {
-  Updates: "TGMY-01", Participant: "TGMY-20", Partner: "TGMY-21", Coordinator: "TGMY-22",
-};
 
 export async function formIndexes() {
   await Promise.all([
@@ -191,13 +231,11 @@ export async function turnstileSelfCheck(config: Config) {
 export function createForms(config: Config, auth: ReturnType<typeof createAuth>) {
   const router = Router(), key = config.ACCESS_TOKEN_KEY;
 
+  // A festival screener password is never part of a record view; reviewers reveal it on its own (audited) action.
   function show(row: FormRow, detail = false) {
-    const screenerPassword = detail && row.encryptedScreenerPassword
-      ? unpackSecret(row.encryptedScreenerPassword, config.DATA_ENCRYPTION_KEY, "festival-screener:" + row._id)
-      : undefined;
     return { id: row._id, reference: row.reference, name: row.name, email: row.email, mobile: row.mobile,
       status: row.status, notes: row.notes, version: row.version, createdAt: row.createdAt, deletedAt: row.deletedAt,
-      ...(detail && { data: { ...row.data, ...(screenerPassword && { screenerPassword }) }, files: row.fileIds ?? [] }) };
+      ...(detail && { data: row.data, files: row.fileIds ?? [], ...(row.encryptedScreenerPassword && { hasScreenerPassword: true }) }) };
   }
 
   function origin(req: Request) {
@@ -325,9 +363,13 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   });
 
   async function submit(req: Request, kind: Kind, {
-    verifiedBot = false, attach, parseFields,
+    verifiedBot = false, attach, parseFields, bucket = kind, prefix = referencePrefix[kind],
   }: {
     verifiedBot?: boolean;
+    /** Reference prefix when an event form stored as a contact record has its own (IHWE 2027: NGT-IHW-…) */
+    prefix?: string;
+    /** Rate-limit bucket: an event form stored as a contact record keeps its own hourly and daily budget */
+    bucket?: string;
     attach?: () => Promise<ObjectId[]>;
     parseFields?: (input: unknown) => Promise<Record<string, unknown>>;
   } = {}) {
@@ -338,16 +380,18 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       if (!timed(req, kind, formTicket, website)) return null;
       await captcha(req, kind, turnstileToken);
     }
-    await limit(req, "form-ip-hour:" + kind, ip(req), 5, hour);
-    await limit(req, "form-ip-day:" + kind, ip(req), 20, day);
+    if (config.NODE_ENV === "production") {
+      await limit(req, "form-ip-hour:" + bucket, ip(req), 5, hour);
+      await limit(req, "form-ip-day:" + bucket, ip(req), 20, day);
+    }
     const data = parseFields ? await parseFields(body.fields) : parse(schemas[kind] as z.ZodType<Record<string, unknown>>, body.fields);
     await tgmyBeforeSave(kind, data);
     // CSR names its email field workEmail; every other form calls it email
     const given = data.email ?? data.workEmail;
     const address = typeof given === "string" ? given : "";
     const phone = data.mobile ?? data.phone;
-    if (address) await limit(req, "form-destination-day:" + kind, address, 3, day);
-    if (typeof phone === "string") await limit(req, "form-destination-day:" + kind, phone, 3, day);
+    if (config.NODE_ENV === "production" && address) await limit(req, "form-destination-day:" + bucket, address, 3, day);
+    if (config.NODE_ENV === "production" && typeof phone === "string") await limit(req, "form-destination-day:" + bucket, phone, 3, day);
     const { emailProof, mobileProof, screenerPassword, ...fields } = data;
     const referenceKey = hmac(key, kind + ":" + JSON.stringify(screenerPassword ? { ...fields, screenerPassword } : fields));
     const now = new Date(), id = new ObjectId();
@@ -375,7 +419,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       const encryptedScreenerPassword = typeof screenerPassword === "string" && screenerPassword
         ? packSecret(screenerPassword, config.DATA_ENCRYPTION_KEY, "festival-screener:" + id)
         : undefined;
-      const reference = readableReference(referencePrefix[kind], id.toHexString(), now);
+      const reference = readableReference(prefix, id.toHexString(), now);
       await forms().insertOne({ _id: id, kind, reference, name: String(data.name ?? data.contactName ?? data.participantName ?? data.fullName ?? data.contactPerson ?? data.facultyContact ?? (data.firstName + " " + data.lastName)),
         email: address, mobile: typeof phone === "string" ? phone : undefined, data: fields, status: "NEW", notes: "", version: 0,
         createdAt: now, updatedAt: now, deletedAt: null, ...(fileIds?.length && { fileIds }),
@@ -410,15 +454,21 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       tgmy: ["TGMY", "New TGMY 2027 entry (fee not yet paid)", s(d.track) === "junior" ? "Junior" : "Adult", "TGMY 2027"],
       tgmyEnquiry: ["TGMY", "New TGMY 2027 enquiry", s(d.role), "TGMY 2027"],
       tgmyUpdate: ["TGMY", "New TGMY 2027 update request", s(d.track) === "junior" ? "Junior" : s(d.track) === "adult" ? "Adult" : "", "TGMY 2027"],
+      // Katha alerts carry no contact details (template rule); the record holds them
+      kathaUpdate: ["KATHA", "New Bhagwat Katha update request", s(d.channel), "Bhagwat Katha"],
+      kathaHosting: ["KATHA", "New Bhagwat Katha hosting enquiry", s(d.cityDistrict), "Bhagwat Katha"],
+      kathaSewa: ["KATHA", "New Bhagwat Katha sewa offer", [s(d.support), s(d.city)].filter(Boolean).join(" · "), "Bhagwat Katha"],
     };
     const festival = isFestivalEntry(row);
-    const yoga = isYogaEntry(row);
+    const ihwe = isIhweRow(row);
     const [type, title, detail, team] = festival
       ? ["ENQUIRY" as const, d.submissionType === "film" ? "New festival film submission" : "New festival attendee request", festivalTopic, festivalTopic]
-      : yoga ? ["ENQUIRY" as const, "New yoga championship request", s(d.role), "TGMY Operations"] : copy[row.kind];
-    const inbox = festival ? festivalInbox : yoga ? yogaInbox
+      : ihwe ? ["ENQUIRY" as const, "New IHWE 2027 " + (ihweFormTitles[s(d.formId)] ?? "submission"), ihweTopic, ihweTopic]
+      : copy[row.kind];
+    const inbox = festival ? festivalInbox : ihwe ? ihweInbox
       : row.kind === "contact" && d.enquiryType === "Media & Press" ? "/media-enquiries" : "/forms/" + row.kind;
-    return { type, title, team, message: [yoga ? "" : row.name, detail, row.reference].filter(Boolean).join(" · "),
+    // Festival alerts follow the event rule: no visitor name in the bell, the record holds it
+    return { type, title, team, message: [festival ? "" : row.name, detail, row.reference].filter(Boolean).join(" · "),
       link: inbox + "?open=" + row._id.toHexString(), permission: (row.kind + ".read") as Permission,
       entity: { collection: "forms" as const, id: row._id } };
   }
@@ -428,7 +478,13 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       kind: row.kind as FormRecord["kind"], reference: row.reference, name: row.name, email: row.email, mobile: row.mobile,
       data: row.data, createdAt: row.createdAt, fileIds: row.fileIds,
       ...(isFestivalEntry(row) && { adminPath: festivalInbox + "?open=" + row._id.toHexString() }),
+      ...(isIhweRow(row) && { adminPath: ihweInbox + "?open=" + row._id.toHexString() }),
     };
+  }
+
+  function festivalSupportLink() {
+    const website = config.WEBSITE_URL?.startsWith("https://") ? config.WEBSITE_URL.replace(/\/$/, "") : "https://namogange.org";
+    return website + "/event/arogya-film-festival#contact-desk";
   }
 
   // Emails and WhatsApp messages go out after the record is safely stored and never delay or fail the submission.
@@ -436,22 +492,28 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   async function notify(row: FormRow) {
     // TGMY sends its own approved messages (src/secure/tgmy/messages.ts)
     if (row.kind === "tgmy" || row.kind === "tgmyEnquiry" || row.kind === "tgmyUpdate") return tgmyAfterSubmit(config, row as Parameters<typeof tgmyAfterSubmit>[1]);
+    // Bhagwat Katha sends its own approved messages (src/secure/katha/messages.ts)
+    if (isKathaKind(row.kind)) return kathaAfterSubmit(config, row as Parameters<typeof kathaAfterSubmit>[1]);
     const settings = await siteSettings(config);
     const { teamEmail, teamWhatsApp, visitorEmail, visitorWhatsApp } = settings.notifications;
     const record = letterRecord(row);
-    const team = row.kind === "csr" ? config.CSR_TEAM_EMAIL ?? config.FORM_NOTIFY_EMAIL : config.FORM_NOTIFY_EMAIL;
+    const team = row.kind === "csr" ? config.CSR_TEAM_EMAIL ?? config.FORM_NOTIFY_EMAIL
+      : isIhweRow(row) ? config.IHWE_TEAM_EMAIL ?? config.FORM_NOTIFY_EMAIL : config.FORM_NOTIFY_EMAIL;
     const jobs: Array<[string, Promise<unknown>]> = [];
-    const yoga = isYogaEntry(row), festival = isFestivalEntry(row);
-    const website = config.WEBSITE_URL?.startsWith("https://") ? config.WEBSITE_URL : "https://namogange.org";
-    const eventReceipt = yoga || festival ? buildEventMessage(
-      yoga ? yogaReceipts[String(row.data.role)] : row.data.submissionType === "film" ? "AFF-01" : "AFF-02",
-      {
-        recipient_name: row.name, enquiry_id: row.reference,
-        guide_link: website + "/event/grand-master-of-yoga#how-to-participate",
-        support_link: website + (yoga ? "/event/grand-master-of-yoga#championship-enquiry" : "/event/arogya-film-festival#contact-desk"),
-      },
-    ) : undefined;
-    const letter = eventReceipt?.letter ?? visitorLetter(record);
+    const ihwe = isIhweRow(row) ? buildIhweNotifications(row, config.ADMIN_ORIGIN) : undefined;
+    const festival = isFestivalEntry(row);
+    // A filmmaker registration is not confirmed until the fee is paid (src/secure/festivalPayments.ts sends AFF-06 and
+    // alerts the desk then). Here the filmmaker only gets the link to finish paying, by email.
+    if (festival && row.data.submissionType === "registration") {
+      const pending = buildEventMessage("AFF-05", { recipient_name: row.name, enquiry_id: row.reference,
+        fee_amount: formatInr(FILM_REGISTRATION_FEE_RUPEES * 100), payment_link: festivalLinks(config).payment(row.reference) });
+      if (visitorEmail && row.email) sendLetter(config, row.email, pending.letter).catch(() => console.warn(JSON.stringify({ event: "form_email_unavailable", audience: "visitor", formId: row._id })));
+      return;
+    }
+    const eventReceipt = festival ? buildEventMessage(row.data.submissionType === "film" ? "AFF-01" : "AFF-02", {
+      recipient_name: row.name, enquiry_id: row.reference, support_link: festivalSupportLink(),
+    }) : undefined;
+    const letter = ihwe?.applicantLetter ?? eventReceipt?.letter ?? visitorLetter(record);
     // Ayush Mitra providers can pay the registration fee later from their acknowledgement email
     if (row.kind === "ayushProvider" && config.WEBSITE_URL) {
       const link = config.WEBSITE_URL.replace(/\/$/, "") + "/activities/missions/ayush-mitra?pay=" + encodeURIComponent(row.reference) + "&t=" + ayushPayToken(config, row.reference);
@@ -459,26 +521,24 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       letter.spec.note = "If you haven’t paid the ₹2,100 registration fee yet, you can pay it securely online with the button above and see its status there.";
     }
     if (visitorEmail && row.email) jobs.push(["visitor", sendLetter(config, row.email, letter)]);
-    // The yoga operations queue receives only the role, reference and protected case URL.
-    const yogaAlert = yoga && config.ADMIN_ORIGIN.startsWith("https://") ? buildEventMessage("TGMY-24", {
-      enquiry_id: row.reference, enquiry_role: String(row.data.role), owner_queue: String(row.data.ownerQueue),
-      staff_case_link: config.ADMIN_ORIGIN + yogaInbox + "?open=" + row._id.toHexString(),
-    }) : undefined;
-    if (teamEmail && team && (!yoga || yogaAlert)) {
-      jobs.push(["team", sendLetter(config, team, yogaAlert?.letter ?? teamLetter(record, config.ADMIN_ORIGIN))]);
-    }
+    // The festival desk gets its own alert with the entry details but no contact details or screener (see festivalTeamAlert)
+    const festivalAlert = festival
+      ? festivalTeamAlert(row, config.ADMIN_ORIGIN.replace(/\/$/, "") + festivalInbox + "?open=" + row._id.toHexString())
+      : undefined;
+    if (teamEmail && team) jobs.push(["team", sendLetter(config, team, ihwe?.staffLetter ?? festivalAlert?.letter ?? teamLetter(record, config.ADMIN_ORIGIN))]);
     for (const [audience, job] of jobs) job.catch(() => console.warn(JSON.stringify({ event: "form_email_unavailable", audience, formId: row._id })));
-    if (teamWhatsApp && (!yoga || yogaAlert)) alertTeam(config, yogaAlert?.whatsapp ?? formTeamWhatsApp(record, config.ADMIN_ORIGIN), "form:" + row.kind);
+    if (teamWhatsApp) alertTeam(config, ihwe?.staffWhatsapp ?? festivalAlert?.whatsapp ?? formTeamWhatsApp(record, config.ADMIN_ORIGIN), "form:" + row.kind);
     // Confirmation on the mobile entered in the form (fixed text; see formVisitorWhatsApp). CSR has no mobile field.
-    const visitorText = eventReceipt?.whatsapp ?? formVisitorWhatsApp(record, contactPhone(settings, config));
+    const visitorText = ihwe?.applicantWhatsapp ?? eventReceipt?.whatsapp ?? formVisitorWhatsApp(record, contactPhone(settings, config));
     // Ayush Mitra asks "updates on WhatsApp?" on the form, so its confirmation goes only to those who ticked it
-    const declined = (yoga || festival || row.kind === "ayush" || row.kind === "ayushProvider") && row.data.whatsappOptIn !== true;
+    const declined = (festival || row.kind === "ayush" || row.kind === "ayushProvider") && row.data.whatsappOptIn !== true;
     if (visitorWhatsApp && visitorText && row.mobile && !declined) void sendWhatsApp(config, row.mobile, visitorText, "form:" + row.kind + ":visitor");
   }
 
   const publicRoutes: Array<[string, Kind]> = [["/contact-enquiry", "contact"], ["/csr-partnerships/create", "csr"], ["/support/create", "support"], ["/volunteers/create", "volunteer"],
     ["/campus-engagement/create", "campus"], ["/ayush-mitra/requests", "ayush"], ["/ayush-mitra/providers", "ayushProvider"],
-    ["/tgmy/registrations", "tgmy"], ["/tgmy/enquiries", "tgmyEnquiry"], ["/tgmy/updates", "tgmyUpdate"]];
+    ["/tgmy/registrations", "tgmy"], ["/tgmy/enquiries", "tgmyEnquiry"], ["/tgmy/updates", "tgmyUpdate"],
+    ["/bhagwat-katha/updates", "kathaUpdate"], ["/bhagwat-katha/hosting", "kathaHosting"], ["/bhagwat-katha/sewa", "kathaSewa"]];
   for (const [path, kind] of publicRoutes) {
     router.post(path, async (req, res) => {
       parse(empty, req.query);
@@ -490,17 +550,33 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     });
   }
 
-  for (const [path, parseFields] of [
-    ["/arogya-film-festival/submissions", parseFestivalSubmission],
-    ["/grand-master-of-yoga/enquiries", parseYogaEnquiry],
-  ] as const) {
-    router.post(path, async (req, res) => {
-      parse(empty, req.query);
-      const reference = await submit(req, "contact", { parseFields });
-      if (!reference) { res.sendStatus(204); return; }
-      res.status(201).json({ success: true, data: { referenceNumber: reference } });
-    });
-  }
+  // Filmmaker registration: stored unpaid; the token lets this browser (and the emailed link) pay the fee
+  router.post("/arogya-film-festival/registrations", async (req, res) => {
+    parse(empty, req.query);
+    const parseRegistration = async (input: unknown) => {
+      if (!input || typeof input !== "object" || (input as { submissionType?: unknown }).submissionType !== "registration") {
+        throw new HttpError(400, "Invalid filmmaker registration");
+      }
+      return parseFestivalSubmission(input);
+    };
+    const reference = await submit(req, "contact", { parseFields: parseRegistration, bucket: "film-festival" });
+    if (!reference) { res.sendStatus(204); return; }
+    res.status(201).json({ success: true, data: { referenceNumber: reference, paymentToken: festivalPayToken(config, reference) } });
+  });
+
+  router.post("/arogya-film-festival/submissions", async (req, res) => {
+    parse(empty, req.query);
+    // Registrations have their own route (it returns the payment token)
+    const parseEntry = async (input: unknown) => {
+      if (input && typeof input === "object" && (input as { submissionType?: unknown }).submissionType === "registration") {
+        throw new HttpError(400, "Use the filmmaker registration form to register");
+      }
+      return parseFestivalSubmission(input);
+    };
+    const reference = await submit(req, "contact", { parseFields: parseEntry, bucket: "film-festival" });
+    if (!reference) { res.sendStatus(204); return; }
+    res.status(201).json({ success: true, data: { referenceNumber: reference } });
+  });
 
   const registrationAdmin = "/admin/film-festival/registrations";
   router.put(registrationAdmin, ...auth.requirePermission("contact.update"), async (req, res) => {
@@ -524,7 +600,76 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     res.json({ active: action.active });
   });
 
-  const topicFor = (kind: Kind) => kind === "contact" ? z.enum([...contactTopics, festivalTopic, yogaTopic]).optional() : z.never().optional();
+  // Verified filmmaker registrations, newest first (Admin → Film Festival Submissions → Manage verified registrations)
+  router.get(registrationAdmin, ...auth.requirePermission("contact.read"), async (req, res) => {
+    const query = parse(z.strictObject({ ...pagination, active: z.enum(["true", "false"]).default("true") }), req.query);
+    const filter = { active: query.active === "true" };
+    const [total, items] = await Promise.all([festivalRegistrations().countDocuments(filter),
+      festivalRegistrations().find(filter).sort({ verifiedAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray()]);
+    res.json({ total, items: items.map(item => ({ email: item._id, reference: item.reference, active: item.active, verifiedAt: item.verifiedAt })) });
+  });
+
+  const festivalEntry = async (id: string, type?: "film" | "attendee") => {
+    const row = await forms().findOne({ _id: new ObjectId(id), kind: "contact", deletedAt: null, "data.enquiryType": festivalTopic,
+      ...(type && { "data.submissionType": type }) });
+    if (!row) throw new HttpError(404, "Festival entry not found");
+    return row;
+  };
+
+  // Handoff F04: the screener password goes only to reviewers who can act on entries, one audited reveal at a time.
+  router.post("/admin/film-festival/submissions/:id/screener-password", ...auth.requirePermission("contact.update"), async (req, res) => {
+    parse(empty, req.query);
+    parse(z.strictObject({}), req.body ?? {});
+    const { id } = parse(z.strictObject({ id: objectId }), req.params);
+    const row = await festivalEntry(id, "film");
+    if (!row.encryptedScreenerPassword) throw new HttpError(404, "This entry has no screener password");
+    const password = unpackSecret(row.encryptedScreenerPassword, config.DATA_ENCRYPTION_KEY, "festival-screener:" + row._id);
+    await audit(req, "FILM_SCREENER_PASSWORD_VIEWED", "contact", id, undefined, { reference: row.reference });
+    res.set("Cache-Control", "no-store").json({ screenerPassword: password });
+  });
+
+  // Handoff A04: after the organiser decides, the attendee gets the approved confirmation (AFF-03) or waitlist (AFF-04)
+  // message with the real session details. The decision is stored on the record; sending again needs a new decision.
+  router.post("/admin/film-festival/submissions/:id/decision", ...auth.requirePermission("contact.update"), async (req, res) => {
+    parse(empty, req.query);
+    const { id } = parse(z.strictObject({ id: objectId }), req.params);
+    const input = parse(z.discriminatedUnion("decision", [
+      z.strictObject({ decision: z.literal("confirmed"), version: z.number().int().min(0), sessionDetails: text(3, 200),
+        instructionsLink: z.string().max(400).refine(value => {
+          const url = URL.parse(value);
+          return Boolean(url && url.protocol === "https:" && !url.username && !url.password && !/[\\\s]/u.test(value));
+        }, "Enter the HTTPS link to the session, venue and entry instructions") }),
+      z.strictObject({ decision: z.literal("waitlisted"), version: z.number().int().min(0), sessionDetails: text(3, 200) }),
+    ]), req.body);
+    const row = await festivalEntry(id, "attendee");
+    const previous = row.data.attendeeDecision as { decision?: string; sessionDetails?: string } | undefined;
+    if (previous?.decision === input.decision && previous.sessionDetails === input.sessionDetails) {
+      throw new HttpError(409, "This decision was already sent for that session.");
+    }
+    const message = buildEventMessage(attendeeDecisions[input.decision], {
+      recipient_name: row.name, enquiry_id: row.reference, session_details: input.sessionDetails,
+      ...(input.decision === "confirmed" ? { updated_instructions_link: input.instructionsLink } : { support_link: festivalSupportLink() }),
+    });
+    const decidedAt = new Date();
+    const decision = { decision: input.decision, sessionDetails: input.sessionDetails, decidedAt, decidedBy: res.locals.actor._id };
+    const updated = await forms().findOneAndUpdate({ _id: row._id, version: input.version, deletedAt: null }, {
+      $set: { "data.attendeeDecision": decision, status: "IN_PROGRESS", updatedAt: decidedAt, updatedBy: res.locals.actor._id },
+      $inc: { version: 1 },
+    }, { returnDocument: "after" });
+    if (!updated) throw new HttpError(409, "Record changed. Reload before saving.");
+    await audit(req, input.decision === "confirmed" ? "FILM_ATTENDEE_CONFIRMED" : "FILM_ATTENDEE_WAITLISTED", "contact", id,
+      { decision: previous?.decision }, { decision: input.decision, sessionDetails: input.sessionDetails });
+    // Delivery follows the record: the decision stays saved even if a channel is unavailable, and staff see what went out.
+    const sent = { email: false, whatsapp: false };
+    if (row.email) {
+      try { await sendLetter(config, row.email, message.letter); sent.email = true; }
+      catch { console.warn(JSON.stringify({ event: "festival_decision_email_unavailable", formId: row._id })); }
+    }
+    if (row.mobile && row.data.whatsappOptIn === true) sent.whatsapp = await sendWhatsApp(config, row.mobile, message.whatsapp, "festival:decision").catch(() => false);
+    res.json({ ...show(updated, true), sent });
+  });
+
+  const topicFor = (kind: Kind) => kind === "contact" ? z.enum([...contactTopics, festivalTopic, ihweTopic]).optional() : z.never().optional();
 
   for (const kind of csrfActions) {
     const prefix = "/forms/admin/" + kind;
@@ -532,7 +677,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       const query = parse(z.strictObject({ ...pagination, archived: z.enum(["true", "false"]).default("false"),
         status: z.enum(["NEW", "IN_PROGRESS", "CLOSED"]).optional(), topic: topicFor(kind) }), req.query);
       const filter = { kind, deletedAt: query.archived === "true" ? { $type: "date" as const } : null, ...(query.status && { status: query.status }),
-        ...(query.topic && { "data.enquiryType": query.topic }) };
+        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic] } }) };
       const [total, items] = await Promise.all([forms().countDocuments(filter),
         forms().find(filter).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray()]);
       res.json({ total, items: items.map(item => show(item)) });

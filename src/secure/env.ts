@@ -48,6 +48,8 @@ const schema = z.object({
   WHATSAPP_CONTACT_PHONE: optional,
   FORM_NOTIFY_EMAIL: optional.pipe(z.email().optional()),
   CSR_TEAM_EMAIL: optional.pipe(z.email().optional()),
+  // IHWE 2027 staff alerts (Exhibitor Sales, Visitor Services, …); falls back to FORM_NOTIFY_EMAIL until the IHWE queues are confirmed
+  IHWE_TEAM_EMAIL: optional.pipe(z.email().optional()),
   PASSWORD_BREACH_URL: optional.pipe(z.url().optional()),
   // Optional clamd for virus-scanning uploaded PDFs. Empty: PDFs still get the structural check (fileScan.ts).
   // When set, an unreachable scanner refuses the upload.
