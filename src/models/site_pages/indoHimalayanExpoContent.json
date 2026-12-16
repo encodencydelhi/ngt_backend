@@ -9,7 +9,10 @@
     "organisers": "Namo Gange Trust • Namo Gange Wellness Pvt. Ltd.",
     "logoImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402928/site_pages/defaults/indo-himalayan-expo/ihex-02-9cd5f72ababe.webp",
     "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402927/site_pages/defaults/indo-himalayan-expo/ihex-01-08f13a2833e5.webp",
-    "imageAlt": "Guests lighting the ceremonial lamp at the Indo Himalayan Expo"
+    "imageAlt": "Guests lighting the ceremonial lamp at the Indo Himalayan Expo",
+    "cta1Label": "Register as Visitor",
+    "cta2Label": "Stall Enquiry",
+    "cta3Label": "Past Editions"
   },
   "history": {
     "isActive": true,
@@ -29,7 +32,9 @@
         "title": "Second edition / 21–23 February 2025",
         "text": "Visitors met exhibitors at their stalls, explored product displays and spoke with participating institutions."
       }
-    ]
+    ],
+    "cta1Label": "View 2025 Photographs",
+    "cta2Label": "Contact the Team"
   },
   "about": {
     "isActive": true,
@@ -49,7 +54,9 @@
         "title": "Who comes together",
         "text": "Producer groups, small enterprises, retailers, institutions and visitors interested in the Himalayan region."
       }
-    ]
+    ],
+    "cta1Label": "Explore Sectors",
+    "cta2Label": "Meet the Exhibitors"
   },
   "missionVision": {
     "isActive": true,
@@ -70,7 +77,8 @@
         "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402931/site_pages/defaults/indo-himalayan-expo/ihex-06-cee9e1e2ea7d.webp",
         "imageAlt": "Dignitaries and exhibitors walking the exhibition floor"
       }
-    ]
+    ],
+    "cta1Label": "Explore Participation"
   },
   "whyMatters": {
     "isActive": true,
@@ -94,7 +102,8 @@
         "title": "Repeat business",
         "text": "Agree on samples, delivery dates and a point of contact."
       }
-    ]
+    ],
+    "cta1Label": "Request a Buyer Meeting"
   },
   "region": {
     "isActive": true,
@@ -118,7 +127,8 @@
         "title": "Regional participation",
         "text": "Ask about bringing a delegation or a shared pavilion."
       }
-    ]
+    ],
+    "cta1Label": "Enquire About a Pavilion"
   },
   "sectors": {
     "isActive": true,
@@ -199,6 +209,15 @@
     "leftHeading": "On the exhibition floor",
     "rightKicker": "October 2027 / Proposed",
     "rightHeading": "Activities under consideration",
+    "proposed1Number": "01",
+    "proposed1Title": "Buyer–seller meetings",
+    "proposed1Text": "Share sourcing needs and request introductions to suppliers.",
+    "proposed2Number": "02",
+    "proposed2Title": "Himalayan Enterprise Forum",
+    "proposed2Text": "Propose a session on production, transport or tourism.",
+    "proposed3Number": "03",
+    "proposed3Title": "Enterprise recognition",
+    "proposed3Text": "Suggest a regional enterprise for consideration.",
     "items": [
       {
         "title": "Regional exhibits",
@@ -235,7 +254,9 @@
         "title": "Enterprise recognition",
         "text": "Suggest a regional enterprise for consideration."
       }
-    ]
+    ],
+    "cta1Label": "View 2025 Photographs",
+    "cta2Label": "Get Programme Updates"
   },
   "participation": {
     "isActive": true,
@@ -262,7 +283,10 @@
         "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402944/site_pages/defaults/indo-himalayan-expo/ihex-20-f2fe9ddea671.webp",
         "imageAlt": "Buyers and distributors meeting exhibitors"
       }
-    ]
+    ],
+    "cta1Label": "Register as Visitor",
+    "cta2Label": "Stall Enquiry",
+    "cta3Label": "Request a Meeting"
   },
   "benefits": {
     "isActive": true,
@@ -286,7 +310,9 @@
         "title": "Follow-up opportunities",
         "text": "Record sample requests and agree on a date for the next discussion."
       }
-    ]
+    ],
+    "cta1Label": "Stall Enquiry",
+    "cta2Label": "Partnership Enquiry"
   },
   "forum": {
     "isActive": true,
@@ -310,7 +336,9 @@
         "title": "Tourism and livelihoods",
         "text": "How can hosts manage seasonal demand and local capacity?"
       }
-    ]
+    ],
+    "cta1Label": "Delegate Interest",
+    "cta2Label": "Submit a Session Proposal"
   },
   "buyerSeller": {
     "isActive": true,
@@ -334,7 +362,9 @@
         "title": "03 Confirm the meeting",
         "text": "Wait for a time and location before making travel plans."
       }
-    ]
+    ],
+    "cta1Label": "Request a Meeting",
+    "cta2Label": "General Enquiry"
   },
   "awards": {
     "isActive": true,
@@ -358,7 +388,8 @@
         "title": "Review process",
         "text": "The team will contact nominees if further details are needed."
       }
-    ]
+    ],
+    "cta1Label": "Suggest an Enterprise"
   },
   "partnerships": {
     "isActive": true,
@@ -382,7 +413,9 @@
         "title": "Trade delegations",
         "text": "Share your sectors of interest and preferred meeting format."
       }
-    ]
+    ],
+    "cta1Label": "Partnership Enquiry",
+    "cta2Label": "Group Visit Enquiry"
   },
   "gallery": {
     "isActive": true,
@@ -462,7 +495,9 @@
       "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402974/site_pages/defaults/indo-himalayan-expo/ihex-52-bcbffa4da376.webp",
       "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402937/site_pages/defaults/indo-himalayan-expo/ihex-13-3b40cb2a2f87.webp",
       "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402975/site_pages/defaults/indo-himalayan-expo/ihex-53-8b728c3ac69b.webp"
-    ]
+    ],
+    "cta1Label": "View Full Gallery",
+    "cta2Label": "Request Media Information"
   },
   "planVisit": {
     "isActive": true,
@@ -486,7 +521,9 @@
         "title": "Access and assistance",
         "text": "Contact the team for entry information or accessibility requests."
       }
-    ]
+    ],
+    "cta1Label": "Register as Visitor",
+    "cta2Label": "Group Visit Enquiry"
   },
   "faq": {
     "isActive": true,
@@ -535,7 +572,9 @@
         "title": "How can I contact the team?",
         "text": "Email info@namogange.org or call +91 96549 00525."
       }
-    ]
+    ],
+    "cta1Label": "General Enquiry",
+    "cta2Label": "Register as Visitor"
   },
   "enquiries": {
     "isActive": true,
@@ -559,6 +598,9 @@
         "title": "Contact the team",
         "text": "info@namogange.org • +91 96549 00525"
       }
-    ]
+    ],
+    "cta1Label": "Register as Visitor",
+    "cta2Label": "Stall Enquiry",
+    "cta3Label": "All Enquiries"
   }
 }

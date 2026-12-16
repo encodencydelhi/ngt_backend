@@ -11,7 +11,9 @@
     "organisers": "Jointly organised by Namo Gange Trust and Lovely Professional University.",
     "logoImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417987/site_pages/defaults/punjab-health-wellness-expo/phwe-01-4573082b.webp",
     "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417988/site_pages/defaults/punjab-health-wellness-expo/phwe-02-6a69de64.webp",
-    "imageAlt": "Expo entrance | Kairali Ayurvedic Products, Oct 2018"
+    "imageAlt": "Expo entrance | Kairali Ayurvedic Products, Oct 2018",
+    "cta1Label": "Explore Event Archive",
+    "cta2Label": "Archive Enquiry"
   },
   "spotlight": {
     "isActive": true,
@@ -27,14 +29,39 @@
     "venue": "Lovely Professional University, Phagwara",
     "description": "First edition of the three-day regional expo.",
     "items": [
-      { "kicker": "EXHIBITION", "title": "Health, Ayurveda & Industry", "text": "Around 80–100 companies participated, according to the organisers." },
-      { "kicker": "CONFERENCE & COMMUNITY", "title": "Knowledge meets culture", "text": "Arogya Sangoshthi, yoga auditions and public outreach." }
+      {
+        "kicker": "EXHIBITION",
+        "title": "Health, Ayurveda & Industry",
+        "text": "Around 80–100 companies participated, according to the organisers."
+      },
+      {
+        "kicker": "CONFERENCE & COMMUNITY",
+        "title": "Knowledge meets culture",
+        "text": "Arogya Sangoshthi, yoga auditions and public outreach."
+      }
     ],
     "pillars": [
-      { "kicker": "EXHIBITION", "title": "AYUSH & Wellness" },
-      { "kicker": "KNOWLEDGE", "title": "Integrated Conference" },
-      { "kicker": "CULTURE", "title": "Yoga & Creativity" }
-    ]
+      {
+        "kicker": "EXHIBITION",
+        "title": "AYUSH & Wellness"
+      },
+      {
+        "kicker": "KNOWLEDGE",
+        "title": "Integrated Conference"
+      },
+      {
+        "kicker": "CULTURE",
+        "title": "Yoga & Creativity"
+      }
+    ],
+    "pillar1Kicker": "EXHIBITION",
+    "pillar1Title": "AYUSH & Wellness",
+    "pillar2Kicker": "KNOWLEDGE",
+    "pillar2Title": "Integrated Conference",
+    "pillar3Kicker": "CULTURE",
+    "pillar3Title": "Yoga & Creativity",
+    "cta1Label": "Explore Highlights",
+    "cta2Label": "View Archive"
   },
   "about": {
     "isActive": true,
@@ -48,8 +75,14 @@
     "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417989/site_pages/defaults/punjab-health-wellness-expo/phwe-04-cff38aa0.webp",
     "imageAlt": "Pre-event brochure release | Collegedunia, Sep 2018",
     "items": [
-      { "title": "JOINTLY ORGANISED BY", "text": "Namo Gange Trust and Lovely Professional University" },
-      { "title": "INSTITUTIONAL INVOLVEMENT", "text": "Ministry of AYUSH and participating research bodies" }
+      {
+        "title": "JOINTLY ORGANISED BY",
+        "text": "Namo Gange Trust and Lovely Professional University"
+      },
+      {
+        "title": "INSTITUTIONAL INVOLVEMENT",
+        "text": "Ministry of AYUSH and participating research bodies"
+      }
     ]
   },
   "missionVision": {
@@ -80,10 +113,22 @@
     "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417991/site_pages/defaults/punjab-health-wellness-expo/phwe-07-c60743b7.webp",
     "imageAlt": "Expo thematic visual",
     "items": [
-      { "title": "Connect disciplines", "text": "Bring Ayurveda, agriculture, pharmaceutical science and wellness into the same conversation." },
-      { "title": "Make knowledge easier to share", "text": "Give practitioners, students and researchers space for academic dialogue." },
-      { "title": "Support industry and institutions", "text": "Connect participants with products, services and professional organisations." },
-      { "title": "Create public awareness", "text": "Promote healthy living through competitions and free consultation and check-ups." }
+      {
+        "title": "Connect disciplines",
+        "text": "Bring Ayurveda, agriculture, pharmaceutical science and wellness into the same conversation."
+      },
+      {
+        "title": "Make knowledge easier to share",
+        "text": "Give practitioners, students and researchers space for academic dialogue."
+      },
+      {
+        "title": "Support industry and institutions",
+        "text": "Connect participants with products, services and professional organisations."
+      },
+      {
+        "title": "Create public awareness",
+        "text": "Promote healthy living through competitions and free consultation and check-ups."
+      }
     ]
   },
   "reach": {
@@ -95,11 +140,31 @@
     "leftHeading": "The Edition in Focus",
     "rightHeading": "Beyond the Numbers",
     "items": [
-      { "number": "1", "title": "Completed edition", "text": "" },
-      { "number": "80–100", "title": "Companies", "text": "" },
-      { "number": "~1,000", "title": "Conference delegates", "text": "" },
-      { "number": "80", "title": "Yoga contestants", "text": "" },
-      { "number": "30", "title": "Shortlisted", "text": "" }
+      {
+        "number": "1",
+        "title": "Completed edition",
+        "text": ""
+      },
+      {
+        "number": "80–100",
+        "title": "Companies",
+        "text": ""
+      },
+      {
+        "number": "~1,000",
+        "title": "Conference delegates",
+        "text": ""
+      },
+      {
+        "number": "80",
+        "title": "Yoga contestants",
+        "text": ""
+      },
+      {
+        "number": "30",
+        "title": "Shortlisted",
+        "text": ""
+      }
     ],
     "focusImages": [
       {
@@ -112,10 +177,29 @@
       }
     ],
     "notes": [
-      { "title": "Industry showcase", "text": "Exhibitors and visitors engaged with wellness products and services." },
-      { "title": "Academic dialogue", "text": "Students, faculty and researchers exchanged knowledge." },
-      { "title": "Cultural engagement", "text": "Yoga, painting, photography, quiz and Nukkad Natak." }
-    ]
+      {
+        "title": "Industry showcase",
+        "text": "Exhibitors and visitors engaged with wellness products and services."
+      },
+      {
+        "title": "Academic dialogue",
+        "text": "Students, faculty and researchers exchanged knowledge."
+      },
+      {
+        "title": "Cultural engagement",
+        "text": "Yoga, painting, photography, quiz and Nukkad Natak."
+      }
+    ],
+    "focusImage1": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417988/site_pages/defaults/punjab-health-wellness-expo/phwe-02-6a69de64.webp",
+    "focusImage1Alt": "Expo entrance | Kairali",
+    "focusImage2": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417988/site_pages/defaults/punjab-health-wellness-expo/phwe-03-7c3e00b7.webp",
+    "focusImage2Alt": "CCRAS pavilion | bulletin",
+    "note1Title": "Industry showcase",
+    "note1Text": "Exhibitors and visitors engaged with wellness products and services.",
+    "note2Title": "Academic dialogue",
+    "note2Text": "Students, faculty and researchers exchanged knowledge.",
+    "note3Title": "Cultural engagement",
+    "note3Text": "Yoga, painting, photography, quiz and Nukkad Natak."
   },
   "sectors": {
     "isActive": true,
@@ -197,7 +281,8 @@
         "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417999/site_pages/defaults/punjab-health-wellness-expo/phwe-14-26cc321f.webp",
         "imageAlt": "Original programme signage"
       }
-    ]
+    ],
+    "cta1Label": "Event archive"
   },
   "participants": {
     "isActive": true,
@@ -223,7 +308,8 @@
         "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797418001/site_pages/defaults/punjab-health-wellness-expo/phwe-17-2fa89f15.webp",
         "imageAlt": "Expo participant profile"
       }
-    ]
+    ],
+    "cta1Label": "Archive enquiry"
   },
   "inauguration": {
     "isActive": true,
@@ -233,26 +319,84 @@
     "tag": "DAY ONE",
     "caption": "The first day welcomed industry participants, visitors, health seekers and institutions.",
     "items": [
-      { "title": "Acharya Shri Jagdishji", "text": "Founder, NGT" },
-      { "title": "Ashok Mittal", "text": "Chancellor, LPU" },
-      { "title": "Rashmi Mittal", "text": "Pro-Chancellor, LPU" },
-      { "title": "Vijay Sharma", "text": "Chairman, NGT" },
-      { "title": "Sister Urmil", "text": "Brahma Kumaris, Mount Abu" },
-      { "title": "Mukesh Kumar", "text": "National President, NGT" },
-      { "title": "Dr. Monica Gulati", "text": "Senior Dean, L.F.A.M.S" },
-      { "title": "H.R. Singla", "text": "DG, LPU" },
-      { "title": "Dr. Manish Vyas", "text": "Organizing Secretary" },
-      { "title": "Dr. Saurabh Satija", "text": "Convener, Organizing Committee" },
-      { "title": "Prof. Ramesh Kanwar", "text": "Vice Chancellor, LPU" },
-      { "title": "Awadesh Sharma", "text": "Trustee, NGT" },
-      { "title": "Vedpriya Pandey", "text": "Trustee, NGT" },
-      { "title": "Rajesh Mittal", "text": "Trustee, NGT" },
-      { "title": "Nirmal Vaid", "text": "President, Paridhi Art Group" },
-      { "title": "Dr. Satyant Kumar", "text": "Secretary, AICPE" },
-      { "title": "Anshul Aggarwal", "text": "National Co-coordinator, NGT" },
-      { "title": "Dr. Piyush Juneja", "text": "CEO, Vaidhyashala" },
-      { "title": "Rajeev Kumar", "text": "Organizing Secretary, NGT" }
-    ]
+      {
+        "title": "Acharya Shri Jagdishji",
+        "text": "Founder, NGT"
+      },
+      {
+        "title": "Ashok Mittal",
+        "text": "Chancellor, LPU"
+      },
+      {
+        "title": "Rashmi Mittal",
+        "text": "Pro-Chancellor, LPU"
+      },
+      {
+        "title": "Vijay Sharma",
+        "text": "Chairman, NGT"
+      },
+      {
+        "title": "Sister Urmil",
+        "text": "Brahma Kumaris, Mount Abu"
+      },
+      {
+        "title": "Mukesh Kumar",
+        "text": "National President, NGT"
+      },
+      {
+        "title": "Dr. Monica Gulati",
+        "text": "Senior Dean, L.F.A.M.S"
+      },
+      {
+        "title": "H.R. Singla",
+        "text": "DG, LPU"
+      },
+      {
+        "title": "Dr. Manish Vyas",
+        "text": "Organizing Secretary"
+      },
+      {
+        "title": "Dr. Saurabh Satija",
+        "text": "Convener, Organizing Committee"
+      },
+      {
+        "title": "Prof. Ramesh Kanwar",
+        "text": "Vice Chancellor, LPU"
+      },
+      {
+        "title": "Awadesh Sharma",
+        "text": "Trustee, NGT"
+      },
+      {
+        "title": "Vedpriya Pandey",
+        "text": "Trustee, NGT"
+      },
+      {
+        "title": "Rajesh Mittal",
+        "text": "Trustee, NGT"
+      },
+      {
+        "title": "Nirmal Vaid",
+        "text": "President, Paridhi Art Group"
+      },
+      {
+        "title": "Dr. Satyant Kumar",
+        "text": "Secretary, AICPE"
+      },
+      {
+        "title": "Anshul Aggarwal",
+        "text": "National Co-coordinator, NGT"
+      },
+      {
+        "title": "Dr. Piyush Juneja",
+        "text": "CEO, Vaidhyashala"
+      },
+      {
+        "title": "Rajeev Kumar",
+        "text": "Organizing Secretary, NGT"
+      }
+    ],
+    "cta1Label": "View programme"
   },
   "conference": {
     "isActive": true,
@@ -267,20 +411,60 @@
     "secondaryText": "Inaugurated on 13 October at Shanti Devi Mittal Auditorium, Lovely Professional University.",
     "rightKicker": "CONFERENCE INAUGURATION DIGNITARIES",
     "items": [
-      { "title": "Dr. Brahmjot Singh Teer", "text": "Member Secretary, NMPB, Punjab" },
-      { "title": "Dr. Arun Chandan", "text": "Director, NMPB, Himachal Pradesh" },
-      { "title": "Acharya Shri Jagdishji", "text": "Founder, NGT" },
-      { "title": "Ashok Mittal", "text": "Chancellor, LPU" },
-      { "title": "Rashmi Mittal", "text": "Pro-Chancellor, LPU" },
-      { "title": "Vijay Sharma", "text": "Chairman, NGT" },
-      { "title": "Awadesh Sharma", "text": "Trustee, NGT" },
-      { "title": "Nirmal Vaid", "text": "President, Paridhi Art Group" },
-      { "title": "Dr. Satyant Kumar", "text": "Secretary, AICPE" },
-      { "title": "Mukesh Kumar", "text": "National President, NGT" },
-      { "title": "Anshul Aggarwal", "text": "National Co-coordinator, NGT" },
-      { "title": "Dr. Piyush Juneja", "text": "CEO, Vaidhyashala" },
-      { "title": "Rajeev Kumar", "text": "Organizing Secretary, NGT" }
-    ]
+      {
+        "title": "Dr. Brahmjot Singh Teer",
+        "text": "Member Secretary, NMPB, Punjab"
+      },
+      {
+        "title": "Dr. Arun Chandan",
+        "text": "Director, NMPB, Himachal Pradesh"
+      },
+      {
+        "title": "Acharya Shri Jagdishji",
+        "text": "Founder, NGT"
+      },
+      {
+        "title": "Ashok Mittal",
+        "text": "Chancellor, LPU"
+      },
+      {
+        "title": "Rashmi Mittal",
+        "text": "Pro-Chancellor, LPU"
+      },
+      {
+        "title": "Vijay Sharma",
+        "text": "Chairman, NGT"
+      },
+      {
+        "title": "Awadesh Sharma",
+        "text": "Trustee, NGT"
+      },
+      {
+        "title": "Nirmal Vaid",
+        "text": "President, Paridhi Art Group"
+      },
+      {
+        "title": "Dr. Satyant Kumar",
+        "text": "Secretary, AICPE"
+      },
+      {
+        "title": "Mukesh Kumar",
+        "text": "National President, NGT"
+      },
+      {
+        "title": "Anshul Aggarwal",
+        "text": "National Co-coordinator, NGT"
+      },
+      {
+        "title": "Dr. Piyush Juneja",
+        "text": "CEO, Vaidhyashala"
+      },
+      {
+        "title": "Rajeev Kumar",
+        "text": "Organizing Secretary, NGT"
+      }
+    ],
+    "cta1Label": "Conference Record Enquiry"
   },
   "yoga": {
     "isActive": true,
@@ -293,13 +477,35 @@
     "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417993/site_pages/defaults/punjab-health-wellness-expo/phwe-09-2065aa30.webp",
     "imageAlt": "Yoga audition visual",
     "items": [
-      { "number": "80", "title": "Contestants", "text": "" },
-      { "number": "30", "title": "Shortlisted", "text": "" }
+      {
+        "number": "80",
+        "title": "Contestants",
+        "text": ""
+      },
+      {
+        "number": "30",
+        "title": "Shortlisted",
+        "text": ""
+      }
     ],
     "notes": [
-      { "kicker": "JURY", "title": "Kanika and Mohit Dhyani", "text": "Yoga teachers who judged the Punjab audition." },
-      { "kicker": "PURPOSE OF THE AUDITION", "title": "", "text": "Recognise yoga talent and encourage disciplined practice across Punjab." }
-    ]
+      {
+        "kicker": "JURY",
+        "title": "Kanika and Mohit Dhyani",
+        "text": "Yoga teachers who judged the Punjab audition."
+      },
+      {
+        "kicker": "PURPOSE OF THE AUDITION",
+        "title": "",
+        "text": "Recognise yoga talent and encourage disciplined practice across Punjab."
+      }
+    ],
+    "note1Kicker": "JURY",
+    "note1Title": "Kanika and Mohit Dhyani",
+    "note1Text": "Yoga teachers who judged the Punjab audition.",
+    "note2Kicker": "PURPOSE OF THE AUDITION",
+    "note2Text": "Recognise yoga talent and encourage disciplined practice across Punjab.",
+    "cta1Label": "Yoga & Competition Archive"
   },
   "activities": {
     "isActive": true,
@@ -311,13 +517,32 @@
     "caption": "Original expo entrance and programme signage.",
     "secondaryText": "Explore historical records of these activities or request permission to use archive photographs.",
     "items": [
-      { "title": "Live Painting Competition", "text": "Bhartiya Yog Sanskriti" },
-      { "title": "On-the-Spot Photography Contest", "text": "Creative observation and storytelling" },
-      { "title": "Nukkad Natak", "text": "Jai Kisan Jai Vigyan" },
-      { "title": "Quiz Competition", "text": "Knowledge and academic engagement" },
-      { "title": "Free Medical Consultation", "text": "Access to health professionals" },
-      { "title": "Free Health Check-ups", "text": "Community health screening" }
-    ]
+      {
+        "title": "Live Painting Competition",
+        "text": "Bhartiya Yog Sanskriti"
+      },
+      {
+        "title": "On-the-Spot Photography Contest",
+        "text": "Creative observation and storytelling"
+      },
+      {
+        "title": "Nukkad Natak",
+        "text": "Jai Kisan Jai Vigyan"
+      },
+      {
+        "title": "Quiz Competition",
+        "text": "Knowledge and academic engagement"
+      },
+      {
+        "title": "Free Medical Consultation",
+        "text": "Access to health professionals"
+      },
+      {
+        "title": "Free Health Check-ups",
+        "text": "Community health screening"
+      }
+    ],
+    "cta1Label": "Competition archive"
   },
   "partnerships": {
     "isActive": true,
@@ -329,11 +554,25 @@
     "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417988/site_pages/defaults/punjab-health-wellness-expo/phwe-03-7c3e00b7.webp",
     "imageAlt": "CCRAS News Bulletin, Oct–Dec 2018",
     "items": [
-      { "title": "Joint organisers", "text": "Namo Gange Trust and Lovely Professional University." },
-      { "title": "Ministry of AYUSH & research bodies", "text": "Ministry involvement reported by the organisers; CCRAS and CCRH documented participation." },
-      { "title": "Academic & industry engagement", "text": "NMPB representatives joined the conference; Kairali documented exhibition participation." },
-      { "title": "Our gratitude", "text": "Namo Gange Trust thanks the ministries, institutions, delegates, participants and partners for advancing awareness of India’s traditional systems of health and wellness." }
-    ]
+      {
+        "title": "Joint organisers",
+        "text": "Namo Gange Trust and Lovely Professional University."
+      },
+      {
+        "title": "Ministry of AYUSH & research bodies",
+        "text": "Ministry involvement reported by the organisers; CCRAS and CCRH documented participation."
+      },
+      {
+        "title": "Academic & industry engagement",
+        "text": "NMPB representatives joined the conference; Kairali documented exhibition participation."
+      },
+      {
+        "title": "Our gratitude",
+        "text": "Namo Gange Trust thanks the ministries, institutions, delegates, participants and partners for advancing awareness of India’s traditional systems of health and wellness."
+      }
+    ],
+    "cta1Label": "Partnership Enquiry",
+    "cta2Label": "Academic Enquiry"
   },
   "archiveGallery": {
     "isActive": true,
@@ -385,7 +624,8 @@
         "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797418002/site_pages/defaults/punjab-health-wellness-expo/phwe-19-614c5801.webp",
         "imageAlt": "Collegedunia"
       }
-    ]
+    ],
+    "cta1Label": "Media & Photo Request"
   },
   "programme": {
     "isActive": true,
@@ -400,10 +640,21 @@
     "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797418003/site_pages/defaults/punjab-health-wellness-expo/phwe-20-f40d7485.webp",
     "imageAlt": "LPU Media Kit | campus reference",
     "items": [
-      { "title": "12 October", "text": "Inauguration and opening exhibition." },
-      { "title": "13 October", "text": "6th Arogya Sangoshthi inauguration at Shanti Devi Mittal Auditorium, LPU." },
-      { "title": "14 October", "text": "Punjab auditions for The Grand Master of Yoga Contest 2019." }
-    ]
+      {
+        "title": "12 October",
+        "text": "Inauguration and opening exhibition."
+      },
+      {
+        "title": "13 October",
+        "text": "6th Arogya Sangoshthi inauguration at Shanti Devi Mittal Auditorium, LPU."
+      },
+      {
+        "title": "14 October",
+        "text": "Punjab auditions for The Grand Master of Yoga Contest 2019."
+      }
+    ],
+    "cta1Label": "View Event Archive",
+    "cta2Label": "Archive Enquiry"
   },
   "faq": {
     "isActive": true,
@@ -415,17 +666,48 @@
     "caption": "Still have a question?",
     "secondaryText": "Contact Namo Gange Trust about historical event records.",
     "items": [
-      { "title": "When and where was the expo held?", "text": "12–14 October 2018, LPU, Phagwara." },
-      { "title": "Who organised the event?", "text": "Namo Gange Trust and LPU." },
-      { "title": "How many companies participated?", "text": "Around 80–100, as reported by NGT." },
-      { "title": "What were the principal themes?", "text": "AYUSH, wellness, agriculture and pharmaceutical science." },
-      { "title": "Which conference took place?", "text": "6th Arogya Sangoshthi, 13–14 October." },
-      { "title": "How many conference delegates attended?", "text": "Approximately 1,000, as reported by NGT." },
-      { "title": "What yoga event was held?", "text": "Punjab auditions for TGMY 2019." },
-      { "title": "Were health check-ups offered?", "text": "Yes; free medical consultation and check-ups." },
-      { "title": "Can I request archive material?", "text": "Yes; use the archive enquiry forms." },
-      { "title": "Is a new edition open for registration?", "text": "No upcoming dates or active registration are displayed." }
-    ]
+      {
+        "title": "When and where was the expo held?",
+        "text": "12–14 October 2018, LPU, Phagwara."
+      },
+      {
+        "title": "Who organised the event?",
+        "text": "Namo Gange Trust and LPU."
+      },
+      {
+        "title": "How many companies participated?",
+        "text": "Around 80–100, as reported by NGT."
+      },
+      {
+        "title": "What were the principal themes?",
+        "text": "AYUSH, wellness, agriculture and pharmaceutical science."
+      },
+      {
+        "title": "Which conference took place?",
+        "text": "6th Arogya Sangoshthi, 13–14 October."
+      },
+      {
+        "title": "How many conference delegates attended?",
+        "text": "Approximately 1,000, as reported by NGT."
+      },
+      {
+        "title": "What yoga event was held?",
+        "text": "Punjab auditions for TGMY 2019."
+      },
+      {
+        "title": "Were health check-ups offered?",
+        "text": "Yes; free medical consultation and check-ups."
+      },
+      {
+        "title": "Can I request archive material?",
+        "text": "Yes; use the archive enquiry forms."
+      },
+      {
+        "title": "Is a new edition open for registration?",
+        "text": "No upcoming dates or active registration are displayed."
+      }
+    ],
+    "cta1Label": "General Enquiry"
   },
   "enquiries": {
     "isActive": true,
@@ -434,15 +716,42 @@
     "description": "Punjab Health & Wellness Expo 2018 — historical records and future collaboration only.",
     "caption": "No active registration or stall booking.",
     "items": [
-      { "title": "Exhibitor Archive", "text": "Past exhibitor records and collaboration." },
-      { "title": "Visitor Archive", "text": "Historical visitor and event information." },
-      { "title": "Partnership & Sponsorship", "text": "Institutional collaboration enquiries." },
-      { "title": "Media & Photo Request", "text": "Photographs, press and media permissions." },
-      { "title": "Academic / Group Enquiry", "text": "Institutional and academic enquiries." },
-      { "title": "General Enquiry", "text": "Other questions about the 2018 event." },
-      { "title": "Conference Delegate Record", "text": "Past Arogya Sangoshthi participation." },
-      { "title": "Abstract / Publication Request", "text": "Historical abstracts and proceedings." },
-      { "title": "Yoga & Competition Archive", "text": "Audition and parallel competition records." }
+      {
+        "title": "Exhibitor Archive",
+        "text": "Past exhibitor records and collaboration."
+      },
+      {
+        "title": "Visitor Archive",
+        "text": "Historical visitor and event information."
+      },
+      {
+        "title": "Partnership & Sponsorship",
+        "text": "Institutional collaboration enquiries."
+      },
+      {
+        "title": "Media & Photo Request",
+        "text": "Photographs, press and media permissions."
+      },
+      {
+        "title": "Academic / Group Enquiry",
+        "text": "Institutional and academic enquiries."
+      },
+      {
+        "title": "General Enquiry",
+        "text": "Other questions about the 2018 event."
+      },
+      {
+        "title": "Conference Delegate Record",
+        "text": "Past Arogya Sangoshthi participation."
+      },
+      {
+        "title": "Abstract / Publication Request",
+        "text": "Historical abstracts and proceedings."
+      },
+      {
+        "title": "Yoga & Competition Archive",
+        "text": "Audition and parallel competition records."
+      }
     ]
   }
 }

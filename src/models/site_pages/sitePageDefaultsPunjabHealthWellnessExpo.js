@@ -8,7 +8,7 @@ const description = "Explore the Punjab Health & Wellness Expo 2018 (12–14 Oct
 function fields(keys, required) {
   return keys.map(key => ({
     key,
-    max: ["image", "logoImage"].includes(key) ? 2048 : ["text", "description", "secondaryText", "caption"].includes(key) ? 900 : 350,
+    max: ["image", "logoImage", "focusImage1", "focusImage2"].includes(key) ? 2048 : ["text", "description", "secondaryText", "caption", "note1Text", "note2Text", "note3Text"].includes(key) ? 900 : 350,
     ...(required.includes(key) && { required: true }),
   }));
 }
