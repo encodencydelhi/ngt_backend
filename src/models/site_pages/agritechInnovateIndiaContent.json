@@ -1,7 +1,7 @@
 {
   "hero": {
     "isActive": true,
-    "logoImage": "/event/agritech-innovate-india/agritech-approved-logo.png",
+    "logoImage": "/event/agritech-innovate-india/agritech-approved-logo.webp",
     "title": "Agritech Innovate",
     "accent": "India",
     "description": "Connecting agriculture, technology and sustainable growth.",
@@ -28,8 +28,8 @@
     "rightText": "Explore practical technologies, sustainable farming and knowledge exchange.",
     "spotlightKicker": "EXPO SPOTLIGHT",
     "spotlightHeading": "Innovation Meets Agriculture",
-    "logoImage": "/event/agritech-innovate-india/agritech-approved-logo.png",
-    "image": "/event/agritech-innovate-india/photo2.jpg",
+    "logoImage": "/event/agritech-innovate-india/agritech-approved-logo.webp",
+    "image": "/event/agritech-innovate-india/photo2.webp",
     "imageAlt": "Illustrative agriculture exhibition image",
     "caption": "Illustrative showcase of agricultural technology and sustainable solutions.",
     "items": [
@@ -46,8 +46,8 @@
     "secondaryDescription": "It encourages practical knowledge exchange, product discovery and collaboration to support a more efficient, resilient and sustainable agricultural ecosystem.",
     "spotlightKicker": "THE AGRITECH PLATFORM",
     "spotlightHeading": "A Meeting Place for Agri Innovation",
-    "logoImage": "/event/agritech-innovate-india/agritech-approved-logo.png",
-    "image": "/event/agritech-innovate-india/photo3.jpg",
+    "logoImage": "/event/agritech-innovate-india/agritech-approved-logo.webp",
+    "image": "/event/agritech-innovate-india/photo3.webp",
     "imageAlt": "Illustrative agriculture exhibition image",
     "caption": "Agriculture, research and technology in one place.",
     "items": [
@@ -63,13 +63,13 @@
       {
         "title": "Our Mission",
         "text": "Bring farmers, startups, technology providers, researchers and institutions together to share solutions, demonstrate innovations and create meaningful industry connections.",
-        "image": "/event/agritech-innovate-india/photo15.jpg",
+        "image": "/event/agritech-innovate-india/photo15.webp",
         "imageAlt": "Illustrative agriculture exhibition image"
       },
       {
         "title": "Our Vision",
         "text": "A stronger agricultural ecosystem where accessible technology, research, sustainability and collaborative enterprise support productive farming and responsible resource use.",
-        "image": "/event/agritech-innovate-india/photo4.jpg",
+        "image": "/event/agritech-innovate-india/photo4.webp",
         "imageAlt": "Illustrative agriculture exhibition image"
       }
     ]
@@ -79,10 +79,10 @@
     "kicker": "WHY AGRITECH IS NEEDED",
     "heading": "Why this platform matters",
     "photos": [
-      "/event/agritech-innovate-india/photo6.jpg",
-      "/event/agritech-innovate-india/photo7.jpg",
-      "/event/agritech-innovate-india/photo5.jpg",
-      "/event/agritech-innovate-india/photo3.jpg"
+      "/event/agritech-innovate-india/photo6.webp",
+      "/event/agritech-innovate-india/photo7.webp",
+      "/event/agritech-innovate-india/photo5.webp",
+      "/event/agritech-innovate-india/photo3.webp"
     ],
     "items": [
       {
@@ -108,7 +108,7 @@
     "kicker": "OUR JOURNEY",
     "heading": "Three Editions. Two Cities.",
     "description": "Agritech Innovate India has held three editions across two cities, demonstrating Namo Gange Trust’s commitment to agriculture and innovation.",
-    "image": "/event/agritech-innovate-india/ihwe-team.jpg",
+    "image": "/event/agritech-innovate-india/ihwe-team.webp",
     "imageAlt": "IHWE exhibition group photograph",
     "caption": "Namo Gange Trust’s wider exhibition experience — IHWE gallery",
     "editions": [
@@ -128,16 +128,16 @@
     "heading": "Exhibition Sectors",
     "description": "Explore products, services and solutions across the agricultural value chain.",
     "items": [
-      { "title": "Farm Machinery & Mechanisation", "text": "Tractors, implements, tools and equipment.", "image": "/event/agritech-innovate-india/photo5.jpg" },
-      { "title": "Precision Agriculture & Drones", "text": "Sensors, automation, remote monitoring and drones.", "image": "/event/agritech-innovate-india/photo6.jpg" },
-      { "title": "Irrigation & Water Management", "text": "Drip, sprinkler and water-efficient solutions.", "image": "/event/agritech-innovate-india/photo7.jpg" },
-      { "title": "Seeds, Soil & Crop Inputs", "text": "Seeds, fertilisers, soil health and crop protection.", "image": "/event/agritech-innovate-india/photo8.jpg" },
-      { "title": "Horticulture & Protected Cultivation", "text": "Greenhouses, nurseries and smart growing systems.", "image": "/event/agritech-innovate-india/photo4.jpg" },
-      { "title": "Post-Harvest & Food Processing", "text": "Storage, grading, processing and packaging.", "image": "/event/agritech-innovate-india/photo9.jpg" },
-      { "title": "Renewable Energy & Sustainability", "text": "Solar pumps, clean energy and resource efficiency.", "image": "/event/agritech-innovate-india/photo10.jpg" },
-      { "title": "Agri-Startups & Digital Technology", "text": "Farm software, marketplaces and emerging innovations.", "image": "/event/agritech-innovate-india/photo14.jpg" },
-      { "title": "Medicinal Plants & Natural Farming", "text": "Cultivation, sustainable farming and value chains.", "image": "/event/agritech-innovate-india/photo3.jpg" },
-      { "title": "Research, Education & Institutions", "text": "Agricultural universities, FPOs and extension services.", "image": "/event/agritech-innovate-india/photo15.jpg" }
+      { "title": "Farm Machinery & Mechanisation", "text": "Tractors, implements, tools and equipment.", "image": "/event/agritech-innovate-india/photo5.webp" },
+      { "title": "Precision Agriculture & Drones", "text": "Sensors, automation, remote monitoring and drones.", "image": "/event/agritech-innovate-india/photo6.webp" },
+      { "title": "Irrigation & Water Management", "text": "Drip, sprinkler and water-efficient solutions.", "image": "/event/agritech-innovate-india/photo7.webp" },
+      { "title": "Seeds, Soil & Crop Inputs", "text": "Seeds, fertilisers, soil health and crop protection.", "image": "/event/agritech-innovate-india/photo8.webp" },
+      { "title": "Horticulture & Protected Cultivation", "text": "Greenhouses, nurseries and smart growing systems.", "image": "/event/agritech-innovate-india/photo4.webp" },
+      { "title": "Post-Harvest & Food Processing", "text": "Storage, grading, processing and packaging.", "image": "/event/agritech-innovate-india/photo9.webp" },
+      { "title": "Renewable Energy & Sustainability", "text": "Solar pumps, clean energy and resource efficiency.", "image": "/event/agritech-innovate-india/photo10.webp" },
+      { "title": "Agri-Startups & Digital Technology", "text": "Farm software, marketplaces and emerging innovations.", "image": "/event/agritech-innovate-india/photo14.webp" },
+      { "title": "Medicinal Plants & Natural Farming", "text": "Cultivation, sustainable farming and value chains.", "image": "/event/agritech-innovate-india/photo3.webp" },
+      { "title": "Research, Education & Institutions", "text": "Agricultural universities, FPOs and extension services.", "image": "/event/agritech-innovate-india/photo15.webp" }
     ]
   },
   "highlights": {
@@ -147,10 +147,10 @@
     "description": "Explore the platform’s key areas of exhibition, knowledge exchange and networking.",
     "caption": "Discover the platform’s exhibition, knowledge and networking focus areas.",
     "items": [
-      { "title": "Exhibition Floor", "text": "Discover farm technologies, machinery and production solutions.", "image": "/event/agritech-innovate-india/photo1.jpg", "ctaLabel": "Explore Exhibition Sectors", "target": "#s7" },
-      { "title": "Knowledge Sessions", "text": "Hear industry experts and research professionals discuss relevant topics.", "image": "/event/agritech-innovate-india/photo13.jpg", "ctaLabel": "Explore Sessions", "target": "#s11" },
-      { "title": "Buyer–Seller Meet", "text": "Discuss sourcing, distribution and trade partnerships.", "image": "/event/agritech-innovate-india/photo12.jpg", "ctaLabel": "Explore Buyer–Seller Meet", "target": "#s12" },
-      { "title": "Startup Showcase", "text": "Discover promising agri-innovations and entrepreneurial solutions.", "image": "/event/agritech-innovate-india/photo14.jpg", "ctaLabel": "Explore Startup Showcase", "target": "#s13" }
+      { "title": "Exhibition Floor", "text": "Discover farm technologies, machinery and production solutions.", "image": "/event/agritech-innovate-india/photo1.webp", "ctaLabel": "Explore Exhibition Sectors", "target": "#s7" },
+      { "title": "Knowledge Sessions", "text": "Hear industry experts and research professionals discuss relevant topics.", "image": "/event/agritech-innovate-india/photo13.webp", "ctaLabel": "Explore Sessions", "target": "#s11" },
+      { "title": "Buyer–Seller Meet", "text": "Discuss sourcing, distribution and trade partnerships.", "image": "/event/agritech-innovate-india/photo12.webp", "ctaLabel": "Explore Buyer–Seller Meet", "target": "#s12" },
+      { "title": "Startup Showcase", "text": "Discover promising agri-innovations and entrepreneurial solutions.", "image": "/event/agritech-innovate-india/photo14.webp", "ctaLabel": "Explore Startup Showcase", "target": "#s13" }
     ]
   },
   "whoCanConnect": {
@@ -161,21 +161,21 @@
       {
         "title": "Visitors & Farming Professionals",
         "text": "Farmers, FPOs, students, agronomists, researchers and industry professionals.",
-        "image": "/event/agritech-innovate-india/photo11.jpg",
+        "image": "/event/agritech-innovate-india/photo11.webp",
         "ctaLabel": "Express Visitor Interest",
         "target": "form:visitor"
       },
       {
         "title": "Exhibitors & Institutions",
         "text": "Manufacturers, technology providers, startups, universities and research organisations.",
-        "image": "/event/agritech-innovate-india/photo2.jpg",
+        "image": "/event/agritech-innovate-india/photo2.webp",
         "ctaLabel": "Exhibitor Enquiry",
         "target": "form:exhibitor"
       },
       {
         "title": "Buyers & Trade Delegates",
         "text": "Distributors, exporters, procurement teams, agribusinesses and institutional buyers.",
-        "image": "/event/agritech-innovate-india/photo12.jpg",
+        "image": "/event/agritech-innovate-india/photo12.webp",
         "ctaLabel": "Buyer–Seller Enquiry",
         "target": "form:buyer-seller"
       }
@@ -187,7 +187,7 @@
     "heading": "Benefits of Participation",
     "description": "Explore the value of an agricultural exhibition platform—from product discovery to partnerships.",
     "spotlightHeading": "Meet. Learn. Connect.",
-    "image": "/event/agritech-innovate-india/photo11.jpg",
+    "image": "/event/agritech-innovate-india/photo11.webp",
     "caption": "Illustrative technology demonstration.",
     "items": [
       { "title": "Compare technology first-hand", "text": "Meet exhibitors, ask questions and explore equipment, tools and farming solutions." },
@@ -202,7 +202,7 @@
     "heading": "Agri Knowledge Sessions",
     "description": "A focus area supporting dialogue among agriculture, research and technology professionals.",
     "spotlightHeading": "From the Knowledge Forum",
-    "image": "/event/agritech-innovate-india/photo13.jpg",
+    "image": "/event/agritech-innovate-india/photo13.webp",
     "caption": "Illustrative conference image.",
     "items": [
       { "title": "Smart & Precision Agriculture", "text": "Data-enabled farming, automation, drones and digital tools." },
@@ -216,7 +216,7 @@
     "heading": "Buyer–Seller Meet",
     "description": "Business networking as a focus area for sourcing, distribution and trade partnerships.",
     "spotlightHeading": "Focused Trade Conversations",
-    "image": "/event/agritech-innovate-india/photo12.jpg",
+    "image": "/event/agritech-innovate-india/photo12.webp",
     "caption": "Sourcing, procurement and partnership discussions.",
     "items": [
       { "title": "Find the right suppliers", "text": "For dealers, distributors, buyers and institutional procurement teams." },
@@ -234,7 +234,7 @@
     "heading": "Agri-Startup & Innovation Showcase",
     "description": "A focus area for emerging agritech teams to introduce practical solutions.",
     "spotlightHeading": "Innovation Spotlight",
-    "image": "/event/agritech-innovate-india/photo14.jpg",
+    "image": "/event/agritech-innovate-india/photo14.webp",
     "caption": "Illustrative startup technology demonstration.",
     "items": [
       { "title": "Digital Agriculture", "text": "Data, farm management and advisory tools." },
@@ -254,7 +254,7 @@
     "heading": "Partnerships & Institutional Participation",
     "description": "Connect with agricultural businesses, associations and institutions across markets.",
     "spotlightHeading": "Connect Across Markets",
-    "image": "/event/agritech-innovate-india/photo12.jpg",
+    "image": "/event/agritech-innovate-india/photo12.webp",
     "caption": "Trade delegations • Industry associations • Institutions",
     "items": [
       { "title": "Government & Institutional Participation", "text": "Engage relevant departments, agricultural universities, research bodies, FPOs and public programmes." },
@@ -277,9 +277,9 @@
       { "number": "2025", "title": "Haridwar", "text": "Third and most recent edition" }
     ],
     "items": [
-      { "title": "Exhibition Floor", "text": "IHWE visitors on the exhibition floor", "image": "/event/agritech-innovate-india/ihwe-floor.jpg" },
-      { "title": "Industry Interaction", "text": "IHWE exhibitor and visitor interaction", "image": "/event/agritech-innovate-india/ihwe-business.jpg" },
-      { "title": "Knowledge Exchange", "text": "Delegates at Arogya Sangoshthi, 2026", "image": "/event/agritech-innovate-india/ihwe-knowledge.jpg" }
+      { "title": "Exhibition Floor", "text": "IHWE visitors on the exhibition floor", "image": "/event/agritech-innovate-india/ihwe-floor.webp" },
+      { "title": "Industry Interaction", "text": "IHWE exhibitor and visitor interaction", "image": "/event/agritech-innovate-india/ihwe-business.webp" },
+      { "title": "Knowledge Exchange", "text": "Delegates at Arogya Sangoshthi, 2026", "image": "/event/agritech-innovate-india/ihwe-knowledge.webp" }
     ]
   },
   "upcoming": {
@@ -293,7 +293,7 @@
     "organisers": "Organised by Namo Gange Trust",
     "note": "Submitting an enquiry does not confirm registration, booking or participation.",
     "spotlightHeading": "Exhibition Experience",
-    "image": "/event/agritech-innovate-india/ihwe-panel.jpg",
+    "image": "/event/agritech-innovate-india/ihwe-panel.webp",
     "caption": "From Namo Gange’s IHWE gallery",
     "items": [
       { "title": "Exhibition & Knowledge Exchange", "text": "Explore agricultural technology, sustainable solutions, and industry connections." },
@@ -306,7 +306,7 @@
     "heading": "Frequently asked questions",
     "description": "Information about the 2027 event, past editions and participation enquiries.",
     "spotlightHeading": "Visitor Help",
-    "image": "/event/agritech-innovate-india/photo11.jpg",
+    "image": "/event/agritech-innovate-india/photo11.webp",
     "caption": "Need help? Contact the Agritech team.",
     "leftKicker": "GENERAL INFORMATION",
     "rightKicker": "INTEREST & COLLABORATION",
@@ -331,7 +331,7 @@
     "heading": "Connect with Agritech",
     "description": "21–23 September 2027 | Pragati Maidan, New Delhi",
     "spotlightHeading": "Reach us directly",
-    "image": "/event/agritech-innovate-india/photo2.jpg",
+    "image": "/event/agritech-innovate-india/photo2.webp",
     "caption": "info@namogange.org  |  +91 96549 00525",
     "items": [
       { "title": "Visitor Interest", "text": "Stay connected with agriculture equipment, technologies and innovations.", "ctaLabel": "Express Visitor Interest", "target": "form:visitor" },
