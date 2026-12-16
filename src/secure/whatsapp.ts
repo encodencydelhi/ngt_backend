@@ -16,7 +16,132 @@ export function toWhatsAppNumber(phone: string) {
 /** Last four digits only, for logs. */
 const masked = (number: string) => "******" + number.slice(-4);
 
-export const whatsappConfigured = (config: Config) => Boolean(config.OPUS_API_KEY);
+export const whatsappConfigured = (config: Config) =>
+  Boolean(config.OPUS_API_KEY || config.MEDIA360_API_KEY);
+
+export const media360Configured = (config: Config) => Boolean(config.MEDIA360_API_KEY);
+
+/** Formats a phone string to Media360 E.164 format (+919876543210). */
+export function toE164WhatsAppNumber(phone: string) {
+  const digits = toWhatsAppNumber(phone);
+  return /^\d{11,15}$/.test(digits) ? "+" + digits : "";
+}
+
+async function media360Request<T>(
+  config: Config,
+  path: string,
+  options: { method?: "GET" | "POST"; body?: unknown; label: string },
+): Promise<{ ok: boolean; status: number; data: T | null }> {
+  if (!config.MEDIA360_API_KEY) return { ok: false, status: 0, data: null };
+  try {
+    const url = new URL(config.MEDIA360_API_BASE_URL.replace(/\/$/, "") + path);
+    if (url.protocol !== "https:") throw new Error("HTTPS required");
+    const response = await fetch(url, {
+      method: options.method ?? "GET",
+      headers: {
+        Authorization: `Bearer ${config.MEDIA360_API_KEY}`,
+        "Content-Type": "application/json",
+        "ngrok-skip-browser-warning": "true",
+      },
+      ...(options.body !== undefined && { body: JSON.stringify(options.body) }),
+      redirect: "error",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    const data = (await response.json().catch(() => null)) as T | null;
+    if (!response.ok) {
+      console.warn(JSON.stringify({ event: "media360_http_error", label: options.label, httpStatus: response.status }));
+      return { ok: false, status: response.status, data };
+    }
+    return { ok: true, status: response.status, data };
+  } catch {
+    console.warn(JSON.stringify({ event: "media360_unreachable", label: options.label }));
+    return { ok: false, status: 0, data: null };
+  }
+}
+
+export async function upsertMedia360Contact(
+  config: Config,
+  contact: { phone: string; name: string; consent: boolean; tags?: string[]; attributes?: Record<string, string> },
+  label: string,
+): Promise<boolean> {
+  const phone = toE164WhatsAppNumber(contact.phone);
+  if (!phone) return false;
+  const res = await media360Request<{ contact?: { id?: string } }>(config, "/whatsapp/contacts", {
+    method: "POST",
+    body: { ...contact, phone },
+    label: label + ":contact",
+  });
+  return res.ok;
+}
+
+export interface Media360TemplateRecord {
+  id: string;
+  name: string;
+  status: string;
+}
+
+export async function listMedia360Templates(config: Config, label = "templates"): Promise<Media360TemplateRecord[]> {
+  const res = await media360Request<{ items?: Media360TemplateRecord[]; templates?: Media360TemplateRecord[]; data?: Media360TemplateRecord[] }>(
+    config,
+    "/whatsapp/templates",
+    { method: "GET", label },
+  );
+  const items = res.data?.items ?? res.data?.templates ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
+  return Array.isArray(items) ? items : [];
+}
+
+export async function createMedia360Template(
+  config: Config,
+  payload: {
+    name: string;
+    category: "Marketing" | "Utility" | "Authentication";
+    language: string;
+    body: string;
+    variables: Record<string, string>;
+    submit: boolean;
+  },
+  label = "template:create",
+) {
+  return media360Request<{ id?: string; status?: string }>(config, "/whatsapp/templates", {
+    method: "POST",
+    body: payload,
+    label,
+  });
+}
+
+export async function sendMedia360TemplateMessage(
+  config: Config,
+  payload: {
+    to: string;
+    type: "template";
+    templateId: string;
+    parameters: Record<string, string>;
+    idempotencyKey: string;
+  },
+  label: string,
+): Promise<{ sent: boolean; retryable: boolean }> {
+  const to = toE164WhatsAppNumber(payload.to);
+  if (!to) {
+    console.warn(JSON.stringify({ event: "media360_invalid_number", label }));
+    return { sent: false, retryable: false };
+  }
+  if (!config.MEDIA360_API_KEY) {
+    if (config.NODE_ENV === "development") {
+      console.info(JSON.stringify({ event: "media360_preview", label, to: masked(to), templateId: payload.templateId }));
+    }
+    return { sent: false, retryable: false };
+  }
+  const res = await media360Request<{ id?: string; status?: string }>(config, "/whatsapp/messages", {
+    method: "POST",
+    body: { ...payload, to },
+    label,
+  });
+  if (res.ok && res.data?.id) {
+    console.info(JSON.stringify({ event: "media360_sent", label, to: masked(to), id: res.data.id }));
+    return { sent: true, retryable: false };
+  }
+  return { sent: false, retryable: res.status === 429 || res.status >= 500 || res.status === 0 };
+}
 
 /**
  * Sends one plain-text WhatsApp message. Resolves to true when Opus accepted it.

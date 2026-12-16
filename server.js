@@ -9,6 +9,7 @@ import cloudinary from "./src/config/cloudinary.js";
 import { loadConfig, trustedProxies } from "./src/secure/env.ts";
 import { createUploads } from "./src/secure/uploads.ts";
 import { boeDeliveryIndexes, startBoeNotifications } from "./src/secure/boeNotifications.ts";
+import { ihexDeliveryIndexes, startIhexNotifications } from "./src/secure/ihexNotifications.ts";
 import { createIhweIntake } from "./src/secure/ihweIntake.ts";
 import { createForms, formIndexes, turnstileSelfCheck } from "./src/secure/forms.ts";
 import { createEventTemplateRoutes } from "./src/secure/eventTemplateRoutes.ts";
@@ -331,10 +332,12 @@ export async function start() {
   await mongoose.connect(config.MONGO_URL, { serverSelectionTimeoutMS: 5000 });
   await Promise.all([secureIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(), careerIndexes(), ipLimitIndexes(), ayushIndexes(), tgmyIndexes(), kathaIndexes(), festivalPaymentIndexes()]);
   if (config.BOE_NOTIFICATIONS_ENABLED) await boeDeliveryIndexes();
+  if (config.IHEX_NOTIFICATIONS_ENABLED) await ihexDeliveryIndexes();
   warmPosts();
   startMediaFeedSchedule();
   const server = createApp(config).listen(config.PORT, config.HOST, () => console.info(JSON.stringify({ event: "server_ready", port: config.PORT })));
   server.once("close", startBoeNotifications(config));
+  server.once("close", startIhexNotifications(config));
   return server;
 }
 

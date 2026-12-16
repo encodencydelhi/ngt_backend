@@ -1,0 +1,191 @@
+{
+  "20": {
+    "id": "F01",
+    "title": "Stall booking enquiry",
+    "submitLabel": "Send Enquiry",
+    "lead": "Enter your details so our team can follow up.",
+    "noteLabel": "Tell us about your exhibits",
+    "noteRequired": false,
+    "headline": "Stall enquiry received",
+    "message": "Our team will review your space requirements. Stall allocation requires separate confirmation.",
+    "fields": [
+      { "key": "full_name", "label": "Full name", "kind": "text", "required": true },
+      { "key": "email_address", "label": "Email address", "kind": "email", "required": true },
+      { "key": "mobile_number", "label": "Mobile number", "kind": "tel", "required": true },
+      { "key": "organisation", "label": "Organisation", "kind": "text", "required": false },
+      { "key": "city", "label": "City", "kind": "text", "required": true },
+      { "key": "state_ut", "label": "State / UT", "kind": "text", "required": true },
+      { "key": "product_category", "label": "Product category", "kind": "text", "required": false },
+      { "key": "stall_area_sq_m", "label": "Stall area (sq. m)", "kind": "decimal", "required": false },
+      { "key": "display_requirements", "label": "Display requirements", "kind": "text", "required": false }
+    ]
+  },
+  "21": {
+    "id": "F02",
+    "title": "Visitor registration",
+    "submitLabel": "Register as Visitor",
+    "lead": "Enter your details so our team can follow up.",
+    "noteLabel": "Additional requirements",
+    "noteRequired": false,
+    "headline": "Visitor registration received",
+    "message": "We have recorded your registration for Haridwar. Venue and entry details will be shared separately.",
+    "fields": [
+      { "key": "full_name", "label": "Full name", "kind": "text", "required": true },
+      { "key": "email_address", "label": "Email address", "kind": "email", "required": true },
+      { "key": "mobile_number", "label": "Mobile number", "kind": "tel", "required": true },
+      { "key": "organisation", "label": "Organisation", "kind": "text", "required": false },
+      { "key": "city", "label": "City", "kind": "text", "required": true },
+      { "key": "state_ut", "label": "State / UT", "kind": "text", "required": true },
+      { "key": "visitor_type", "label": "Visitor type", "kind": "text", "required": false },
+      { "key": "sector_of_interest", "label": "Sector of interest", "kind": "text", "required": false },
+      { "key": "purpose_of_visit", "label": "Purpose of visit", "kind": "text", "required": false }
+    ]
+  },
+  "22": {
+    "id": "F03",
+    "title": "Partnership & sponsorship enquiry",
+    "submitLabel": "Send Enquiry",
+    "lead": "Enter your details so our team can follow up.",
+    "noteLabel": "Describe your proposal",
+    "noteRequired": false,
+    "headline": "Partnership enquiry received",
+    "message": "Our team will review your proposal and contact you to discuss suitable partnership options.",
+    "fields": [
+      { "key": "full_name", "label": "Full name", "kind": "text", "required": true },
+      { "key": "email_address", "label": "Email address", "kind": "email", "required": true },
+      { "key": "mobile_number", "label": "Mobile number", "kind": "tel", "required": true },
+      { "key": "organisation", "label": "Organisation", "kind": "text", "required": false },
+      { "key": "city", "label": "City", "kind": "text", "required": true },
+      { "key": "state_ut", "label": "State / UT", "kind": "text", "required": true },
+      { "key": "partnership_type", "label": "Partnership type", "kind": "text", "required": false },
+      { "key": "activity_of_interest", "label": "Activity of interest", "kind": "text", "required": false },
+      { "key": "proposed_support", "label": "Proposed support", "kind": "text", "required": false }
+    ]
+  },
+  "23": {
+    "id": "F04",
+    "title": "Buyer–seller meeting enquiry",
+    "submitLabel": "Request Meeting",
+    "lead": "Enter your details so our team can follow up.",
+    "noteLabel": "Describe your sourcing needs",
+    "noteRequired": false,
+    "headline": "Meeting request received",
+    "message": "We will check availability with potential buyers or suppliers. Please wait for a confirmed time and meeting point.",
+    "fields": [
+      { "key": "full_name", "label": "Full name", "kind": "text", "required": true },
+      { "key": "email_address", "label": "Email address", "kind": "email", "required": true },
+      { "key": "mobile_number", "label": "Mobile number", "kind": "tel", "required": true },
+      { "key": "organisation", "label": "Organisation", "kind": "text", "required": false },
+      { "key": "city", "label": "City", "kind": "text", "required": true },
+      { "key": "state_ut", "label": "State / UT", "kind": "text", "required": true },
+      { "key": "buyer_or_seller", "label": "Buyer or seller", "kind": "select", "required": false, "options": ["Buyer", "Seller", "Both"] },
+      { "key": "product_required", "label": "Product required", "kind": "text", "required": false },
+      { "key": "expected_volume", "label": "Expected volume", "kind": "text", "required": false }
+    ]
+  },
+  "24": {
+    "id": "F05",
+    "title": "Group visit enquiry",
+    "submitLabel": "Send Enquiry",
+    "lead": "Enter your details so our team can follow up.",
+    "noteLabel": "Purpose of the visit",
+    "noteRequired": false,
+    "headline": "Group visit enquiry received",
+    "message": "We will review your group size and preferred day. Please wait for confirmation before arranging your visit.",
+    "fields": [
+      { "key": "full_name", "label": "Full name", "kind": "text", "required": true },
+      { "key": "email_address", "label": "Email address", "kind": "email", "required": true },
+      { "key": "mobile_number", "label": "Mobile number", "kind": "tel", "required": true },
+      { "key": "organisation", "label": "Organisation", "kind": "text", "required": false },
+      { "key": "city", "label": "City", "kind": "text", "required": true },
+      { "key": "state_ut", "label": "State / UT", "kind": "text", "required": true },
+      { "key": "group_type", "label": "Group type", "kind": "text", "required": false },
+      { "key": "number_of_visitors", "label": "Number of visitors", "kind": "integer", "required": false },
+      { "key": "preferred_day", "label": "Preferred day", "kind": "select", "required": false, "options": ["19 October 2027", "20 October 2027", "21 October 2027"] }
+    ]
+  },
+  "25": {
+    "id": "F06",
+    "title": "General enquiry",
+    "submitLabel": "Send Enquiry",
+    "lead": "Enter your details so our team can follow up.",
+    "noteLabel": "Your message",
+    "noteRequired": true,
+    "headline": "Enquiry received",
+    "message": "Thank you for contacting the Expo team. We will reply using the contact details you provided.",
+    "fields": [
+      { "key": "full_name", "label": "Full name", "kind": "text", "required": true },
+      { "key": "email_address", "label": "Email address", "kind": "email", "required": true },
+      { "key": "mobile_number", "label": "Mobile number", "kind": "tel", "required": true },
+      { "key": "organisation", "label": "Organisation", "kind": "text", "required": false },
+      { "key": "city", "label": "City", "kind": "text", "required": true },
+      { "key": "state_ut", "label": "State / UT", "kind": "text", "required": true },
+      { "key": "enquiry_category", "label": "Enquiry category", "kind": "text", "required": false },
+      { "key": "subject", "label": "Subject", "kind": "text", "required": false },
+      { "key": "preferred_contact", "label": "Preferred contact", "kind": "select", "required": false, "options": ["Email", "Phone", "WhatsApp"] }
+    ]
+  },
+  "26": {
+    "id": "F07",
+    "title": "Forum delegate interest",
+    "submitLabel": "Register Interest",
+    "lead": "The forum is proposed. Expressing interest does not reserve a seat.",
+    "noteLabel": "Questions for the speakers",
+    "noteRequired": false,
+    "headline": "Forum interest recorded",
+    "message": "We will contact you if the proposed forum is confirmed. No seat has been reserved.",
+    "fields": [
+      { "key": "full_name", "label": "Full name", "kind": "text", "required": true },
+      { "key": "email_address", "label": "Email address", "kind": "email", "required": true },
+      { "key": "mobile_number", "label": "Mobile number", "kind": "tel", "required": true },
+      { "key": "organisation", "label": "Organisation", "kind": "text", "required": false },
+      { "key": "city", "label": "City", "kind": "text", "required": true },
+      { "key": "state_ut", "label": "State / UT", "kind": "text", "required": true },
+      { "key": "professional_role", "label": "Professional role", "kind": "text", "required": false },
+      { "key": "session_interest", "label": "Session interest", "kind": "text", "required": false },
+      { "key": "attendance_type", "label": "Attendance type", "kind": "text", "required": false }
+    ]
+  },
+  "27": {
+    "id": "F08",
+    "title": "Session proposal",
+    "submitLabel": "Send Proposal",
+    "lead": "The forum is proposed. Sessions are subject to review and approval.",
+    "noteLabel": "Session abstract",
+    "noteRequired": true,
+    "headline": "Session proposal received",
+    "message": "Your topic has been submitted for review. The proposed forum and its speaker schedule are subject to confirmation.",
+    "fields": [
+      { "key": "full_name", "label": "Full name", "kind": "text", "required": true },
+      { "key": "email_address", "label": "Email address", "kind": "email", "required": true },
+      { "key": "mobile_number", "label": "Mobile number", "kind": "tel", "required": true },
+      { "key": "organisation", "label": "Organisation", "kind": "text", "required": false },
+      { "key": "city", "label": "City", "kind": "text", "required": true },
+      { "key": "state_ut", "label": "State / UT", "kind": "text", "required": true },
+      { "key": "session_title", "label": "Session title", "kind": "text", "required": false },
+      { "key": "speaker_name", "label": "Speaker name", "kind": "text", "required": false },
+      { "key": "proposed_duration", "label": "Proposed duration", "kind": "text", "required": false }
+    ]
+  },
+  "28": {
+    "id": "F09",
+    "title": "Enterprise suggestion",
+    "submitLabel": "Send Suggestion",
+    "lead": "The awards are proposed. This suggestion is not a formal nomination.",
+    "noteLabel": "Why do you recommend this enterprise?",
+    "noteRequired": true,
+    "headline": "Enterprise suggestion received",
+    "message": "Thank you for recommending an enterprise. If the awards proceed, we will share the formal nomination process.",
+    "fields": [
+      { "key": "full_name", "label": "Full name", "kind": "text", "required": true },
+      { "key": "email_address", "label": "Email address", "kind": "email", "required": true },
+      { "key": "mobile_number", "label": "Mobile number", "kind": "tel", "required": true },
+      { "key": "organisation", "label": "Organisation", "kind": "text", "required": false },
+      { "key": "city", "label": "City", "kind": "text", "required": true },
+      { "key": "state_ut", "label": "State / UT", "kind": "text", "required": true },
+      { "key": "enterprise_name", "label": "Enterprise name", "kind": "text", "required": false },
+      { "key": "suggested_category", "label": "Suggested category", "kind": "text", "required": false },
+      { "key": "evidence_link", "label": "Evidence link", "kind": "url", "required": false }
+    ]
+  }
+}

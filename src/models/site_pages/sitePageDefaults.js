@@ -33,14 +33,16 @@ import {
 } from "./sitePageDefaultsDonateMissions.js";
 
 import { BHARAT_ORGANIC_EXPO_PAGE_DEFAULT, BHARAT_ORGANIC_EXPO_PAGE_KEY } from "./sitePageDefaultsBharatOrganicExpo.js";
+import { INDO_HIMALAYAN_EXPO_PAGE_DEFAULT, INDO_HIMALAYAN_EXPO_PAGE_KEY } from "./sitePageDefaultsIndoHimalayanExpo.js";
 
-export const PUBLISH_PROTECTED_SITE_PAGE_KEYS = new Set([AROGYA_SANGOSHTHI_PAGE_KEY, AROGYA_FILM_FESTIVAL_PAGE_KEY, GRAND_MASTER_OF_YOGA_PAGE_KEY, SHRIMAD_BHAGWAT_KATHA_PAGE_KEY, HEALTH_WELLNESS_EXPO_PAGE_KEY, BHARAT_ORGANIC_EXPO_PAGE_KEY]);
+export const PUBLISH_PROTECTED_SITE_PAGE_KEYS = new Set([AROGYA_SANGOSHTHI_PAGE_KEY, AROGYA_FILM_FESTIVAL_PAGE_KEY, GRAND_MASTER_OF_YOGA_PAGE_KEY, SHRIMAD_BHAGWAT_KATHA_PAGE_KEY, HEALTH_WELLNESS_EXPO_PAGE_KEY, BHARAT_ORGANIC_EXPO_PAGE_KEY, INDO_HIMALAYAN_EXPO_PAGE_KEY]);
 
 export const SITE_PAGE_KEYS = ["contactUs",CONTACT_US_FOOTER_PAGE_KEY,"csr","support","volunteer","membership","studentCampus","services","missions",AYUSH_MITRA_PAGE_KEY,"events","eventLanding",...PUBLISH_PROTECTED_SITE_PAGE_KEYS,"preBooking","pastEvents","donate",...DONATE_MISSION_PAGE_KEYS,"media","photos","tvVideo","onlineNews","newsletter","resources","blogDetail","career","siteLayout","home",...Object.keys(SCREEN_COPY_DEFAULTS)];
 
 export const SITE_PAGE_DEFAULTS = {
   ...EXTRA_SITE_PAGE_DEFAULTS,
   [BHARAT_ORGANIC_EXPO_PAGE_KEY]: BHARAT_ORGANIC_EXPO_PAGE_DEFAULT,
+  [INDO_HIMALAYAN_EXPO_PAGE_KEY]: INDO_HIMALAYAN_EXPO_PAGE_DEFAULT,
   [CONTACT_US_FOOTER_PAGE_KEY]: CONTACT_US_FOOTER_PAGE_DEFAULT,
   [AROGYA_SANGOSHTHI_PAGE_KEY]: AROGYA_SANGOSHTHI_PAGE_DEFAULT,
   [AROGYA_FILM_FESTIVAL_PAGE_KEY]: AROGYA_FILM_FESTIVAL_PAGE_DEFAULT,
@@ -5557,6 +5559,7 @@ export const SITE_PAGE_DEFAULTS = {
             { label: "Shrimad Bhagwat Katha", href: "/event/shrimad-bhagwat-katha", dropdownMenu: "EVENTS" },
             { label: "Arogya Film Festival", href: "/event/arogya-film-festival", dropdownMenu: "EVENTS" },
             { label: "Bharat Organic Expo 2027", href: "/event/bharat-organic-expo-2027", dropdownMenu: "EVENTS" },
+            { label: "Indo Himalayan Expo 2027", href: "/event/indo-himalayan-expo", dropdownMenu: "EVENTS" },
             { label: "International Health & Wellness Expo", href: "/event/international-health-wellness-expo", dropdownMenu: "EVENTS" },
             { label: "MEDIA & PRESS", href: "/media-press", dropdownMenu: "" },
             { label: "Media & Press", href: "/media-press", dropdownMenu: "MEDIA & PRESS" },

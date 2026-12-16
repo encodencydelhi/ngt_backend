@@ -53,6 +53,11 @@ const schema = z.object({
   BOE_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
   BOE_STAFF_EMAIL: optional.pipe(z.email().optional()),
   BOE_STAFF_WHATSAPP: optional.pipe(z.string().regex(/^\+[1-9]\d{7,14}$/).optional()),
+  IHEX_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
+  IHEX_STAFF_EMAIL: optional.pipe(z.email().optional()),
+  IHEX_STAFF_WHATSAPP: optional.pipe(z.string().regex(/^\+[1-9]\d{7,14}$/).optional()),
+  MEDIA360_API_BASE_URL: z.string().trim().url().refine(v => v.startsWith("https://"), "HTTPS required").default("https://omniapi.vruumcab.com/api/v1/public/v1"),
+  MEDIA360_API_KEY: optional,
   PASSWORD_BREACH_URL: optional.pipe(z.url().optional()),
   // Optional clamd for virus-scanning uploaded PDFs. Empty: PDFs still get the structural check (fileScan.ts).
   // When set, an unreachable scanner refuses the upload.

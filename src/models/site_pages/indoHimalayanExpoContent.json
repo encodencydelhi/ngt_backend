@@ -1,0 +1,564 @@
+{
+  "hero": {
+    "isActive": true,
+    "badge": "3rd EDITION",
+    "title": "Indo Himalayan",
+    "accent": "Expo 2027",
+    "dates": "19–21 October 2027",
+    "venue": "Haridwar, Uttarakhand",
+    "organisers": "Namo Gange Trust • Namo Gange Wellness Pvt. Ltd.",
+    "logoImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402928/site_pages/defaults/indo-himalayan-expo/ihex-02-9cd5f72ababe.webp",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402927/site_pages/defaults/indo-himalayan-expo/ihex-01-08f13a2833e5.webp",
+    "imageAlt": "Guests lighting the ceremonial lamp at the Indo Himalayan Expo"
+  },
+  "history": {
+    "isActive": true,
+    "kicker": "Event history",
+    "heading": "Two editions in Haridwar",
+    "description": "Shri Prem Nagar Ashram in Haridwar, Uttarakhand, hosted both editions of the Indo Himalayan Expo.",
+    "tag": "Indo Himalayan Expo",
+    "caption": "Haridwar • February 2025",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402928/site_pages/defaults/indo-himalayan-expo/ihex-03-c1cdb506f78b.webp",
+    "imageAlt": "Dignitaries visiting an exhibitor stall in Haridwar, February 2025",
+    "items": [
+      {
+        "title": "First edition / 20–22 October 2023",
+        "text": "The inaugural exhibition brought Himalayan products and wellness enterprises together in Haridwar."
+      },
+      {
+        "title": "Second edition / 21–23 February 2025",
+        "text": "Visitors met exhibitors at their stalls, explored product displays and spoke with participating institutions."
+      }
+    ]
+  },
+  "about": {
+    "isActive": true,
+    "kicker": "The exhibition",
+    "heading": "About the Expo",
+    "description": "A handwoven shawl tells a buyer more when the weaver can explain its fibre, pattern and production time. The Expo makes room for that conversation.",
+    "tag": "Indo Himalayan Expo",
+    "caption": "A conversation with the maker",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402929/site_pages/defaults/indo-himalayan-expo/ihex-04-bead7b6ee66f.webp",
+    "imageAlt": "Artisan and visitors at a handloom and craft stall",
+    "items": [
+      {
+        "title": "What you can explore",
+        "text": "Compare regional produce, learn how crafts are made and meet local tourism operators."
+      },
+      {
+        "title": "Who comes together",
+        "text": "Producer groups, small enterprises, retailers, institutions and visitors interested in the Himalayan region."
+      }
+    ]
+  },
+  "missionVision": {
+    "isActive": true,
+    "kicker": "Our purpose",
+    "heading": "Mission & Vision",
+    "description": "Regional livelihoods depend on what happens after the exhibition closes.",
+    "tag": "Indo Himalayan Expo",
+    "items": [
+      {
+        "title": "Our mission",
+        "text": "Help makers present their work, explain its origin and negotiate directly with buyers.",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402930/site_pages/defaults/indo-himalayan-expo/ihex-05-5e881fc3e865.webp",
+        "imageAlt": "Visitors exploring woven baskets and handicrafts at a stall"
+      },
+      {
+        "title": "Our vision",
+        "text": "Build lasting trade relationships that respect local knowledge and mountain ecosystems.",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402931/site_pages/defaults/indo-himalayan-expo/ihex-06-cee9e1e2ea7d.webp",
+        "imageAlt": "Dignitaries and exhibitors walking the exhibition floor"
+      }
+    ]
+  },
+  "whyMatters": {
+    "isActive": true,
+    "kicker": "Regional enterprise",
+    "heading": "Why this platform matters",
+    "description": "Buying from mountain communities requires a clear understanding of seasons, distances and production capacity.",
+    "tag": "Indo Himalayan Expo",
+    "caption": "Where the supply chain begins",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402932/site_pages/defaults/indo-himalayan-expo/ihex-07-fd0dd116633a.webp",
+    "imageAlt": "Visitors discussing herbal products at an exhibitor stall",
+    "items": [
+      {
+        "title": "Origin and quality",
+        "text": "Ask a grower how a harvest was processed and stored."
+      },
+      {
+        "title": "Realistic order sizes",
+        "text": "Discuss how much a cooperative can supply each month."
+      },
+      {
+        "title": "Repeat business",
+        "text": "Agree on samples, delivery dates and a point of contact."
+      }
+    ]
+  },
+  "region": {
+    "isActive": true,
+    "kicker": "Regional focus",
+    "heading": "The Himalayan region",
+    "description": "The Indian Himalayan region spans parts of 13 states and union territories. Its producers work across very different climates and traditions.",
+    "tag": "Indo Himalayan Expo",
+    "caption": "From mountain farms to markets",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402933/site_pages/defaults/indo-himalayan-expo/ihex-08-8f6269a6b5c1.webp",
+    "imageAlt": "Visitors and exhibitors interacting at a regional stall",
+    "items": [
+      {
+        "title": "Western Himalayas",
+        "text": "Explore orchard produce, wool, natural fibres and mountain travel."
+      },
+      {
+        "title": "Eastern Himalayas and the Northeast",
+        "text": "Discover tea, spices, bamboo crafts and community tourism."
+      },
+      {
+        "title": "Regional participation",
+        "text": "Ask about bringing a delegation or a shared pavilion."
+      }
+    ]
+  },
+  "sectors": {
+    "isActive": true,
+    "kicker": "2025 exhibition floor",
+    "heading": "Exhibition Sectors",
+    "description": "Explore the ten exhibition sectors showcased at the Expo.",
+    "tag": "Indo Himalayan Expo",
+    "items": [
+      {
+        "title": "Agriculture",
+        "text": "Crops and farm inputs",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402934/site_pages/defaults/indo-himalayan-expo/ihex-09-283698c586c8.webp",
+        "imageAlt": "Agriculture exhibition stall"
+      },
+      {
+        "title": "Ayurveda",
+        "text": "Ayurvedic education and care",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402935/site_pages/defaults/indo-himalayan-expo/ihex-10-f0eed9fd894e.webp",
+        "imageAlt": "Ayurveda exhibition stall"
+      },
+      {
+        "title": "Handicrafts",
+        "text": "Woven baskets and home décor",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402930/site_pages/defaults/indo-himalayan-expo/ihex-05-5e881fc3e865.webp",
+        "imageAlt": "Handicrafts and woven baskets display"
+      },
+      {
+        "title": "Herbal Products",
+        "text": "Plant extracts and formulations",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402932/site_pages/defaults/indo-himalayan-expo/ihex-07-fd0dd116633a.webp",
+        "imageAlt": "Herbal products stall"
+      },
+      {
+        "title": "Water Treatment",
+        "text": "Filtration and purification",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402936/site_pages/defaults/indo-himalayan-expo/ihex-11-d2665f6a1cf9.webp",
+        "imageAlt": "Water treatment and purification stall"
+      },
+      {
+        "title": "Higher Education",
+        "text": "University programmes",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402937/site_pages/defaults/indo-himalayan-expo/ihex-12-a4dc88f90d7a.webp",
+        "imageAlt": "Higher education university stall"
+      },
+      {
+        "title": "Natural Foods",
+        "text": "Honey and local produce",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402937/site_pages/defaults/indo-himalayan-expo/ihex-13-3b40cb2a2f87.webp",
+        "imageAlt": "Natural foods and honey stall"
+      },
+      {
+        "title": "Traditional Textiles",
+        "text": "Regional fabrics and garments",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402938/site_pages/defaults/indo-himalayan-expo/ihex-14-b5a44733ea75.webp",
+        "imageAlt": "Traditional textiles stall"
+      },
+      {
+        "title": "Wellness Products",
+        "text": "Personal care and daily wellness",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402939/site_pages/defaults/indo-himalayan-expo/ihex-15-59924ff8b7fc.webp",
+        "imageAlt": "Wellness products stall"
+      },
+      {
+        "title": "Public Institutions",
+        "text": "Government departments",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402940/site_pages/defaults/indo-himalayan-expo/ihex-16-fc3a73724783.webp",
+        "imageAlt": "Public institutions exhibition stall"
+      }
+    ]
+  },
+  "highlights": {
+    "isActive": true,
+    "kicker": "Expo highlights",
+    "heading": "From Haridwar 2025 to the 2027 programme",
+    "description": "February 2025 exhibition highlights alongside proposed October 2027 activities.",
+    "tag": "Indo Himalayan Expo",
+    "leftKicker": "February 2025 / Highlights",
+    "leftHeading": "On the exhibition floor",
+    "rightKicker": "October 2027 / Proposed",
+    "rightHeading": "Activities under consideration",
+    "items": [
+      {
+        "title": "Regional exhibits",
+        "text": "Visitors explored local products and met exhibitors at their stalls.",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402941/site_pages/defaults/indo-himalayan-expo/ihex-17-1a5a1c06074c.webp",
+        "imageAlt": "Regional exhibits on the floor"
+      },
+      {
+        "title": "Product displays",
+        "text": "Exhibitors introduced visitors to ingredients and product uses.",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402942/site_pages/defaults/indo-himalayan-expo/ihex-18-48280bf209fc.webp",
+        "imageAlt": "Product displays at exhibitor stalls"
+      },
+      {
+        "title": "Trade conversations",
+        "text": "Visitors discussed products directly with suppliers.",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402943/site_pages/defaults/indo-himalayan-expo/ihex-19-56c20f957b53.webp",
+        "imageAlt": "Trade conversations with suppliers"
+      }
+    ],
+    "proposedItems": [
+      {
+        "number": "01",
+        "title": "Buyer–seller meetings",
+        "text": "Share sourcing needs and request introductions to suppliers."
+      },
+      {
+        "number": "02",
+        "title": "Himalayan Enterprise Forum",
+        "text": "Propose a session on production, transport or tourism."
+      },
+      {
+        "number": "03",
+        "title": "Enterprise recognition",
+        "text": "Suggest a regional enterprise for consideration."
+      }
+    ]
+  },
+  "participation": {
+    "isActive": true,
+    "kicker": "Participation",
+    "heading": "Who Can Participate?",
+    "description": "Choose the route that fits your visit.",
+    "tag": "Indo Himalayan Expo",
+    "items": [
+      {
+        "title": "Visitors & students",
+        "text": "Explore regional products or plan a learning visit with your institution.",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402937/site_pages/defaults/indo-himalayan-expo/ihex-12-a4dc88f90d7a.webp",
+        "imageAlt": "Visitors and students at the Expo"
+      },
+      {
+        "title": "Exhibitors & cooperatives",
+        "text": "Display samples, demonstrate your process and meet prospective customers.",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402939/site_pages/defaults/indo-himalayan-expo/ihex-15-59924ff8b7fc.webp",
+        "imageAlt": "Exhibitors and cooperatives presenting products"
+      },
+      {
+        "title": "Buyers & distributors",
+        "text": "Share a sourcing brief and request introductions to relevant suppliers.",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402944/site_pages/defaults/indo-himalayan-expo/ihex-20-f2fe9ddea671.webp",
+        "imageAlt": "Buyers and distributors meeting exhibitors"
+      }
+    ]
+  },
+  "benefits": {
+    "isActive": true,
+    "kicker": "For exhibitors",
+    "heading": "Benefits of Participation",
+    "description": "Use your stall to answer the questions buyers ask before placing an order.",
+    "tag": "Indo Himalayan Expo",
+    "caption": "A closer look at the product",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402945/site_pages/defaults/indo-himalayan-expo/ihex-21-126cbf35f380.webp",
+    "imageAlt": "Exhibitors presenting products to visitors",
+    "items": [
+      {
+        "title": "Product feedback",
+        "text": "Compare reactions to different pack sizes, designs and prices."
+      },
+      {
+        "title": "Trade contacts",
+        "text": "Meet retailers, distributors and institutional buyers."
+      },
+      {
+        "title": "Follow-up opportunities",
+        "text": "Record sample requests and agree on a date for the next discussion."
+      }
+    ]
+  },
+  "forum": {
+    "isActive": true,
+    "kicker": "Proposed programme",
+    "heading": "Himalayan Enterprise Forum",
+    "description": "The 2027 forum is under consideration. Share your interest or suggest a session on one of these topics.",
+    "tag": "Indo Himalayan Expo",
+    "caption": "Knowledge sessions",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402946/site_pages/defaults/indo-himalayan-expo/ihex-22-89de41119561.webp",
+    "imageAlt": "Knowledge sessions and discussions at the Expo",
+    "items": [
+      {
+        "title": "Food and agriculture",
+        "text": "How can small suppliers preserve quality during transport?"
+      },
+      {
+        "title": "Craft and design",
+        "text": "How can artisans price custom work and plan larger orders?"
+      },
+      {
+        "title": "Tourism and livelihoods",
+        "text": "How can hosts manage seasonal demand and local capacity?"
+      }
+    ]
+  },
+  "buyerSeller": {
+    "isActive": true,
+    "kicker": "Business meetings",
+    "heading": "Buyer–Seller Meet",
+    "description": "Request a meeting with a supplier or buyer whose needs match yours.",
+    "tag": "Indo Himalayan Expo",
+    "caption": "Discuss a sourcing brief",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402937/site_pages/defaults/indo-himalayan-expo/ihex-13-3b40cb2a2f87.webp",
+    "imageAlt": "Buyer and seller discussing products at a stall",
+    "items": [
+      {
+        "title": "01 Share your requirements",
+        "text": "Include product category, order volume and delivery market."
+      },
+      {
+        "title": "02 Review the proposed match",
+        "text": "The team will check availability with both participants."
+      },
+      {
+        "title": "03 Confirm the meeting",
+        "text": "Wait for a time and location before making travel plans."
+      }
+    ]
+  },
+  "awards": {
+    "isActive": true,
+    "kicker": "Proposed recognition",
+    "heading": "Himalayan Enterprise Awards",
+    "description": "The 2027 awards are under consideration. Suggestions are welcome while categories and eligibility are being reviewed.",
+    "tag": "Indo Himalayan Expo",
+    "caption": "Celebrating regional skills",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402947/site_pages/defaults/indo-himalayan-expo/ihex-23-630c654e50c6.webp",
+    "imageAlt": "Award presentation celebrating regional enterprise skills",
+    "items": [
+      {
+        "title": "Suggested categories",
+        "text": "Handloom and crafts, regional foods and responsible tourism."
+      },
+      {
+        "title": "Supporting information",
+        "text": "Describe the work and provide a link to examples or evidence."
+      },
+      {
+        "title": "Review process",
+        "text": "The team will contact nominees if further details are needed."
+      }
+    ]
+  },
+  "partnerships": {
+    "isActive": true,
+    "kicker": "Collaborate",
+    "heading": "Partnerships & Sponsorship",
+    "description": "Explore ways to support producers and bring a regional delegation to the Expo.",
+    "tag": "Indo Himalayan Expo",
+    "caption": "A shared regional pavilion",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402948/site_pages/defaults/indo-himalayan-expo/ihex-24-fff98d3f0710.webp",
+    "imageAlt": "Shared regional pavilion at the Expo",
+    "items": [
+      {
+        "title": "Institutions and associations",
+        "text": "Coordinate participation for members or producer groups."
+      },
+      {
+        "title": "Sponsors",
+        "text": "Discuss support for demonstrations, sessions or visitor services."
+      },
+      {
+        "title": "Trade delegations",
+        "text": "Share your sectors of interest and preferred meeting format."
+      }
+    ]
+  },
+  "gallery": {
+    "isActive": true,
+    "kicker": "Past editions / Photo archive",
+    "heading": "Inside the 2025 Expo",
+    "description": "21–23 February 2025 • Shri Prem Nagar Ashram, Haridwar • Photographs from the Namo Gange Wellness gallery",
+    "tag": "Indo Himalayan Expo",
+    "items": [
+      {
+        "title": "Opening ceremony",
+        "text": "Guests gather for the lighting of the ceremonial lamp.",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402927/site_pages/defaults/indo-himalayan-expo/ihex-01-08f13a2833e5.webp",
+        "imageAlt": "Opening ceremony lamp lighting at the 2025 Expo"
+      },
+      {
+        "title": "Artisan displays",
+        "text": "Visitors browse woven baskets and handcrafted goods.",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402930/site_pages/defaults/indo-himalayan-expo/ihex-05-5e881fc3e865.webp",
+        "imageAlt": "Artisan displays and woven baskets"
+      },
+      {
+        "title": "Exhibitor recognition",
+        "text": "Participants receive a certificate at their stall.",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402949/site_pages/defaults/indo-himalayan-expo/ihex-25-1d679de8616f.webp",
+        "imageAlt": "Exhibitors receiving a certificate at their stall"
+      }
+    ],
+    "photos": [
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402937/site_pages/defaults/indo-himalayan-expo/ihex-12-a4dc88f90d7a.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402952/site_pages/defaults/indo-himalayan-expo/ihex-29-e9dc1dd26c61.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402933/site_pages/defaults/indo-himalayan-expo/ihex-08-8f6269a6b5c1.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402953/site_pages/defaults/indo-himalayan-expo/ihex-30-10edef3aa663.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402935/site_pages/defaults/indo-himalayan-expo/ihex-10-f0eed9fd894e.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402954/site_pages/defaults/indo-himalayan-expo/ihex-31-41216ad7fd36.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402938/site_pages/defaults/indo-himalayan-expo/ihex-14-b5a44733ea75.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402955/site_pages/defaults/indo-himalayan-expo/ihex-32-932b47e2d055.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402943/site_pages/defaults/indo-himalayan-expo/ihex-19-56c20f957b53.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402931/site_pages/defaults/indo-himalayan-expo/ihex-06-cee9e1e2ea7d.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402947/site_pages/defaults/indo-himalayan-expo/ihex-23-630c654e50c6.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402940/site_pages/defaults/indo-himalayan-expo/ihex-16-fc3a73724783.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402956/site_pages/defaults/indo-himalayan-expo/ihex-33-22d3afda6c8f.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402957/site_pages/defaults/indo-himalayan-expo/ihex-34-5261500afbfb.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402934/site_pages/defaults/indo-himalayan-expo/ihex-09-283698c586c8.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402948/site_pages/defaults/indo-himalayan-expo/ihex-24-fff98d3f0710.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402958/site_pages/defaults/indo-himalayan-expo/ihex-35-2c9165e4c4ea.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402959/site_pages/defaults/indo-himalayan-expo/ihex-36-628eac7f0ae9.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402945/site_pages/defaults/indo-himalayan-expo/ihex-21-126cbf35f380.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402960/site_pages/defaults/indo-himalayan-expo/ihex-37-bcf731bb6c0c.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402946/site_pages/defaults/indo-himalayan-expo/ihex-22-89de41119561.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402960/site_pages/defaults/indo-himalayan-expo/ihex-38-94500e271469.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402936/site_pages/defaults/indo-himalayan-expo/ihex-11-d2665f6a1cf9.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402930/site_pages/defaults/indo-himalayan-expo/ihex-05-5e881fc3e865.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402929/site_pages/defaults/indo-himalayan-expo/ihex-04-bead7b6ee66f.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402962/site_pages/defaults/indo-himalayan-expo/ihex-39-f6d8634a5fdf.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402962/site_pages/defaults/indo-himalayan-expo/ihex-40-58198d79b8df.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402963/site_pages/defaults/indo-himalayan-expo/ihex-41-e7a71609a739.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402939/site_pages/defaults/indo-himalayan-expo/ihex-15-59924ff8b7fc.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402942/site_pages/defaults/indo-himalayan-expo/ihex-18-48280bf209fc.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402964/site_pages/defaults/indo-himalayan-expo/ihex-42-fa4fd6857015.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402966/site_pages/defaults/indo-himalayan-expo/ihex-43-65369556ba3d.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402967/site_pages/defaults/indo-himalayan-expo/ihex-44-e859fa02e77f.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402932/site_pages/defaults/indo-himalayan-expo/ihex-07-fd0dd116633a.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402968/site_pages/defaults/indo-himalayan-expo/ihex-45-dfdf7f871e43.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402968/site_pages/defaults/indo-himalayan-expo/ihex-46-3d8c60783a03.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402969/site_pages/defaults/indo-himalayan-expo/ihex-47-e51d1450ea8e.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402949/site_pages/defaults/indo-himalayan-expo/ihex-25-1d679de8616f.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402941/site_pages/defaults/indo-himalayan-expo/ihex-17-1a5a1c06074c.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402970/site_pages/defaults/indo-himalayan-expo/ihex-48-5da96c6ea14a.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402950/site_pages/defaults/indo-himalayan-expo/ihex-27-d97bc1dc2735.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402927/site_pages/defaults/indo-himalayan-expo/ihex-01-08f13a2833e5.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402928/site_pages/defaults/indo-himalayan-expo/ihex-03-c1cdb506f78b.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402971/site_pages/defaults/indo-himalayan-expo/ihex-49-e0e498b4b600.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402944/site_pages/defaults/indo-himalayan-expo/ihex-20-f2fe9ddea671.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402950/site_pages/defaults/indo-himalayan-expo/ihex-26-f10459520f93.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402972/site_pages/defaults/indo-himalayan-expo/ihex-50-87e3a3e40fcf.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402973/site_pages/defaults/indo-himalayan-expo/ihex-51-c49d500d4ccb.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402974/site_pages/defaults/indo-himalayan-expo/ihex-52-bcbffa4da376.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402937/site_pages/defaults/indo-himalayan-expo/ihex-13-3b40cb2a2f87.webp",
+      "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402975/site_pages/defaults/indo-himalayan-expo/ihex-53-8b728c3ac69b.webp"
+    ]
+  },
+  "planVisit": {
+    "isActive": true,
+    "kicker": "Visitor information",
+    "heading": "Plan your visit",
+    "description": "Join us in Haridwar for the third edition of Indo Himalayan Expo.",
+    "tag": "Indo Himalayan Expo",
+    "caption": "Travel information",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402950/site_pages/defaults/indo-himalayan-expo/ihex-26-f10459520f93.webp",
+    "imageAlt": "Visitors arriving at the Indo Himalayan Expo",
+    "items": [
+      {
+        "title": "19–21 October 2027 • Haridwar, Uttarakhand",
+        "text": "The exact venue and opening hours will be shared separately."
+      },
+      {
+        "title": "Group visits",
+        "text": "Tell us your group size, preferred day and learning objectives."
+      },
+      {
+        "title": "Access and assistance",
+        "text": "Contact the team for entry information or accessibility requests."
+      }
+    ]
+  },
+  "faq": {
+    "isActive": true,
+    "kicker": "Visitor help",
+    "heading": "Frequently asked questions",
+    "description": "Answers to common questions about visiting, exhibiting, sessions and sponsorships.",
+    "tag": "Indo Himalayan Expo",
+    "items": [
+      {
+        "title": "When and where is the next Expo?",
+        "text": "19–21 October 2027 in Haridwar, Uttarakhand. The exact venue and opening hours will be shared separately."
+      },
+      {
+        "title": "How do I register as a visitor?",
+        "text": "Choose Register as Visitor and keep the reference number after submitting your details."
+      },
+      {
+        "title": "Can I bring a student group?",
+        "text": "Use Group Visit Enquiry. Share your group size, preferred day and learning objectives."
+      },
+      {
+        "title": "How can I request a stall?",
+        "text": "Select Stall Enquiry and describe your products, space and display needs."
+      },
+      {
+        "title": "Where can I find stall prices?",
+        "text": "Send a stall enquiry for pricing and availability."
+      },
+      {
+        "title": "How do I meet a supplier?",
+        "text": "Choose Request a Meeting and describe the products and quantities you need."
+      },
+      {
+        "title": "Can I propose a session?",
+        "text": "Use Submit a Session Proposal to share your abstract. The forum is proposed."
+      },
+      {
+        "title": "How do I sponsor an activity?",
+        "text": "Use Partnership Enquiry to describe the support you can offer."
+      },
+      {
+        "title": "Is my stall confirmed on submission?",
+        "text": "No. The exhibition team must confirm allocation separately."
+      },
+      {
+        "title": "How can I contact the team?",
+        "text": "Email info@namogange.org or call +91 96549 00525."
+      }
+    ]
+  },
+  "enquiries": {
+    "isActive": true,
+    "kicker": "Get involved",
+    "heading": "Registration & event enquiries",
+    "description": "19–21 October 2027 • Haridwar, Uttarakhand",
+    "tag": "Indo Himalayan Expo",
+    "caption": "Meet the Expo team",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402950/site_pages/defaults/indo-himalayan-expo/ihex-27-d97bc1dc2735.webp",
+    "imageAlt": "Indo Himalayan Expo organising team and guests",
+    "items": [
+      {
+        "title": "Visit the Expo",
+        "text": "Individual registration, group visits and interest in the proposed forum."
+      },
+      {
+        "title": "Exhibit or partner",
+        "text": "Stall bookings, sponsorships and buyer–seller meetings."
+      },
+      {
+        "title": "Contact the team",
+        "text": "info@namogange.org • +91 96549 00525"
+      }
+    ]
+  }
+}
