@@ -1,0 +1,583 @@
+{
+  "21": {
+    "title": "Stall Booking",
+    "fields": [
+      {
+        "key": "full_name",
+        "label": "Full name",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "mobile_number",
+        "label": "Mobile number",
+        "kind": "tel",
+        "required": true
+      },
+      {
+        "key": "email_address",
+        "label": "Email address",
+        "kind": "email",
+        "required": false
+      },
+      {
+        "key": "city",
+        "label": "City",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "state_ut",
+        "label": "State / UT",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "preferred_contact",
+        "label": "Preferred contact",
+        "kind": "select",
+        "required": false,
+        "options": [
+          "Phone",
+          "WhatsApp",
+          "Email"
+        ]
+      },
+      {
+        "key": "organisation_brand",
+        "label": "Organisation / Brand",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "product_category",
+        "label": "Product category",
+        "kind": "select",
+        "required": true,
+        "options": [
+          "Organic food",
+          "Sustainable farming",
+          "Herbs & Ayurveda",
+          "Natural personal care",
+          "Fresh produce",
+          "Honey & bee products",
+          "Processing & packaging",
+          "Organic trade & sourcing",
+          "Other"
+        ]
+      },
+      {
+        "key": "stall_area_m2",
+        "label": "Stall area (m²)",
+        "kind": "decimal",
+        "required": false
+      },
+      {
+        "key": "message",
+        "label": "Message",
+        "kind": "textarea",
+        "required": false
+      }
+    ]
+  },
+  "22": {
+    "title": "Visitor Pass Enquiry",
+    "fields": [
+      {
+        "key": "full_name",
+        "label": "Full name",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "mobile_number",
+        "label": "Mobile number",
+        "kind": "tel",
+        "required": true
+      },
+      {
+        "key": "email_address",
+        "label": "Email address",
+        "kind": "email",
+        "required": false
+      },
+      {
+        "key": "city",
+        "label": "City",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "state_ut",
+        "label": "State / UT",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "preferred_contact",
+        "label": "Preferred contact",
+        "kind": "select",
+        "required": false,
+        "options": [
+          "Phone",
+          "WhatsApp",
+          "Email"
+        ]
+      },
+      {
+        "key": "profession",
+        "label": "Profession",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "purpose_of_visit",
+        "label": "Purpose of visit",
+        "kind": "select",
+        "required": false,
+        "options": [
+          "Sourcing",
+          "Exhibitor meetings",
+          "Learning",
+          "Networking",
+          "Personal shopping",
+          "Other"
+        ]
+      },
+      {
+        "key": "visit_date",
+        "label": "Visit date",
+        "kind": "select",
+        "required": false,
+        "options": [
+          "19 August 2027",
+          "20 August 2027",
+          "21 August 2027"
+        ]
+      },
+      {
+        "key": "message",
+        "label": "Message",
+        "kind": "textarea",
+        "required": false
+      }
+    ]
+  },
+  "23": {
+    "title": "Partnership & Sponsorship",
+    "fields": [
+      {
+        "key": "full_name",
+        "label": "Full name",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "mobile_number",
+        "label": "Mobile number",
+        "kind": "tel",
+        "required": true
+      },
+      {
+        "key": "email_address",
+        "label": "Email address",
+        "kind": "email",
+        "required": false
+      },
+      {
+        "key": "city",
+        "label": "City",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "state_ut",
+        "label": "State / UT",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "preferred_contact",
+        "label": "Preferred contact",
+        "kind": "select",
+        "required": false,
+        "options": [
+          "Phone",
+          "WhatsApp",
+          "Email"
+        ]
+      },
+      {
+        "key": "interest",
+        "label": "Interest",
+        "kind": "select",
+        "required": true,
+        "options": [
+          "Partnership",
+          "International Participation",
+          "Sponsorship"
+        ]
+      },
+      {
+        "key": "organisation",
+        "label": "Organisation",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "designation",
+        "label": "Designation",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "country_region",
+        "label": "Country / Region",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "message",
+        "label": "Message",
+        "kind": "textarea",
+        "required": false
+      }
+    ]
+  },
+  "24": {
+    "title": "Buyer–Seller Meet",
+    "fields": [
+      {
+        "key": "full_name",
+        "label": "Full name",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "mobile_number",
+        "label": "Mobile number",
+        "kind": "tel",
+        "required": true
+      },
+      {
+        "key": "email_address",
+        "label": "Email address",
+        "kind": "email",
+        "required": false
+      },
+      {
+        "key": "city",
+        "label": "City",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "state_ut",
+        "label": "State / UT",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "preferred_contact",
+        "label": "Preferred contact",
+        "kind": "select",
+        "required": false,
+        "options": [
+          "Phone",
+          "WhatsApp",
+          "Email"
+        ]
+      },
+      {
+        "key": "organisation",
+        "label": "Organisation",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "participation_type",
+        "label": "Participation type",
+        "kind": "select",
+        "required": true,
+        "options": [
+          "Buyer",
+          "Seller",
+          "Both"
+        ]
+      },
+      {
+        "key": "product_interest",
+        "label": "Product interest",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "message",
+        "label": "Message",
+        "kind": "textarea",
+        "required": false
+      }
+    ]
+  },
+  "25": {
+    "title": "Group Visit",
+    "fields": [
+      {
+        "key": "full_name",
+        "label": "Full name",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "mobile_number",
+        "label": "Mobile number",
+        "kind": "tel",
+        "required": true
+      },
+      {
+        "key": "email_address",
+        "label": "Email address",
+        "kind": "email",
+        "required": false
+      },
+      {
+        "key": "city",
+        "label": "City",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "state_ut",
+        "label": "State / UT",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "preferred_contact",
+        "label": "Preferred contact",
+        "kind": "select",
+        "required": false,
+        "options": [
+          "Phone",
+          "WhatsApp",
+          "Email"
+        ]
+      },
+      {
+        "key": "institution_group",
+        "label": "Institution / Group",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "number_of_visitors",
+        "label": "Number of visitors",
+        "kind": "integer",
+        "required": true
+      },
+      {
+        "key": "preferred_visit_date",
+        "label": "Preferred visit date",
+        "kind": "select",
+        "required": true,
+        "options": [
+          "19 August 2027",
+          "20 August 2027",
+          "21 August 2027"
+        ]
+      },
+      {
+        "key": "message",
+        "label": "Message",
+        "kind": "textarea",
+        "required": false
+      }
+    ]
+  },
+  "26": {
+    "title": "General Enquiry",
+    "fields": [
+      {
+        "key": "full_name",
+        "label": "Full name",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "mobile_number",
+        "label": "Mobile number",
+        "kind": "tel",
+        "required": true
+      },
+      {
+        "key": "email_address",
+        "label": "Email address",
+        "kind": "email",
+        "required": false
+      },
+      {
+        "key": "city",
+        "label": "City",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "state_ut",
+        "label": "State / UT",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "preferred_contact",
+        "label": "Preferred contact",
+        "kind": "select",
+        "required": false,
+        "options": [
+          "Phone",
+          "WhatsApp",
+          "Email"
+        ]
+      },
+      {
+        "key": "subject",
+        "label": "Subject",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "organisation",
+        "label": "Organisation",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "preferred_call_time",
+        "label": "Preferred call time",
+        "kind": "select",
+        "required": false,
+        "options": [
+          "Morning",
+          "Afternoon",
+          "Evening"
+        ]
+      },
+      {
+        "key": "message",
+        "label": "Message",
+        "kind": "textarea",
+        "required": true
+      }
+    ]
+  },
+  "28": {
+    "title": "Visitor Registration",
+    "fields": [
+      {
+        "key": "full_name",
+        "label": "Full name",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "mobile_number",
+        "label": "Mobile number",
+        "kind": "tel",
+        "required": true
+      },
+      {
+        "key": "email_address",
+        "label": "Email address",
+        "kind": "email",
+        "required": true
+      },
+      {
+        "key": "country",
+        "label": "Country",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "state_ut",
+        "label": "State / UT",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "city",
+        "label": "City",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "key": "visitor_category",
+        "label": "Visitor category",
+        "kind": "select",
+        "required": true,
+        "options": [
+          "Consumer",
+          "Farmer / FPO",
+          "Buyer",
+          "Distributor",
+          "Healthcare professional",
+          "Student",
+          "Educator",
+          "Other"
+        ]
+      },
+      {
+        "key": "organisation",
+        "label": "Organisation",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "designation",
+        "label": "Designation",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "visit_date",
+        "label": "Visit date",
+        "kind": "select",
+        "required": true,
+        "options": [
+          "19 August 2027",
+          "20 August 2027",
+          "21 August 2027"
+        ]
+      },
+      {
+        "key": "purpose_of_visit",
+        "label": "Purpose of visit",
+        "kind": "select",
+        "required": true,
+        "options": [
+          "Sourcing",
+          "Exhibitor meetings",
+          "Learning",
+          "Networking",
+          "Personal shopping",
+          "Other"
+        ]
+      },
+      {
+        "key": "area_of_interest",
+        "label": "Area of interest",
+        "kind": "select",
+        "required": false,
+        "options": [
+          "Organic food",
+          "Sustainable farming",
+          "Herbs & Ayurveda",
+          "Natural personal care",
+          "Fresh produce",
+          "Honey & bee products",
+          "Processing & packaging",
+          "Organic trade & sourcing",
+          "Other"
+        ]
+      }
+    ]
+  }
+}

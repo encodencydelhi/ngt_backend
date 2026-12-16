@@ -1,0 +1,550 @@
+{
+  "hero": {
+    "isActive": true,
+    "heading": "Bharat Organic",
+    "description": "Meet the farmers behind India’s organic produce. Taste regional varieties, compare suppliers and discover how a crop travels from the field to your kitchen.",
+    "tag": "Exhibitions & Expos · 2nd Edition",
+    "accent": "Expo 2027",
+    "note": "Organised by Namo Gange Wellness Pvt. Ltd. and co-organised by Namo Gange Trust.",
+    "logoImage": "/event/bharat-organic-expo/logo.webp",
+    "image": "/event/bharat-organic-expo/hero.webp",
+    "imageAlt": "An organic grower showing a basket of fresh vegetables at the Expo"
+  },
+  "plan": {
+    "isActive": true,
+    "heading": "Plan Your Expo Visit",
+    "description": "A little preparation makes three days in New Delhi more useful. Choose the stalls to visit and decide what you want to take home.",
+    "tag": "Upcoming Edition",
+    "label": "Expo Spotlight",
+    "caption": "From farm to market · New Delhi",
+    "image": "/event/bharat-organic-expo/spotlight.webp",
+    "imageAlt": "A visitor talking with an organic food exhibitor",
+    "items": [
+      {
+        "title": "For Exhibitors",
+        "text": "Bring a sample, your wholesale price list and a harvest calendar. Show a retailer how much you can supply each month and when the first order could arrive."
+      },
+      {
+        "title": "For Visitors",
+        "text": "Pick a familiar food and compare it at two stalls. Ask where it grew, how it was processed and how to store it once you open the pack."
+      }
+    ]
+  },
+  "about": {
+    "isActive": true,
+    "heading": "About Bharat Organic Expo",
+    "description": "",
+    "tag": "The 2027 Edition",
+    "kicker": "Bharat Organic Expo",
+    "caption": "From the farm to the family table",
+    "image": "/event/bharat-organic-expo/about.webp",
+    "imageAlt": "A farmer presenting grain to a visitor",
+    "items": [
+      {
+        "title": "A meeting place for India’s organic sector",
+        "text": "Bharat Organic Expo brings farmers, producer organisations, processors, buyers and families together in New Delhi. At a single stall, a grower can explain the origin of a grain while a retailer assesses its quality and supply."
+      },
+      {
+        "title": "What happens at the Expo",
+        "text": "Compare regional crops, explore farming methods and ask how food is graded, packed and delivered. Buyer–seller meetings give producers a chance to discuss a first order directly with a buyer."
+      }
+    ]
+  },
+  "mission": {
+    "isActive": true,
+    "heading": "Mission & Vision",
+    "description": "",
+    "tag": "Our Purpose",
+    "kicker": "Bharat Organic Expo",
+    "items": [
+      {
+        "title": "Our Mission",
+        "text": "Help growers find buyers who understand their harvest. By sharing samples, prices and delivery schedules, small producers can make a stronger case for their first order.",
+        "image": "/event/bharat-organic-expo/mission.webp",
+        "imageAlt": "Our Mission",
+        "note": "Farmer participation | Market access | Fair trade dialogue"
+      },
+      {
+        "title": "Our Vision",
+        "text": "An organic food market where families can trace what they buy, growers can plan around dependable demand and farming communities can protect their soil and water.",
+        "image": "/event/bharat-organic-expo/vision.webp",
+        "imageAlt": "Our Vision",
+        "note": "Traceable food | Healthy soil | Water conservation"
+      }
+    ]
+  },
+  "why": {
+    "isActive": true,
+    "heading": "Why Bharat Organic Expo Is Needed",
+    "description": "Growers need buyers willing to plan ahead. Families want to understand how the food was grown. Both need a chance to ask questions.",
+    "tag": "Our Purpose",
+    "label": "Meet the Producer",
+    "caption": "Visitors can ask how a product is grown and packed.",
+    "image": "/event/bharat-organic-expo/producer.webp",
+    "imageAlt": "A vendor explaining a product to an Expo visitor",
+    "items": [
+      {
+        "title": "Direct access to buyers",
+        "text": "A grower can compare what two buyers need and plan grading, packing and transport before the harvest begins."
+      },
+      {
+        "title": "Practical advice on organic farming",
+        "text": "Farmers can compare compost recipes, pest control methods and the labour each approach takes on a working farm."
+      },
+      {
+        "title": "Soil and water conservation",
+        "text": "Ask a grower how mulch holds moisture in summer and what it costs to maintain drip lines."
+      },
+      {
+        "title": "Clearer choices for families",
+        "text": "Bring a label to the stall. Ask which ingredients are organic and what documentation supports that claim."
+      },
+      {
+        "title": "Opportunities for rural enterprises",
+        "text": "A village enterprise can test a smaller pack with retailers, discuss margins and find out which items a distributor serves."
+      }
+    ]
+  },
+  "stats": {
+    "isActive": true,
+    "heading": "The 2026 Edition in Numbers",
+    "description": "Farmers and brands met buyers, doctors and families to share regional produce, compare products and discuss how organic food reaches the market.",
+    "tag": "",
+    "kicker": "Bharat Organic Expo / New Delhi",
+    "items": [
+      {
+        "title": "8,000+",
+        "text": "Visitors",
+        "image": "/event/bharat-organic-expo/stats.webp",
+        "imageAlt": "Visitors on the 2026 exhibition floor"
+      },
+      {
+        "title": "100+",
+        "text": "Exhibitors"
+      },
+      {
+        "title": "1,500+",
+        "text": "Doctors"
+      },
+      {
+        "title": "1,200+",
+        "text": "B2B Buyers"
+      },
+      {
+        "title": "150+",
+        "text": "Speakers"
+      }
+    ]
+  },
+  "categories": {
+    "isActive": true,
+    "heading": "Exhibition Categories",
+    "description": "Follow the journey from seed to shelf. Compare the raw materials, farming methods and processing choices behind products you use every day.",
+    "tag": "Product Showcase",
+    "items": [
+      {
+        "title": "Organic Food",
+        "text": "Grains, pulses, spices and cold-pressed oils. Compare grades, origin and shelf life.",
+        "image": "/event/bharat-organic-expo/organic.webp",
+        "imageAlt": "Organic Food"
+      },
+      {
+        "title": "Sustainable Farming",
+        "text": "Seeds, compost and soil care. Ask how growers adapt irrigation and input costs per acre.",
+        "image": "/event/bharat-organic-expo/farming.webp",
+        "imageAlt": "Sustainable Farming"
+      },
+      {
+        "title": "Herbs & Ayurveda",
+        "text": "Medicinal plants, ingredients and extracts. Trace each batch from harvest to storage.",
+        "image": "/event/bharat-organic-expo/herbs.webp",
+        "imageAlt": "Herbs & Ayurveda"
+      },
+      {
+        "title": "Natural Personal Care",
+        "text": "Plant-based oils, soaps and skincare. Explore ingredients and product testing.",
+        "image": "/event/bharat-organic-expo/care.webp",
+        "imageAlt": "Natural Personal Care"
+      },
+      {
+        "title": "Fresh Produce",
+        "text": "Seasonal fruit, vegetables and greens. Discuss harvest dates and delivery schedules.",
+        "image": "/event/bharat-organic-expo/produce.webp",
+        "imageAlt": "Fresh Produce"
+      },
+      {
+        "title": "Honey & Bee Products",
+        "text": "Compare floral sources, extraction methods and pack sizes for home and business.",
+        "image": "/event/bharat-organic-expo/honey.webp",
+        "imageAlt": "Honey & Bee Products"
+      },
+      {
+        "title": "Processing & Packaging",
+        "text": "Explore storage, labelling and retail packs that protect food during transport.",
+        "image": "/event/bharat-organic-expo/packaging.webp",
+        "imageAlt": "Processing & Packaging"
+      },
+      {
+        "title": "Organic Trade & Sourcing",
+        "text": "Meet suppliers and distributors to discuss minimum orders, export needs and samples.",
+        "image": "/event/bharat-organic-expo/sourcing.webp",
+        "imageAlt": "Organic Trade & Sourcing"
+      }
+    ]
+  },
+  "exhibit": {
+    "isActive": true,
+    "heading": "Who Should Exhibit?",
+    "description": "Whether you sell a harvest, a finished product or farm equipment, give buyers a clear reason to follow up after the Expo.",
+    "tag": "Exhibitor Guide",
+    "label": "At the Stall",
+    "caption": "Show buyers what makes your product distinctive.",
+    "image": "/event/bharat-organic-expo/exhibitor.webp",
+    "imageAlt": "An exhibitor presenting packaged organic products",
+    "items": [
+      {
+        "title": "Farmers, FPOs & Cooperatives",
+        "text": "Display graded samples with the district of origin. Show buyers the harvest window and volume your members can supply each month."
+      },
+      {
+        "title": "Food Producers & Processors",
+        "text": "Let buyers taste two batches side by side. Bring wholesale prices, pack sizes, shelf life and the minimum quantity for a trial order."
+      },
+      {
+        "title": "Herbal & Personal Care Brands",
+        "text": "Show the raw botanical beside the finished product. Explain sourcing, processing and the quality checks you carry out on each batch."
+      },
+      {
+        "title": "Farm Input & Equipment Suppliers",
+        "text": "Demonstrate a task a farmer does every day. Explain the farm size, installation costs, maintenance and local support your product needs."
+      }
+    ]
+  },
+  "visit": {
+    "isActive": true,
+    "heading": "Who Should Visit?",
+    "description": "Come with a shopping list, a sourcing brief or a question from the classroom. The people who grow and process the food can answer it in person.",
+    "tag": "Visitor Guide",
+    "label": "Plan Your Visit",
+    "caption": "19–21 August 2027 · Hall No. 12A, Pragati Maidan, New Delhi",
+    "image": "/event/bharat-organic-expo/visitor.webp",
+    "imageAlt": "Visitors discussing exhibit samples",
+    "items": [
+      {
+        "title": "Families & Consumers",
+        "text": "Bring a label from your kitchen. Compare ingredients with a producer and ask for tips on choosing, cooking and storing a regional grain."
+      },
+      {
+        "title": "Retailers & Distributors",
+        "text": "Compare suppliers by product grade, price and delivery area. Ask about minimum orders, replenishment times and samples for your stores."
+      },
+      {
+        "title": "Farmers & Cooperatives",
+        "text": "Compare how other growers manage soil and water. Ask equipment suppliers about running costs and spare parts in your district."
+      },
+      {
+        "title": "Students & Educators",
+        "text": "Choose one crop and interview a grower and a processor. Take their answers into a classroom project on food, farming and livelihoods."
+      }
+    ]
+  },
+  "activities": {
+    "isActive": true,
+    "heading": "Expo Highlights & Activities",
+    "description": "Use the demonstrations to see a method in action, the workshops to try it and the meetings to decide what you can take back to your farm or business.",
+    "tag": "On the Programme",
+    "items": [
+      {
+        "title": "Live Demonstrations",
+        "text": "Follow water from the inlet to the last plant in a drip line. Ask how to spot blockages and adapt the system to a small plot.",
+        "image": "/event/bharat-organic-expo/demos.webp",
+        "imageAlt": "Live Demonstrations"
+      },
+      {
+        "title": "Hands-on Workshops",
+        "text": "Work through soil preparation and seedling care with growers. Note the materials, timing and common mistakes to avoid at home.",
+        "image": "/event/bharat-organic-expo/workshops.webp",
+        "imageAlt": "Hands-on Workshops"
+      },
+      {
+        "title": "Panel Discussions",
+        "text": "Hear how growers handle certification, seasonal risks and transport. Bring a question about a challenge in your own district.",
+        "image": "/event/bharat-organic-expo/panels.webp",
+        "imageAlt": "Panel Discussions"
+      },
+      {
+        "title": "Buyer–Seller Meetings",
+        "text": "Compare a sample against a buyer’s requirements. Discuss prices, packaging and a realistic delivery date for a small trial order.",
+        "image": "/event/bharat-organic-expo/meetings.webp",
+        "imageAlt": "Buyer–Seller Meetings"
+      }
+    ]
+  },
+  "benefits": {
+    "isActive": true,
+    "heading": "Benefits of Participation",
+    "description": "Decide what a useful visit looks like for you. It could be a new buyer, a better pack size or a clearer way to choose food for your family.",
+    "tag": "Why Take Part?",
+    "label": "Product Feedback",
+    "caption": "Find out what matters to your customers.",
+    "image": "/event/bharat-organic-expo/benefits.webp",
+    "imageAlt": "An exhibitor sharing a product with a customer",
+    "items": [
+      {
+        "title": "Farmers & FPOs",
+        "text": "Compare buyer demand with your crop calendar. Identify which grades attract interest and when to contact buyers before harvest."
+      },
+      {
+        "title": "Exhibitors",
+        "text": "Collect specific feedback on flavour, packaging and price. Use it to decide which product to refine or offer for a retail trial."
+      },
+      {
+        "title": "Retailers & Buyers",
+        "text": "Build a shortlist with comparable quotes, delivery terms and samples. Agree when to review the first batch with your team."
+      },
+      {
+        "title": "Families & Consumers",
+        "text": "Compare the cost per serving of two products. Learn to recognise the ingredients, origin and storage advice that matter at home."
+      }
+    ]
+  },
+  "farmers": {
+    "isActive": true,
+    "heading": "Farmers & FPOs",
+    "description": "Farmer Producer Organisations (FPOs) can bring small harvests together into a supply plan that a retailer or processor can use.",
+    "tag": "Farmer Participation",
+    "label": "Farmer Collectives",
+    "caption": "Bring a sample and a crop calendar to your first meeting.",
+    "image": "/event/bharat-organic-expo/farmers.webp",
+    "imageAlt": "Farmer groups displaying baskets of produce",
+    "items": [
+      {
+        "title": "Share a crop calendar",
+        "text": "List each variety, harvest month and estimated volume across member farms. Show which quantities are ready now and which depend on the next harvest."
+      },
+      {
+        "title": "Bring labelled samples",
+        "text": "Mark the district, variety, grade and harvest date on each pack. Bring the name of the person who can confirm prices and arrange dispatch."
+      },
+      {
+        "title": "Plan a group visit",
+        "text": "Choose a coordinator and share your group size, district and visit date. Tell the Expo team which stalls or buyer groups interest your members."
+      }
+    ]
+  },
+  "buyers": {
+    "isActive": true,
+    "heading": "Buyer–Seller Meetings",
+    "description": "Make the first conversation count. Bring a product sample or a buying brief and leave with a clear plan for evaluating a trial order.",
+    "tag": "Business Networking",
+    "label": "A Focused Trade Conversation",
+    "caption": "Sourcing · Product samples · Distribution",
+    "image": "/event/bharat-organic-expo/buyer.webp",
+    "imageAlt": "A buyer and seller reviewing samples",
+    "items": [
+      {
+        "title": "Discuss supply needs",
+        "text": "Buyers can specify grade, quantity, destination and delivery frequency. Sellers can explain how seasonal supply affects lead times."
+      },
+      {
+        "title": "Review samples and prices",
+        "text": "Check the sample, pack size and supporting documents. Compare quotes on the same basis, including freight, taxes and payment terms."
+      },
+      {
+        "title": "Agree on the next step",
+        "text": "Record who will send the sample, who will review it and when to expect a decision. Exchange direct contacts for the next conversation."
+      }
+    ]
+  },
+  "gallery": {
+    "isActive": true,
+    "heading": "Glimpses of Bharat Organic Expo 2026",
+    "description": "Revisit the opening ceremony and the stalls where visitors sampled products and met the people behind them.",
+    "tag": "2026 Photo Archive",
+    "items": [
+      {
+        "title": "Inside the 2026 Exhibition Hall",
+        "text": "",
+        "image": "/event/bharat-organic-expo/gallery-floor.webp",
+        "imageAlt": "Visitors on the Expo exhibition floor"
+      },
+      {
+        "title": "Tasting Organic Products",
+        "text": "",
+        "image": "/event/bharat-organic-expo/gallery-tasting.webp",
+        "imageAlt": "Visitors tasting organic products"
+      },
+      {
+        "title": "Meeting the Exhibitors",
+        "text": "",
+        "image": "/event/bharat-organic-expo/gallery-exhibitors.webp",
+        "imageAlt": "Expo visitors meeting exhibitors"
+      },
+      {
+        "title": "Inaugural Ceremony",
+        "text": "",
+        "image": "/event/bharat-organic-expo/gallery-ceremony.webp",
+        "imageAlt": "Guests at the Expo opening ceremony"
+      },
+      {
+        "title": "Recognising Participants",
+        "text": "",
+        "image": "/event/bharat-organic-expo/gallery-recognition.webp",
+        "imageAlt": "Awards and recognition for Expo participants"
+      }
+    ]
+  },
+  "impact": {
+    "isActive": true,
+    "heading": "Community Impact",
+    "description": "Namo Gange Trust invites schools, farmer groups and local organisations to continue the conversations that begin at the Expo.",
+    "tag": "Beyond the Expo",
+    "label": "Learning in the Field",
+    "caption": "Students learn from growers about soil and plant health.",
+    "image": "/event/bharat-organic-expo/impact.webp",
+    "imageAlt": "Students and a grower looking at plants in the field",
+    "items": [
+      {
+        "title": "Farmer Livelihoods",
+        "text": "Introduce a producer group to nearby shops or community kitchens. Start by matching one seasonal crop to a buyer’s monthly needs."
+      },
+      {
+        "title": "Soil & Water Conservation",
+        "text": "Arrange a farm visit where growers can compare mulching, composting and irrigation costs under similar local conditions."
+      },
+      {
+        "title": "Informed Food Choices",
+        "text": "Host a label-reading session with families. Use familiar foods to explain ingredients, origin, pack weight and price per serving."
+      },
+      {
+        "title": "Learning on the Farm",
+        "text": "Pair a class with a local grower. Students can track how crops use a season and share what they learn about soil, rain and harvests."
+      }
+    ]
+  },
+  "partners": {
+    "isActive": true,
+    "heading": "Partners & International Participation",
+    "description": "",
+    "tag": "Partner With Us",
+    "kicker": "Bharat Organic Expo",
+    "label": "Meet buyers across borders",
+    "caption": "Trade delegations · Exhibitors · Buyers",
+    "image": "/event/bharat-organic-expo/partners.webp",
+    "imageAlt": "A trade delegation meeting exhibitors",
+    "items": [
+      {
+        "title": "Institutional & Community Partners",
+        "text": "Farmer networks, colleges and NGOs can organise group visits, introduce producer collectives or propose practical workshops."
+      },
+      {
+        "title": "International Participation",
+        "text": "Overseas buyers, trade bodies and delegations can share their sourcing needs, explore exhibiting or enquire about a country pavilion."
+      },
+      {
+        "title": "Sponsorship Opportunities",
+        "text": "Support farmer participation, product demonstrations or learning materials. Share your audience, preferred activity and budget."
+      }
+    ]
+  },
+  "venue": {
+    "isActive": true,
+    "heading": "Plan your visit to Pragati Maidan",
+    "description": "",
+    "tag": "",
+    "kicker": "Venue & Visitor Information",
+    "photoTitle": "Bharat Mandapam",
+    "label": "Venue Landmark · New Delhi",
+    "caption": "Landmark within the Pragati Maidan exhibition complex.",
+    "note": "Keep your registration confirmation handy and check entry timings.",
+    "image": "/event/bharat-organic-expo/venue.webp",
+    "imageAlt": "Bharat Mandapam at Pragati Maidan",
+    "items": [
+      {
+        "title": "Supreme Court Station",
+        "text": "Take the Blue Line. Check the entry gate on your visitor pass before walking to Hall 12A.",
+        "note": "By Metro"
+      },
+      {
+        "title": "Pragati Maidan",
+        "text": "Set your destination to Pragati Maidan. Check the designated drop-off point and parking before travel.",
+        "note": "By Road"
+      }
+    ]
+  },
+  "faq": {
+    "isActive": true,
+    "heading": "Frequently Asked Questions",
+    "description": "Planning a family visit, bringing a college group or exhibiting for the first time? Start here for dates, registration and trade enquiries.",
+    "tag": "Visitor & Exhibitor Guide",
+    "photoTitle": "Still have a question?",
+    "image": "/event/bharat-organic-expo/faq.webp",
+    "imageAlt": "A member of the Expo team answering questions",
+    "items": [
+      {
+        "title": "When is Bharat Organic Expo 2027?",
+        "text": "19–21 August 2027, Thursday to Saturday. Hall No. 12A, Pragati Maidan, New Delhi."
+      },
+      {
+        "title": "Where is the Expo?",
+        "text": "Hall No. 12A, Pragati Maidan, New Delhi, India. Bharat Mandapam is a nearby landmark."
+      },
+      {
+        "title": "How do I register as a visitor?",
+        "text": "Choose Register as Visitor, select your visit date and submit the form. Save the visitor ID. A pass enquiry alone does not register you."
+      },
+      {
+        "title": "Is there an entry fee?",
+        "text": "Contact the Expo helpdesk for current entry terms before you travel."
+      },
+      {
+        "title": "Can a college arrange a group visit?",
+        "text": "Choose Group Visit and share the institution name, coordinator details, date and group size."
+      },
+      {
+        "title": "How do I book a stall?",
+        "text": "Select Book Your Stall and provide your category and preferred area. The team must confirm availability and terms before allocation."
+      },
+      {
+        "title": "What are the stall charges?",
+        "text": "Request a written quote for your preferred stall area, location and included facilities."
+      },
+      {
+        "title": "Can farmer groups exhibit together?",
+        "text": "Send a stall enquiry with the number of growers, crop range and shared space requirements."
+      },
+      {
+        "title": "How can I meet buyers?",
+        "text": "Open Meeting Enquiry and describe the products, quantities and meeting goals. A meeting requires separate confirmation."
+      },
+      {
+        "title": "How do I propose a partnership?",
+        "text": "Choose Partnership, International Participation or Sponsorship. Include your organisation, audience and proposal."
+      }
+    ]
+  },
+  "join": {
+    "isActive": true,
+    "heading": "Join Bharat Organic Expo 2027",
+    "description": "Choose a stall or visitor registration below. For a group visit, sourcing meeting or partnership, send your requirements to the Expo team.",
+    "tag": "Registration & Enquiries",
+    "label": "Visitor Registration",
+    "caption": "2nd Edition · Bharat Organic Expo",
+    "image": "/event/bharat-organic-expo/join.webp",
+    "imageAlt": "An Expo visitor receiving their badge",
+    "items": [
+      {
+        "title": "For Exhibitors",
+        "text": "Share your product range, preferred stall area and display needs. Ask for availability and a written quote."
+      },
+      {
+        "title": "For Visitors",
+        "text": "Register to attend the Expo. For questions about entry, visitor passes or access, send a visitor enquiry."
+      },
+      {
+        "title": "Group Visits & Partnerships",
+        "text": "Tell us your group size and visit date, or outline a project and the communities it will serve."
+      }
+    ]
+  }
+}

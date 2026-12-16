@@ -8,6 +8,9 @@ import multer from "multer";
 import cloudinary from "./src/config/cloudinary.js";
 import { loadConfig, trustedProxies } from "./src/secure/env.ts";
 import { createUploads } from "./src/secure/uploads.ts";
+import { boeDeliveryIndexes, startBoeNotifications } from "./src/secure/boeNotifications.ts";
+import { ihexDeliveryIndexes, startIhexNotifications } from "./src/secure/ihexNotifications.ts";
+import { phweDeliveryIndexes, startPhweNotifications } from "./src/secure/phweNotifications.ts";
 import { createIhweIntake } from "./src/secure/ihweIntake.ts";
 import { createForms, formIndexes, turnstileSelfCheck } from "./src/secure/forms.ts";
 import { createEventTemplateRoutes } from "./src/secure/eventTemplateRoutes.ts";
@@ -90,7 +93,7 @@ import clickAnalyticsRoutes from "./src/routes/click_analytics/clickAnalytics.ro
 import otpRoutes from "./src/routes/otpRoutes.js";
 import csrPartnershipRoutes from "./src/routes/csr_partnership/csrPartnershipRoutes.js";
 
-// Exact public reads retained for the existing website. Other legacy mutations stay closed.
+// Exact public reads retained for the existing website. Other legacy mutations stay closed
 const publicReads = new Set([
   "/galleryimage", "/gallery-video", "/category-image", "/blog", "/faq", "/objectives",
   "/initiatives", "/events", "/published", "/recent-updates", "/newsletters", "/seo",
@@ -188,38 +191,38 @@ export function createApp(config) {
   app.use("/api/v1", createCareers(config, auth, intake));
   app.use("/api/v1", createIpLimits(auth));
   app.use("/api/v1", payments.router);
-app.use("/api/v1", createUploads(config, auth, intake));
+  app.use("/api/v1", createUploads(config, auth, intake));
   // IHWE 2027: the nine Expo, conference and awards forms (multipart; abstract and award files)
   app.use("/api/v1", createIhweIntake(config, intake));
-app.use("/api/v1", intake.router);
-// PIN code → city for the public forms (Ayush Mitra "City or PIN code")
-app.use("/api/v1", createPincode());
+  app.use("/api/v1", intake.router);
+  // PIN code → city for the public forms (Ayush Mitra "City or PIN code")
+  app.use("/api/v1", createPincode());
 
-/* ── CMS image upload (admin → Cloudinary) ── */
-const mb = 1024 * 1024;
-const uploadBuffer = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * mb } }).single("file");
-app.use("/api/v1/uploads", async (req, res, next) => {
-  if (!await auth.loadIdentity(req, res)) return next(new HttpError(401, "Unauthenticated"));
-  uploadBuffer(req, res, async (err) => {
-    if (err) return next(new HttpError(400, "Invalid upload"));
-    const file = req.file;
-    if (!file) return next(new HttpError(400, "No file provided"));
-    const folder = req.query.folder || "namo-gange/content";
-    try {
-      const result = await new Promise((resolve, reject) => {
-        cloudinary.uploader.upload_stream(
-          { folder, resource_type: "image", timeout: 120_000 },
-          (error, result) => (error || !result ? reject(error ?? new Error("Upload failed")) : resolve(result)),
-        ).end(file.buffer);
-      });
-      res.json({ success: true, data: { url: result.secure_url, publicId: result.public_id } });
-    } catch (error) {
-      next(error);
-    }
+  /* ── CMS image upload (admin → Cloudinary) ── */
+  const mb = 1024 * 1024;
+  const uploadBuffer = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * mb } }).single("file");
+  app.use("/api/v1/uploads", async (req, res, next) => {
+    if (!await auth.loadIdentity(req, res)) return next(new HttpError(401, "Unauthenticated"));
+    uploadBuffer(req, res, async (err) => {
+      if (err) return next(new HttpError(400, "Invalid upload"));
+      const file = req.file;
+      if (!file) return next(new HttpError(400, "No file provided"));
+      const folder = req.query.folder || "namo-gange/content";
+      try {
+        const result = await new Promise((resolve, reject) => {
+          cloudinary.uploader.upload_stream(
+            { folder, resource_type: "image", timeout: 120_000 },
+            (error, result) => (error || !result ? reject(error ?? new Error("Upload failed")) : resolve(result)),
+          ).end(file.buffer);
+        });
+        res.json({ success: true, data: { url: result.secure_url, publicId: result.public_id } });
+      } catch (error) {
+        next(error);
+      }
+    });
   });
-});
 
-app.use("/api/v1", (req, res, next) => {
+  app.use("/api/v1", (req, res, next) => {
     const p = req.path.length > 1 ? req.path.replace(/\/+$/, "") : req.path;
     // Strip the /api/v1 mount prefix so pattern matching uses the route path only.
     const routePath = p.startsWith("/api/v1") ? (p.slice("/api/v1".length) || "/") : p;
@@ -329,9 +332,16 @@ export async function start() {
   if (config.NODE_ENV === "production" && !config.ADMIN_WHATSAPP_NUMBERS.length) console.warn(JSON.stringify({ event: "admin_whatsapp_numbers_not_set" }));
   await mongoose.connect(config.MONGO_URL, { serverSelectionTimeoutMS: 5000 });
   await Promise.all([secureIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(), careerIndexes(), ipLimitIndexes(), ayushIndexes(), tgmyIndexes(), kathaIndexes(), festivalPaymentIndexes()]);
+  if (config.BOE_NOTIFICATIONS_ENABLED) await boeDeliveryIndexes();
+  if (config.IHEX_NOTIFICATIONS_ENABLED) await ihexDeliveryIndexes();
+  if (config.PHWE_NOTIFICATIONS_ENABLED) await phweDeliveryIndexes();
   warmPosts();
   startMediaFeedSchedule();
-  return createApp(config).listen(config.PORT, config.HOST, () => console.info(JSON.stringify({ event: "server_ready", port: config.PORT })));
+  const server = createApp(config).listen(config.PORT, config.HOST, () => console.info(JSON.stringify({ event: "server_ready", port: config.PORT })));
+  server.once("close", startBoeNotifications(config));
+  server.once("close", startIhexNotifications(config));
+  server.once("close", startPhweNotifications(config));
+  return server;
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

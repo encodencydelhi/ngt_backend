@@ -1,0 +1,74 @@
+{
+  "F01": {
+    "visitorWhatsApp": "Namo Gange Namaskar, {{full_name}}!\n\nStall enquiry received • Indo Himalayan Expo 2027\n\nOur team will review your space requirements. Stall allocation requires separate confirmation.\n\n19–21 October 2027 · Haridwar, Uttarakhand\nReference {{reference}} · Help +91 96549 00525",
+    "visitorEmailSubject": "Stall enquiry received • {{reference}}",
+    "visitorEmail": "Dear {{full_name}},\n\nNamo Gange Namaskar! Thank you for your interest in the third Indo Himalayan Expo, taking place in Haridwar, Uttarakhand, from 19 to 21 October 2027.\n\nOur team will review your space requirements. Stall allocation requires separate confirmation.\n\nPlease quote {{reference}} when replying. For assistance, contact info@namogange.org or call +91 96549 00525.\n\nWarm regards,\nIndo Himalayan Expo Team",
+    "staffWhatsApp": "Indo Himalayan Expo 2027 • Stall booking enquiry • {{reference}}\n\nCheck space availability and send stall options. Do not allocate a stall automatically.\n\nOpen the assigned record at {{record_url}}",
+    "staffEmailSubject": "[{{reference}}] Stall booking enquiry • Haridwar 2027",
+    "staffEmail": "Dear Exhibitor sales team,\n\nA new submission for 19–21 October 2027 is ready for review.\n\nCheck space availability and send stall options. Do not allocate a stall automatically. Check the contact preference and consent before replying. Record your response and next action under {{reference}}.\n\nReview the submission at {{record_url}}\n\nIndo Himalayan Expo Team"
+  },
+  "F02": {
+    "visitorWhatsApp": "Namo Gange Namaskar, {{full_name}}!\n\nVisitor registration received • Indo Himalayan Expo 2027\n\nWe have recorded your registration for Haridwar. Venue and entry details will be shared separately.\n\n19–21 October 2027 · Haridwar, Uttarakhand\nReference {{reference}} · Help +91 96549 00525",
+    "visitorEmailSubject": "Visitor registration received • {{reference}}",
+    "visitorEmail": "Dear {{full_name}},\n\nNamo Gange Namaskar! Thank you for your interest in the third Indo Himalayan Expo, taking place in Haridwar, Uttarakhand, from 19 to 21 October 2027.\n\nWe have recorded your registration for Haridwar. Venue and entry details will be shared separately.\n\nPlease quote {{reference}} when replying. For assistance, contact info@namogange.org or call +91 96549 00525.\n\nWarm regards,\nIndo Himalayan Expo Team",
+    "staffWhatsApp": "Indo Himalayan Expo 2027 • Visitor registration • {{reference}}\n\nCheck the visitor record and send entry instructions once available.\n\nOpen the assigned record at {{record_url}}",
+    "staffEmailSubject": "[{{reference}}] Visitor registration • Haridwar 2027",
+    "staffEmail": "Dear Visitor services team,\n\nA new submission for 19–21 October 2027 is ready for review.\n\nCheck the visitor record and send entry instructions once available. Check the contact preference and consent before replying. Record your response and next action under {{reference}}.\n\nReview the submission at {{record_url}}\n\nIndo Himalayan Expo Team"
+  },
+  "F03": {
+    "visitorWhatsApp": "Namo Gange Namaskar, {{full_name}}!\n\nPartnership enquiry received • Indo Himalayan Expo 2027\n\nOur team will review your proposal and contact you to discuss suitable partnership options.\n\n19–21 October 2027 · Haridwar, Uttarakhand\nReference {{reference}} · Help +91 96549 00525",
+    "visitorEmailSubject": "Partnership enquiry received • {{reference}}",
+    "visitorEmail": "Dear {{full_name}},\n\nNamo Gange Namaskar! Thank you for your interest in the third Indo Himalayan Expo, taking place in Haridwar, Uttarakhand, from 19 to 21 October 2027.\n\nOur team will review your proposal and contact you to discuss suitable partnership options.\n\nPlease quote {{reference}} when replying. For assistance, contact info@namogange.org or call +91 96549 00525.\n\nWarm regards,\nIndo Himalayan Expo Team",
+    "staffWhatsApp": "Indo Himalayan Expo 2027 • Partnership & sponsorship enquiry • {{reference}}\n\nReview the proposed support and agree on a follow-up call.\n\nOpen the assigned record at {{record_url}}",
+    "staffEmailSubject": "[{{reference}}] Partnership & sponsorship enquiry • Haridwar 2027",
+    "staffEmail": "Dear Partnerships team,\n\nA new submission for 19–21 October 2027 is ready for review.\n\nReview the proposed support and agree on a follow-up call. Check the contact preference and consent before replying. Record your response and next action under {{reference}}.\n\nReview the submission at {{record_url}}\n\nIndo Himalayan Expo Team"
+  },
+  "F04": {
+    "visitorWhatsApp": "Namo Gange Namaskar, {{full_name}}!\n\nMeeting request received • Indo Himalayan Expo 2027\n\nWe will check availability with potential buyers or suppliers. Please wait for a confirmed time and meeting point.\n\n19–21 October 2027 · Haridwar, Uttarakhand\nReference {{reference}} · Help +91 96549 00525",
+    "visitorEmailSubject": "Meeting request received • {{reference}}",
+    "visitorEmail": "Dear {{full_name}},\n\nNamo Gange Namaskar! Thank you for your interest in the third Indo Himalayan Expo, taking place in Haridwar, Uttarakhand, from 19 to 21 October 2027.\n\nWe will check availability with potential buyers or suppliers. Please wait for a confirmed time and meeting point.\n\nPlease quote {{reference}} when replying. For assistance, contact info@namogange.org or call +91 96549 00525.\n\nWarm regards,\nIndo Himalayan Expo Team",
+    "staffWhatsApp": "Indo Himalayan Expo 2027 • Buyer–seller meeting enquiry • {{reference}}\n\nCheck both parties’ availability before offering a slot.\n\nOpen the assigned record at {{record_url}}",
+    "staffEmailSubject": "[{{reference}}] Buyer–seller meeting enquiry • Haridwar 2027",
+    "staffEmail": "Dear Trade meetings team,\n\nA new submission for 19–21 October 2027 is ready for review.\n\nCheck both parties’ availability before offering a slot. Check the contact preference and consent before replying. Record your response and next action under {{reference}}.\n\nReview the submission at {{record_url}}\n\nIndo Himalayan Expo Team"
+  },
+  "F05": {
+    "visitorWhatsApp": "Namo Gange Namaskar, {{full_name}}!\n\nGroup visit enquiry received • Indo Himalayan Expo 2027\n\nWe will review your group size and preferred day. Please wait for confirmation before arranging your visit.\n\n19–21 October 2027 · Haridwar, Uttarakhand\nReference {{reference}} · Help +91 96549 00525",
+    "visitorEmailSubject": "Group visit enquiry received • {{reference}}",
+    "visitorEmail": "Dear {{full_name}},\n\nNamo Gange Namaskar! Thank you for your interest in the third Indo Himalayan Expo, taking place in Haridwar, Uttarakhand, from 19 to 21 October 2027.\n\nWe will review your group size and preferred day. Please wait for confirmation before arranging your visit.\n\nPlease quote {{reference}} when replying. For assistance, contact info@namogange.org or call +91 96549 00525.\n\nWarm regards,\nIndo Himalayan Expo Team",
+    "staffWhatsApp": "Indo Himalayan Expo 2027 • Group visit enquiry • {{reference}}\n\nVerify group size and preferred day before confirming arrangements.\n\nOpen the assigned record at {{record_url}}",
+    "staffEmailSubject": "[{{reference}}] Group visit enquiry • Haridwar 2027",
+    "staffEmail": "Dear Group visits team,\n\nA new submission for 19–21 October 2027 is ready for review.\n\nVerify group size and preferred day before confirming arrangements. Check the contact preference and consent before replying. Record your response and next action under {{reference}}.\n\nReview the submission at {{record_url}}\n\nIndo Himalayan Expo Team"
+  },
+  "F06": {
+    "visitorWhatsApp": "Namo Gange Namaskar, {{full_name}}!\n\nEnquiry received • Indo Himalayan Expo 2027\n\nThank you for contacting the Expo team. We will reply using the contact details you provided.\n\n19–21 October 2027 · Haridwar, Uttarakhand\nReference {{reference}} · Help +91 96549 00525",
+    "visitorEmailSubject": "Enquiry received • {{reference}}",
+    "visitorEmail": "Dear {{full_name}},\n\nNamo Gange Namaskar! Thank you for your interest in the third Indo Himalayan Expo, taking place in Haridwar, Uttarakhand, from 19 to 21 October 2027.\n\nThank you for contacting the Expo team. We will reply using the contact details you provided.\n\nPlease quote {{reference}} when replying. For assistance, contact info@namogange.org or call +91 96549 00525.\n\nWarm regards,\nIndo Himalayan Expo Team",
+    "staffWhatsApp": "Indo Himalayan Expo 2027 • General enquiry • {{reference}}\n\nRead the message, assign a handler and reply via the preferred channel.\n\nOpen the assigned record at {{record_url}}",
+    "staffEmailSubject": "[{{reference}}] General enquiry • Haridwar 2027",
+    "staffEmail": "Dear Expo helpdesk team,\n\nA new submission for 19–21 October 2027 is ready for review.\n\nRead the message, assign a handler and reply via the preferred channel. Check the contact preference and consent before replying. Record your response and next action under {{reference}}.\n\nReview the submission at {{record_url}}\n\nIndo Himalayan Expo Team"
+  },
+  "F07": {
+    "visitorWhatsApp": "Namo Gange Namaskar, {{full_name}}!\n\nForum interest recorded • Indo Himalayan Expo 2027\n\nWe will contact you if the proposed forum is confirmed. No seat has been reserved.\n\n19–21 October 2027 · Haridwar, Uttarakhand\nReference {{reference}} · Help +91 96549 00525",
+    "visitorEmailSubject": "Forum interest recorded • {{reference}}",
+    "visitorEmail": "Dear {{full_name}},\n\nNamo Gange Namaskar! Thank you for your interest in the third Indo Himalayan Expo, taking place in Haridwar, Uttarakhand, from 19 to 21 October 2027.\n\nWe will contact you if the proposed forum is confirmed. No seat has been reserved.\n\nPlease quote {{reference}} when replying. For assistance, contact info@namogange.org or call +91 96549 00525.\n\nWarm regards,\nIndo Himalayan Expo Team",
+    "staffWhatsApp": "Indo Himalayan Expo 2027 • Forum delegate interest • {{reference}}\n\nRecord interest only. Contact the delegate if the forum is approved.\n\nOpen the assigned record at {{record_url}}",
+    "staffEmailSubject": "[{{reference}}] Forum delegate interest • Haridwar 2027",
+    "staffEmail": "Dear Forum desk team,\n\nA new submission for 19–21 October 2027 is ready for review.\n\nRecord interest only. Contact the delegate if the forum is approved. Check the contact preference and consent before replying. Record your response and next action under {{reference}}.\n\nReview the submission at {{record_url}}\n\nIndo Himalayan Expo Team"
+  },
+  "F08": {
+    "visitorWhatsApp": "Namo Gange Namaskar, {{full_name}}!\n\nSession proposal received • Indo Himalayan Expo 2027\n\nYour topic has been submitted for review. The proposed forum and its speaker schedule are subject to confirmation.\n\n19–21 October 2027 · Haridwar, Uttarakhand\nReference {{reference}} · Help +91 96549 00525",
+    "visitorEmailSubject": "Session proposal received • {{reference}}",
+    "visitorEmail": "Dear {{full_name}},\n\nNamo Gange Namaskar! Thank you for your interest in the third Indo Himalayan Expo, taking place in Haridwar, Uttarakhand, from 19 to 21 October 2027.\n\nYour topic has been submitted for review. The proposed forum and its speaker schedule are subject to confirmation.\n\nPlease quote {{reference}} when replying. For assistance, contact info@namogange.org or call +91 96549 00525.\n\nWarm regards,\nIndo Himalayan Expo Team",
+    "staffWhatsApp": "Indo Himalayan Expo 2027 • Session proposal • {{reference}}\n\nReview the abstract and speaker details. Do not promise a programme slot.\n\nOpen the assigned record at {{record_url}}",
+    "staffEmailSubject": "[{{reference}}] Session proposal • Haridwar 2027",
+    "staffEmail": "Dear Programme committee team,\n\nA new submission for 19–21 October 2027 is ready for review.\n\nReview the abstract and speaker details. Do not promise a programme slot. Check the contact preference and consent before replying. Record your response and next action under {{reference}}.\n\nReview the submission at {{record_url}}\n\nIndo Himalayan Expo Team"
+  },
+  "F09": {
+    "visitorWhatsApp": "Namo Gange Namaskar, {{full_name}}!\n\nEnterprise suggestion received • Indo Himalayan Expo 2027\n\nThank you for recommending an enterprise. If the awards proceed, we will share the formal nomination process.\n\n19–21 October 2027 · Haridwar, Uttarakhand\nReference {{reference}} · Help +91 96549 00525",
+    "visitorEmailSubject": "Enterprise suggestion received • {{reference}}",
+    "visitorEmail": "Dear {{full_name}},\n\nNamo Gange Namaskar! Thank you for your interest in the third Indo Himalayan Expo, taking place in Haridwar, Uttarakhand, from 19 to 21 October 2027.\n\nThank you for recommending an enterprise. If the awards proceed, we will share the formal nomination process.\n\nPlease quote {{reference}} when replying. For assistance, contact info@namogange.org or call +91 96549 00525.\n\nWarm regards,\nIndo Himalayan Expo Team",
+    "staffWhatsApp": "Indo Himalayan Expo 2027 • Enterprise suggestion • {{reference}}\n\nRecord the suggestion for review. Do not issue a nomination or award.\n\nOpen the assigned record at {{record_url}}",
+    "staffEmailSubject": "[{{reference}}] Enterprise suggestion • Haridwar 2027",
+    "staffEmail": "Dear Recognition desk team,\n\nA new submission for 19–21 October 2027 is ready for review.\n\nRecord the suggestion for review. Do not issue a nomination or award. Check the contact preference and consent before replying. Record your response and next action under {{reference}}.\n\nReview the submission at {{record_url}}\n\nIndo Himalayan Expo Team"
+  }
+}
