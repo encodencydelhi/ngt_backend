@@ -1,0 +1,467 @@
+{
+  "hero": {
+    "isActive": true,
+    "logoImage": "/event/the-yogshala-expo/yogshala-logo.png",
+    "logoImageAlt": "The Yogshala Expo — Where Wellness Meets The World logo",
+    "titleLead": "The Yogshala Expo",
+    "titleAccent": "2016 – 2021",
+    "description": "Yoga, Ayurveda and the arts at Pragati Maidan, New Delhi, India",
+    "primaryCtaLabel": "Explore Past Editions",
+    "secondaryCtaLabel": "Archive Enquiry",
+    "organiserPrefix": "Organised by",
+    "organiserName": "Namo Gange Trust",
+    "image": "/event/the-yogshala-expo/hero.png",
+    "imageAlt": "Exhibition floor at The Yogshala Expo at Pragati Maidan, New Delhi"
+  },
+  "glance": {
+    "isActive": true,
+    "eyebrow": "EVENT OVERVIEW",
+    "title": "The Expo at a Glance",
+    "dateDays": "21–23",
+    "dateMonthYear": "JUNE 2016",
+    "venue": "Pragati Maidan, New Delhi",
+    "venueNote": "Opening edition of The Yogshala Expo",
+    "publicEyebrow": "PUBLIC PROGRAMME",
+    "publicTitle": "Yoga & the arts",
+    "publicCopy": "Competitions and street plays brought visitors into the programme.",
+    "proEyebrow": "PROFESSIONAL PROGRAMME",
+    "proTitle": "AYUSH & education",
+    "proCopy": "Seminars and exhibits connected students with practitioners.",
+    "organiserLabel": "ORGANISER",
+    "organiserValue": "Namo Gange Trust",
+    "archiveLabel": "ARCHIVE",
+    "archiveValue": "2016–2021",
+    "ctaLabel": "Explore Highlights",
+    "spotlightEyebrow": "EXPO SPOTLIGHT",
+    "spotlightTitle": "On the Exhibition Floor",
+    "spotlightImage": "/event/the-yogshala-expo/spotlight.png",
+    "spotlightImageAlt": "Busy AYUSH exhibition booths at The Yogshala Expo"
+  },
+  "about": {
+    "isActive": true,
+    "eyebrow": "EXHIBITION ARCHIVE",
+    "eyebrowYears": "2016–2021",
+    "title": "About The Yogshala Expo",
+    "description": "Namo Gange Trust brought yoga, Ayurveda and the arts together at Pragati Maidan. Families explored the exhibits alongside students, practitioners and trade visitors.",
+    "point1Title": "AYUSH in everyday life",
+    "point1Copy": "Visitors explored herbs with practitioners, watched yoga competitions and saw senior artists paint live.",
+    "point2Title": "From seminars to the exhibition floor",
+    "point2Copy": "Students met experts at Arogya Sangoshthi seminars, while buyers compared products with exhibitors.",
+    "ctaLabel": "View the Programme",
+    "venue": "Pragati Maidan, New Delhi",
+    "image": "/event/the-yogshala-expo/about-expo.png",
+    "imageAlt": "Ayurveda practitioner sharing herbs with a visitor at The Yogshala Expo"
+  },
+  "missionVision": {
+    "isActive": true,
+    "eyebrow": "PURPOSE",
+    "title": "Mission & Vision",
+    "badge": "NAMO GANGE TRUST",
+    "missionTitle": "Our Mission",
+    "missionCopy": "Make yoga and AYUSH easier to understand through demonstrations and direct conversations with practitioners.",
+    "missionTags": "Public education, Practical learning",
+    "missionImage": "/event/the-yogshala-expo/mission.png",
+    "missionImageAlt": "Practitioner speaking with medical and AYUSH students",
+    "visionTitle": "Our Vision",
+    "visionCopy": "Give schools, institutions and businesses a common space to share traditional knowledge with a wider public.",
+    "visionTags": "Community, Collaboration",
+    "visionImage": "/event/the-yogshala-expo/vision.png",
+    "visionImageAlt": "Group yoga and pranayama meditation session"
+  },
+  "legacy": {
+    "isActive": true,
+    "eyebrow": "BEYOND THE EXHIBITION",
+    "title": "Our Legacy & Impact",
+    "badge": "COMMUNITY & LEARNING",
+    "image": "/event/the-yogshala-expo/legacy.png",
+    "imageAlt": "Families exploring traditional displays and crafts at The Yogshala Expo",
+    "items": [
+      {
+        "num": "01",
+        "title": "Public education",
+        "copy": "Families took home research publications and could ask practitioners about the displays."
+      },
+      {
+        "num": "02",
+        "title": "Young voices and senior artists",
+        "copy": "Bachchon Ki Rangshala gave children room to draw. Senior artists worked in front of visitors."
+      },
+      {
+        "num": "03",
+        "title": "Professional exchange",
+        "copy": "Students heard speakers at Arogya Sangoshthi, while buyers met the people behind the products."
+      }
+    ]
+  },
+  "milestones": {
+    "isActive": true,
+    "eyebrow": "EXHIBITION HISTORY",
+    "title": "Milestones at Pragati Maidan",
+    "badge": "NEW DELHI",
+    "footerText": "Looking for a programme or participation record?",
+    "footerCtaLabel": "Browse by Year",
+    "items": [
+      {
+        "eyebrow": "FIRST EDITION",
+        "year": "2016",
+        "copy": "The opening exhibition introduced visitors to AYUSH through displays and publications.",
+        "cardTheme": "Dark Card"
+      },
+      {
+        "eyebrow": "SECOND EDITION",
+        "year": "2017",
+        "copy": "The Ayurvedic research council displayed its publications from 16 to 18 June.",
+        "cardTheme": "Light Card"
+      },
+      {
+        "eyebrow": "THIRD EDITION",
+        "year": "2018",
+        "copy": "The 4–6 May programme featured yoga, Ayurveda, homoeopathy and naturopathy.",
+        "cardTheme": "Light Card"
+      },
+      {
+        "eyebrow": "FOURTH EDITION",
+        "year": "2019",
+        "copy": "Hall No. 7 hosted the Expo from 10 to 12 May, with art activities for children and senior artists.",
+        "cardTheme": "Light Card"
+      },
+      {
+        "eyebrow": "ARCHIVE",
+        "year": "2021",
+        "copy": "Choose 2021 in the enquiry form to ask about a programme or a participation record.",
+        "cardTheme": "Light Card"
+      }
+    ]
+  },
+  "sectors": {
+    "isActive": true,
+    "eyebrow": "ON DISPLAY",
+    "title": "Exhibition Sectors",
+    "badge": "ILLUSTRATIVE VISUALS",
+    "items": [
+      {
+        "eyebrow": "PRACTICE",
+        "title": "Yoga & Meditation",
+        "copy": "Yoga schools, teachers, demonstrations and practice equipment.",
+        "image": "/event/the-yogshala-expo/sector-yoga.png",
+        "imageAlt": "Yoga & Meditation"
+      },
+      {
+        "eyebrow": "PRODUCTS",
+        "title": "Ayurveda & Herbs",
+        "copy": "Botanical ingredients, herbal preparations and personal care.",
+        "image": "/event/the-yogshala-expo/sector-ayurveda.png",
+        "imageAlt": "Ayurveda & Herbs"
+      },
+      {
+        "eyebrow": "LEARNING",
+        "title": "AYUSH Education",
+        "copy": "Research, teaching resources and training programmes.",
+        "image": "/event/the-yogshala-expo/sector-education.png",
+        "imageAlt": "AYUSH Education"
+      }
+    ]
+  },
+  "highlights": {
+    "isActive": true,
+    "eyebrow": "PROGRAMME",
+    "title": "Expo Highlights & Activities",
+    "badge": "ILLUSTRATIVE VISUALS",
+    "footerLeft": "The Yogshala Expo",
+    "footerRight": "Programme archive",
+    "footerCtaLabel": "View Original Photos",
+    "items": [
+      {
+        "eyebrow": "CHILDREN'S ART",
+        "title": "Bachchon Ki Rangshala",
+        "copy": "Children drew scenes of nature and healthy living.",
+        "image": "/event/the-yogshala-expo/highlight-art.png",
+        "imageAlt": "Bachchon Ki Rangshala"
+      },
+      {
+        "eyebrow": "STREET THEATRE",
+        "title": "Nukkad Natak",
+        "copy": "Performers brought health messages directly to visitors through short plays.",
+        "image": "/event/the-yogshala-expo/highlight-theatre.png",
+        "imageAlt": "Nukkad Natak"
+      },
+      {
+        "eyebrow": "SENIOR ARTISTS",
+        "title": "Live Painting Contest",
+        "copy": "Senior artists painted AYUSH themes as visitors watched.",
+        "image": "/event/the-yogshala-expo/highlight-painting.png",
+        "imageAlt": "Live Painting Contest"
+      },
+      {
+        "eyebrow": "ON STAGE",
+        "title": "Yoga Competition",
+        "copy": "Competitors demonstrated balance and control through asanas.",
+        "image": "/event/the-yogshala-expo/highlight-yoga.png",
+        "imageAlt": "Yoga Competition"
+      },
+      {
+        "eyebrow": "SEMINARS",
+        "title": "Arogya Sangoshthi",
+        "copy": "Students and practitioners discussed AYUSH research and practice.",
+        "image": "/event/the-yogshala-expo/highlight-seminar.png",
+        "imageAlt": "Arogya Sangoshthi"
+      }
+    ]
+  },
+  "whoTookPart": {
+    "isActive": true,
+    "eyebrow": "PARTICIPATION",
+    "title": "Who Took Part?",
+    "badge": "ILLUSTRATIVE VISUALS",
+    "items": [
+      {
+        "eyebrow": "VISITORS",
+        "title": "Students & Visitors",
+        "copy": "Students and other visitors explored the displays and met research teams.",
+        "image": "/event/the-yogshala-expo/part-visitors.png",
+        "imageAlt": "Students & Visitors"
+      },
+      {
+        "eyebrow": "EXHIBITORS",
+        "title": "Brands & Institutions",
+        "copy": "Product teams and educators introduced their work to visitors.",
+        "image": "/event/the-yogshala-expo/part-exhibitors.png",
+        "imageAlt": "Brands & Institutions"
+      },
+      {
+        "eyebrow": "DELEGATES",
+        "title": "Buyers & Trade Visitors",
+        "copy": "Distributors and buyers met suppliers and discussed sourcing.",
+        "image": "/event/the-yogshala-expo/part-buyers.png",
+        "imageAlt": "Buyers & Trade Visitors"
+      }
+    ]
+  },
+  "benefits": {
+    "isActive": true,
+    "eyebrow": "PARTICIPATION",
+    "title": "Benefits of Participation",
+    "badge": "ILLUSTRATIVE VISUALS",
+    "spotlightCaption": "Conversations at the stalls",
+    "spotlightImage": "/event/the-yogshala-expo/benefits-stalls.png",
+    "spotlightImageAlt": "Visitors and exhibitor inspecting wellness bottles at an expo stall",
+    "items": [
+      {
+        "eyebrow": "VISITORS",
+        "title": "Compare options",
+        "copy": "See products and ask how different preparations are made."
+      },
+      {
+        "eyebrow": "STUDENTS",
+        "title": "Meet practitioners",
+        "copy": "Discuss a subject after a talk and find reading material."
+      },
+      {
+        "eyebrow": "EXHIBITORS",
+        "title": "Hear direct feedback",
+        "copy": "Learn which details visitors need before choosing a product."
+      },
+      {
+        "eyebrow": "BUYERS",
+        "title": "Meet suppliers",
+        "copy": "Compare samples, quantities and delivery options in person."
+      }
+    ]
+  },
+  "arogyaSangoshthi": {
+    "isActive": true,
+    "eyebrow": "ACADEMIC PROGRAMME",
+    "title": "Arogya Sangoshthi",
+    "description": "The seminar programme gave students, researchers and AYUSH practitioners a place to discuss their work.",
+    "ctaLabel": "Request Seminar Records",
+    "spotlightImage": "/event/the-yogshala-expo/arogya-stage.png",
+    "spotlightImageAlt": "Audience at the Arogya Sangoshthi seminar auditorium",
+    "spotlightPrefix": "THE YOGSHALA EXPO",
+    "spotlightLocation": "New Delhi",
+    "items": [
+      {
+        "num": "01",
+        "title": "Presentations & discussions",
+        "copy": "Speakers shared research and took questions from participants."
+      },
+      {
+        "num": "02",
+        "title": "Looking for a paper?",
+        "copy": "Choose “Seminar or paper” and share the author, subject or year."
+      }
+    ]
+  },
+  "buyerSeller": {
+    "isActive": true,
+    "eyebrow": "EVENT ARCHIVE",
+    "title": "Buyer–seller meetings",
+    "subtitle": "Exhibitors and buyers met to discuss products and distribution.",
+    "badge": "THE YOGSHALA EXPO / 2016 – 2021",
+    "image": "/event/the-yogshala-expo/buyer-seller.png",
+    "imageAlt": "Exhibitor presenting herbal oil bottles and catalogue to buyers",
+    "card1Title": "At the stall",
+    "card1Copy": "Buyers examined samples and asked about ingredients, packaging, quantities and supply.",
+    "card2Title": "Tracing an exhibitor",
+    "card2Copy": "Choose “Buyer or exhibitor” and include the company name, product category or stall number you remember.",
+    "footerLeft": "Namo Gange Trust",
+    "footerRight": "Pragati Maidan, New Delhi",
+    "footerCtaLabel": "Ask about an exhibitor"
+  },
+  "yogaCompetition": {
+    "isActive": true,
+    "eyebrow": "EVENT ARCHIVE",
+    "title": "Yoga Competition",
+    "subtitle": "Participants presented asanas before an audience at The Yogshala Expo.",
+    "badge": "THE YOGSHALA EXPO / 2016 – 2021",
+    "image": "/event/the-yogshala-expo/yoga-competition.png",
+    "imageAlt": "Participant holding Vrikshasana posture on stage at The Yogshala Expo",
+    "card1Title": "The Performance",
+    "card1Copy": "Visitors could follow each movement as competitors entered a posture, held it steadily and returned to rest.",
+    "card2Title": "Find a Participation Record",
+    "card2Copy": "Choose “Yoga competition” and provide the participant’s name, school or institute and year.",
+    "tags": "Asanas, Balance, Concentration",
+    "footerLeft": "Namo Gange Trust",
+    "footerRight": "Pragati Maidan, New Delhi",
+    "footerCtaLabel": "Request a competition record"
+  },
+  "partners": {
+    "isActive": true,
+    "eyebrow": "EVENT ARCHIVE",
+    "title": "Partners & institutions",
+    "subtitle": "The Trust worked with institutions across AYUSH education, research and industry.",
+    "badge": "THE YOGSHALA EXPO / 2016 – 2021",
+    "image": "/event/the-yogshala-expo/partners.png",
+    "imageAlt": "Research and institutional leaders conversing at The Yogshala Expo",
+    "card1Title": "Research councils",
+    "card1Copy": "The Central Council for Research in Ayurvedic Sciences exhibited publications in 2017. The Central Council for Research in Homoeopathy documented the 2018 Expo.",
+    "card2Title": "Institutional enquiries",
+    "card2Copy": "For help identifying an organisation’s contribution, share its name and the year of participation.",
+    "footerLeft": "Namo Gange Trust",
+    "footerRight": "Pragati Maidan, New Delhi",
+    "footerCtaLabel": "Enquire about a partner"
+  },
+  "pastGlimpses": {
+    "isActive": true,
+    "eyebrow": "FROM THE ARCHIVES",
+    "title": "Past Editions & Glimpses",
+    "badge": "ARCHIVE PHOTOS & BANNER",
+    "footerText": "Include the year and activity to help us identify a photograph.",
+    "footerCtaLabel": "Request a Photograph",
+    "items": [
+      {
+        "title": "2017 · The CCRAS Stall",
+        "caption": "CCRAS Annual Report 2017–18, p. 179",
+        "image": "/event/the-yogshala-expo/archive-ccras.png",
+        "imageAlt": "2017 · The CCRAS Stall",
+        "layout": "Standard",
+        "fit": "Flush"
+      },
+      {
+        "title": "2018 · The Expo Stage",
+        "caption": "CCRH Newsletter No. 86, p. 17",
+        "image": "/event/the-yogshala-expo/archive-stage.png",
+        "imageAlt": "2018 · The Expo Stage",
+        "layout": "Standard",
+        "fit": "Padded Frame"
+      },
+      {
+        "title": "2019 · Fourth Edition Banner",
+        "caption": "Planet Ayurveda’s event listing",
+        "image": "/event/the-yogshala-expo/archive-banner-2019.png",
+        "imageAlt": "2019 · Fourth Edition Banner",
+        "layout": "Wide Banner",
+        "fit": "Flush"
+      }
+    ]
+  },
+  "pastRecords": {
+    "isActive": true,
+    "eyebrow": "EVENT ARCHIVE",
+    "title": "Past Editions & Records",
+    "subtitle": "Pragati Maidan, New Delhi · Select a year to enquire about a display, performance or seminar.",
+    "badge": "THE YOGSHALA EXPO / 2016 – 2021",
+    "footerLeft": "Namo Gange Trust",
+    "footerRight": "Pragati Maidan, New Delhi",
+    "footerCtaLabel": "Enquire by year",
+    "items": [
+      { "year": "2016", "dates": "21–23 June", "subtitle": "Opening exhibition" },
+      { "year": "2017", "dates": "16–18 June", "subtitle": "Second edition" },
+      { "year": "2018", "dates": "4–6 May", "subtitle": "Third edition" },
+      { "year": "2019", "dates": "10–12 May", "subtitle": "Fourth edition" },
+      { "year": "2021", "dates": "Archive enquiries", "subtitle": "Programme records" }
+    ]
+  },
+  "faq": {
+    "isActive": true,
+    "eyebrow": "EVENT ARCHIVE",
+    "title": "Frequently asked questions",
+    "subtitle": "Help with past participation, photographs and programme records.",
+    "badge": "THE YOGSHALA EXPO / 2016 – 2021",
+    "footerLeft": "Namo Gange Trust",
+    "footerRight": "Pragati Maidan, New Delhi",
+    "footerCtaLabel": "General enquiries",
+    "leftFaqs": [
+      { "q": "Is registration open?", "a": "The 2016–2021 events have ended." },
+      { "q": "Where was it held?", "a": "Pragati Maidan, New Delhi." },
+      { "q": "Can I book a stall?", "a": "Stall bookings for these events are closed." },
+      { "q": "Can I request photos?", "a": "Give the year and activity." },
+      { "q": "Can I reuse an image?", "a": "Ask for permission before publication." }
+    ],
+    "rightFaqs": [
+      { "q": "How do I find a talk?", "a": "Share the topic and speaker." },
+      { "q": "Can I trace a stall?", "a": "Include the exhibitor’s name." },
+      { "q": "Can I request a paper?", "a": "Send its title and author." },
+      { "q": "Are all records available?", "a": "Availability varies by year." },
+      { "q": "How can I correct a record?", "a": "Send the entry and supporting details." }
+    ]
+  },
+  "archiveEnquiries": {
+    "isActive": true,
+    "eyebrow": "EVENT ARCHIVE",
+    "title": "Archive enquiries",
+    "subtitle": "Use one form for all requests about The Yogshala Expo.",
+    "badge": "THE YOGSHALA EXPO / 2016 – 2021",
+    "footerLeft": "Namo Gange Trust",
+    "footerRight": "Pragati Maidan, New Delhi",
+    "footerCtaLabel": "Open Enquiry Form",
+    "items": [
+      { "num": "01", "topic": "Visitor or group" },
+      { "num": "02", "topic": "Buyer or exhibitor" },
+      { "num": "03", "topic": "Institution or partner" },
+      { "num": "04", "topic": "Seminar or paper" },
+      { "num": "05", "topic": "Yoga competition" },
+      { "num": "06", "topic": "Arts or street theatre" },
+      { "num": "07", "topic": "Photo or video" },
+      { "num": "08", "topic": "Correction" },
+      { "num": "09", "topic": "General enquiry" }
+    ]
+  },
+  "enquiryModal": {
+    "isActive": true,
+    "eyebrow": "THE YOGSHALA EXPO",
+    "eyebrowYears": "2016 – 2021",
+    "title": "Archive enquiry",
+    "requiredNote": "Fields marked * are required.",
+    "nameLabel": "Full name *",
+    "namePlaceholder": "Enter your full name",
+    "emailLabel": "Email address *",
+    "emailPlaceholder": "name@example.org",
+    "mobileLabel": "Mobile number (optional)",
+    "mobilePlaceholder": "9876543210",
+    "topicLabel": "Enquiry topic *",
+    "yearLabel": "Event year",
+    "allYearsLabel": "All years",
+    "detailsLabel": "Request details *",
+    "detailsPlaceholder": "Could you help me locate photographs of the CCRAS stall at the 2017 Expo?",
+    "whatsappConsentLabel": "I agree to receive WhatsApp updates about this enquiry (optional).",
+    "emailConsentLabel": "I agree to be contacted by email about this enquiry. *",
+    "submitLabel": "Send enquiry",
+    "submittingLabel": "Sending...",
+    "confirmEyebrow": "THE YOGSHALA EXPO",
+    "confirmEyebrowSuffix": "ARCHIVE",
+    "confirmTitle": "Enquiry received",
+    "confirmSubtitle": "Keep your reference number for follow-up.",
+    "confirmNote": "Our team will check the records and reply by email.",
+    "confirmButtonLabel": "Return to archive"
+  }
+}

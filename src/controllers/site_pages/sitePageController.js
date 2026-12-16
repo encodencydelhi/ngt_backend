@@ -10,6 +10,7 @@ import {
 } from "../../models/site_pages/sitePageDefaults.js";
 import { AROGYA_SANGOSHTHI_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsArogyaSangoshthi.js";
 import { CONTACT_US_FOOTER_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsContactUsFooter.js";
+import { THE_YOGSHALA_EXPO_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsTheYogshalaExpo.js";
 import { normalize } from "../../secure/validation.ts";
 import { HttpError, parse } from "../../secure/http.ts";
 import { audit } from "../../secure/store.ts";
@@ -255,6 +256,10 @@ async function syncDocWithDefaults(doc, source = SITE_PAGE_DEFAULTS[doc?.key]) {
     } else {
       const merged = { ...currentSections[sKey] };
       let fieldAdded = false;
+      if (doc.key === THE_YOGSHALA_EXPO_PAGE_KEY && sKey === "hero" && Object.hasOwn(merged, "illustrationLabel")) {
+        delete merged.illustrationLabel;
+        fieldAdded = true;
+      }
       const prevSection = prevDefaults?.[sKey];
       if (prevSection && typeof prevSection === "object") {
         if (doc.key === AROGYA_SANGOSHTHI_PAGE_KEY) {
