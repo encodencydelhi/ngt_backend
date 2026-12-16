@@ -1,0 +1,112 @@
+{
+  "BOE-01": {
+    "topic": "Stall booking",
+    "trigger": "After the enquiry is saved and a reference is issued",
+    "visitorWhatsApp": "Hello {{name}},\nThank you for your stall enquiry for {{product_category}} at Bharat Organic Expo 2027.\nEnquiry reference: {{reference}}\nBharat Organic Expo 2027 • 19–21 August 2027\nHall No. 12A, Pragati Maidan, New Delhi, India\nOur team will review space and pricing. Your stall is not reserved yet.\nHelpdesk: +91 96549 00525",
+    "visitorEmail": "Dear {{name}},\n\nThank you for your stall enquiry for {{product_category}} at Bharat Organic Expo 2027. Our team will review space and pricing. Your stall is not reserved yet.\n\nEnquiry reference: {{reference}}\n19–21 August 2027   •   Hall No. 12A, Pragati Maidan, New Delhi, India\n\nFor assistance, reply to this email or call +91 96549 00525.\n\nWarm regards,\nBharat Organic Expo Team\nNamo Gange Wellness Pvt. Ltd.  |  info@namogangewellness.com",
+    "visitorEmailSubject": "Stall booking | Bharat Organic Expo 2027 | {{reference}}",
+    "staffWhatsApp": "BOE 2027 • Stall booking • Exhibitor sales\nEnquiry reference: {{reference}}\nCheck the product category and preferred area.\nOpen the record: {{crm_url}}",
+    "staffEmail": "Hello Exhibitor sales team,\n\nEnquiry reference: {{reference}}\nContact: {{name}}   •   Recorded: {{submitted_at}} IST\n\nCheck the product category and preferred area. Confirm availability before sending a quotation. Record the outcome and next action in the CRM.\n\nSecure record: {{crm_url}}\nBharat Organic Expo Operations",
+    "staffEmailSubject": "[Internal] Stall booking | Bharat Organic Expo 2027 | {{reference}}"
+  },
+  "BOE-02": {
+    "topic": "Visitor pass enquiry",
+    "trigger": "After the enquiry is saved and a reference is issued",
+    "visitorWhatsApp": "Hello {{name}},\nWe received your visitor pass enquiry. This is not a visitor ID.\nEnquiry reference: {{reference}}\nBharat Organic Expo 2027 • 19–21 August 2027\nHall No. 12A, Pragati Maidan, New Delhi, India\nTo register for the Expo and receive a visitor ID, use {{registration_url}}.\nHelpdesk: +91 96549 00525",
+    "visitorEmail": "Dear {{name}},\n\nWe received your visitor pass enquiry. This is not a visitor ID. To register for the Expo and receive a visitor ID, use {{registration_url}}.\n\nEnquiry reference: {{reference}}\n19–21 August 2027   •   Hall No. 12A, Pragati Maidan, New Delhi, India\n\nFor assistance, reply to this email or call +91 96549 00525.\n\nWarm regards,\nBharat Organic Expo Team\nNamo Gange Wellness Pvt. Ltd.  |  info@namogangewellness.com",
+    "visitorEmailSubject": "Visitor pass enquiry | Bharat Organic Expo 2027 | {{reference}}",
+    "staffWhatsApp": "BOE 2027 • Visitor pass enquiry • Visitor helpdesk\nEnquiry reference: {{reference}}\nCheck for an existing registration before replying.\nOpen the record: {{crm_url}}",
+    "staffEmail": "Hello Visitor helpdesk team,\n\nEnquiry reference: {{reference}}\nContact: {{name}}   •   Recorded: {{submitted_at}} IST\n\nCheck for an existing registration before replying. Share the registration link or help locate the visitor ID. Record the outcome and next action in the CRM.\n\nSecure record: {{crm_url}}\nBharat Organic Expo Operations",
+    "staffEmailSubject": "[Internal] Visitor pass enquiry | Bharat Organic Expo 2027 | {{reference}}"
+  },
+  "BOE-03": {
+    "topic": "Partnership",
+    "trigger": "After the enquiry is saved and a reference is issued",
+    "visitorWhatsApp": "Hello {{name}},\nThank you for proposing a partnership on behalf of {{organisation}}.\nEnquiry reference: {{reference}}\nBharat Organic Expo 2027 • 19–21 August 2027\nHall No. 12A, Pragati Maidan, New Delhi, India\nOur partnerships team will review your proposal and contact you about the next step.\nHelpdesk: +91 96549 00525",
+    "visitorEmail": "Dear {{name}},\n\nThank you for proposing a partnership on behalf of {{organisation}}. Our partnerships team will review your proposal and contact you about the next step.\n\nEnquiry reference: {{reference}}\n19–21 August 2027   •   Hall No. 12A, Pragati Maidan, New Delhi, India\n\nFor assistance, reply to this email or call +91 96549 00525.\n\nWarm regards,\nBharat Organic Expo Team\nNamo Gange Wellness Pvt. Ltd.  |  info@namogangewellness.com",
+    "visitorEmailSubject": "Partnership | Bharat Organic Expo 2027 | {{reference}}",
+    "staffWhatsApp": "BOE 2027 • Partnership • Institutional partnerships\nEnquiry reference: {{reference}}\nReview the organisation, target audience and proposed activity.\nOpen the record: {{crm_url}}",
+    "staffEmail": "Hello Institutional partnerships team,\n\nEnquiry reference: {{reference}}\nContact: {{name}}   •   Recorded: {{submitted_at}} IST\n\nReview the organisation, target audience and proposed activity. Request a short proposal if needed. Record the outcome and next action in the CRM.\n\nSecure record: {{crm_url}}\nBharat Organic Expo Operations",
+    "staffEmailSubject": "[Internal] Partnership | Bharat Organic Expo 2027 | {{reference}}"
+  },
+  "BOE-04": {
+    "topic": "International participation",
+    "trigger": "After the enquiry is saved and a reference is issued",
+    "visitorWhatsApp": "Hello {{name}},\nWe received your international participation enquiry for {{organisation}}.\nEnquiry reference: {{reference}}\nBharat Organic Expo 2027 • 19–21 August 2027\nHall No. 12A, Pragati Maidan, New Delhi, India\nOur team will review your interest. Please quote your reference if you share delegation details.\nHelpdesk: +91 96549 00525",
+    "visitorEmail": "Dear {{name}},\n\nWe received your international participation enquiry for {{organisation}}. Our team will review your interest. Please quote your reference if you share delegation details.\n\nEnquiry reference: {{reference}}\n19–21 August 2027   •   Hall No. 12A, Pragati Maidan, New Delhi, India\n\nFor assistance, reply to this email or call +91 96549 00525.\n\nWarm regards,\nBharat Organic Expo Team\nNamo Gange Wellness Pvt. Ltd.  |  info@namogangewellness.com",
+    "visitorEmailSubject": "International participation | Bharat Organic Expo 2027 | {{reference}}",
+    "staffWhatsApp": "BOE 2027 • International participation • International relations\nEnquiry reference: {{reference}}\nConfirm the country, delegation size and exhibiting or sourcing needs.\nOpen the record: {{crm_url}}",
+    "staffEmail": "Hello International relations team,\n\nEnquiry reference: {{reference}}\nContact: {{name}}   •   Recorded: {{submitted_at}} IST\n\nConfirm the country, delegation size and exhibiting or sourcing needs. Do not promise a visa or invitation letter. Record the outcome and next action in the CRM.\n\nSecure record: {{crm_url}}\nBharat Organic Expo Operations",
+    "staffEmailSubject": "[Internal] International participation | Bharat Organic Expo 2027 | {{reference}}"
+  },
+  "BOE-05": {
+    "topic": "Sponsorship",
+    "trigger": "After the enquiry is saved and a reference is issued",
+    "visitorWhatsApp": "Hello {{name}},\nThank you for your interest in sponsoring Bharat Organic Expo 2027.\nEnquiry reference: {{reference}}\nBharat Organic Expo 2027 • 19–21 August 2027\nHall No. 12A, Pragati Maidan, New Delhi, India\nOur team will review your objectives and discuss suitable opportunities. No package has been reserved.\nHelpdesk: +91 96549 00525",
+    "visitorEmail": "Dear {{name}},\n\nThank you for your interest in sponsoring Bharat Organic Expo 2027. Our team will review your objectives and discuss suitable opportunities. No package has been reserved.\n\nEnquiry reference: {{reference}}\n19–21 August 2027   •   Hall No. 12A, Pragati Maidan, New Delhi, India\n\nFor assistance, reply to this email or call +91 96549 00525.\n\nWarm regards,\nBharat Organic Expo Team\nNamo Gange Wellness Pvt. Ltd.  |  info@namogangewellness.com",
+    "visitorEmailSubject": "Sponsorship | Bharat Organic Expo 2027 | {{reference}}",
+    "staffWhatsApp": "BOE 2027 • Sponsorship • Sponsorship desk\nEnquiry reference: {{reference}}\nReview the brand, budget and preferred activity.\nOpen the record: {{crm_url}}",
+    "staffEmail": "Hello Sponsorship desk team,\n\nEnquiry reference: {{reference}}\nContact: {{name}}   •   Recorded: {{submitted_at}} IST\n\nReview the brand, budget and preferred activity. Check inventory before sharing approved benefits. Record the outcome and next action in the CRM.\n\nSecure record: {{crm_url}}\nBharat Organic Expo Operations",
+    "staffEmailSubject": "[Internal] Sponsorship | Bharat Organic Expo 2027 | {{reference}}"
+  },
+  "BOE-06": {
+    "topic": "Buyer–seller meeting",
+    "trigger": "After the enquiry is saved and a reference is issued",
+    "visitorWhatsApp": "Hello {{name}},\nWe received your meeting request for {{product_interest}}.\nEnquiry reference: {{reference}}\nBharat Organic Expo 2027 • 19–21 August 2027\nHall No. 12A, Pragati Maidan, New Delhi, India\nWe will check potential matches. Please wait for a separate meeting confirmation before making plans.\nHelpdesk: +91 96549 00525",
+    "visitorEmail": "Dear {{name}},\n\nWe received your meeting request for {{product_interest}}. We will check potential matches. Please wait for a separate meeting confirmation before making plans.\n\nEnquiry reference: {{reference}}\n19–21 August 2027   •   Hall No. 12A, Pragati Maidan, New Delhi, India\n\nFor assistance, reply to this email or call +91 96549 00525.\n\nWarm regards,\nBharat Organic Expo Team\nNamo Gange Wellness Pvt. Ltd.  |  info@namogangewellness.com",
+    "visitorEmailSubject": "Buyer–seller meeting | Bharat Organic Expo 2027 | {{reference}}",
+    "staffWhatsApp": "BOE 2027 • Buyer–seller meeting • Trade meetings\nEnquiry reference: {{reference}}\nCheck buyer or seller status, category and volumes.\nOpen the record: {{crm_url}}",
+    "staffEmail": "Hello Trade meetings team,\n\nEnquiry reference: {{reference}}\nContact: {{name}}   •   Recorded: {{submitted_at}} IST\n\nCheck buyer or seller status, category and volumes. Confirm the time with both parties before issuing a meeting notice. Record the outcome and next action in the CRM.\n\nSecure record: {{crm_url}}\nBharat Organic Expo Operations",
+    "staffEmailSubject": "[Internal] Buyer–seller meeting | Bharat Organic Expo 2027 | {{reference}}"
+  },
+  "BOE-07": {
+    "topic": "Group visit",
+    "trigger": "After the enquiry is saved and a reference is issued",
+    "visitorWhatsApp": "Hello {{name}},\nWe received a request for {{visitor_count}} visitors from {{institution}} on {{visit_date}}.\nEnquiry reference: {{reference}}\nBharat Organic Expo 2027 • 19–21 August 2027\nHall No. 12A, Pragati Maidan, New Delhi, India\nThe date is subject to confirmation. Please wait for our reply before finalising group travel.\nHelpdesk: +91 96549 00525",
+    "visitorEmail": "Dear {{name}},\n\nWe received a request for {{visitor_count}} visitors from {{institution}} on {{visit_date}}. The date is subject to confirmation. Please wait for our reply before finalising group travel.\n\nEnquiry reference: {{reference}}\n19–21 August 2027   •   Hall No. 12A, Pragati Maidan, New Delhi, India\n\nFor assistance, reply to this email or call +91 96549 00525.\n\nWarm regards,\nBharat Organic Expo Team\nNamo Gange Wellness Pvt. Ltd.  |  info@namogangewellness.com",
+    "visitorEmailSubject": "Group visit | Bharat Organic Expo 2027 | {{reference}}",
+    "staffWhatsApp": "BOE 2027 • Group visit • Group coordination\nEnquiry reference: {{reference}}\nCheck group size, date and coordinator details.\nOpen the record: {{crm_url}}",
+    "staffEmail": "Hello Group coordination team,\n\nEnquiry reference: {{reference}}\nContact: {{name}}   •   Recorded: {{submitted_at}} IST\n\nCheck group size, date and coordinator details. Confirm arrangements and entry instructions with the venue team. Record the outcome and next action in the CRM.\n\nSecure record: {{crm_url}}\nBharat Organic Expo Operations",
+    "staffEmailSubject": "[Internal] Group visit | Bharat Organic Expo 2027 | {{reference}}"
+  },
+  "BOE-08": {
+    "topic": "General enquiry",
+    "trigger": "After the enquiry is saved and a reference is issued",
+    "visitorWhatsApp": "Hello {{name}},\nWe received your question about {{subject}}.\nEnquiry reference: {{reference}}\nBharat Organic Expo 2027 • 19–21 August 2027\nHall No. 12A, Pragati Maidan, New Delhi, India\nOur team will review your message and direct it to the right person.\nHelpdesk: +91 96549 00525",
+    "visitorEmail": "Dear {{name}},\n\nWe received your question about {{subject}}. Our team will review your message and direct it to the right person.\n\nEnquiry reference: {{reference}}\n19–21 August 2027   •   Hall No. 12A, Pragati Maidan, New Delhi, India\n\nFor assistance, reply to this email or call +91 96549 00525.\n\nWarm regards,\nBharat Organic Expo Team\nNamo Gange Wellness Pvt. Ltd.  |  info@namogangewellness.com",
+    "visitorEmailSubject": "General enquiry | Bharat Organic Expo 2027 | {{reference}}",
+    "staffWhatsApp": "BOE 2027 • General enquiry • Expo helpdesk\nEnquiry reference: {{reference}}\nRead the message, assign the correct department and reply using the preferred contact channel.\nOpen the record: {{crm_url}}",
+    "staffEmail": "Hello Expo helpdesk team,\n\nEnquiry reference: {{reference}}\nContact: {{name}}   •   Recorded: {{submitted_at}} IST\n\nRead the message, assign the correct department and reply using the preferred contact channel. Record the outcome and next action in the CRM.\n\nSecure record: {{crm_url}}\nBharat Organic Expo Operations",
+    "staffEmailSubject": "[Internal] General enquiry | Bharat Organic Expo 2027 | {{reference}}"
+  },
+  "BOE-09": {
+    "topic": "Visitor registration",
+    "trigger": "After registration is saved and an ID is issued",
+    "visitorWhatsApp": "Hello {{name}},\nYour visitor registration for {{visit_date}} is confirmed.\nVisitor ID: {{visitor_id}}\nBharat Organic Expo 2027 • 19–21 August 2027\nHall No. 12A, Pragati Maidan, New Delhi, India\nKeep this ID handy for check-in. Find the venue here: {{map_url}}.\nHelpdesk: +91 96549 00525",
+    "visitorEmail": "Dear {{name}},\n\nYour visitor registration for {{visit_date}} is confirmed. Keep this ID handy for check-in. Find the venue here: {{map_url}}.\n\nVisitor ID: {{visitor_id}}\n19–21 August 2027   •   Hall No. 12A, Pragati Maidan, New Delhi, India\n\nFor assistance, reply to this email or call +91 96549 00525.\n\nWarm regards,\nBharat Organic Expo Team\nNamo Gange Wellness Pvt. Ltd.  |  info@namogangewellness.com",
+    "visitorEmailSubject": "Visitor registration | Bharat Organic Expo 2027 | {{visitor_id}}",
+    "staffWhatsApp": "BOE 2027 • Visitor registration • Visitor operations\nVisitor ID: {{visitor_id}}\nCheck for duplicates.\nOpen the record: {{crm_url}}",
+    "staffEmail": "Hello Visitor operations team,\n\nVisitor ID: {{visitor_id}}\nContact: {{name}}   •   Recorded: {{submitted_at}} IST\n\nCheck for duplicates. Confirm delivery of the visitor ID and assist only if delivery failed or the visitor requests help. Record the outcome and next action in the CRM.\n\nSecure record: {{crm_url}}\nBharat Organic Expo Operations",
+    "staffEmailSubject": "[Internal] Visitor registration | Bharat Organic Expo 2027 | {{visitor_id}}"
+  },
+  "BOE-10": {
+    "topic": "Visit reminder",
+    "trigger": "Day before the chosen date • confirmed visitors only",
+    "visitorWhatsApp": "Hello {{name}},\nWe look forward to seeing you tomorrow, {{visit_date}}, at Bharat Organic Expo 2027.\nVisitor ID: {{visitor_id}}\nBharat Organic Expo 2027 • 19–21 August 2027\nHall No. 12A, Pragati Maidan, New Delhi, India\nKeep your visitor ID ready. Check the venue map before travelling: {{map_url}}.\nHelpdesk: +91 96549 00525",
+    "visitorEmail": "Dear {{name}},\n\nWe look forward to seeing you tomorrow, {{visit_date}}, at Bharat Organic Expo 2027. Keep your visitor ID ready. Check the venue map before travelling: {{map_url}}.\n\nVisitor ID: {{visitor_id}}\n19–21 August 2027   •   Hall No. 12A, Pragati Maidan, New Delhi, India\n\nFor assistance, reply to this email or call +91 96549 00525.\n\nWarm regards,\nBharat Organic Expo Team\nNamo Gange Wellness Pvt. Ltd.  |  info@namogangewellness.com",
+    "visitorEmailSubject": "Visit reminder | Bharat Organic Expo 2027 | {{visitor_id}}",
+    "staffWhatsApp": "BOE 2027 • Visit reminder • Visitor operations\nVisitor ID: {{visitor_id}}\nReview the arrival list for {{visit_date}}.\nOpen the record: {{crm_url}}",
+    "staffEmail": "Hello Visitor operations team,\n\nVisitor ID: {{visitor_id}}\nContact: {{name}}   •   Recorded: {{submitted_at}} IST\n\nReview the arrival list for {{visit_date}}. Check for undelivered confirmations and resolve duplicate records before check-in. Record the outcome and next action in the CRM.\n\nSecure record: {{crm_url}}\nBharat Organic Expo Operations",
+    "staffEmailSubject": "[Internal] Visit reminder | Bharat Organic Expo 2027 | {{visitor_id}}"
+  },
+  "BOE-11": {
+    "topic": "After the visit",
+    "trigger": "After verified attendance • once per visitor",
+    "visitorWhatsApp": "Hello {{name}},\nThank you for visiting Bharat Organic Expo 2027.\nVisitor ID: {{visitor_id}}\nBharat Organic Expo 2027 • 19–21 August 2027\nHall No. 12A, Pragati Maidan, New Delhi, India\nWhich exhibitor or activity was most useful to you? Please share your feedback at {{feedback_url}}.\nHelpdesk: +91 96549 00525",
+    "visitorEmail": "Dear {{name}},\n\nThank you for visiting Bharat Organic Expo 2027. Which exhibitor or activity was most useful to you? Please share your feedback at {{feedback_url}}.\n\nVisitor ID: {{visitor_id}}\n19–21 August 2027   •   Hall No. 12A, Pragati Maidan, New Delhi, India\n\nFor assistance, reply to this email or call +91 96549 00525.\n\nWarm regards,\nBharat Organic Expo Team\nNamo Gange Wellness Pvt. Ltd.  |  info@namogangewellness.com",
+    "visitorEmailSubject": "After the visit | Bharat Organic Expo 2027 | {{visitor_id}}",
+    "staffWhatsApp": "BOE 2027 • After the visit • Visitor experience\nVisitor ID: {{visitor_id}}\nCheck the attendance record and route any requested follow-up to the relevant team.\nOpen the record: {{crm_url}}",
+    "staffEmail": "Hello Visitor experience team,\n\nVisitor ID: {{visitor_id}}\nContact: {{name}}   •   Recorded: {{submitted_at}} IST\n\nCheck the attendance record and route any requested follow-up to the relevant team. Avoid contacting visitors who have opted out. Record the outcome and next action in the CRM.\n\nSecure record: {{crm_url}}\nBharat Organic Expo Operations",
+    "staffEmailSubject": "[Internal] After the visit | Bharat Organic Expo 2027 | {{visitor_id}}"
+  }
+}

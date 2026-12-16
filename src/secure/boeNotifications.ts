@@ -1,0 +1,126 @@
+import type { ObjectId } from "mongodb";
+import type { Config } from "./env.ts";
+import { boeInbox, boeMap, boePath } from "./boeIntake.ts";
+import copy from "./boeMessageCopy.json" with { type: "json" };
+import { database } from "./store.ts";
+import { mail } from "./mail.ts";
+import { sendWhatsApp } from "./whatsapp.ts";
+import { siteSettings } from "./siteSettings.ts";
+
+const channels = ["visitorEmail", "visitorWhatsApp", "staffEmail", "staffWhatsApp"] as const;
+type Channel = typeof channels[number];
+type Job = { state: "pending" | "sending" | "sent" | "review"; attempts: number; nextAt: Date; sentAt?: Date };
+export type BoeDelivery = Partial<Record<Channel, Job>>;
+type Settings = { visitorEmail: boolean; visitorWhatsApp: boolean; teamEmail: boolean; teamWhatsApp: boolean };
+type Row = {
+  _id: ObjectId; reference: string; name: string; email: string; mobile?: string; createdAt: Date;
+  data: Record<string, unknown>; boeDelivery: BoeDelivery; deletedAt: Date | null;
+};
+const intake = () => database().collection<Row>("ngt_public_intake");
+
+function enabled(config: Config, settings: Settings) {
+  return {
+    visitorEmail: settings.visitorEmail && Boolean(config.SMTP_HOST && config.SMTP_FROM),
+    visitorWhatsApp: settings.visitorWhatsApp && Boolean(config.OPUS_API_KEY),
+    staffEmail: settings.teamEmail && Boolean(config.SMTP_HOST && config.SMTP_FROM && config.BOE_STAFF_EMAIL),
+    staffWhatsApp: settings.teamWhatsApp && Boolean(config.OPUS_API_KEY && config.BOE_STAFF_WHATSAPP),
+  };
+}
+
+export function initialBoeDelivery(
+  config: Config, settings: Settings, submission: { email: string; mobile: string; data: Record<string, unknown> }, now: Date,
+): BoeDelivery {
+  if (!config.BOE_NOTIFICATIONS_ENABLED || config.NODE_ENV !== "production") return {};
+  const available = enabled(config, settings);
+  return Object.fromEntries(channels.filter(channel => available[channel] &&
+    (channel !== "visitorEmail" || Boolean(submission.email)) &&
+    (channel !== "visitorWhatsApp" || submission.data.whatsappOptIn === true))
+    .map(channel => [channel, { state: "pending", attempts: 0, nextAt: now }]));
+}
+
+export function buildBoeMessage(row: Row, channel: Channel, config: Config) {
+  const id = String(row.data.messageId);
+  if (!/^BOE-0[1-9]$/.test(id) || !Object.hasOwn(copy, id)) return null;
+  const template = copy[id as keyof typeof copy];
+  const values: Record<string, unknown> = {
+    ...row.data,
+    name: row.name, reference: row.reference, visitor_id: row.reference,
+    organisation: row.data.organisation,
+    institution: row.data.institution_group,
+    visitor_count: row.data.number_of_visitors,
+    visit_date: row.data.visit_date || row.data.preferred_visit_date,
+    submitted_at: row.createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
+    registration_url: config.WEBSITE_URL?.startsWith("https://") ? config.WEBSITE_URL + boePath + "?register=1" : "",
+    map_url: boeMap,
+    crm_url: channel.startsWith("staff") && config.ADMIN_ORIGIN.startsWith("https://")
+      ? config.ADMIN_ORIGIN + boeInbox + "?open=" + row._id.toHexString() : "",
+  };
+  const source = template[channel];
+  const subject = channel === "staffEmail" ? template.staffEmailSubject : channel === "visitorEmail" ? template.visitorEmailSubject : "";
+  const tokens = [...(subject + "\n" + source).matchAll(/\{\{([a-z_]+)\}\}/g)];
+  if (tokens.some(([, key]) => !String(values[key] ?? "").trim() || /\{\{|\}\}/.test(String(values[key])))) return null;
+  const fill = (value: string) => value.replace(/\{\{([a-z_]+)\}\}/g, (_, key: string) => String(values[key]));
+  return { subject: fill(subject).replace(/[\r\n]/g, " "), text: fill(source) };
+}
+
+const lease = 5 * 60_000;
+
+async function work(config: Config) {
+  const available = enabled(config, (await siteSettings(config)).notifications);
+  await Promise.all(channels.map(async channel => {
+    const path = "boeDelivery." + channel;
+    const now = new Date();
+    // A crash after the provider accepted the message leaves its delivery uncertain.
+    await intake().updateMany({ [path + ".state"]: "sending", [path + ".nextAt"]: { $lte: now } }, { $set: { [path + ".state"]: "review" } });
+    if (!available[channel]) return;
+    const row = await intake().findOneAndUpdate({ deletedAt: null, [path + ".state"]: "pending", [path + ".nextAt"]: { $lte: now } },
+      { $set: { [path + ".state"]: "sending", [path + ".nextAt"]: new Date(now.getTime() + lease) }, $inc: { [path + ".attempts"]: 1 } },
+      { sort: { createdAt: 1 }, returnDocument: "after" });
+    if (!row) return;
+
+    const message = buildBoeMessage(row, channel, config);
+    let state: Job["state"] = "review";
+    try {
+      if (message) {
+        if (channel === "visitorEmail" || channel === "staffEmail") {
+          await mail(config, channel === "visitorEmail" ? row.email : config.BOE_STAFF_EMAIL!, message.subject, message.text,
+            { replyTo: "info@namogangewellness.com" });
+          state = "sent";
+        } else {
+          const recipient = channel === "visitorWhatsApp" ? row.mobile : config.BOE_STAFF_WHATSAPP;
+          if (recipient && await sendWhatsApp(config, recipient, message.text, "boe:" + channel)) state = "sent";
+        }
+      }
+    } catch (error) {
+      // An explicit SMTP 4xx response means the message was rejected and can be retried.
+      const code = error && typeof error === "object" && "responseCode" in error ? Number(error.responseCode) : 0;
+      if (code >= 400 && code < 500 && row.boeDelivery[channel]!.attempts < 3) state = "pending";
+    }
+
+    await intake().updateOne({ _id: row._id, [path + ".state"]: "sending" }, {
+      $set: { [path + ".state"]: state, ...(state === "sent" && { [path + ".sentAt"]: new Date() }),
+        ...(state === "pending" && { [path + ".nextAt"]: new Date(Date.now() + lease) }) },
+    });
+  }));
+}
+
+export async function boeDeliveryIndexes() {
+  await Promise.all(channels.map(channel => {
+    const path = "boeDelivery." + channel;
+    return intake().createIndex({ [path + ".state"]: 1, [path + ".nextAt"]: 1 }, { sparse: true });
+  }));
+}
+
+export function startBoeNotifications(config: Config) {
+  if (!config.BOE_NOTIFICATIONS_ENABLED || config.NODE_ENV !== "production") return () => {};
+  let running = false;
+  const timer = setInterval(async () => {
+    if (running) return;
+    running = true;
+    try { await work(config); }
+    catch { console.warn(JSON.stringify({ event: "boe_delivery_worker_unavailable" })); }
+    finally { running = false; }
+  }, 3000);
+  timer.unref();
+  return () => clearInterval(timer);
+}

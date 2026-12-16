@@ -8,6 +8,7 @@ import multer from "multer";
 import cloudinary from "./src/config/cloudinary.js";
 import { loadConfig, trustedProxies } from "./src/secure/env.ts";
 import { createUploads } from "./src/secure/uploads.ts";
+import { boeDeliveryIndexes, startBoeNotifications } from "./src/secure/boeNotifications.ts";
 import { createIhweIntake } from "./src/secure/ihweIntake.ts";
 import { createForms, formIndexes, turnstileSelfCheck } from "./src/secure/forms.ts";
 import { createEventTemplateRoutes } from "./src/secure/eventTemplateRoutes.ts";
@@ -329,9 +330,12 @@ export async function start() {
   if (config.NODE_ENV === "production" && !config.ADMIN_WHATSAPP_NUMBERS.length) console.warn(JSON.stringify({ event: "admin_whatsapp_numbers_not_set" }));
   await mongoose.connect(config.MONGO_URL, { serverSelectionTimeoutMS: 5000 });
   await Promise.all([secureIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(), careerIndexes(), ipLimitIndexes(), ayushIndexes(), tgmyIndexes(), kathaIndexes(), festivalPaymentIndexes()]);
+  if (config.BOE_NOTIFICATIONS_ENABLED) await boeDeliveryIndexes();
   warmPosts();
   startMediaFeedSchedule();
-  return createApp(config).listen(config.PORT, config.HOST, () => console.info(JSON.stringify({ event: "server_ready", port: config.PORT })));
+  const server = createApp(config).listen(config.PORT, config.HOST, () => console.info(JSON.stringify({ event: "server_ready", port: config.PORT })));
+  server.once("close", startBoeNotifications(config));
+  return server;
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

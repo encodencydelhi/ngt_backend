@@ -1,6 +1,6 @@
 import { Router, type Request } from "express";
 import { ObjectId } from "mongodb";
-import { randomInt } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { z } from "zod";
 import type { Config } from "./env.ts";
 import type { Permission, createAuth } from "./auth.ts";
@@ -24,6 +24,8 @@ import { ihweInbox, ihweTopic } from "./ihweIntake.ts";
 import { festivalLinks, festivalPayToken } from "./festivalPayments.ts";
 import { FILM_REGISTRATION_FEE_RUPEES } from "./festivalIntake.ts";
 import { tgmyAfterSubmit, tgmyBeforeSave, tgmyToken } from "./tgmy/ops.ts";
+import { boeConsent, boeConsentVersion, boeInbox, boeTopic, parseBoeSubmission } from "./boeIntake.ts";
+import { initialBoeDelivery, type BoeDelivery } from "./boeNotifications.ts";
 import { isKathaKind, kathaAfterSubmit } from "./katha/ops.ts";
 
 export const kindSchema = z.enum(["contact", "csr", "support", "volunteer", "member", "campus", "career", "ayush", "ayushProvider", "tgmy", "tgmyEnquiry", "tgmyUpdate", "kathaUpdate", "kathaHosting", "kathaSewa"]);
@@ -154,6 +156,8 @@ type FormRow = {
   deletedAt: Date | null; deletedBy?: ObjectId | null; updatedBy?: ObjectId; emailProofDigest?: string; mobileProofDigest?: string;
   fileIds?: ObjectId[];
   encryptedScreenerPassword?: string;
+  boeRequest?: string; boePayload?: string; boePhoneDate?: string; boeEmailDate?: string;
+  boeDelivery?: BoeDelivery;
 };
 type Otp = { _id: string; destination: string; codeHash: string; attempts: number; sentAt: Date; expiresAt: Date; proofDigest?: string; verifiedAt?: Date };
 const forms = () => database().collection<FormRow>("ngt_public_intake");
@@ -171,6 +175,9 @@ export async function formIndexes() {
   await Promise.all([
     forms().createIndex({ kind: 1, deletedAt: 1, createdAt: -1 }),
     forms().createIndex({ reference: 1 }, { unique: true }),
+    forms().createIndex({ boeRequest: 1 }, { unique: true, sparse: true }),
+    forms().createIndex({ boePhoneDate: 1 }, { unique: true, sparse: true }),
+    forms().createIndex({ boeEmailDate: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ emailProofDigest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ mobileProofDigest: 1 }, { unique: true, sparse: true }),
     festivalRegistrations().createIndex({ reference: 1 }, { unique: true, partialFilterExpression: { active: true } }),
@@ -235,7 +242,8 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   function show(row: FormRow, detail = false) {
     return { id: row._id, reference: row.reference, name: row.name, email: row.email, mobile: row.mobile,
       status: row.status, notes: row.notes, version: row.version, createdAt: row.createdAt, deletedAt: row.deletedAt,
-      ...(detail && { data: row.data, files: row.fileIds ?? [], ...(row.encryptedScreenerPassword && { hasScreenerPassword: true }) }) };
+      ...(detail && { data: row.boeDelivery ? { ...row.data, ...Object.fromEntries(Object.entries(row.boeDelivery)
+        .map(([channel, delivery]) => [channel + "Delivery", delivery.state])) } : row.data, files: row.fileIds ?? [], ...(row.encryptedScreenerPassword && { hasScreenerPassword: true }) }) };
   }
 
   function origin(req: Request) {
@@ -303,6 +311,59 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     const hostname = origin(req), stamp = Date.now(), nonce = randomToken();
     res.json({ formTicket: stamp + "." + nonce + "." + hmac(key, "form:" + kind + ":" + hostname + ":" + stamp + ":" + nonce) });
   });
+
+  for (const [endpoint, registration] of [["enquiries", false], ["registrations", true]] as const) {
+    router.post("/boe/2027/" + endpoint, async (req, res) => {
+      parse(empty, req.query);
+      if (!req.is("application/json")) throw new HttpError(415, "Send the form as JSON");
+      const body = parse(z.strictObject({ guard: bot, fields: z.unknown() }), req.body);
+      if (!timed(req, "contact", body.guard.formTicket, body.guard.website)) { res.sendStatus(204); return; }
+      const input = parseBoeSubmission(body.fields, registration);
+      const boeRequest = hmac(key, "boe:request:" + input.idempotencyKey);
+      const boePayload = hmac(key, JSON.stringify([input.screen, input.data]));
+      const respond = (row: FormRow, created: boolean) => {
+        if (row.boePayload !== boePayload) throw new HttpError(409, "This submission has already been used. Start a new form.");
+        res.status(created ? 201 : 200).json({ success: true, data: registration
+          ? { visitor_id: row.reference, visit_date: row.data.visit_date }
+          : { reference: row.reference } });
+      };
+      const prior = await forms().findOne({ boeRequest });
+      if (prior) { respond(prior, false); return; }
+      await ensureOpen("contact");
+      await limit(req, "boe:ip:hour", ip(req), 15, hour);
+      await limit(req, "boe:ip:day", ip(req), 40, day);
+      await captcha(req, "contact", body.guard.turnstileToken);
+      const boePhoneDate = registration ? hmac(key, "boe:phone:" + input.mobile + ":" + input.visitDate) : undefined;
+      const boeEmailDate = registration ? hmac(key, "boe:email:" + input.email + ":" + input.visitDate) : undefined;
+      const _id = new ObjectId(), now = new Date();
+      const reference = "BOE-" + (registration ? "VIS" : "ENQ") + "-2027-" + randomBytes(6).toString("hex").toUpperCase();
+      const settings = await siteSettings(config);
+      const row: FormRow = {
+        _id, kind: "contact", reference, name: input.name, email: input.email, mobile: input.mobile, boeRequest, boePayload,
+        ...(boePhoneDate && { boePhoneDate }), ...(boeEmailDate && { boeEmailDate }),
+        data: { ...input.data, enquiryType: boeTopic, screen: input.screen, requestType: input.requestType, messageId: input.messageId,
+          consentAt: now.toISOString(), consentVersion: boeConsentVersion, consentWording: boeConsent },
+        boeDelivery: initialBoeDelivery(config, settings.notifications, input, now),
+        status: "NEW", notes: "", version: 0, createdAt: now, updatedAt: now, deletedAt: null,
+      };
+      try { await forms().insertOne(row); }
+      catch (error) {
+        if (!duplicate(error)) throw error;
+        const existing = await forms().findOne({ boeRequest });
+        if (existing) { respond(existing, false); return; }
+        if (registration && await forms().findOne({ $or: [{ boePhoneDate }, { boeEmailDate }] })) {
+          throw new HttpError(409, "A registration already exists for these contact details and date. Call the Expo helpdesk to recover your visitor ID.");
+        }
+        throw error;
+      }
+      await audit(req, "FORM_SUBMITTED", "contact", _id.toHexString(), undefined, { reference });
+      void pushNotification({
+        type: "ENQUIRY", title: "New BOE 2027 " + input.requestType, team: boeTopic, message: reference,
+        link: boeInbox + "?open=" + _id.toHexString(), permission: "contact.read", entity: { collection: "forms", id: _id },
+      });
+      respond(row, true);
+    });
+  }
 
   async function issueOtp(req: Request, kind: "email" | "mobile") {
     parse(empty, req.query);
@@ -667,7 +728,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     res.json({ ...show(updated, true), sent });
   });
 
-  const topicFor = (kind: Kind) => kind === "contact" ? z.enum([...contactTopics, festivalTopic, ihweTopic]).optional() : z.never().optional();
+  const topicFor = (kind: Kind) => kind === "contact" ? z.enum([...contactTopics, festivalTopic, ihweTopic, boeTopic]).optional() : z.never().optional();
 
   for (const kind of csrfActions) {
     const prefix = "/forms/admin/" + kind;
@@ -675,14 +736,14 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       const query = parse(z.strictObject({ ...pagination, archived: z.enum(["true", "false"]).default("false"),
         status: z.enum(["NEW", "IN_PROGRESS", "CLOSED"]).optional(), topic: topicFor(kind) }), req.query);
       const filter = { kind, deletedAt: query.archived === "true" ? { $type: "date" as const } : null, ...(query.status && { status: query.status }),
-        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic] } }) };
+        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic, boeTopic] } }) };
       const [total, items] = await Promise.all([forms().countDocuments(filter),
         forms().find(filter).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray()]);
       res.json({ total, items: items.map(item => show(item)) });
     });
     router.get(prefix + "/export", ...auth.requirePermission((kind + ".export") as Permission, "exportData"), async (req, res) => {
       const query = parse(z.strictObject({ ...pagination, topic: topicFor(kind) }), req.query);
-      const items = await forms().find({ kind, deletedAt: null, ...(query.topic && { "data.enquiryType": query.topic }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
+      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $ne: boeTopic } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
       await audit(req, "FORM_EXPORTED", kind, undefined, undefined, { count: items.length });
       res.attachment(kind + ".csv").type("text/csv").send(["Reference,Name,Email,Phone,Status",
         ...items.map(item => [item.reference, item.name, item.email, item.mobile, item.status].map(csvCell).join(","))].join("\r\n"));
