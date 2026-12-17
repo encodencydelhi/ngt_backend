@@ -389,12 +389,13 @@ function decide(p: Prepared, verdict: AiVerdict | undefined, aiOn: boolean, s: I
 let timer: NodeJS.Timeout | undefined;
 
 /** Checks every 15 minutes whether the next sync is due (Settings → every N hours); the first check 2 minutes after start */
-export function startMediaFeedSchedule(): void {
-  if (timer || process.env.MEDIA_FEED_SYNC === "off" || process.env.NODE_ENV === "test") return;
+export function startMediaFeedSchedule(): () => void {
+  if (timer || process.env.MEDIA_FEED_SYNC === "off" || process.env.NODE_ENV === "test") return () => {};
+  let stopped = false;
   const tick = async () => {
     try {
       const s = await readFeedSettings();
-      if (!s.enabled) return;
+      if (stopped || !s.enabled) return;
       const last = s.lastRun?.startedAt ? new Date(s.lastRun.startedAt).getTime() : 0;
       if (Date.now() - last < (s.intervalHours || 6) * 36e5) return;
       const run = await runMediaSync(last ? "schedule" : "startup");
@@ -403,7 +404,15 @@ export function startMediaFeedSchedule(): void {
       logger.warn(`[mediaFeed] schedule: ${(error as Error).message}`);
     }
   };
-  setTimeout(() => void tick(), 2 * 60_000).unref?.();
-  timer = setInterval(() => void tick(), 15 * 60_000);
-  timer.unref?.();
+  const initial = setTimeout(() => void tick(), 2 * 60_000);
+  initial.unref?.();
+  const interval = setInterval(() => void tick(), 15 * 60_000);
+  timer = interval;
+  interval.unref?.();
+  return () => {
+    stopped = true;
+    clearTimeout(initial);
+    clearInterval(interval);
+    if (timer === interval) timer = undefined;
+  };
 }

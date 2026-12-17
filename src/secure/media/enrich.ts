@@ -1,8 +1,7 @@
 import crypto from "node:crypto";
 import * as cheerio from "cheerio";
-import cloudinary, { isCloudinaryConfigured } from "./deps.ts";
+import cloudinary, { isCloudinaryConfigured, logger } from "./deps.ts";
 import { readLimited, safeFetch } from "./ssrf.ts";
-import { logger } from "./deps.ts";
 import { UA } from "./sources.ts";
 import { clip, decodeEntities, parseDuration } from "./text.ts";
 

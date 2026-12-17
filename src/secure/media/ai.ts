@@ -1,5 +1,4 @@
-import { env } from "./deps.ts";
-import { logger } from "./deps.ts";
+import { env, logger } from "./deps.ts";
 import type { IMediaFeedSettings } from "./model.ts";
 import { DEFAULT_AI_INSTRUCTIONS, clip } from "./text.ts";
 

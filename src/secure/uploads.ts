@@ -1,4 +1,4 @@
-import { Router, type Request, type RequestHandler } from "express";
+import { Router, type RequestHandler } from "express";
 import { ObjectId } from "mongodb";
 import multer from "multer";
 import sharp from "sharp";

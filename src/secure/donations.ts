@@ -1,3 +1,4 @@
+import { log } from "./log.ts";
 import express, { Router, type Request } from "express";
 import { ObjectId } from "mongodb";
 import { createHmac } from "node:crypto";
@@ -170,14 +171,14 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
   // The donor's email receipt always goes out; team alerts and the donor's WhatsApp follow Settings → Notifications.
   function sendReceipts(record: Donation, payment: Payment, notifyTeam: boolean) {
     void siteSettings(config).then(settings => deliverReceipts(record, payment, notifyTeam, settings))
-      .catch(() => console.warn(JSON.stringify({ event: "donation_notify_unavailable", donationId: record._id })));
+      .catch(() => log.warn({ event: "donation_notify_unavailable", donationId: record._id }));
   }
   function deliverReceipts(record: Donation, payment: Payment, notifyTeam: boolean, settings: SiteSettings) {
     const { teamEmail, teamWhatsApp, visitorWhatsApp } = settings.notifications;
     const data = letterData(record, payment);
     const jobs: Array<[string, Promise<unknown>]> = [["donor", sendLetter(config, record.email, donationVisitorLetter(data))]];
     if (notifyTeam && teamEmail && config.FORM_NOTIFY_EMAIL) jobs.push(["team", sendLetter(config, config.FORM_NOTIFY_EMAIL, donationTeamLetter(data, config.ADMIN_ORIGIN))]);
-    for (const [audience, job] of jobs) job.catch(() => console.warn(JSON.stringify({ event: "donation_email_unavailable", audience, donationId: record._id })));
+    for (const [audience, job] of jobs) job.catch(() => log.warn({ event: "donation_email_unavailable", audience, donationId: record._id }));
     // WhatsApp only after a confirmed payment: the donor's thank-you and, for online payments, the team alert.
     if (visitorWhatsApp && record.phone) void sendWhatsApp(config, record.phone, donationVisitorWhatsApp(data, contactPhone(settings, config)), "donation:donor");
     if (notifyTeam && teamWhatsApp) alertTeam(config, donationTeamWhatsApp(data, config.ADMIN_ORIGIN), "donation");
@@ -305,7 +306,7 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
         await donations().updateOne({ _id: current._id }, { $set: { provisioning: "ready", ...(current.orderId && { orderId: current.orderId }),
           ...(current.subscriptionId && { subscriptionId: current.subscriptionId }), updatedAt: new Date() }, $inc: { version: 1 } });
       } catch {
-        console.warn(JSON.stringify({ event: "donation_gateway_link_pending", donationId: current._id }));
+        log.warn({ event: "donation_gateway_link_pending", donationId: current._id });
       }
     }
     res.status(current === record ? 201 : 200).json({ id: current._id, accessToken, ...await customerState(current),

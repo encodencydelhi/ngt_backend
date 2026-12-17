@@ -1,3 +1,4 @@
+import { log } from "../log.ts";
 import sharp from "sharp";
 
 /*
@@ -60,7 +61,7 @@ export async function checkCandidatePhoto(buffer: Buffer): Promise<PhotoCheck> {
     if (verdict.isBlurry === true) return { allowed: false, checked: true, error: "That photo looks blurry or unclear. Please upload a clear, sharp photo of your face." };
     return { allowed: true, checked: true, jpeg };
   } catch (error) {
-    console.warn(JSON.stringify({ event: "career_photo_check_unavailable", error: error instanceof Error ? error.message : String(error) }));
+    log.warn({ event: "career_photo_check_unavailable", error: error instanceof Error ? error.message : String(error) });
     return { allowed: true, checked: false, jpeg };
   }
 }

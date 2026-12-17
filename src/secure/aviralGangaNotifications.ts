@@ -1,3 +1,4 @@
+import { log } from "./log.ts";
 import type { ObjectId } from "mongodb";
 import type { Config } from "./env.ts";
 import { aviralGangaInbox } from "./aviralGangaIntake.ts";
@@ -162,7 +163,7 @@ export async function agDeliveryIndexes() {
 export function startAviralGangaNotifications(config: Config) {
   if (!config.AG_NOTIFICATIONS_ENABLED || config.NODE_ENV === "test") return () => {};
   const run = async () => {
-    try { await work(config); } catch { console.warn(JSON.stringify({ event: "ag_delivery_worker_unavailable" })); }
+    try { await work(config); } catch { log.warn({ event: "ag_delivery_worker_unavailable" }); }
   };
   const timer = setInterval(run, 30_000);
   timer.unref();

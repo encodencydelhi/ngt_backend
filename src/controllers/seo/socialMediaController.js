@@ -33,7 +33,6 @@ export const getSocialMedia = async (req, res) => {
 // UPDATE
 export const upsertSocialMedia = async (req, res) => {
   try {
-    console.log("BODY:", req.body); // debug
 
     const existing = await SocialMedia.findOne();
 

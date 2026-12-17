@@ -1,6 +1,5 @@
 import * as cheerio from "cheerio";
-import type { MediaFormat, MediaKind, MediaPlatform } from "./model.ts";
-import type { IMediaFeedSettings, MediaChannel } from "./model.ts";
+import type { MediaFormat, MediaKind, MediaPlatform, IMediaFeedSettings, MediaChannel } from "./model.ts";
 import { cleanTitle, clip, decodeEntities, parseDuration, relativeDate, stripTags, titleFingerprint, urlKey } from "./text.ts";
 export interface Candidate {
   kind: MediaKind;
@@ -105,23 +104,39 @@ export async function youtubeChannels(channels: MediaChannel[]): Promise<SourceR
 
 /* ───────────── YouTube: others' videos about us ───────────── */
 
-type Json = Record<string, any>;
+type YouTubeRun = { text: string; navigationEndpoint?: { browseEndpoint?: { browseId?: string } } };
+type YouTubeText = { simpleText?: string; runs?: YouTubeRun[] };
+type YouTubeResult = { id?: { videoId?: string }; snippet?: { title?: string; description?: string; channelId?: string; channelTitle?: string; publishedAt?: string } };
+type YouTubeRenderer = { videoId?: string; ownerText?: YouTubeText; title?: YouTubeText; detailedMetadataSnippets?: { snippetText?: YouTubeText }[];
+  publishedTimeText?: YouTubeText; lengthText?: YouTubeText };
+type ShortsRenderer = { onTap?: { innertubeCommand?: { reelWatchEndpoint?: { videoId?: string } } }; entityId?: string;
+  overlayMetadata?: { primaryText?: { content?: string } }; accessibilityText?: string };
+
+type RedditPost = { permalink?: string; over_18?: boolean; preview?: { images?: { source?: { url?: string } }[] }; id: string;
+  title?: string; selftext?: string; subreddit_name_prefixed?: string; thumbnail?: string; created_utc?: number };
+type MetaAccount = { id: string; name?: string; access_token?: string; instagram_business_account?: { id?: string; username?: string } };
+type InstagramPost = { id: string; permalink: string; media_product_type?: string; media_type?: string; caption?: string; username?: string;
+  thumbnail_url?: string; media_url?: string; timestamp?: string; like_count?: number; comments_count?: number };
+type FacebookPost = { id: string; permalink_url: string; message?: string; full_picture?: string; from?: { name?: string }; created_time?: string;
+  reactions?: { summary?: { total_count?: number } }; comments?: { summary?: { total_count?: number } }; shares?: { count?: number } };
+type PodcastResult = { trackId?: number; trackViewUrl?: string; trackName?: string; description?: string; shortDescription?: string;
+  collectionName?: string; collectionViewUrl?: string; artworkUrl600?: string; artworkUrl160?: string; releaseDate?: string; trackTimeMillis?: number };
 
 /** Every object with the given key, anywhere in a JSON tree */
-function collect(node: unknown, key: string, out: Json[] = []): Json[] {
+function collect<T extends object>(node: unknown, key: string, out: T[] = []): T[] {
   if (!node || typeof node !== "object") return out;
   if (Array.isArray(node)) {
     for (const child of node) collect(child, key, out);
     return out;
   }
   for (const [k, v] of Object.entries(node)) {
-    if (k === key && v && typeof v === "object") out.push(v as Json);
+    if (k === key && v && typeof v === "object") out.push(v as T);
     else collect(v, key, out);
   }
   return out;
 }
 
-const runsText = (value: Json | undefined) => value?.simpleText ?? (value?.runs as Json[] | undefined)?.map((r) => r.text).join("") ?? "";
+const runsText = (value: YouTubeText | undefined) => value?.simpleText ?? value?.runs?.map((r) => r.text).join("") ?? "";
 
 /** YouTube search, newest first. With YOUTUBE_API_KEY the Data API; without, the public results page */
 export async function youtubeSearch(queries: string[], ownChannelIds: string[]): Promise<SourceResult> {
@@ -131,11 +146,11 @@ export async function youtubeSearch(queries: string[], ownChannelIds: string[]):
     if (key) {
       const url = new URL("https://www.googleapis.com/youtube/v3/search");
       url.search = new URLSearchParams({ part: "snippet", type: "video", q: query, order: "date", maxResults: "25", regionCode: "IN", key }).toString();
-      const data = await getJson<{ items?: Json[] }>(url.toString());
+      const data = await getJson<{ items?: YouTubeResult[] }>(url.toString());
       for (const row of data.items ?? []) {
         const id = row.id?.videoId;
         const s = row.snippet ?? {};
-        if (!id || ownChannelIds.includes(s.channelId)) continue;
+        if (!id || ownChannelIds.includes(s.channelId as string)) continue;
         items.push(
           youtubeCandidate(id, {
             rawTitle: decodeEntities(s.title ?? ""),
@@ -156,17 +171,17 @@ export async function youtubeSearch(queries: string[], ownChannelIds: string[]):
     const html = await getText(`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}&sp=CAI%253D`);
     const match = html.match(/var ytInitialData = (\{.*?\});<\/script>/s);
     if (!match) throw new Error("YouTube search page changed (no results data). Add YOUTUBE_API_KEY to the server's .env.");
-    const data = JSON.parse(match[1]) as Json;
-    for (const v of collect(data, "videoRenderer")) {
+    const data: unknown = JSON.parse(match[1]);
+    for (const v of collect<YouTubeRenderer>(data, "videoRenderer")) {
       const id = v.videoId as string | undefined;
       if (!id) continue;
-      const owner = (v.ownerText?.runs as Json[] | undefined)?.[0];
+      const owner = v.ownerText?.runs?.[0];
       const channelId = owner?.navigationEndpoint?.browseEndpoint?.browseId as string | undefined;
       if (channelId && ownChannelIds.includes(channelId)) continue;
       items.push(
         youtubeCandidate(id, {
           rawTitle: runsText(v.title),
-          summary: clip((v.detailedMetadataSnippets as Json[] | undefined)?.map((d) => runsText(d.snippetText)).join(" "), 900),
+          summary: clip(v.detailedMetadataSnippets?.map((d) => runsText(d.snippetText)).join(" "), 900),
           sourceName: owner?.text,
           sourceUrl: channelId ? `https://www.youtube.com/channel/${channelId}` : undefined,
           publishedAt: relativeDate(runsText(v.publishedTimeText)),
@@ -178,7 +193,7 @@ export async function youtubeSearch(queries: string[], ownChannelIds: string[]):
         }),
       );
     }
-    for (const s of collect(data, "shortsLockupViewModel")) {
+    for (const s of collect<ShortsRenderer>(data, "shortsLockupViewModel")) {
       const id = (s.onTap?.innertubeCommand?.reelWatchEndpoint?.videoId ?? String(s.entityId ?? "").replace("shorts-shelf-item-", "")) as string;
       if (!/^[\w-]{11}$/.test(id)) continue;
       const title = String(s.overlayMetadata?.primaryText?.content ?? s.accessibilityText ?? "").replace(/,\s*[\d.,]+[KMB]?\s+views?.*$/i, "");
@@ -335,7 +350,7 @@ export async function reddit(queries: string[]): Promise<SourceResult> {
   if (!token) return { key: "reddit", items: [], skipped: "Not connected yet: needs free Reddit app keys (REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET in the server's .env, from reddit.com/prefs/apps)." };
   const items: Candidate[] = [];
   for (const query of queries) {
-    const data = await getJson<{ data?: { children?: { data: Json }[] } }>(
+    const data = await getJson<{ data?: { children?: { data: RedditPost }[] } }>(
       `https://oauth.reddit.com/search?q=${encodeURIComponent(query)}&sort=new&limit=50&type=link`,
       { Authorization: `Bearer ${token}`, "User-Agent": redditAgent() },
     );
@@ -382,7 +397,7 @@ let metaCache: { token: string; at: number; pages: MetaPage[]; error?: string } 
 async function metaPages(token: string): Promise<{ pages: MetaPage[]; error?: string }> {
   const ig = "instagram_business_account{id,username}";
   try {
-    const list = await getJson<{ data?: Json[] }>(metaUrl("me/accounts", { fields: `id,name,access_token,${ig}`, limit: "50" }, token));
+    const list = await getJson<{ data?: MetaAccount[] }>(metaUrl("me/accounts", { fields: `id,name,access_token,${ig}`, limit: "50" }, token));
     if (list.data?.length) {
       return {
         pages: list.data.map((p) => ({
@@ -397,7 +412,7 @@ async function metaPages(token: string): Promise<{ pages: MetaPage[]; error?: st
     // a page token has no /me/accounts: it is the page itself
   }
   try {
-    const me = await getJson<Json>(metaUrl("me", { fields: `id,name,${ig}` }, token));
+    const me = await getJson<MetaAccount>(metaUrl("me", { fields: `id,name,${ig}` }, token));
     const instagram = me.instagram_business_account?.id ? { id: String(me.instagram_business_account.id), username: me.instagram_business_account.username } : undefined;
     return { pages: [{ id: String(me.id), name: String(me.name ?? ""), token, instagram }] };
   } catch (error) {
@@ -447,7 +462,7 @@ export async function instagram(settings: IMediaFeedSettings): Promise<SourceRes
     if (accounts.error) throw new Error(accounts.error);
     return { key: "instagram", items: [], skipped: "The Facebook page has no Instagram professional account linked (Instagram app → Settings → Account type → Professional, then link it to the Facebook page)." };
   }
-  const data = await getJson<{ data?: Json[] }>(
+  const data = await getJson<{ data?: InstagramPost[] }>(
     metaUrl(`${encodeURIComponent(accounts.instagram.id)}/media`, { fields: "id,caption,media_type,media_product_type,media_url,thumbnail_url,permalink,timestamp,username,like_count,comments_count", limit: "50" }, accounts.token ?? token),
   ).catch((error: Error) => Promise.reject(new Error(metaError(error.message))));
   const items: Candidate[] = (data.data ?? []).filter((m) => m.permalink).map((m) => ({
@@ -474,7 +489,7 @@ export async function facebook(settings: IMediaFeedSettings): Promise<SourceResu
   if (!token) return { key: "facebook", items: [], skipped: "Not connected yet: needs a Meta page token (META_ACCESS_TOKEN in the server's .env). Until then, add Facebook posts with “Add with full details”." };
   const accounts = await metaAccounts(settings);
   if (!accounts.page) throw new Error(accounts.error || "Could not find the Facebook page for this token.");
-  const data = await getJson<{ data?: Json[] }>(
+  const data = await getJson<{ data?: FacebookPost[] }>(
     metaUrl(
       `${encodeURIComponent(accounts.page.id)}/published_posts`,
       { fields: "id,message,full_picture,permalink_url,created_time,from,shares,reactions.summary(true).limit(0),comments.summary(true).limit(0)", limit: "50" },
@@ -546,7 +561,7 @@ export async function podcasts(queries: string[]): Promise<SourceResult> {
   for (const query of queries) {
     const term = query.replace(/"/g, "").trim();
     if (!term) continue;
-    const data = await getJson<{ results?: Json[] }>(
+    const data = await getJson<{ results?: PodcastResult[] }>(
       `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=podcast&entity=podcastEpisode&limit=50&country=IN`,
     );
     for (const e of data.results ?? []) {

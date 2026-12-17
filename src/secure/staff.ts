@@ -1,3 +1,4 @@
+import { log } from "./log.ts";
 import { Router } from "express";
 import { ObjectId } from "mongodb";
 import { z } from "zod";
@@ -87,7 +88,7 @@ export function createStaffRouter(config: Config, auth: ReturnType<typeof create
         roleName: role.name, code: setupCode, hours: INVITE_HOURS }, config.ADMIN_ORIGIN));
       res.status(201).json({ user: view, invitationSent: true });
     } catch {
-      console.warn(JSON.stringify({ event: "staff_invite_email_unavailable", userId: record._id }));
+      log.warn({ event: "staff_invite_email_unavailable", userId: record._id });
       res.status(201).json({ user: view, invitationSent: false });
     }
   });
@@ -161,7 +162,7 @@ export function createStaffRouter(config: Config, auth: ReturnType<typeof create
     const member = await staffChange(req, res.locals.actor, res.locals.permissions, input.version, "TOTP_RESET", {},
       { encryptedTotp: "", lastTotpStep: "", backupDigests: "" }, { preventSelf: true, resetSessions: true });
     await sendLetter(config, member.email, staffTotpResetLetter(member.first_name, config.ADMIN_ORIGIN)).catch(() => {
-      console.warn(JSON.stringify({ event: "totp_alert_unavailable", userId: member._id }));
+      log.warn({ event: "totp_alert_unavailable", userId: member._id });
     });
     res.sendStatus(204);
   });

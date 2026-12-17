@@ -1,3 +1,4 @@
+import { log } from "./log.ts";
 import type { ObjectId } from "mongodb";
 import type { Config } from "./env.ts";
 import { mbmaForms, mbmaInbox, type MbmaForm } from "./mbmaIntake.ts";
@@ -112,7 +113,7 @@ async function work(config: Config) {
       const code = error && typeof error === "object" && "responseCode" in error ? Number(error.responseCode) : 0;
       if ((code === 0 || (code >= 400 && code < 500)) && row.mbmaDelivery[channel]!.attempts < 3) state = "pending";
     }
-    if (state === "review") console.warn(JSON.stringify({ event: "mbma_delivery_review", channel, formId: row._id }));
+    if (state === "review") log.warn({ event: "mbma_delivery_review", channel, formId: row._id });
 
     await intake().updateOne({ _id: row._id, [path + ".state"]: "sending" }, { $set: {
       [path + ".state"]: state,
@@ -136,7 +137,7 @@ export function startMbmaNotifications(config: Config) {
     if (running) return;
     running = true;
     try { await work(config); }
-    catch { console.warn(JSON.stringify({ event: "mbma_delivery_worker_unavailable" })); }
+    catch { log.warn({ event: "mbma_delivery_worker_unavailable" }); }
     finally { running = false; }
   }, 3000);
   timer.unref();

@@ -1,11 +1,14 @@
 // LOAD ENV FIRST — MUST BE FIRST LINE 
 import "dotenv/config";
+import { log } from "./src/secure/log.ts";
 import helmet from "helmet";
 import { z } from "zod";
 import mongoose from "mongoose";
 import { pathToFileURL } from "node:url";
-import multer from "multer";
-import cloudinary from "./src/config/cloudinary.js";
+import { createCmsUploads } from "./src/secure/cmsUploads.ts";
+import { createPublicContent } from "./src/secure/publicContent.ts";
+import { createHealth } from "./src/secure/health.ts";
+import { registerShutdown } from "./src/secure/shutdown.ts";
 import { loadConfig, trustedProxies } from "./src/secure/env.ts";
 import { createUploads } from "./src/secure/uploads.ts";
 import { boeDeliveryIndexes, startBoeNotifications } from "./src/secure/boeNotifications.ts";
@@ -37,71 +40,14 @@ import { secureIndexes } from "./src/secure/store.ts";
 import { rejectUnsafeKeys, reportError, requestId, HttpError, parse } from "./src/secure/http.ts";
 import express from "express";
 import cors from "cors";
-// import adminRoutes from "./src/routes/adminRoutes.js";
-import bannerRoutes from "./src/routes/home_banner/bannerRoutes.js";
-import galleryImageRoutes from "./src/routes/galleryImageRoutes.js";
-import galleryVideoRoutes from "./src/routes/galleryVideoRoutes.js";
-import trustbodyRoutes from "./src/routes/trustbodies/trustBodyroutes.js";
-import categoryImageRoutes from "./src/routes/add_by_admin/categoryImageRoutes.js";
-import categoryVideoRoutes from "./src/routes/add_by_admin/categoryVideoRoutes.js";
-import statusOptionRoutes from "./src/routes/add_by_admin/statusOptionRoutes.js";
-import blogRoutes from "./src/routes/blog/blogRoutes.js";
-import faqRoutes from "./src/routes/faqs/faqroutes.js";
-import memberRoutes from "./src/routes/membership/memberRoutes.js";
-import categoryRoutes from "./src/routes/add_by_admin/categoryRoutes.js";
-import occupationRoutes from "./src/routes/add_by_admin/occupationRoutes.js";
-import designationRoutes from "./src/routes/add_by_admin/designationRoutes.js";
-import departmentRoutes from "./src/routes/add_by_admin/departmentRoutes.js";
-import professionRoutes from "./src/routes/add_by_admin/professionRoutes.js";
-import universityRoutes from "./src/routes/add_by_admin/universityRoutes.js";
-import enquiryRoutes from "./src/routes/add_by_admin/enquiryRoutes.js";
-import dataRoutes from "./src/routes/add_by_admin/dataRoutes.js";
-import objectiveRoutes from "./src/routes/objective/objectiveRoutes.js";
-import objNameRoutes from "./src/routes/add_by_admin/objNameRoutes.js";
-import initiativeRoutes from "./src/routes/initiative/initiativeRoutes.js";
-import testimonialRoutes from "./src/routes/testimonial/testimonialRoutes.js";
-import achievementRoutes from "./src/routes/achievement/achievementRoutes.js";
-import organizationRoutes from "./src/routes/add_by_admin/organizationRoutes.js";
-import eventRoutes from "./src/routes/add_by_admin/eventRoutes.js";
-import sourceRoutes from "./src/routes/add_by_admin/sourceRoutes.js";
-import callTargetRoutes from "./src/routes/add_by_admin/callTargetRoutes.js";
-import coordinatorRoutes from "./src/routes/add_by_admin/coordinatorStatusRoutes.js";
-import bankRoutes from "./src/routes/add_by_admin/bankRoutes.js";
-import publishedRoutes from "./src/routes/add_by_admin/publishedRoutes.js";
-import recentUpdateRoutes from "./src/routes/recent-update/recentUpdateRoutes.js";
-import newsLetterRoutes from "./src/routes/newsletters/newsLetterroutes.js";
-import enquiryListRoutes from "./src/routes/enquiry_list/enquiryListRoutes.js";
-import supportRoutes from "./src/routes/support/supportRoutes.js";
-import ipRoutes from "./src/routes/add_by_admin/ipRoutes.js";
-import roleRoutes from "./src/routes/add_by_admin/roleRoutes.js";
-import sidebarRoutes from "./src/routes/add_by_admin/sidebarRoutes.js";
-import roleRightsRoutes from "./src/routes/role_rights/roleRightsRoutes.js";
-import volunteerRoutes from "./src/routes/volunteer/volunteerRoutes.js";
-import agsRouters from "./src/routes/ags/agsDelegateRoutes.js";
-import agsEventRoutes from "./src/routes/add_by_admin/agsEventRoutes.js";
-import collegeRoutes from "./src/routes/college/collegeRoutes.js";
-import clientStatusRoutes from "./src/routes/clientStatus/clientStatus.routes.js";
-import agsPaymentRoutes from "./src/routes/ags/agsPayment.routes.js";
 import { createSeoRoutes } from "./src/routes/seo/seo.routes.js";
-import heroRoutes from "./src/routes/hero/heroRoutes.js";
-import aboutRoutes from "./src/routes/about_us/aboutRoutes.js";
 import { createAboutPageRoutes } from "./src/routes/about_us/aboutPageRoutes.js";
 import { createSitePageRoutes } from "./src/routes/site_pages/sitePageRoutes.js";
 import { createSeoCodeRoutes } from "./src/routes/seo/seoCode.routes.js";
-import socialRoutes from "./src/routes/seo/socialMediaRoutes.js";
-import jobRoutes from "./src/routes/job/jobRoutes.js";
-import jobApplyRoutes from "./src/routes/job/jobApplyRoutes.js";
-import clickAnalyticsRoutes from "./src/routes/click_analytics/clickAnalytics.routes.js";
-import otpRoutes from "./src/routes/otpRoutes.js";
-import csrPartnershipRoutes from "./src/routes/csr_partnership/csrPartnershipRoutes.js";
 import { createAgritechEnquiryRoutes } from "./src/routes/agritech/agritechEnquiryRoutes.js";
 
 // Exact public reads retained for the existing website. Other legacy mutations stay closed
-const publicReads = new Set([
-  "/galleryimage", "/gallery-video", "/category-image", "/blog", "/faq", "/objectives",
-  "/initiatives", "/events", "/published", "/recent-updates", "/newsletters", "/seo",
-  "/about-page", "/social-media/get", "/jobs/list",
-]);
+const publicReads = new Set(["/seo", "/about-page"]);
 
 // Public read: GET /api/v1/site-pages/<key>
 const sitePageKeyPattern = /^[a-z][a-zA-Z0-9]{0,30}$/;
@@ -110,7 +56,6 @@ const authenticatedCmsRoutes = [
   ["PUT", /^\/about-page\/section\/[^/]+$/],
   ["PUT", /^\/about-page\/publish$/],
   ["POST", /^\/about-page\/upload-image$/],
-  ["POST", /^\/uploads$/],
   ["POST", /^\/seo\/create$/],
   ["POST", /^\/seo\/generate$/],
   ["PUT", /^\/seo\/[^/]+$/],
@@ -134,7 +79,8 @@ const noQuery = z.strictObject({});
 const galleryQuery = z.strictObject({ t: cacheTimestamp });
 const seoPath = z.string().max(500).regex(/^\/[\p{L}\p{N}/_-]*$/u);
 
-export function createApp(config) {
+export function createApp(config, deps = {}) {
+  log.level = config.LOG_LEVEL;
   const app = express();
   const auth = createAuth(config);
   // Ayush Mitra operations and its registration fee (separate from donations: own orders, records, receipts and webhook)
@@ -160,12 +106,13 @@ export function createApp(config) {
   app.use("/api/v1", (req, res, next) => {
     res.set("Cache-Control", "no-store");
     const started = Date.now();
-    res.once("finish", () => console.info(JSON.stringify({
-      requestId: res.locals.requestId, userId: res.locals.actor?._id,
+    res.once("finish", () => log.info({
+      event: "request", requestId: res.locals.requestId, userId: res.locals.actor?._id,
       route: req.route?.path ?? "unmatched", method: req.method, status: res.statusCode, elapsedMs: Date.now() - started,
-    })));
+    }));
     next();
   });
+  app.use((deps.health ?? createHealth()).router);
   app.use(cors({
     origin(origin, callback) { callback(null, Boolean(origin && config.CORS_ORIGINS.includes(origin))); },
     credentials: true,
@@ -177,6 +124,7 @@ export function createApp(config) {
     next();
   });
   app.use(ipBlockGuard(config));
+  app.use("/api/v1", createCmsUploads(config, auth, deps.cmsUploads));
   app.use(express.json({ limit: "100kb" }));
   app.use("/api/v1", rejectUnsafeKeys);
   app.use("/api/v1/auth", auth.router);
@@ -201,30 +149,7 @@ export function createApp(config) {
   app.use("/api/v1/agritech-enquiries", createAgritechEnquiryRoutes(intake, auth));
   // PIN code → city for the public forms (Ayush Mitra "City or PIN code")
   app.use("/api/v1", createPincode());
-
-  /* ── CMS image upload (admin → Cloudinary) ── */
-  const mb = 1024 * 1024;
-  const uploadBuffer = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * mb } }).single("file");
-  app.use("/api/v1/uploads", async (req, res, next) => {
-    if (!await auth.loadIdentity(req, res)) return next(new HttpError(401, "Unauthenticated"));
-    uploadBuffer(req, res, async (err) => {
-      if (err) return next(new HttpError(400, "Invalid upload"));
-      const file = req.file;
-      if (!file) return next(new HttpError(400, "No file provided"));
-      const folder = req.query.folder || "namo-gange/content";
-      try {
-        const result = await new Promise((resolve, reject) => {
-          cloudinary.uploader.upload_stream(
-            { folder, resource_type: "image", timeout: 120_000 },
-            (error, result) => (error || !result ? reject(error ?? new Error("Upload failed")) : resolve(result)),
-          ).end(file.buffer);
-        });
-        res.json({ success: true, data: { url: result.secure_url, publicId: result.public_id } });
-      } catch (error) {
-        next(error);
-      }
-    });
-  });
+  app.use("/api/v1", createPublicContent());
 
   app.use("/api/v1", (req, res, next) => {
     const p = req.path.length > 1 ? req.path.replace(/\/+$/, "") : req.path;
@@ -243,7 +168,7 @@ export function createApp(config) {
         return next();
       }
       if (publicReads.has(route)) {
-        parse(route === "/galleryimage" ? galleryQuery : noQuery, req.query);
+        parse(noQuery, req.query);
         return next();
       }
       if (/^\/site-pages\/details\/(objective|initiative|album)\/[^/]+$/.test(routePath)) {
@@ -262,63 +187,10 @@ export function createApp(config) {
   });
 
   // Routes
-  // app.use("/api/v1/admin", adminRoutes);
-  app.use("/api/v1/banner", bannerRoutes);
-  app.use("/api/v1/galleryImage", galleryImageRoutes);
-  app.use("/api/v1/gallery-video", galleryVideoRoutes);
-  app.use("/api/v1/trust-bodies", trustbodyRoutes);
-  app.use("/api/v1/category-image", categoryImageRoutes);
-  app.use("/api/v1/category-video", categoryVideoRoutes);
-  app.use("/api/v1/status-option", statusOptionRoutes);
-  app.use("/api/v1/blog", blogRoutes);
-  app.use("/api/v1/faq", faqRoutes);
-  app.use("/api/v1/members", memberRoutes);
-  app.use("/api/v1/categories", categoryRoutes);
-  app.use("/api/v1/occupations", occupationRoutes);
-  app.use("/api/v1/designations", designationRoutes);
-  app.use("/api/v1/departments", departmentRoutes);
-  app.use("/api/v1/professions", professionRoutes);
-  app.use("/api/v1/universities", universityRoutes);
-  app.use("/api/v1/enquiries", enquiryRoutes);
-  app.use("/api/v1/data", dataRoutes);
-  app.use("/api/v1/objectives", objectiveRoutes);
-  app.use("/api/v1/obj-name", objNameRoutes);
-  app.use("/api/v1/initiatives", initiativeRoutes);
-  app.use("/api/v1/testimonials", testimonialRoutes);
-  app.use("/api/v1/achievements", achievementRoutes);
-  app.use("/api/v1/organization", organizationRoutes);
-  app.use("/api/v1/events", eventRoutes);
-  app.use("/api/v1/sources", sourceRoutes);
-  app.use("/api/v1/call-target", callTargetRoutes);
-  app.use("/api/v1/coordinator-status", coordinatorRoutes);
-  app.use("/api/v1/banks", bankRoutes);
-  app.use("/api/v1/published", publishedRoutes);
-  app.use("/api/v1/recent-updates", recentUpdateRoutes);
-  app.use("/api/v1/newsletters", newsLetterRoutes);
-  app.use("/api/v1/enquire-list", enquiryListRoutes);
-  app.use("/api/v1/support", supportRoutes);
-  app.use("/api/v1/ip", ipRoutes);
-  app.use("/api/v1/role", roleRoutes);
-  app.use("/api/v1/sidebar", sidebarRoutes);
-  app.use("/api/v1/role-rights", roleRightsRoutes);
-  app.use("/api/v1/volunteers", volunteerRoutes);
-  app.use("/api/v1/ags-delegates", agsRouters);
-  app.use("/api/v1/ags-events", agsEventRoutes);
-  app.use("/api/v1/colleges", collegeRoutes);
-  app.use("/api/v1/client-status", clientStatusRoutes);
-  app.use("/api/v1/ags-payment", agsPaymentRoutes);
   app.use("/api/v1/seo", createSeoRoutes(auth));
-  app.use("/api/v1/heroes", heroRoutes);
-  app.use("/api/v1/about-us", aboutRoutes);
   app.use("/api/v1/about-page", createAboutPageRoutes(auth));
   app.use("/api/v1/site-pages", createSitePageRoutes(auth));
   app.use("/api/v1/seo-code", createSeoCodeRoutes(auth));
-  app.use("/api/v1/social-media", socialRoutes);
-  app.use("/api/v1/jobs", jobRoutes);
-  app.use("/api/v1/job-apply", jobApplyRoutes);
-  app.use("/api/v1/click-analytics", clickAnalyticsRoutes);
-  app.use("/api/v1/otp", otpRoutes);
-  app.use("/api/v1/csr-partnerships", csrPartnershipRoutes);
 
   app.get("/", (req, res) => res.send("Server Running"));
 
@@ -329,11 +201,12 @@ export function createApp(config) {
 
 export async function start() {
   const config = loadConfig();
+  log.level = config.LOG_LEVEL;
   if (config.NODE_ENV === "production" && !config.TURNSTILE_SECRET) {
-    console.warn(JSON.stringify({ event: "turnstile_not_configured" }));
+    log.warn({ event: "turnstile_not_configured" });
   }
-  if (config.NODE_ENV === "production" && !config.OPUS_API_KEY) console.warn(JSON.stringify({ event: "opus_whatsapp_not_configured" }));
-  if (config.NODE_ENV === "production" && !config.ADMIN_WHATSAPP_NUMBERS.length) console.warn(JSON.stringify({ event: "admin_whatsapp_numbers_not_set" }));
+  if (config.NODE_ENV === "production" && !config.OPUS_API_KEY) log.warn({ event: "opus_whatsapp_not_configured" });
+  if (config.NODE_ENV === "production" && !config.ADMIN_WHATSAPP_NUMBERS.length) log.warn({ event: "admin_whatsapp_numbers_not_set" });
   await mongoose.connect(config.MONGO_URL, { serverSelectionTimeoutMS: 5000 });
   await Promise.all([secureIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(), careerIndexes(), ipLimitIndexes(), ayushIndexes(), tgmyIndexes(), kathaIndexes(), festivalPaymentIndexes()]);
   if (config.BOE_NOTIFICATIONS_ENABLED) await boeDeliveryIndexes();
@@ -342,19 +215,22 @@ export async function start() {
   if (config.MBMA_NOTIFICATIONS_ENABLED) await mbmaDeliveryIndexes();
   if (config.AG_NOTIFICATIONS_ENABLED) await agDeliveryIndexes();
   warmPosts();
-  startMediaFeedSchedule();
-  const server = createApp(config).listen(config.PORT, config.HOST, () => console.info(JSON.stringify({ event: "server_ready", port: config.PORT })));
+  const stopMedia = startMediaFeedSchedule();
+  const health = createHealth();
+  const server = createApp(config, { health }).listen(config.PORT, config.HOST, () => log.info({ event: "server_ready", port: config.PORT }));
   server.once("close", startBoeNotifications(config));
   server.once("close", startIhexNotifications(config));
   server.once("close", startPhweNotifications(config));
   server.once("close", startMbmaNotifications(config));
   server.once("close", startAviralGangaNotifications(config));
+  server.once("close", stopMedia);
+  registerShutdown({ server, markNotReady: health.markShuttingDown, stopTimers: [stopMedia], disconnect: () => mongoose.disconnect(), timeoutMs: config.SHUTDOWN_TIMEOUT_MS });
   return server;
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   start().catch(error => {
-    console.error(error instanceof Error && error.message.startsWith("Invalid environment:") ? error.message : "Backend startup failed");
+    log.error(error instanceof Error && error.message.startsWith("Invalid environment:") ? error.message : "Backend startup failed");
     process.exitCode = 1;
     void mongoose.disconnect();
   });

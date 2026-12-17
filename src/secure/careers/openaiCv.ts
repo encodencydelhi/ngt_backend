@@ -1,3 +1,4 @@
+import { log } from "../log.ts";
 import { asData, openaiJson } from "./openai.ts";
 
 export interface AIAnalysisOutput {
@@ -140,7 +141,7 @@ ${asData("CV", cvText.slice(0, 40_000))}
 }`;
 
 
-  const ask = async (schema: string): Promise<Record<string, any>> => {
+  const ask = async (schema: string): Promise<Record<string, unknown>> => {
     return openaiJson("You are a precise, unbiased JSON-only HR AI assistant.", `${base}${schema}`, 90_000);
   };
 
@@ -148,7 +149,7 @@ ${asData("CV", cvText.slice(0, 40_000))}
   // Without the match there is no analysis; without the CV details the CV's own sections fill in (see ai.service.ts)
   if (evalRes.status === "rejected") throw evalRes.reason;
   const profile = profileRes.status === "fulfilled" ? profileRes.value : { candidate: {} };
-  if (profileRes.status === "rejected") console.warn("⚠️ OpenAI CV-details request failed:", (profileRes.reason as Error).message);
+  if (profileRes.status === "rejected") log.warn({ event: "openai_cv_details_failed", error: (profileRes.reason as Error).message });
 
-  return { ...profile, ...evalRes.value } as AIAnalysisOutput;
+  return { ...profile, ...evalRes.value } as unknown as AIAnalysisOutput;
 };
