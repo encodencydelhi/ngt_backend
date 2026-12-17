@@ -16,6 +16,7 @@ import { ihexDeliveryIndexes, startIhexNotifications } from "./src/secure/ihexNo
 import { phweDeliveryIndexes, startPhweNotifications } from "./src/secure/phweNotifications.ts";
 import { mbmaDeliveryIndexes, startMbmaNotifications } from "./src/secure/mbmaNotifications.ts";
 import { agDeliveryIndexes, startAviralGangaNotifications } from "./src/secure/aviralGangaNotifications.ts";
+import { bdweDeliveryIndexes, startBdweNotifications } from "./src/secure/bdweNotifications.ts";
 import { createIhweIntake } from "./src/secure/ihweIntake.ts";
 import { createForms, formIndexes, turnstileSelfCheck } from "./src/secure/forms.ts";
 import { createEventTemplateRoutes } from "./src/secure/eventTemplateRoutes.ts";
@@ -214,6 +215,7 @@ export async function start() {
   if (config.PHWE_NOTIFICATIONS_ENABLED) await phweDeliveryIndexes();
   if (config.MBMA_NOTIFICATIONS_ENABLED) await mbmaDeliveryIndexes();
   if (config.AG_NOTIFICATIONS_ENABLED) await agDeliveryIndexes();
+  if (config.BDWE_NOTIFICATIONS_ENABLED) await bdweDeliveryIndexes();
   warmPosts();
   const stopMedia = startMediaFeedSchedule();
   const health = createHealth();
@@ -223,6 +225,7 @@ export async function start() {
   server.once("close", startPhweNotifications(config));
   server.once("close", startMbmaNotifications(config));
   server.once("close", startAviralGangaNotifications(config));
+  server.once("close", startBdweNotifications(config));
   server.once("close", stopMedia);
   registerShutdown({ server, markNotReady: health.markShuttingDown, stopTimers: [stopMedia], disconnect: () => mongoose.disconnect(), timeoutMs: config.SHUTDOWN_TIMEOUT_MS });
   return server;

@@ -42,6 +42,7 @@ import { PUNJAB_HEALTH_WELLNESS_EXPO_PAGE_DEFAULT, PUNJAB_HEALTH_WELLNESS_EXPO_P
 import { AGRITECH_INNOVATE_INDIA_PAGE_DEFAULT, AGRITECH_INNOVATE_INDIA_PAGE_KEY } from "./sitePageDefaultsAgritechInnovateIndia.js";
 import { GLOBAL_HEALTHCARE_AWARDS_PAGE_DEFAULT, GLOBAL_HEALTHCARE_AWARDS_PAGE_KEY } from "./sitePageDefaultsGlobalHealthcareAwards.js";
 import { AVIRAL_GANGA_PAGE_DEFAULT, AVIRAL_GANGA_PAGE_KEY } from "./sitePageDefaultsAviralGanga.js";
+import { BHARAT_DEVELOPMENT_WELFARE_EXPO_PAGE_DEFAULT, BHARAT_DEVELOPMENT_WELFARE_EXPO_PAGE_KEY } from "./sitePageDefaultsBharatDevelopmentWelfareExpo.js";
 
 export const PUBLISH_PROTECTED_SITE_PAGE_KEYS = new Set([
   AROGYA_SANGOSHTHI_PAGE_KEY,
@@ -56,6 +57,7 @@ export const PUBLISH_PROTECTED_SITE_PAGE_KEYS = new Set([
   AGRITECH_INNOVATE_INDIA_PAGE_KEY,
   GLOBAL_HEALTHCARE_AWARDS_PAGE_KEY,
   AVIRAL_GANGA_PAGE_KEY,
+  BHARAT_DEVELOPMENT_WELFARE_EXPO_PAGE_KEY,
 ]);
 
 export const SITE_PAGE_KEYS = ["contactUs", CONTACT_US_FOOTER_PAGE_KEY, "csr", "support", "volunteer", "membership", "studentCampus", "services", "missions", AYUSH_MITRA_PAGE_KEY, "events", "eventLanding", ...PUBLISH_PROTECTED_SITE_PAGE_KEYS, "preBooking", "pastEvents", "donate", ...DONATE_MISSION_PAGE_KEYS, "media", "photos", "tvVideo", "onlineNews", "newsletter", "resources", "blogDetail", "career", "siteLayout", "home", ...Object.keys(SCREEN_COPY_DEFAULTS)];
@@ -68,6 +70,7 @@ export const SITE_PAGE_DEFAULTS = {
   [AGRITECH_INNOVATE_INDIA_PAGE_KEY]: AGRITECH_INNOVATE_INDIA_PAGE_DEFAULT,
   [GLOBAL_HEALTHCARE_AWARDS_PAGE_KEY]: GLOBAL_HEALTHCARE_AWARDS_PAGE_DEFAULT,
   [AVIRAL_GANGA_PAGE_KEY]: AVIRAL_GANGA_PAGE_DEFAULT,
+  [BHARAT_DEVELOPMENT_WELFARE_EXPO_PAGE_KEY]: BHARAT_DEVELOPMENT_WELFARE_EXPO_PAGE_DEFAULT,
   [CONTACT_US_FOOTER_PAGE_KEY]: CONTACT_US_FOOTER_PAGE_DEFAULT,
   [AROGYA_SANGOSHTHI_PAGE_KEY]: AROGYA_SANGOSHTHI_PAGE_DEFAULT,
   [AROGYA_FILM_FESTIVAL_PAGE_KEY]: AROGYA_FILM_FESTIVAL_PAGE_DEFAULT,
@@ -5601,6 +5604,7 @@ export const SITE_PAGE_DEFAULTS = {
           { label: "International Health & Wellness Expo", href: "/event/international-health-wellness-expo", dropdownMenu: "EVENTS" },
           { label: "Punjab Health & Wellness Expo 2018", href: "/event/punjab-health-wellness-expo", dropdownMenu: "EVENTS" },
           { label: "Agritech Innovate India 2027", href: "/event/agritech-innovate-india", dropdownMenu: "EVENTS" },
+          { label: "Bharat Development & Welfare Schemes Expo", href: "/event/bharat-development-welfare-schemes-expo", dropdownMenu: "EVENTS" },
           { label: "The Yogshala Expo", href: "/event/the-yogshala-expo", dropdownMenu: "EVENTS" },
           { label: "Aviral Ganga", href: "/event/aviral-ganga", dropdownMenu: "EVENTS" },
           { label: "MEDIA & PRESS", href: "/media-press", dropdownMenu: "" },
