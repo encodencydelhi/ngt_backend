@@ -1,12 +1,5 @@
 import nodemailer from "nodemailer";
-
-const escapeHtml = (value = "") =>
-  String(value)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+import { renderEventEmailHtml } from "../secure/emailLayout.ts";
 
 const createTransporter = () => {
   const port = parseInt(process.env.SMTP_PORT || "587", 10);
@@ -107,65 +100,69 @@ const TEMPLATE_META = {
 
 export function buildVisitorAgritechEmail(enquiry) {
   const meta = TEMPLATE_META[enquiry.formKey] || TEMPLATE_META.general;
-  const fullName = escapeHtml(enquiry.contactName);
-  const ref = escapeHtml(enquiry.referenceNumber);
+  const fullName = String(enquiry.contactName || "").trim();
+  const ref = String(enquiry.referenceNumber || "").trim();
 
-  const subject = `Agritech Innovate India 2027 | ${meta.enquiryType} received | ${enquiry.referenceNumber}`;
-  const html = `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #fffdf8; border: 1px solid #e1d8ca; border-top: 4px solid #aa3f27; border-radius: 8px; overflow: hidden;">
-      <div style="background: #13283a; color: #ffffff; padding: 20px 24px;">
-        <div style="font-size: 11px; letter-spacing: 0.14em; color: #f2c7aa; text-transform: uppercase; font-weight: 700;">AGRITECH INNOVATE INDIA 2027</div>
-        <div style="font-size: 20px; font-weight: 700; margin-top: 4px;">${escapeHtml(meta.enquiryType)} Received</div>
-        <div style="font-size: 12px; color: #cbd5e1; margin-top: 4px;">21–23 September 2027 | Pragati Maidan, New Delhi</div>
-      </div>
-      <div style="padding: 24px; color: #142839; font-size: 14px; line-height: 1.6;">
-        <p style="margin: 0 0 12px;"><strong>Namo Gange Namaskar, ${fullName} ji.</strong></p>
-        <p style="margin: 0 0 14px;">${escapeHtml(meta.visitorIntro)}</p>
-        <div style="background: #f3e4d1; border: 1px solid #e7d1b7; border-left: 3px solid #aa3f27; border-radius: 6px; padding: 14px 16px; margin-bottom: 16px;">
-          <div style="font-size: 11px; font-weight: 700; color: #9a452d; text-transform: uppercase;">Enquiry Type: ${escapeHtml(meta.enquiryType)}</div>
-          <div style="font-size: 18px; font-weight: 700; color: #142839; margin-top: 4px;">Reference: ${ref}</div>
-        </div>
-        <p style="margin: 0 0 12px;">${escapeHtml(meta.visitorLine)} Your enquiry does not constitute confirmed registration, booking or participation. Please quote your reference when contacting us.</p>
-        <p style="margin: 16px 0 0; color: #536069; font-size: 13px;">
-          Warm regards,<br/>
-          <strong style="color: #142839;">Agritech Innovate India Team | Namo Gange Trust</strong><br/>
-          info@namogange.org | +91 96549 00525
-        </p>
-      </div>
-    </div>
-  `;
-  return { subject, html, templateId: `${meta.id}-V-EM` };
+  const subject = `${meta.enquiryType} received • Agritech Innovate India 2027 • ${ref}`;
+  const text = [
+    `Namo Gange Namaskar, ${fullName} ji.`,
+    "",
+    meta.visitorIntro,
+    "",
+    `Enquiry Type: ${meta.enquiryType}`,
+    `Reference: ${ref}`,
+    "",
+    `${meta.visitorLine} Your enquiry does not constitute confirmed registration, booking or participation. Please quote your reference when contacting us.`,
+    "",
+    "Warm regards,",
+    "Agritech Innovate India Team | Namo Gange Trust",
+    "info@namogange.org | +91 96549 00525",
+  ].join("\n");
+
+  const html = renderEventEmailHtml({
+    subject,
+    department: "Agritech Innovate India 2027",
+    eyebrow: "Agritech Innovate India 2027",
+    headline: `${meta.enquiryType} received`,
+    headlineAccent: "Agritech Innovate India 2027",
+    reference: ref,
+    bodyText: text,
+  });
+
+  return { subject, text, html, templateId: `${meta.id}-V-EM` };
 }
 
 export function buildStaffAgritechEmail(enquiry, crmRecordUrl) {
   const meta = TEMPLATE_META[enquiry.formKey] || TEMPLATE_META.general;
-  const ref = escapeHtml(enquiry.referenceNumber);
-  const queue = escapeHtml(enquiry.assignedQueue || meta.queue);
-  const crmUrl = escapeHtml(crmRecordUrl);
+  const ref = String(enquiry.referenceNumber || "").trim();
+  const queue = String(enquiry.assignedQueue || meta.queue).trim();
 
-  const subject = `New Agritech 2027 ${meta.enquiryType} | ${enquiry.referenceNumber}`;
-  const html = `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #fffdf8; border: 1px solid #e1d8ca; border-top: 4px solid #aa3f27; border-radius: 8px; overflow: hidden;">
-      <div style="background: #13283a; color: #ffffff; padding: 18px 24px;">
-        <div style="font-size: 11px; letter-spacing: 0.14em; color: #f2c7aa; text-transform: uppercase; font-weight: 700;">${escapeHtml(meta.id)}-S-EM &middot; STAFF NOTIFICATION</div>
-        <div style="font-size: 19px; font-weight: 700; margin-top: 4px;">New Agritech 2027 ${escapeHtml(meta.enquiryType)}</div>
-      </div>
-      <div style="padding: 24px; color: #142839; font-size: 14px; line-height: 1.6;">
-        <p style="margin: 0 0 12px;"><strong>Dear Team,</strong></p>
-        <p style="margin: 0 0 14px;">${escapeHtml(meta.staffIntro)}</p>
-        <div style="background: #f3e9dc; border: 1px solid #eadcc9; border-radius: 6px; padding: 14px 16px; margin-bottom: 16px;">
-          <div><strong>Enquiry Type:</strong> ${escapeHtml(meta.enquiryType)} | <strong>Reference:</strong> ${ref}</div>
-          <div style="margin-top: 4px;"><strong>Assigned queue:</strong> ${queue}</div>
-          <div style="margin-top: 4px;"><strong>CRM record:</strong> <a href="${crmUrl}" style="color: #aa3f27;">${crmUrl}</a></div>
-        </div>
-        <p style="margin: 0 0 14px;"><strong>Action:</strong> ${escapeHtml(meta.staffAction)}</p>
-        <p style="margin: 16px 0 0; color: #536069; font-size: 13px;">
-          Namo Gange Trust | Agritech Enquiry Desk
-        </p>
-      </div>
-    </div>
-  `;
-  return { subject, html, templateId: `${meta.id}-S-EM` };
+  const subject = `[Agritech 2027] New ${meta.enquiryType} • ${ref}`;
+  const text = [
+    "Dear Team,",
+    "",
+    meta.staffIntro,
+    "",
+    `Enquiry Type: ${meta.enquiryType}`,
+    `Reference: ${ref}`,
+    `Contact: ${enquiry.contactName} (${enquiry.email}${enquiry.mobile ? `, ${enquiry.mobile}` : ""})`,
+    `Assigned Queue: ${queue}`,
+    "",
+    `Action: ${meta.staffAction}`,
+  ].join("\n");
+
+  const html = renderEventEmailHtml({
+    subject,
+    department: "Agritech Innovate India 2027",
+    eyebrow: "Internal · Agritech Desk",
+    headline: `New ${meta.enquiryType}`,
+    headlineAccent: ref,
+    reference: ref,
+    bodyText: text,
+    actionUrl: crmRecordUrl,
+  });
+
+  return { subject, text, html, templateId: `${meta.id}-S-EM` };
 }
 
 export async function sendAgritechEnquiryEmails(enquiry) {
@@ -183,6 +180,7 @@ export async function sendAgritechEnquiryEmails(enquiry) {
       from: fromAddress,
       to: enquiry.email,
       subject: visitorPayload.subject,
+      text: visitorPayload.text,
       html: visitorPayload.html,
     }),
     transporter.sendMail({
@@ -190,6 +188,7 @@ export async function sendAgritechEnquiryEmails(enquiry) {
       to: teamEmail,
       replyTo: enquiry.email,
       subject: staffPayload.subject,
+      text: staffPayload.text,
       html: staffPayload.html,
     }),
   ]);

@@ -1,3 +1,4 @@
+import { log } from "../log.ts";
 import mammoth from "mammoth";
 
 export interface ExtractedPhoto {
@@ -170,7 +171,7 @@ export async function extractPhotoFromCv(
       return await extractDocxPhoto(buffer);
     }
   } catch (error) {
-    console.warn("⚠️ CV photo extraction failed:", (error as Error).message);
+    log.warn({ event: "cv_photo_extraction_failed", error: (error as Error).message });
   }
 
   return null;

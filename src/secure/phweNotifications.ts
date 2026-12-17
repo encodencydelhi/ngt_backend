@@ -1,9 +1,11 @@
+import { log } from "./log.ts";
 import type { ObjectId } from "mongodb";
 import type { Config } from "./env.ts";
 import { phweInbox } from "./phweIntake.ts";
 import copy from "./phweMessageCopy.json" with { type: "json" };
 import { database } from "./store.ts";
 import { mail } from "./mail.ts";
+import { renderEventEmailHtml } from "./emailLayout.ts";
 import { media360Configured, sendWhatsApp } from "./whatsapp.ts";
 import { sendPhweMedia360WhatsApp } from "./phweMetaTemplates.ts";
 import { siteSettings } from "./siteSettings.ts";
@@ -78,7 +80,23 @@ export function buildPhweMessage(row: Row, channel: Channel, config: Config) {
   const tokens = [...(subject + "\n" + source).matchAll(/\{\{([a-z_]+)\}\}/g)];
   if (tokens.some(([, key]) => !String(values[key] ?? "").trim() || /\{\{|\}\}/.test(String(values[key])))) return null;
   const fill = (value: string) => value.replace(/\{\{([a-z_]+)\}\}/g, (_, key: string) => String(values[key]));
-  return { subject: fill(subject).replace(/[\r\n]/g, " "), text: fill(source) };
+  const filledSubject = fill(subject).replace(/[\r\n]/g, " ");
+  const text = fill(source);
+  const isEmail = channel === "visitorEmail" || channel === "staffEmail";
+  const headline = filledSubject.split(" | ")[1] || "Punjab Expo 2018";
+  const html = isEmail
+    ? renderEventEmailHtml({
+        subject: filledSubject,
+        department: "Punjab Expo 2018",
+        eyebrow: channel === "staffEmail" ? "Internal · Archive Desk" : "Punjab Health & Wellness Expo 2018",
+        headline,
+        headlineAccent: channel === "staffEmail" ? row.reference : "Punjab Expo 2018",
+        reference: row.reference,
+        bodyText: text,
+        actionUrl: channel === "staffEmail" ? String(values.record_url || "") : undefined,
+      })
+    : undefined;
+  return { subject: filledSubject, text, html };
 }
 
 const lease = 5 * 60_000;
@@ -103,6 +121,7 @@ async function work(config: Config) {
       if (message) {
         if (channel === "visitorEmail" || channel === "staffEmail") {
           await mail(config, channel === "visitorEmail" ? row.email : staffEmail(config)!, message.subject, message.text, {
+            html: message.html,
             replyTo: "info@namogange.org",
           });
           state = "sent";
@@ -160,7 +179,7 @@ export function startPhweNotifications(config: Config) {
     if (running) return;
     running = true;
     try { await work(config); }
-    catch { console.warn(JSON.stringify({ event: "phwe_delivery_worker_unavailable" })); }
+    catch { log.warn({ event: "phwe_delivery_worker_unavailable" }); }
     finally { running = false; }
   }, 3000);
   timer.unref();

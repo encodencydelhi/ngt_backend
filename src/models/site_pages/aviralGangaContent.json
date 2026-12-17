@@ -1,0 +1,382 @@
+{
+  "hero": {
+    "isActive": true,
+    "eyebrow": "NATURE & ENVIRONMENT • NAMO GANGE TRUST",
+    "titleLead": "Aviral",
+    "titleAccent": "Ganga",
+    "subtitle": "One Step for Clean Ganga",
+    "description": "The Ganga sustains lives, nourishes communities and carries centuries of living heritage. Let us honour her by protecting her banks, keeping her waters free from waste and inspiring a generation of responsible citizens.",
+    "primaryCtaLabel": "Become a Ganga Volunteer →",
+    "secondaryCtaLabel": "Support the Mission",
+    "secondaryCtaHref": "/donate/aviral-ganga",
+    "tertiaryCtaLabel": "CSR Partnership",
+    "tertiaryCtaHref": "#csr",
+    "hindiTagline": "अविरल गंगा। निर्मल गंगा। हमारी सामूहिक जिम्मेदारी",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797486818/site_pages/defaults/aviral-ganga/hero.webp",
+    "imageAlt": "Mother and daughter praying beside the Ganga at sunrise"
+  },
+  "quickActions": {
+    "isActive": true,
+    "items": [
+      {
+        "title": "Give your time",
+        "subtitle": "Volunteer in your community",
+        "actionType": "volunteer"
+      },
+      {
+        "title": "Bring people together",
+        "subtitle": "Propose a Ganga awareness drive",
+        "actionType": "drive"
+      },
+      {
+        "title": "Make a contribution",
+        "subtitle": "Support river and ghat care",
+        "actionType": "anchor",
+        "href": "/donate/aviral-ganga"
+      }
+    ]
+  },
+  "about": {
+    "isActive": true,
+    "eyebrow": "ABOUT AVIRAL GANGA",
+    "heading": "A river is more than water. It is life.",
+    "paragraph1": "Aviral Ganga is an environmental mission of Namo Gange Trust that encourages public responsibility for the Ganga and its ghats. The initiative brings the message of a clean, freely flowing river to people through education, dialogue and community participation.",
+    "paragraph2": "Our approach connects respect for nature with everyday actions, including education on water conservation and responsible care for rivers, ponds and other water bodies. By reducing litter, promoting thoughtful practices on riverbanks and involving young people, families, institutions and communities, we seek to turn awareness into lasting responsibility.",
+    "quote": "“The Ganga belongs to everyone. Caring for her is a responsibility we share.”",
+    "ctaLabel": "Explore Our Work →",
+    "ctaHref": "#work",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797486821/site_pages/defaults/aviral-ganga/img04.webp",
+    "imageAlt": "A mother and child look across the Ganga",
+    "caption": "A living river is a legacy we must leave for the generations to come."
+  },
+  "vision": {
+    "isActive": true,
+    "eyebrow": "OUR PURPOSE",
+    "heading": "A cleaner river. A more conscious society.",
+    "description": "We aim to foster a culture of environmental responsibility that respects the river, its ecosystems and the communities that depend on it.",
+    "items": [
+      {
+        "title": "Our Vision",
+        "description": "A Ganga respected, protected and cherished by generations, supported by informed communities committed to river and ghat conservation."
+      },
+      {
+        "title": "Our Mission",
+        "description": "Mobilise people through environmental education, awareness, collective action and responsible everyday practices to support a cleaner Ganga."
+      },
+      {
+        "title": "Our Commitment",
+        "description": "Encourage dignity, safety and transparency in community initiatives, while working with relevant local bodies and responsible partners."
+      }
+    ]
+  },
+  "challenges": {
+    "isActive": true,
+    "eyebrow": "WHY IT MATTERS",
+    "heading": "Our choices shape the river’s future.",
+    "description": "Environmental protection starts with understanding the pressures on the river and doing what we can responsibly change.",
+    "items": [
+      {
+        "title": "Plastic & litter",
+        "description": "Discarded packaging and other waste can enter waterways and harm river habitats. Reduce single-use items and dispose of waste responsibly."
+      },
+      {
+        "title": "Wastewater pollution",
+        "description": "Untreated wastewater can threaten river health. Community awareness and appropriate reporting help support responsible solutions."
+      },
+      {
+        "title": "Ghat hygiene",
+        "description": "Shared public spaces require collective care, safe waste collection and respect for visitors and local communities."
+      },
+      {
+        "title": "Responsible rituals",
+        "description": "Respect spiritual traditions while encouraging environmentally considerate offerings and keeping non-biodegradable items out of the river."
+      }
+    ]
+  },
+  "engagement": {
+    "isActive": true,
+    "eyebrow": "AREAS OF ENGAGEMENT",
+    "heading": "From awareness to action.",
+    "description": "Ways to get involved in Aviral Ganga, subject to local coordination, permissions and available resources.",
+    "items": [
+      {
+        "title": "River & Ghat Care",
+        "description": "Community-led clean-up and waste awareness activities, with safe collection practices and coordination with designated disposal partners.",
+        "ctaLabel": "Propose a Clean-up →",
+        "interest": "River & Ghat Care",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797486823/site_pages/defaults/aviral-ganga/area-river-care.webp",
+        "imageAlt": "Community volunteers at a riverbank cleanup"
+      },
+      {
+        "title": "School & Community Outreach",
+        "description": "Interactive education, talks and activities encouraging pupils, teachers and local residents to adopt a lifelong responsibility for water and nature.",
+        "ctaLabel": "Invite the Team →",
+        "interest": "School & Community Outreach",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797486825/site_pages/defaults/aviral-ganga/area-education.webp",
+        "imageAlt": "Environmental educator with schoolchildren beside the river"
+      },
+      {
+        "title": "Public Dialogue & Awareness",
+        "description": "Use workshops, discussions, public gatherings, cultural programmes and responsible digital communication to strengthen awareness for Aviral and Nirmal Ganga.",
+        "ctaLabel": "Organise a Programme →",
+        "interest": "Public Dialogue & Awareness",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797486826/site_pages/defaults/aviral-ganga/area-community.webp",
+        "imageAlt": "Community volunteers coming together"
+      }
+    ]
+  },
+  "water": {
+    "isActive": true,
+    "eyebrow": "BEYOND THE RIVERBANKS",
+    "heading": "Clean rivers. Healthy water bodies.",
+    "description": "Care for the Ganga also means protecting the water systems around us. Aviral Ganga encourages awareness and responsible action for healthy rivers, ponds and other water bodies.",
+    "ctaLabel": "Propose a Water Initiative →",
+    "interest": "Water Conservation & Rejuvenation",
+    "items": [
+      {
+        "title": "Water conservation",
+        "description": "Promote everyday water-saving practices, responsible water use and awareness of the value of freshwater resources."
+      },
+      {
+        "title": "River & pond rejuvenation",
+        "description": "Encourage community discussions and carefully planned cleaning or restoration activities in partnership with appropriate local bodies and technical expertise."
+      },
+      {
+        "title": "Learning & public dialogue",
+        "description": "Develop community workshops, educational events, conferences and dialogues on water management, sustainable practices and local responsibility."
+      }
+    ]
+  },
+  "journey": {
+    "isActive": true,
+    "eyebrow": "OUR JOURNEY",
+    "heading": "A longstanding commitment.",
+    "description": "Documented references show the mission’s presence over the years. We will publish detailed verified outcomes and activity records as they are available.",
+    "items": [
+      {
+        "year": "2016",
+        "description": "Aviral Ganga was mentioned among the Trust’s activities in a published educational institution newsletter."
+      },
+      {
+        "year": "2018",
+        "description": "A public volunteer account describes involvement in awareness efforts through the Aviral Ganga mission."
+      },
+      {
+        "year": "2025–26",
+        "description": "The initiative continues to feature in Namo Gange’s exhibition publications, with its identity focused on clean Ganga."
+      }
+    ],
+    "referencesLabel": "References",
+    "references": [
+      {
+        "label": "I.T.S. Newsletter (2016)",
+        "href": "https://pg.its.edu.in/sites/default/files/ITS-NEWSLETTER-April-July-2016.pdf#page=14"
+      },
+      {
+        "label": "Public volunteer account (2018)",
+        "href": "https://au.linkedin.com/in/abhinavk252"
+      },
+      {
+        "label": "Expo brochure",
+        "href": "https://namogangewellness.com/pdf/the-yogshala-expo-broucher-2025.pdf#page=16"
+      },
+      {
+        "label": "Mission directory",
+        "href": "/activities/missions"
+      }
+    ]
+  },
+  "pledge": {
+    "isActive": true,
+    "heading": "Protecting Maa Ganga starts with one conscious decision.",
+    "description": "Make a personal commitment to reduce waste, respect our rivers and inspire others.",
+    "ctaLabel": "Take the Ganga Pledge →"
+  },
+  "volunteer": {
+    "isActive": true,
+    "eyebrow": "VOLUNTEER WITH US",
+    "heading": "Your time can make a difference.",
+    "description": "Whether you are a student, professional, homemaker, teacher or community leader, there is a meaningful way to contribute.",
+    "primaryCtaLabel": "Join as a Volunteer →",
+    "secondaryCtaLabel": "Official Registration",
+    "secondaryCtaHref": "/join/volunteer",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797498216/site_pages/defaults/aviral-ganga/volunteer-group.webp",
+    "imageAlt": "A group of environmental volunteers",
+    "items": [
+      {
+        "title": "Field volunteering",
+        "description": "Assist in coordinated awareness drives and community activities."
+      },
+      {
+        "title": "Education & communication",
+        "description": "Help create learning activities, spread responsible messages and engage schools."
+      },
+      {
+        "title": "Skills-based support",
+        "description": "Contribute photography, design, research, event coordination or outreach expertise."
+      },
+      {
+        "title": "Community mobilisation",
+        "description": "Build local support networks and help connect like-minded citizens."
+      }
+    ]
+  },
+  "communities": {
+    "isActive": true,
+    "eyebrow": "COLLECTIVE RESPONSIBILITY",
+    "heading": "Bring your community into the mission.",
+    "description": "Invite your school, college, resident welfare association, institution or local group to start a conversation and plan a responsible activity.",
+    "items": [
+      {
+        "title": "Schools & Colleges",
+        "description": "Propose student awareness sessions, environment clubs, youth engagement and educational workshops.",
+        "ctaLabel": "School Partnership",
+        "interest": "School & Community Outreach"
+      },
+      {
+        "title": "Local Communities",
+        "description": "Engage RWAs, community groups and local volunteers in coordinated practices for cleaner public spaces.",
+        "ctaLabel": "Community Enquiry",
+        "interest": "Local Community Activity"
+      },
+      {
+        "title": "Spiritual & Social Groups",
+        "description": "Use gatherings, dialogues and cultural programmes to promote respect for nature and responsible conduct.",
+        "ctaLabel": "Collaborate with Us",
+        "interest": "Spiritual & Social Outreach"
+      }
+    ]
+  },
+  "csr": {
+    "isActive": true,
+    "eyebrow": "CSR & INSTITUTIONAL PARTNERSHIPS",
+    "heading": "Partner for measurable environmental action.",
+    "description": "We invite corporates, foundations and institutions to explore responsible collaboration with Namo Gange Trust, designed around mutually agreed scope, budget, safety, governance and reporting.",
+    "primaryCtaLabel": "Discuss a CSR Project →",
+    "secondaryCtaLabel": "Official CSR Page",
+    "secondaryCtaHref": "/csr-partnerships",
+    "note": "CSR eligibility, documentation and any proposed budget will be reviewed by the Trust before commitments are made.",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797486828/site_pages/defaults/aviral-ganga/img09.webp",
+    "imageAlt": "Community representatives discussing a river conservation project",
+    "items": [
+      {
+        "title": "Environmental education programmes",
+        "description": "Support awareness materials, learning sessions and community outreach."
+      },
+      {
+        "title": "Community mobilisation & employee volunteering",
+        "description": "Plan coordinated activities with appropriate local permissions."
+      },
+      {
+        "title": "Project monitoring & reporting",
+        "description": "Define agreed deliverables, reporting schedules and evidence of activity before implementation."
+      }
+    ]
+  },
+  "donate": {
+    "isActive": true,
+    "eyebrow": "SUPPORT THE MISSION",
+    "heading": "Small acts. Shared hope.",
+    "description": "Your contribution can help the Trust plan awareness activities, community engagement, responsible cleanup support and communication resources.",
+    "cardHeading": "Contribute to Aviral Ganga",
+    "cardDescription": "Choose an indicative amount to express your support, or visit the Trust’s official donation page.",
+    "presets": [
+      500,
+      1000,
+      2500,
+      5000
+    ],
+    "defaultAmount": 1000,
+    "primaryCtaLabel": "Express Donation Interest →",
+    "secondaryCtaLabel": "Official Donation Page",
+    "secondaryCtaHref": "/donate/aviral-ganga",
+    "note": "Express your indicative contribution preference, or use the Trust’s official donation page for verified online contributions.",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797486820/site_pages/defaults/aviral-ganga/about.webp",
+    "imageAlt": "Volunteers cleaning a riverbank"
+  },
+  "gallery": {
+    "isActive": true,
+    "eyebrow": "THE SPIRIT OF THE MISSION",
+    "heading": "People. Nature. Purpose.",
+    "description": "Explore the spirit of river care, environmental education and community participation through these illustrative campaign visuals.",
+    "footnote": "Illustrative campaign visuals representing Aviral Ganga community themes.",
+    "items": [
+      {
+        "title": "River & ghat care",
+        "caption": "Collective care for the riverbanks",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797498216/site_pages/defaults/aviral-ganga/gallery-river-care.webp",
+        "imageAlt": "Community volunteers at a riverbank cleanup"
+      },
+      {
+        "title": "Education for a cleaner future",
+        "caption": "Environmental education for the next generation",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797498217/site_pages/defaults/aviral-ganga/gallery-education.webp",
+        "imageAlt": "Students learning about water conservation"
+      },
+      {
+        "title": "Community in action",
+        "caption": "Working together for a shared cause",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797498218/site_pages/defaults/aviral-ganga/gallery-community.webp",
+        "imageAlt": "Volunteers together after environmental work"
+      }
+    ]
+  },
+  "faq": {
+    "isActive": true,
+    "eyebrow": "FREQUENTLY ASKED QUESTIONS",
+    "heading": "Your questions, answered.",
+    "description": "Learn how to take part in the mission, support an activity or connect your organisation with Namo Gange Trust.",
+    "ctaLabel": "Contact the Trust →",
+    "ctaHref": "/contact",
+    "items": [
+      {
+        "question": "What is Aviral Ganga?",
+        "answer": "It is a Nature & Environment mission of Namo Gange Trust, promoting responsible river and ghat care through awareness and community involvement."
+      },
+      {
+        "question": "Who can volunteer?",
+        "answer": "Students, professionals, homemakers, teachers and community members who want to contribute responsibly can register their interest."
+      },
+      {
+        "question": "Can I organise a cleanliness drive in my city?",
+        "answer": "Yes. Share your proposed location, group details and preferred timing through the community activity form for local coordination and approval."
+      },
+      {
+        "question": "Can schools or colleges participate?",
+        "answer": "Yes. Educational institutions can invite the team for awareness talks, environment club sessions and student workshops."
+      },
+      {
+        "question": "Where are activities conducted?",
+        "answer": "Activities are planned across riverbanks, ghats, campuses and community spaces subject to local permissions and volunteer coordination."
+      },
+      {
+        "question": "Can my organisation support the mission through CSR?",
+        "answer": "Yes. Corporates, foundations and institutions can submit a CSR enquiry to discuss mutually agreed scope, governance and reporting."
+      },
+      {
+        "question": "Can I donate specifically for Aviral Ganga?",
+        "answer": "Yes. You can express donation interest here or contribute directly on the Trust’s official Aviral Ganga donation page."
+      },
+      {
+        "question": "Do I need prior environmental experience?",
+        "answer": "No prior experience is required. Volunteers receive guidance on safe, respectful participation."
+      },
+      {
+        "question": "Can I support without attending an activity?",
+        "answer": "Yes. You can take the Ganga pledge, share awareness messages, or support the mission through contributions or institutional outreach."
+      },
+      {
+        "question": "How can I receive updates?",
+        "answer": "You can opt in to updates while submitting an enquiry or follow the Trust’s official announcements."
+      }
+    ]
+  },
+  "joinRibbon": {
+    "isActive": true,
+    "heading": "Let us leave a cleaner Ganga for the next generation.",
+    "description": "One river. One shared responsibility. One step at a time.",
+    "primaryCtaLabel": "Join the Mission",
+    "secondaryCtaLabel": "Support Our Work",
+    "secondaryCtaHref": "/donate/aviral-ganga"
+  }
+}

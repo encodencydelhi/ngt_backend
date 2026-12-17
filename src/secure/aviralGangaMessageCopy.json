@@ -1,0 +1,42 @@
+{
+  "AG-VOL": {
+    "visitorEmailSubject": "Volunteer interest received | {{reference}}",
+    "visitorEmail": "Dear {{full_name}},\n\nNamo Gange Namaskar. Thank you for offering your time to Aviral Ganga. We have received your volunteer interest.\n\nReference: {{reference}}\n\nOur volunteer coordination team will review your interests and availability. Participation and activity scheduling are subject to confirmation.\n\nFor more information: {{official_url}}\n\nWarm regards,\nAviral Ganga Team\nNamo Gange Trust",
+    "visitorWhatsApp": "Namo Gange Namaskar, {{full_name}}. Thank you for offering your time to Aviral Ganga. We have received your volunteer interest.\nReference: {{reference}}\nOur team will review your interest and availability before confirming a suitable activity.\nMore information: {{official_url}}\nAviral Ganga | Namo Gange Trust",
+    "staffEmailSubject": "New volunteer registration | {{reference}}",
+    "staffEmail": "Dear Volunteer Coordination Team,\n\nA new volunteer interest has been received. Review the applicant's city, selected role, availability and any skills or message. Contact the applicant through the approved channel and confirm suitability before assigning an activity.\n\nReference: {{reference}}\nSecure record: {{record_url}}\n\nPlease update the record after appropriate follow-up.\n\nAviral Ganga | Namo Gange Trust",
+    "staffWhatsApp": "Namo Gange Namaskar. A new volunteer registration has been recorded.\nReference: {{reference}}\nReview volunteer interest and availability; coordinate the next step.\nSecure record: {{record_url}}\nAviral Ganga | Namo Gange Trust"
+  },
+  "AG-DRV": {
+    "visitorEmailSubject": "Community activity enquiry received | {{reference}}",
+    "visitorEmail": "Dear {{full_name}},\n\nNamo Gange Namaskar. Thank you for proposing a community activity for Aviral Ganga. We have received your enquiry.\n\nReference: {{reference}}\n\nOur community coordination team will review your proposal, preferred location and potential participation. An activity is confirmed only after scope, permissions, safety and logistics are agreed.\n\nFor more information: {{official_url}}\n\nWarm regards,\nAviral Ganga Team\nNamo Gange Trust",
+    "visitorWhatsApp": "Namo Gange Namaskar, {{full_name}}. Thank you for proposing a community activity for Aviral Ganga. We have received your enquiry.\nReference: {{reference}}\nOur team will review your proposal. Activities are subject to approval and local coordination.\nMore information: {{official_url}}\nAviral Ganga | Namo Gange Trust",
+    "staffEmailSubject": "New community activity enquiry | {{reference}}",
+    "staffEmail": "Dear Community & Field Coordination Team,\n\nA new community activity enquiry has been received. Review the organisation, location, activity type, preferred date (if provided), approximate participation and proposed details. Coordinate permissions, safety and logistics before confirming any activity.\n\nReference: {{reference}}\nSecure record: {{record_url}}\n\nPlease update the record after appropriate follow-up.\n\nAviral Ganga | Namo Gange Trust",
+    "staffWhatsApp": "Namo Gange Namaskar. A new community activity enquiry has been recorded.\nReference: {{reference}}\nReview proposed activity, location, permissions and capacity; coordinate follow-up.\nSecure record: {{record_url}}\nAviral Ganga | Namo Gange Trust"
+  },
+  "AG-CSR": {
+    "visitorEmailSubject": "CSR and partnership enquiry received | {{reference}}",
+    "visitorEmail": "Dear {{full_name}},\n\nNamo Gange Namaskar. Thank you for considering a partnership with Namo Gange Trust through Aviral Ganga. We have received your CSR enquiry.\n\nReference: {{reference}}\n\nOur partnerships team will review your organisation's interests and proposed scope to explore suitable opportunities. Any project, budget, reporting and statutory eligibility will be subject to mutual review and approval.\n\nFor more information: {{official_url}}\n\nWarm regards,\nAviral Ganga Team\nNamo Gange Trust",
+    "visitorWhatsApp": "Namo Gange Namaskar, {{full_name}}. Thank you for considering a partnership with Namo Gange Trust through Aviral Ganga. We have received your CSR enquiry.\nReference: {{reference}}\nOur partnerships team will review your proposal to explore suitable opportunities.\nMore information: {{official_url}}\nAviral Ganga | Namo Gange Trust",
+    "staffEmailSubject": "New CSR & partnership enquiry | {{reference}}",
+    "staffEmail": "Dear CSR & Partnerships Team,\n\nA new CSR and partnership enquiry has been received. Review the organisation, designation, interest, indicative budget (if provided) and proposal. Connect through approved channels to assess alignment, governance and project requirements. Do not promise statutory eligibility or funding terms before review.\n\nReference: {{reference}}\nSecure record: {{record_url}}\n\nPlease update the record after appropriate follow-up.\n\nAviral Ganga | Namo Gange Trust",
+    "staffWhatsApp": "Namo Gange Namaskar. A new CSR & partnership enquiry has been recorded.\nReference: {{reference}}\nReview the partnership scope and coordinate a CSR discussion; no eligibility commitment.\nSecure record: {{record_url}}\nAviral Ganga | Namo Gange Trust"
+  },
+  "AG-DON": {
+    "visitorEmailSubject": "Donation interest received | {{reference}}",
+    "visitorEmail": "Dear {{full_name}},\n\nNamo Gange Namaskar. Thank you for expressing your interest in supporting Aviral Ganga. We have received your indicative contribution preference.\n\nReference: {{reference}}\n\nThis is an expression of interest only, not a payment, donation receipt or tax-benefit confirmation. Please use the Trust's approved donation process for any actual contribution. Our team can assist with the next steps.\n\nFor more information: {{official_url}}\n\nWarm regards,\nAviral Ganga Team\nNamo Gange Trust",
+    "visitorWhatsApp": "Namo Gange Namaskar, {{full_name}}. Thank you for expressing your interest in supporting Aviral Ganga. We have received your indicative contribution preference.\nReference: {{reference}}\nThis is not a payment or donation receipt. Please use the Trust's approved donation process.\nMore information: {{official_url}}\nAviral Ganga | Namo Gange Trust",
+    "staffEmailSubject": "New donation interest | {{reference}}",
+    "staffEmail": "Dear Donor Relations / Finance Team,\n\nA new donation interest has been received. Review the indicative contribution amount and any designation preference. No payment has been recorded through this form. Direct the donor to the approved payment process and reconcile any actual payment separately; issue receipts only after verification.\n\nReference: {{reference}}\nSecure record: {{record_url}}\n\nPlease update the record after appropriate follow-up.\n\nAviral Ganga | Namo Gange Trust",
+    "staffWhatsApp": "Namo Gange Namaskar. A new donation interest has been recorded.\nReference: {{reference}}\nReview contribution interest; direct to approved donation process. No payment received.\nSecure record: {{record_url}}\nAviral Ganga | Namo Gange Trust"
+  },
+  "AG-PLG": {
+    "visitorEmailSubject": "Thank you for taking the Ganga pledge | {{reference}}",
+    "visitorEmail": "Dear {{full_name}},\n\nNamo Gange Namaskar. Thank you for taking the Aviral Ganga pledge and committing to responsible environmental practices.\n\nReference: {{reference}}\n\nYour commitment reminds us that cleaner rivers begin with everyday choices. Avoid littering, reduce disposable plastic, respect our rivers and encourage responsible behaviour in your community.\n\nFor more information: {{official_url}}\n\nWarm regards,\nAviral Ganga Team\nNamo Gange Trust",
+    "visitorWhatsApp": "",
+    "staffEmailSubject": "New Ganga pledge | {{reference}}",
+    "staffEmail": "Dear Community Engagement Team,\n\nA new Aviral Ganga pledge has been recorded. Record the pledge in the mission's aggregate reporting. Email the acknowledgement only if an email address was supplied and the approved communication requirements are satisfied. The form does not request a mobile number.\n\nReference: {{reference}}\nSecure record: {{record_url}}\n\nPlease update the record after appropriate follow-up.\n\nAviral Ganga | Namo Gange Trust",
+    "staffWhatsApp": "Namo Gange Namaskar. A new Ganga pledge has been recorded.\nReference: {{reference}}\nRecord the pledge; send email acknowledgement only when eligible.\nSecure record: {{record_url}}\nAviral Ganga | Namo Gange Trust"
+  }
+}

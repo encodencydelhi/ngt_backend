@@ -7,9 +7,15 @@ const origin = z.string().url().refine(value => {
   return ["http:", "https:"].includes(url.protocol) && value === url.origin;
 }, "Use an exact browser origin without a trailing slash");
 
+export const logLevelSchema = z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]);
+export type LogLevel = z.infer<typeof logLevelSchema>;
+export const defaultLogLevel = (mode?: string): LogLevel => mode === "test" ? "warn" : "info";
+
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  LOG_LEVEL: logLevelSchema.optional(),
   PORT: z.coerce.number().int().min(1).max(65535),
+  SHUTDOWN_TIMEOUT_MS: z.coerce.number().int().min(1).max(9000).default(8000),
   HOST: z.string().min(1),
   MONGO_URL: z.string().regex(/^mongodb(?:\+srv)?:\/\//),
   ADMIN_ORIGIN: origin,
@@ -59,6 +65,18 @@ const schema = z.object({
   PHWE_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
   PHWE_STAFF_EMAIL: optional.pipe(z.email().optional()),
   PHWE_STAFF_WHATSAPP: optional.pipe(z.string().regex(/^\+[1-9]\d{7,14}$/).optional()),
+  // Meri Beti Mera Abhiman mission enquiries: acknowledgements and team alerts (src/secure/mbmaNotifications.ts).
+  // The staff email falls back to FORM_NOTIFY_EMAIL until NGT confirms the mission recipients.
+  MBMA_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
+  MBMA_STAFF_EMAIL: optional.pipe(z.email().optional()),
+  MBMA_STAFF_WHATSAPP: optional.pipe(z.string().regex(/^\+[1-9]\d{7,14}$/).optional()),
+  // Bharat Development & Govt. Welfare Schemes Expo enquiries (src/secure/bdweNotifications.ts); staff email falls back to FORM_NOTIFY_EMAIL
+  BDWE_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
+  BDWE_STAFF_EMAIL: optional.pipe(z.email().optional()),
+  BDWE_STAFF_WHATSAPP: optional.pipe(z.string().regex(/^\+[1-9]\d{7,14}$/).optional()),
+  AG_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("true").transform(value => value === "true"),
+  AG_STAFF_EMAIL: optional.pipe(z.email().optional()),
+  AG_STAFF_WHATSAPP: optional.pipe(z.string().regex(/^\+[1-9]\d{7,14}$/).optional()),
   MEDIA360_API_BASE_URL: z.string().trim().url().refine(v => v.startsWith("https://"), "HTTPS required").default("https://omniapi.vruumcab.com/api/v1/public/v1"),
   MEDIA360_API_KEY: optional,
   PASSWORD_BREACH_URL: optional.pipe(z.url().optional()),
@@ -90,7 +108,7 @@ const schema = z.object({
     if (!value.SMTP_HOST || !value.SMTP_PORT || !value.SMTP_FROM || !value.SMTP_USER || !value.SMTP_PASS) reject("SMTP_HOST", "Configure SMTP");
     if (!value.PASSWORD_BREACH_URL) reject("PASSWORD_BREACH_URL", "Configure the HTTPS password breach prefix service");
   }
-});
+}).transform(value => ({ ...value, LOG_LEVEL: value.LOG_LEVEL ?? defaultLogLevel(value.NODE_ENV) }));
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   const parsed = schema.safeParse(env);

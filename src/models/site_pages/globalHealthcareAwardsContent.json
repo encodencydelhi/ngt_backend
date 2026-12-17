@@ -1,0 +1,580 @@
+{
+  "hero": {
+    "isActive": true,
+    "editionPill": "4TH EDITION · 2027",
+    "accessibleTitle": "Namo Gange Global Healthcare Excellence Award",
+    "logoImage": "/event/global-healthcare-excellence-awards/ngha-logo.png",
+    "logoImageAlt": "Namo Gange Global Healthcare Excellence Award",
+    "logoDarkImage": "/event/global-healthcare-excellence-awards/ngha-logo-dark.png",
+    "tagline": "Honouring excellence across healthcare, AYUSH and holistic wellness.",
+    "dates": "19–21 AUGUST 2027",
+    "datesNote": "During the 10th IHWE",
+    "venue": "Hall No. 12, Pragati Maidan",
+    "venueCity": "New Delhi, India",
+    "primaryCtaLabel": "Nomination Enquiry",
+    "secondaryCtaLabel": "Explore Award Categories",
+    "secondaryCtaHref": "#award-categories",
+    "organiserTitle": "Organised by Namo Gange Trust",
+    "organiserSub": "Held alongside the International Health & Wellness Expo.",
+    "organiserNote": "Exact awards ceremony date and time to be announced.",
+    "trophyImage": "/event/global-healthcare-excellence-awards/hero-trophy-hd.webp",
+    "trophyImageAlt": "Golden Namo Gange Global Healthcare Excellence Award trophy illuminated on stage",
+    "items": [
+      { "label": "Upcoming Edition", "href": "#upcoming-edition" },
+      { "label": "About", "href": "#about" },
+      { "label": "Award Categories", "href": "#award-categories" },
+      { "label": "Eligibility", "href": "#eligibility" },
+      { "label": "Nomination", "href": "#nomination" },
+      { "label": "Selection", "href": "#selection" },
+      { "label": "Past Editions", "href": "#past-editions" },
+      { "label": "Partnerships", "href": "#partnerships" },
+      { "label": "FAQs", "href": "#faqs" },
+      { "label": "Contact", "href": "#contact" }
+    ]
+  },
+  "upcoming": {
+    "isActive": true,
+    "eyebrow": "UPCOMING EVENT",
+    "heading": "Namo Gange Global Healthcare Excellence Award",
+    "subtitle": "Fourth planned edition during the 10th International Health & Wellness Expo",
+    "days": "19–21",
+    "monthYear": "AUGUST 2027",
+    "venue": "Hall No. 12, Pragati Maidan",
+    "city": "New Delhi, India",
+    "description": "Meet the healthcare and wellness community and explore achievements that advance quality, knowledge and service.",
+    "notice": "The precise ceremony schedule, nomination dates and fees are awaited.",
+    "nominationCtaLabel": "Express Nomination Interest",
+    "attendanceCtaLabel": "Attendance Enquiry",
+    "image": "/event/global-healthcare-excellence-awards/bharat-mandapam-hd.webp",
+    "imageAlt": "Bharat Mandapam exhibition complex at Pragati Maidan, New Delhi",
+    "imageCaption": "Bharat Mandapam — Pragati Maidan exhibition complex"
+  },
+  "about": {
+    "isActive": true,
+    "eyebrow": "ABOUT THE AWARDS",
+    "heading": "An Annual Platform for Healthcare Excellence",
+    "image": "/event/global-healthcare-excellence-awards/inauguration-hd.webp",
+    "imageAlt": "Dignitaries lighting the ceremonial lamp during IHWE inauguration",
+    "imageCaption": "IHWE inauguration — healthcare community coming together",
+    "paragraph1": "The Namo Gange Global Healthcare Excellence Awards is an initiative of Namo Gange Trust, held alongside the International Health & Wellness Expo (IHWE) for the past three years.",
+    "paragraph2": "The platform recognises contributions by individuals, institutions and initiatives in healthcare, AYUSH, research, innovation, preventive health and community service.",
+    "ctaLabel": "Explore IHWE",
+    "ctaHref": "/event/international-health-wellness-expo",
+    "items": [
+      { "value": "3", "label": "Completed editions", "cardTheme": "Normal" },
+      { "value": "4th", "label": "Edition planned in 2027", "cardTheme": "Accent" },
+      { "value": "10", "label": "Award categories", "cardTheme": "Normal" }
+    ]
+  },
+  "missionVision": {
+    "isActive": true,
+    "eyebrow": "PURPOSE",
+    "heading": "Mission & Vision",
+    "subtitle": "Encouraging contributions that strengthen healthcare and enhance community wellbeing.",
+    "missionTitle": "Our Mission",
+    "missionDescription": "Recognise credible, meaningful contributions across healthcare and wellness, and encourage knowledge sharing, ethical practice and service.",
+    "missionImage": "/event/global-healthcare-excellence-awards/mission-hd.webp",
+    "missionImageAlt": "Healthcare professionals and delegates discussing reports in an awards briefing",
+    "visionTitle": "Our Vision",
+    "visionDescription": "A healthcare ecosystem where innovation, evidence, compassion and traditional and modern disciplines support healthier communities.",
+    "visionImage": "/event/global-healthcare-excellence-awards/vision-hd.webp",
+    "visionImageAlt": "Researchers reviewing healthcare analytics alongside traditional botanical ingredients",
+    "items": [
+      {
+        "title": "Excellence in service",
+        "description": "Celebrate sustained improvements in healthcare delivery and community wellbeing."
+      },
+      {
+        "title": "Knowledge & innovation",
+        "description": "Recognise research, education and approaches that address real healthcare needs."
+      },
+      {
+        "title": "Collaboration",
+        "description": "Bring practitioners, institutions and partners together through the IHWE platform."
+      }
+    ]
+  },
+  "categories": {
+    "isActive": true,
+    "eyebrow": "RECOGNITION CATEGORIES",
+    "heading": "Award Categories",
+    "subtitle": "Explore the ten categories listed on the IHWE Awards section. Select the relevant category to express nomination interest.",
+    "searchPlaceholder": "Search award categories...",
+    "ctaLabel": "Nomination Enquiry",
+    "footerTitle": "Not sure which category fits?",
+    "footerSubtitle": "Ask the awards team for category guidance.",
+    "footerCtaLabel": "Category Guidance",
+    "items": [
+      {
+        "id": "healthcare-hospitals",
+        "title": "Healthcare & Hospitals Excellence",
+        "description": "Healthcare delivery, quality improvement and patient-centred services."
+      },
+      {
+        "id": "ayurveda-traditional",
+        "title": "Ayurveda & Traditional Medicine",
+        "description": "Contributions to traditional knowledge, practice and education."
+      },
+      {
+        "id": "wellness-preventive",
+        "title": "Wellness & Preventive Health",
+        "description": "Initiatives that promote prevention and healthier lifestyles."
+      },
+      {
+        "id": "innovation-technology",
+        "title": "Healthcare Innovation & Technology",
+        "description": "Practical applications of technology and new solutions in health."
+      },
+      {
+        "id": "integrative-holistic",
+        "title": "Integrative & Holistic Care",
+        "description": "Collaborative approaches to person-centred care."
+      },
+      {
+        "id": "research-academia",
+        "title": "Research & Academia",
+        "description": "Evidence generation, education and knowledge sharing."
+      },
+      {
+        "id": "community-health-csr",
+        "title": "Community Health & CSR",
+        "description": "Programmes that improve access and strengthen communities."
+      },
+      {
+        "id": "leadership-lifetime",
+        "title": "Leadership & Lifetime Contribution",
+        "description": "Distinguished service and long-term sector leadership."
+      },
+      {
+        "id": "sustainable-natural",
+        "title": "Sustainable & Natural Health",
+        "description": "Responsible approaches to wellbeing and sustainable practice."
+      },
+      {
+        "id": "special-recognition",
+        "title": "Special Recognition",
+        "description": "Exceptional contributions considered under the final award framework."
+      }
+    ]
+  },
+  "whoCanNominate": {
+    "isActive": true,
+    "eyebrow": "PARTICIPATION",
+    "heading": "Who Can Be Nominated?",
+    "subtitle": "Individuals and organisations with relevant achievements may express interest, subject to final guidelines.",
+    "items": [
+      {
+        "icon": "cross",
+        "title": "Healthcare Professionals",
+        "description": "Doctors, practitioners, allied health experts and healthcare leaders."
+      },
+      {
+        "icon": "spark",
+        "title": "AYUSH & Wellness Professionals",
+        "description": "Traditional medicine practitioners, yoga and holistic wellness professionals."
+      },
+      {
+        "icon": "building",
+        "title": "Hospitals & Institutions",
+        "description": "Hospitals, clinics, wellness centres, health organisations and academic institutions."
+      },
+      {
+        "icon": "flask",
+        "title": "Researchers & Innovators",
+        "description": "Researchers, educators, entrepreneurs and health technology teams."
+      },
+      {
+        "icon": "heart",
+        "title": "Community Health Initiatives",
+        "description": "Nonprofits, CSR programmes and community-led health organisations."
+      },
+      {
+        "icon": "globe",
+        "title": "International Participants",
+        "description": "Professionals and institutions from overseas seeking to share relevant contributions."
+      }
+    ]
+  },
+  "eligibility": {
+    "isActive": true,
+    "eyebrow": "NOMINATION INFORMATION",
+    "heading": "Eligibility & Supporting Evidence",
+    "subtitle": "Prepare the information needed to describe the nominee and their work.",
+    "callout": "Proposed checklist. Final eligibility and award terms will be published by the organiser.",
+    "ctaLabel": "Ask About Eligibility",
+    "image": "/event/global-healthcare-excellence-awards/eligibility-professionals-hd.webp",
+    "imageAlt": "Healthcare professionals reviewing materials at IHWE",
+    "imageCaption": "Healthcare professionals at IHWE",
+    "items": [
+      { "text": "Nominee profile and relevant professional or institutional background" },
+      { "text": "Details of the contribution and category of interest" },
+      { "text": "Evidence of achievements, outcomes or service where available" },
+      { "text": "Relevant references, certifications or public documentation, if applicable" },
+      { "text": "Consent to share the submitted information for award evaluation" }
+    ]
+  },
+  "nominationProcess": {
+    "isActive": true,
+    "eyebrow": "NOMINATION PROCESS",
+    "heading": "How to Express Nomination Interest",
+    "subtitle": "A simple route to share the nominee's profile and receive the official submission instructions.",
+    "beforeBeginLabel": "Before you begin",
+    "footerTitle": "Nomination enquiry",
+    "footerSubtitle": "Self-nomination and nomination of others can be explored. Final instructions are awaited.",
+    "footerCtaLabel": "Start Nomination Enquiry",
+    "items": [
+      {
+        "step": "01",
+        "title": "Choose a Category",
+        "description": "Review the ten categories and choose the most relevant area."
+      },
+      {
+        "step": "02",
+        "title": "Share Nominee Details",
+        "description": "Provide contact, nominee and organisation information."
+      },
+      {
+        "step": "03",
+        "title": "Describe Achievements",
+        "description": "Outline the work, impact and supporting evidence."
+      },
+      {
+        "step": "04",
+        "title": "Await Instructions",
+        "description": "The official process and next steps will be communicated after launch."
+      }
+    ],
+    "tags": [
+      { "label": "Nominee profile" },
+      { "label": "Contribution summary" },
+      { "label": "Supporting evidence / public URL (if available)" }
+    ]
+  },
+  "assessment": {
+    "isActive": true,
+    "eyebrow": "ASSESSMENT & SELECTION",
+    "heading": "How Contributions Will Be Assessed",
+    "subtitle": "The IHWE awards summary provides for eligibility and jury review. The final selection framework will be announced.",
+    "focusLabel": "Proposed review focus",
+    "importantTitle": "Important",
+    "importantNote": "Nomination does not guarantee selection. Award criteria, jury composition and final decisions remain subject to the official announcement.",
+    "items": [
+      {
+        "icon": "check",
+        "title": "Eligibility Screening",
+        "description": "Check submitted information against the announced criteria."
+      },
+      {
+        "icon": "clipboard",
+        "title": "Evaluation",
+        "description": "Review achievements, relevance and supporting evidence."
+      },
+      {
+        "icon": "target",
+        "title": "Jury Review",
+        "description": "Eligible submissions proceed through the announced evaluation process."
+      },
+      {
+        "icon": "sparkle",
+        "title": "Final Communication",
+        "description": "Selected nominees will receive instructions from the organising team."
+      }
+    ],
+    "tags": [
+      { "label": "Relevance to category" },
+      { "label": "Achievements and contribution" },
+      { "label": "Supporting evidence" }
+    ]
+  },
+  "jury": {
+    "isActive": true,
+    "eyebrow": "JURY & DIGNITARIES",
+    "heading": "Jury Panel and Distinguished Guests",
+    "cardTitle": "Jury & dignitaries",
+    "description": "The awards platform brings together healthcare and wellness stakeholders. Names, profiles and roles of the jury members and distinguished guests will be made available once confirmed by the organising team.",
+    "notice": "Names and profiles to be announced.",
+    "primaryCtaLabel": "Request Jury Updates",
+    "secondaryCtaLabel": "Media Enquiry",
+    "image": "/event/global-healthcare-excellence-awards/jury-panel-hd.webp",
+    "imageAlt": "Conference panel session at IHWE Exhibition",
+    "imageCaption": "IHWE conference panel — 2027 awards jury not announced"
+  },
+  "ceremony": {
+    "isActive": true,
+    "eyebrow": "AWARDS CEREMONY",
+    "heading": "Celebrate Healthcare Excellence at IHWE 2027",
+    "subtitle": "Join the healthcare, AYUSH and wellness community for the fourth planned edition.",
+    "dates": "19–21 AUGUST 2027",
+    "datesSub": "IHWE event window",
+    "venue": "Hall No. 12, Pragati Maidan",
+    "venueCity": "New Delhi, India",
+    "note": "Exact ceremony date, time, entry arrangements and programme will be announced separately.",
+    "primaryCtaLabel": "Attendance Enquiry",
+    "secondaryCtaLabel": "Venue Directions",
+    "secondaryCtaHref": "https://maps.google.com/?q=Hall+12+Pragati+Maidan+New+Delhi",
+    "image": "/event/global-healthcare-excellence-awards/ceremony-exhibition-hd.webp",
+    "imageAlt": "Delegates walking through the International Health & Wellness Expo exhibition hall",
+    "imageCaption": "IHWE exhibition setting — ceremony programme awaited"
+  },
+  "pastEditions": {
+    "isActive": true,
+    "eyebrow": "PAST EDITIONS",
+    "heading": "Three Completed Editions of Healthcare Recognition",
+    "subtitle": "Namo Gange Trust has organised the awards alongside IHWE for the past three years.",
+    "cardCtaLabel": "Request edition records",
+    "footerTitle": "Past Award Winners",
+    "footerSubtitle": "Official awardee lists and edition-wise archival records will be displayed after verification.",
+    "footerCtaLabel": "Request Awardee Records",
+    "items": [
+      {
+        "ordinal": "1st",
+        "title": "First Edition",
+        "description": "Held alongside the International Health & Wellness Expo."
+      },
+      {
+        "ordinal": "2nd",
+        "title": "Second Edition",
+        "description": "Held alongside the International Health & Wellness Expo."
+      },
+      {
+        "ordinal": "3rd",
+        "title": "Third Edition",
+        "description": "Held alongside the International Health & Wellness Expo."
+      }
+    ]
+  },
+  "glimpses": {
+    "isActive": true,
+    "eyebrow": "PHOTOS & ARCHIVES",
+    "heading": "Glimpses and Event Records",
+    "subtitle": "Explore the Awards visual and the official IHWE gallery. Verified edition-wise Awards photographs will be added separately.",
+    "galleryCtaLabel": "View Official IHWE Gallery",
+    "galleryCtaHref": "/media/gallery",
+    "archiveCtaLabel": "Request Awards Archive",
+    "mediaCtaLabel": "Media & Press",
+    "footnote": "Verified edition-wise Awards photographs will be added separately.",
+    "items": [
+      {
+        "image": "/event/global-healthcare-excellence-awards/awards-highlight-hd.webp",
+        "imageAlt": "Golden award trophy presentation on stage at IHWE",
+        "imageCaption": "IHWE awards highlight — edition not specified"
+      },
+      {
+        "image": "/event/global-healthcare-excellence-awards/knowledge-session-hd.webp",
+        "imageAlt": "Audience gathered at an IHWE conference knowledge session",
+        "imageCaption": "IHWE knowledge session"
+      }
+    ]
+  },
+  "partnerships": {
+    "isActive": true,
+    "eyebrow": "SPONSORSHIP & PARTNERSHIPS",
+    "heading": "Partner With the Awards",
+    "subtitle": "Explore opportunities to work with the awards and the healthcare community.",
+    "image": "/event/global-healthcare-excellence-awards/partnerships-hd.webp",
+    "imageAlt": "Healthcare exhibitors and international delegates networking at IHWE",
+    "imageCaption": "IHWE collaboration and professional networking",
+    "notice": "Partnership and sponsorship arrangements are subject to approval and are separate from award selection.",
+    "items": [
+      {
+        "icon": "sparkle",
+        "title": "Sponsorship",
+        "description": "Discuss ceremony branding, recognition and available sponsorship opportunities.",
+        "ctaLabel": "Sponsorship Enquiry",
+        "flow": "sponsorship"
+      },
+      {
+        "icon": "target",
+        "title": "Institutional Partnerships",
+        "description": "Collaborate with healthcare associations, institutions and professional bodies.",
+        "ctaLabel": "Partnership Enquiry",
+        "flow": "partnership"
+      },
+      {
+        "icon": "media",
+        "title": "Media & Outreach",
+        "description": "Discuss editorial, media coverage or outreach collaboration.",
+        "ctaLabel": "Media Enquiry",
+        "flow": "media"
+      }
+    ]
+  },
+  "faq": {
+    "isActive": true,
+    "eyebrow": "HELP & INFORMATION",
+    "heading": "Frequently Asked Questions",
+    "subtitle": "Find the key details about nominations, eligibility, ceremony and participation.",
+    "image": "/event/global-healthcare-excellence-awards/faq-team-hd.webp",
+    "imageAlt": "Namo Gange Trust and IHWE leaders standing together at the exhibition",
+    "cardTitle": "Need Assistance?",
+    "cardDescription": "Our team can help you find the relevant category or participation route.",
+    "cardCtaLabel": "Contact Awards Team",
+    "phone": "+91 96549 00525",
+    "email": "info@namogange.org",
+    "items": [
+      {
+        "question": "What is the Global Healthcare Excellence Award?",
+        "answer": "An annual recognition platform organised by Namo Gange Trust alongside IHWE, recognising contributions across healthcare, AYUSH and holistic wellness."
+      },
+      {
+        "question": "When will the fourth edition take place?",
+        "answer": "The fourth planned edition takes place during the 10th International Health & Wellness Expo (19–21 August 2027) at Hall No. 12, Pragati Maidan, New Delhi. The exact ceremony schedule will be announced separately."
+      },
+      {
+        "question": "Who may be nominated?",
+        "answer": "Doctors, AYUSH & wellness professionals, hospitals, health institutions, researchers, innovators, CSR/community health initiatives and international participants may express nomination interest, subject to final guidelines."
+      },
+      {
+        "question": "How do I submit a nomination?",
+        "answer": "Use any Nomination Enquiry form on this page to share the nominee's profile, chosen category and key achievements. The organising team will communicate official submission steps once nominations open."
+      },
+      {
+        "question": "Is there a nomination fee?",
+        "answer": "Any applicable nomination terms, timelines or fees will be communicated in the official guidelines once released by the organiser."
+      },
+      {
+        "question": "What documentation is required?",
+        "answer": "You should prepare a brief nominee profile, contribution summary and supporting evidence, public references or certifications if available."
+      },
+      {
+        "question": "How are the awards selected?",
+        "answer": "Submissions undergo eligibility screening against announced criteria, followed by evaluation of achievements, relevance and supporting evidence, and independent jury review under the final award framework."
+      },
+      {
+        "question": "Does a nomination guarantee an award?",
+        "answer": "No. Submitting a nomination enquiry does not guarantee selection. Award criteria, jury composition and final decisions remain subject to the official announcement."
+      },
+      {
+        "question": "Can overseas applicants express interest?",
+        "answer": "Yes. Professionals, institutions and healthcare initiatives outside India can submit nominations, attendance enquiries or partnership enquiries."
+      },
+      {
+        "question": "How can I attend, sponsor or partner?",
+        "answer": "Use the dedicated Attendance Enquiry, Sponsorship Enquiry, Partnership Enquiry or Media Enquiry options on this page to reach the Awards team directly."
+      }
+    ]
+  },
+  "getInTouch": {
+    "isActive": true,
+    "eyebrow": "REGISTRATIONS & EVENT ENQUIRIES",
+    "heading": "Get in Touch With the Awards Team",
+    "subtitle": "Choose a route to express your interest or ask for further information.",
+    "reachTitle": "Reach us directly",
+    "phone": "+91 96549 00525",
+    "email": "info@namogange.org",
+    "callLabel": "Call Us",
+    "emailLabel": "Email Us",
+    "items": [
+      {
+        "title": "Nomination Enquiry",
+        "description": "Share the nominee's contribution and relevant award category.",
+        "ctaLabel": "Nomination Enquiry",
+        "flow": "nomination",
+        "preset": ""
+      },
+      {
+        "title": "Attendance Enquiry",
+        "description": "Ask about attending the 2027 awards ceremony.",
+        "ctaLabel": "Attendance Enquiry",
+        "flow": "attendance",
+        "preset": ""
+      },
+      {
+        "title": "Sponsorship Enquiry",
+        "description": "Discuss sponsorship opportunities with the team.",
+        "ctaLabel": "Sponsorship Enquiry",
+        "flow": "sponsorship",
+        "preset": ""
+      },
+      {
+        "title": "Partnership Enquiry",
+        "description": "Discuss institutional and association collaboration.",
+        "ctaLabel": "Partnership Enquiry",
+        "flow": "partnership",
+        "preset": ""
+      },
+      {
+        "title": "Media Enquiry",
+        "description": "Ask about media coverage and press information.",
+        "ctaLabel": "Media Enquiry",
+        "flow": "media",
+        "preset": ""
+      },
+      {
+        "title": "General Enquiry",
+        "description": "Ask about eligibility, guidelines and event arrangements.",
+        "ctaLabel": "General Enquiry",
+        "flow": "general",
+        "preset": ""
+      },
+      {
+        "title": "Archive Enquiry",
+        "description": "Request past-edition awardee lists, photographs or other records.",
+        "ctaLabel": "Archive Enquiry",
+        "flow": "archive",
+        "preset": ""
+      }
+    ]
+  },
+  "enquiryModals": {
+    "isActive": true,
+    "noticeText": "Enquiries are submitted to the Namo Gange Awards team. Official dates, terms and launch are subject to confirmation.",
+    "submitLabel": "Submit Enquiry",
+    "cancelLabel": "Cancel",
+    "confirmTitle": "Enquiry Submitted",
+    "confirmSubtitle": "Your enquiry has been received by Namo Gange Trust.",
+    "confirmNote": "Please retain this reference number for your correspondence. Our Awards desk will respond via email once reviewed.",
+    "returnCtaLabel": "Return to Awards Page",
+    "items": [
+      {
+        "flow": "nomination",
+        "eyebrow": "NGT GLOBAL HEALTHCARE EXCELLENCE AWARD",
+        "title": "Nomination Enquiry",
+        "subtitle": "Share the nominee's details and category of interest.",
+        "topicTag": "Award Nomination Enquiry"
+      },
+      {
+        "flow": "attendance",
+        "eyebrow": "NGT GLOBAL HEALTHCARE EXCELLENCE AWARD",
+        "title": "Attendance Enquiry",
+        "subtitle": "Express interest in attending the fourth planned edition.",
+        "topicTag": "Award Attendance Enquiry"
+      },
+      {
+        "flow": "sponsorship",
+        "eyebrow": "NGT GLOBAL HEALTHCARE EXCELLENCE AWARD",
+        "title": "Sponsorship Enquiry",
+        "subtitle": "Discuss potential sponsorship opportunities.",
+        "topicTag": "Award Sponsorship Enquiry"
+      },
+      {
+        "flow": "partnership",
+        "eyebrow": "NGT GLOBAL HEALTHCARE EXCELLENCE AWARD",
+        "title": "Partnership Enquiry",
+        "subtitle": "Tell us about potential institutional collaboration.",
+        "topicTag": "Award Partnership Enquiry"
+      },
+      {
+        "flow": "media",
+        "eyebrow": "NGT GLOBAL HEALTHCARE EXCELLENCE AWARD",
+        "title": "Media Enquiry",
+        "subtitle": "Ask about press coverage and media collaboration.",
+        "topicTag": "Award Media Enquiry"
+      },
+      {
+        "flow": "archive",
+        "eyebrow": "NGT GLOBAL HEALTHCARE EXCELLENCE AWARD",
+        "title": "Awards Archive Enquiry",
+        "subtitle": "Request edition-wise records, photographs or awardee information.",
+        "topicTag": "Awards Archive Enquiry"
+      },
+      {
+        "flow": "general",
+        "eyebrow": "NGT GLOBAL HEALTHCARE EXCELLENCE AWARD",
+        "title": "General Awards Enquiry",
+        "subtitle": "Ask about categories, eligibility or event arrangements.",
+        "topicTag": "General Awards Enquiry"
+      }
+    ]
+  }
+}

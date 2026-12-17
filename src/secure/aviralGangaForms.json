@@ -1,0 +1,117 @@
+{
+  "volunteer": {
+    "id": "AG-VOL",
+    "title": "Volunteer registration",
+    "officialPath": "/join/volunteer",
+    "noteRequired": false,
+    "fields": [
+      { "key": "full_name", "kind": "text", "required": true },
+      { "key": "mobile_number", "kind": "tel", "required": true },
+      { "key": "email_address", "kind": "email", "required": true },
+      { "key": "city_state", "kind": "text", "required": true },
+      {
+        "key": "volunteer_interest",
+        "kind": "select",
+        "required": true,
+        "options": [
+          "Field volunteering",
+          "Education & awareness",
+          "Skills-based support",
+          "Community mobilisation",
+          "Other"
+        ]
+      },
+      {
+        "key": "availability",
+        "kind": "select",
+        "required": true,
+        "options": [
+          "Weekends",
+          "Specific drives",
+          "Regular volunteering",
+          "Flexible"
+        ]
+      }
+    ]
+  },
+  "drive": {
+    "id": "AG-DRV",
+    "title": "Community activity enquiry",
+    "officialPath": "/contact",
+    "noteRequired": true,
+    "fields": [
+      { "key": "full_name", "kind": "text", "required": true },
+      { "key": "organisation", "kind": "text", "required": true },
+      { "key": "mobile_number", "kind": "tel", "required": true },
+      { "key": "email_address", "kind": "email", "required": true },
+      { "key": "city_state", "kind": "text", "required": true },
+      {
+        "key": "activity_type",
+        "kind": "select",
+        "required": true,
+        "options": [
+          "River & Ghat Care",
+          "School & Community Outreach",
+          "Public Dialogue & Awareness",
+          "Local Community Activity",
+          "Spiritual & Social Outreach",
+          "Water Conservation & Rejuvenation",
+          "Other"
+        ]
+      },
+      { "key": "preferred_date", "kind": "date", "required": false },
+      { "key": "estimated_participants", "kind": "int", "required": false }
+    ]
+  },
+  "csr": {
+    "id": "AG-CSR",
+    "title": "CSR & partnership enquiry",
+    "officialPath": "/csr-partnerships",
+    "noteRequired": true,
+    "fields": [
+      { "key": "full_name", "kind": "text", "required": true },
+      { "key": "organisation", "kind": "text", "required": true },
+      { "key": "designation", "kind": "text", "required": true },
+      { "key": "mobile_number", "kind": "tel", "required": true },
+      { "key": "email_address", "kind": "email", "required": true },
+      { "key": "city_state", "kind": "text", "required": true },
+      {
+        "key": "partnership_interest",
+        "kind": "select",
+        "required": true,
+        "options": [
+          "Environmental education",
+          "Community mobilisation",
+          "Employee volunteering",
+          "Project funding",
+          "Other"
+        ]
+      },
+      { "key": "indicative_budget", "kind": "text", "required": false }
+    ]
+  },
+  "donation": {
+    "id": "AG-DON",
+    "title": "Donation interest",
+    "officialPath": "/donate/aviral-ganga",
+    "noteRequired": false,
+    "fields": [
+      { "key": "full_name", "kind": "text", "required": true },
+      { "key": "mobile_number", "kind": "tel", "required": true },
+      { "key": "email_address", "kind": "email", "required": true },
+      { "key": "city_state", "kind": "text", "required": false },
+      { "key": "indicative_amount", "kind": "int", "required": true }
+    ]
+  },
+  "pledge": {
+    "id": "AG-PLG",
+    "title": "Ganga pledge",
+    "officialPath": "/contact",
+    "noteRequired": false,
+    "fields": [
+      { "key": "full_name", "kind": "text", "required": true },
+      { "key": "city_state", "kind": "text", "required": true },
+      { "key": "email_address", "kind": "email", "required": false }
+    ]
+  }
+}

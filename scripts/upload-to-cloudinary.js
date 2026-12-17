@@ -171,7 +171,7 @@ async function main() {
       const result = await uploadImage(localPath);
       mapping[localPath] = result.cloudinaryUrl;
       success++;
-    } catch (error) {
+    } catch {
       failed++;
     }
   }

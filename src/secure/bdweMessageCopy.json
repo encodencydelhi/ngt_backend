@@ -1,0 +1,110 @@
+{
+ "exhibitor": {
+  "visitorWhatsAppId": "BDWE-01-V-WA",
+  "visitorWhatsApp": "Namo Gange Namaskar {{full_name}}, thank you for your exhibitor interest enquiry for Bharat Development & Govt. Welfare Schemes Expo. Reference: {{reference_number}}. Our team will review your sector, indicative stall requirements and exhibition interests. Upcoming dates and venue are yet to be announced. This acknowledges your enquiry only; no booking, participation or scheme benefit is confirmed. For assistance: +91 96549 00525. – Namo Gange Trust",
+  "visitorEmailId": "BDWE-01-V-EM",
+  "visitorEmailSubject": "Enquiry received | Exhibitor Interest | {{reference_number}}",
+  "visitorEmail": "Namo Gange Namaskar {{full_name}},\n\nThank you for submitting your exhibitor interest enquiry for Bharat Development & Govt. Welfare Schemes Expo. Your reference number is {{reference_number}}. Our team will review your sector, indicative stall requirements and exhibition interests. The next edition date and venue will be announced after confirmation.\n\nThis is an enquiry acknowledgement only; it does not confirm registration, booking, participation, government support or any welfare benefit. Please quote your reference in follow-up correspondence.\n\nWarm regards,\nNamo Gange Trust | Exhibitor Relations\ninfo@namogange.org | +91 96549 00525",
+  "staffWhatsAppId": "BDWE-01-S-WA",
+  "staffWhatsApp": "New Exhibitor Interest enquiry received. Ref: {{reference_number}}. Queue: Exhibitor Relations. Please open the authorised CRM record and review the enquiry. Do not share personal details or promise participation, benefits, dates or venue. – NGT",
+  "staffEmailId": "BDWE-01-S-EM",
+  "staffEmailSubject": "New Exhibitor Interest enquiry | {{reference_number}}",
+  "staffEmail": "Namo Gange Namaskar Team,\n\nA new Exhibitor Interest enquiry has been recorded for Bharat Development & Govt. Welfare Schemes Expo.\nReference: {{reference_number}} | Assigned queue: Exhibitor Relations\nSecure record: {{crm_record_url}}\n\nPlease review the submission, verify requirements and coordinate the appropriate follow-up. Contact the enquirer using their approved contact preferences. Do not promise registration, participation, government support, scheme benefits, dates or venue before approval. Record the action in CRM.\n\nRegards,\nNGT Event Enquiry System"
+ },
+ "visitor": {
+  "visitorWhatsAppId": "BDWE-02-V-WA",
+  "visitorWhatsApp": "Namo Gange Namaskar {{full_name}}, thank you for your visitor interest enquiry for Bharat Development & Govt. Welfare Schemes Expo. Reference: {{reference_number}}. Our team will share confirmed visitor information and access guidance when available. Upcoming dates and venue are yet to be announced. This acknowledges your enquiry only; no booking, participation or scheme benefit is confirmed. For assistance: +91 96549 00525. – Namo Gange Trust",
+  "visitorEmailId": "BDWE-02-V-EM",
+  "visitorEmailSubject": "Enquiry received | Visitor Interest | {{reference_number}}",
+  "visitorEmail": "Namo Gange Namaskar {{full_name}},\n\nThank you for submitting your visitor interest enquiry for Bharat Development & Govt. Welfare Schemes Expo. Your reference number is {{reference_number}}. Our team will share confirmed visitor information and access guidance when available. The next edition date and venue will be announced after confirmation.\n\nThis is an enquiry acknowledgement only; it does not confirm registration, booking, participation, government support or any welfare benefit. Please quote your reference in follow-up correspondence.\n\nWarm regards,\nNamo Gange Trust | Visitor Relations\ninfo@namogange.org | +91 96549 00525",
+  "staffWhatsAppId": "BDWE-02-S-WA",
+  "staffWhatsApp": "New Visitor Interest enquiry received. Ref: {{reference_number}}. Queue: Visitor Relations. Please open the authorised CRM record and review the enquiry. Do not share personal details or promise participation, benefits, dates or venue. – NGT",
+  "staffEmailId": "BDWE-02-S-EM",
+  "staffEmailSubject": "New Visitor Interest enquiry | {{reference_number}}",
+  "staffEmail": "Namo Gange Namaskar Team,\n\nA new Visitor Interest enquiry has been recorded for Bharat Development & Govt. Welfare Schemes Expo.\nReference: {{reference_number}} | Assigned queue: Visitor Relations\nSecure record: {{crm_record_url}}\n\nPlease review the submission, verify requirements and coordinate the appropriate follow-up. Contact the enquirer using their approved contact preferences. Do not promise registration, participation, government support, scheme benefits, dates or venue before approval. Record the action in CRM.\n\nRegards,\nNGT Event Enquiry System"
+ },
+ "partnership": {
+  "visitorWhatsAppId": "BDWE-03-V-WA",
+  "visitorWhatsApp": "Namo Gange Namaskar {{full_name}}, thank you for your partnership & sponsorship enquiry for Bharat Development & Govt. Welfare Schemes Expo. Reference: {{reference_number}}. Our team will review your proposed collaboration and sponsorship interests. Upcoming dates and venue are yet to be announced. This acknowledges your enquiry only; no booking, participation or scheme benefit is confirmed. For assistance: +91 96549 00525. – Namo Gange Trust",
+  "visitorEmailId": "BDWE-03-V-EM",
+  "visitorEmailSubject": "Enquiry received | Partnership & Sponsorship | {{reference_number}}",
+  "visitorEmail": "Namo Gange Namaskar {{full_name}},\n\nThank you for submitting your partnership & sponsorship enquiry for Bharat Development & Govt. Welfare Schemes Expo. Your reference number is {{reference_number}}. Our team will review your proposed collaboration and sponsorship interests. The next edition date and venue will be announced after confirmation.\n\nThis is an enquiry acknowledgement only; it does not confirm registration, booking, participation, government support or any welfare benefit. Please quote your reference in follow-up correspondence.\n\nWarm regards,\nNamo Gange Trust | Partnerships & Sponsorship\ninfo@namogange.org | +91 96549 00525",
+  "staffWhatsAppId": "BDWE-03-S-WA",
+  "staffWhatsApp": "New Partnership & Sponsorship enquiry received. Ref: {{reference_number}}. Queue: Partnerships & Sponsorship. Please open the authorised CRM record and review the enquiry. Do not share personal details or promise participation, benefits, dates or venue. – NGT",
+  "staffEmailId": "BDWE-03-S-EM",
+  "staffEmailSubject": "New Partnership & Sponsorship enquiry | {{reference_number}}",
+  "staffEmail": "Namo Gange Namaskar Team,\n\nA new Partnership & Sponsorship enquiry has been recorded for Bharat Development & Govt. Welfare Schemes Expo.\nReference: {{reference_number}} | Assigned queue: Partnerships & Sponsorship\nSecure record: {{crm_record_url}}\n\nPlease review the submission, verify requirements and coordinate the appropriate follow-up. Contact the enquirer using their approved contact preferences. Do not promise registration, participation, government support, scheme benefits, dates or venue before approval. Record the action in CRM.\n\nRegards,\nNGT Event Enquiry System"
+ },
+ "institutional": {
+  "visitorWhatsAppId": "BDWE-04-V-WA",
+  "visitorWhatsApp": "Namo Gange Namaskar {{full_name}}, thank you for your institutional participation enquiry for Bharat Development & Govt. Welfare Schemes Expo. Reference: {{reference_number}}. Our team will review your institutional participation and collaboration interests. Upcoming dates and venue are yet to be announced. This acknowledges your enquiry only; no booking, participation or scheme benefit is confirmed. For assistance: +91 96549 00525. – Namo Gange Trust",
+  "visitorEmailId": "BDWE-04-V-EM",
+  "visitorEmailSubject": "Enquiry received | Institutional Participation | {{reference_number}}",
+  "visitorEmail": "Namo Gange Namaskar {{full_name}},\n\nThank you for submitting your institutional participation enquiry for Bharat Development & Govt. Welfare Schemes Expo. Your reference number is {{reference_number}}. Our team will review your institutional participation and collaboration interests. The next edition date and venue will be announced after confirmation.\n\nThis is an enquiry acknowledgement only; it does not confirm registration, booking, participation, government support or any welfare benefit. Please quote your reference in follow-up correspondence.\n\nWarm regards,\nNamo Gange Trust | Institutional Relations\ninfo@namogange.org | +91 96549 00525",
+  "staffWhatsAppId": "BDWE-04-S-WA",
+  "staffWhatsApp": "New Institutional Participation enquiry received. Ref: {{reference_number}}. Queue: Institutional Relations. Please open the authorised CRM record and review the enquiry. Do not share personal details or promise participation, benefits, dates or venue. – NGT",
+  "staffEmailId": "BDWE-04-S-EM",
+  "staffEmailSubject": "New Institutional Participation enquiry | {{reference_number}}",
+  "staffEmail": "Namo Gange Namaskar Team,\n\nA new Institutional Participation enquiry has been recorded for Bharat Development & Govt. Welfare Schemes Expo.\nReference: {{reference_number}} | Assigned queue: Institutional Relations\nSecure record: {{crm_record_url}}\n\nPlease review the submission, verify requirements and coordinate the appropriate follow-up. Contact the enquirer using their approved contact preferences. Do not promise registration, participation, government support, scheme benefits, dates or venue before approval. Record the action in CRM.\n\nRegards,\nNGT Event Enquiry System"
+ },
+ "group": {
+  "visitorWhatsAppId": "BDWE-05-V-WA",
+  "visitorWhatsApp": "Namo Gange Namaskar {{full_name}}, thank you for your group interest enquiry for Bharat Development & Govt. Welfare Schemes Expo. Reference: {{reference_number}}. Our team will review your group size and coordination requirements. Upcoming dates and venue are yet to be announced. This acknowledges your enquiry only; no booking, participation or scheme benefit is confirmed. For assistance: +91 96549 00525. – Namo Gange Trust",
+  "visitorEmailId": "BDWE-05-V-EM",
+  "visitorEmailSubject": "Enquiry received | Group Interest | {{reference_number}}",
+  "visitorEmail": "Namo Gange Namaskar {{full_name}},\n\nThank you for submitting your group interest enquiry for Bharat Development & Govt. Welfare Schemes Expo. Your reference number is {{reference_number}}. Our team will review your group size and coordination requirements. The next edition date and venue will be announced after confirmation.\n\nThis is an enquiry acknowledgement only; it does not confirm registration, booking, participation, government support or any welfare benefit. Please quote your reference in follow-up correspondence.\n\nWarm regards,\nNamo Gange Trust | Group Coordination\ninfo@namogange.org | +91 96549 00525",
+  "staffWhatsAppId": "BDWE-05-S-WA",
+  "staffWhatsApp": "New Group Interest enquiry received. Ref: {{reference_number}}. Queue: Group Coordination. Please open the authorised CRM record and review the enquiry. Do not share personal details or promise participation, benefits, dates or venue. – NGT",
+  "staffEmailId": "BDWE-05-S-EM",
+  "staffEmailSubject": "New Group Interest enquiry | {{reference_number}}",
+  "staffEmail": "Namo Gange Namaskar Team,\n\nA new Group Interest enquiry has been recorded for Bharat Development & Govt. Welfare Schemes Expo.\nReference: {{reference_number}} | Assigned queue: Group Coordination\nSecure record: {{crm_record_url}}\n\nPlease review the submission, verify requirements and coordinate the appropriate follow-up. Contact the enquirer using their approved contact preferences. Do not promise registration, participation, government support, scheme benefits, dates or venue before approval. Record the action in CRM.\n\nRegards,\nNGT Event Enquiry System"
+ },
+ "general": {
+  "visitorWhatsAppId": "BDWE-06-V-WA",
+  "visitorWhatsApp": "Namo Gange Namaskar {{full_name}}, thank you for your general enquiry for Bharat Development & Govt. Welfare Schemes Expo. Reference: {{reference_number}}. Our team will review your enquiry and respond with relevant information. Upcoming dates and venue are yet to be announced. This acknowledges your enquiry only; no booking, participation or scheme benefit is confirmed. For assistance: +91 96549 00525. – Namo Gange Trust",
+  "visitorEmailId": "BDWE-06-V-EM",
+  "visitorEmailSubject": "Enquiry received | General Enquiry | {{reference_number}}",
+  "visitorEmail": "Namo Gange Namaskar {{full_name}},\n\nThank you for submitting your general enquiry for Bharat Development & Govt. Welfare Schemes Expo. Your reference number is {{reference_number}}. Our team will review your enquiry and respond with relevant information. The next edition date and venue will be announced after confirmation.\n\nThis is an enquiry acknowledgement only; it does not confirm registration, booking, participation, government support or any welfare benefit. Please quote your reference in follow-up correspondence.\n\nWarm regards,\nNamo Gange Trust | Event Enquiries\ninfo@namogange.org | +91 96549 00525",
+  "staffWhatsAppId": "BDWE-06-S-WA",
+  "staffWhatsApp": "New General Enquiry received. Ref: {{reference_number}}. Queue: Event Enquiries. Please open the authorised CRM record and review the enquiry. Do not share personal details or promise participation, benefits, dates or venue. – NGT",
+  "staffEmailId": "BDWE-06-S-EM",
+  "staffEmailSubject": "New General Enquiry | {{reference_number}}",
+  "staffEmail": "Namo Gange Namaskar Team,\n\nA new General Enquiry has been recorded for Bharat Development & Govt. Welfare Schemes Expo.\nReference: {{reference_number}} | Assigned queue: Event Enquiries\nSecure record: {{crm_record_url}}\n\nPlease review the submission, verify requirements and coordinate the appropriate follow-up. Contact the enquirer using their approved contact preferences. Do not promise registration, participation, government support, scheme benefits, dates or venue before approval. Record the action in CRM.\n\nRegards,\nNGT Event Enquiry System"
+ },
+ "knowledge": {
+  "visitorWhatsAppId": "BDWE-07-V-WA",
+  "visitorWhatsApp": "Namo Gange Namaskar {{full_name}}, thank you for your knowledge interest enquiry for Bharat Development & Govt. Welfare Schemes Expo. Reference: {{reference_number}}. Our team will review your delegate category, discipline and session interests. Upcoming dates and venue are yet to be announced. This acknowledges your enquiry only; no booking, participation or scheme benefit is confirmed. For assistance: +91 96549 00525. – Namo Gange Trust",
+  "visitorEmailId": "BDWE-07-V-EM",
+  "visitorEmailSubject": "Enquiry received | Knowledge Interest | {{reference_number}}",
+  "visitorEmail": "Namo Gange Namaskar {{full_name}},\n\nThank you for submitting your knowledge interest enquiry for Bharat Development & Govt. Welfare Schemes Expo. Your reference number is {{reference_number}}. Our team will review your delegate category, discipline and session interests. The next edition date and venue will be announced after confirmation.\n\nThis is an enquiry acknowledgement only; it does not confirm registration, booking, participation, government support or any welfare benefit. Please quote your reference in follow-up correspondence.\n\nWarm regards,\nNamo Gange Trust | Knowledge Programme\ninfo@namogange.org | +91 96549 00525",
+  "staffWhatsAppId": "BDWE-07-S-WA",
+  "staffWhatsApp": "New Knowledge Interest enquiry received. Ref: {{reference_number}}. Queue: Knowledge Programme. Please open the authorised CRM record and review the enquiry. Do not share personal details or promise participation, benefits, dates or venue. – NGT",
+  "staffEmailId": "BDWE-07-S-EM",
+  "staffEmailSubject": "New Knowledge Interest enquiry | {{reference_number}}",
+  "staffEmail": "Namo Gange Namaskar Team,\n\nA new Knowledge Interest enquiry has been recorded for Bharat Development & Govt. Welfare Schemes Expo.\nReference: {{reference_number}} | Assigned queue: Knowledge Programme\nSecure record: {{crm_record_url}}\n\nPlease review the submission, verify requirements and coordinate the appropriate follow-up. Contact the enquirer using their approved contact preferences. Do not promise registration, participation, government support, scheme benefits, dates or venue before approval. Record the action in CRM.\n\nRegards,\nNGT Event Enquiry System"
+ },
+ "speaker": {
+  "visitorWhatsAppId": "BDWE-08-V-WA",
+  "visitorWhatsApp": "Namo Gange Namaskar {{full_name}}, thank you for your speaker enquiry for Bharat Development & Govt. Welfare Schemes Expo. Reference: {{reference_number}}. Our team will review your proposed topic and speaker information. Upcoming dates and venue are yet to be announced. This acknowledges your enquiry only; no booking, participation or scheme benefit is confirmed. For assistance: +91 96549 00525. – Namo Gange Trust",
+  "visitorEmailId": "BDWE-08-V-EM",
+  "visitorEmailSubject": "Enquiry received | Speaker Enquiry | {{reference_number}}",
+  "visitorEmail": "Namo Gange Namaskar {{full_name}},\n\nThank you for submitting your speaker enquiry for Bharat Development & Govt. Welfare Schemes Expo. Your reference number is {{reference_number}}. Our team will review your proposed topic and speaker information. The next edition date and venue will be announced after confirmation.\n\nThis is an enquiry acknowledgement only; it does not confirm registration, booking, participation, government support or any welfare benefit. Please quote your reference in follow-up correspondence.\n\nWarm regards,\nNamo Gange Trust | Speaker Coordination\ninfo@namogange.org | +91 96549 00525",
+  "staffWhatsAppId": "BDWE-08-S-WA",
+  "staffWhatsApp": "New Speaker Enquiry received. Ref: {{reference_number}}. Queue: Speaker Coordination. Please open the authorised CRM record and review the enquiry. Do not share personal details or promise participation, benefits, dates or venue. – NGT",
+  "staffEmailId": "BDWE-08-S-EM",
+  "staffEmailSubject": "New Speaker Enquiry | {{reference_number}}",
+  "staffEmail": "Namo Gange Namaskar Team,\n\nA new Speaker Enquiry has been recorded for Bharat Development & Govt. Welfare Schemes Expo.\nReference: {{reference_number}} | Assigned queue: Speaker Coordination\nSecure record: {{crm_record_url}}\n\nPlease review the submission, verify requirements and coordinate the appropriate follow-up. Contact the enquirer using their approved contact preferences. Do not promise registration, participation, government support, scheme benefits, dates or venue before approval. Record the action in CRM.\n\nRegards,\nNGT Event Enquiry System"
+ },
+ "startup": {
+  "visitorWhatsAppId": "BDWE-09-V-WA",
+  "visitorWhatsApp": "Namo Gange Namaskar {{full_name}}, thank you for your social innovation interest enquiry for Bharat Development & Govt. Welfare Schemes Expo. Reference: {{reference_number}}. Our team will review your innovation and showcase proposal. Upcoming dates and venue are yet to be announced. This acknowledges your enquiry only; no booking, participation or scheme benefit is confirmed. For assistance: +91 96549 00525. – Namo Gange Trust",
+  "visitorEmailId": "BDWE-09-V-EM",
+  "visitorEmailSubject": "Enquiry received | Social Innovation Interest | {{reference_number}}",
+  "visitorEmail": "Namo Gange Namaskar {{full_name}},\n\nThank you for submitting your social innovation interest enquiry for Bharat Development & Govt. Welfare Schemes Expo. Your reference number is {{reference_number}}. Our team will review your innovation and showcase proposal. The next edition date and venue will be announced after confirmation.\n\nThis is an enquiry acknowledgement only; it does not confirm registration, booking, participation, government support or any welfare benefit. Please quote your reference in follow-up correspondence.\n\nWarm regards,\nNamo Gange Trust | Social Innovation Showcase\ninfo@namogange.org | +91 96549 00525",
+  "staffWhatsAppId": "BDWE-09-S-WA",
+  "staffWhatsApp": "New Social Innovation Interest enquiry received. Ref: {{reference_number}}. Queue: Social Innovation Showcase. Please open the authorised CRM record and review the enquiry. Do not share personal details or promise participation, benefits, dates or venue. – NGT",
+  "staffEmailId": "BDWE-09-S-EM",
+  "staffEmailSubject": "New Social Innovation Interest enquiry | {{reference_number}}",
+  "staffEmail": "Namo Gange Namaskar Team,\n\nA new Social Innovation Interest enquiry has been recorded for Bharat Development & Govt. Welfare Schemes Expo.\nReference: {{reference_number}} | Assigned queue: Social Innovation Showcase\nSecure record: {{crm_record_url}}\n\nPlease review the submission, verify requirements and coordinate the appropriate follow-up. Contact the enquirer using their approved contact preferences. Do not promise registration, participation, government support, scheme benefits, dates or venue before approval. Record the action in CRM.\n\nRegards,\nNGT Event Enquiry System"
+ }
+}

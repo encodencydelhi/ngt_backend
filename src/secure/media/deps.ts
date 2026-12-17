@@ -1,3 +1,4 @@
+import { log } from "../log.ts";
 import { createHash } from "node:crypto";
 import { v2 as cloudinary } from "cloudinary";
 import { HttpError } from "../http.ts";
@@ -22,7 +23,7 @@ export const env = {
 };
 
 const write = (level: "info" | "warn" | "error", message: string) =>
-  console[level](JSON.stringify({ event: "media_feed", level, message: message.slice(0, 500) }));
+  log[level]({ event: "media_feed", message: message.slice(0, 500) });
 
 export const logger = {
   info: (message: string) => write("info", message),

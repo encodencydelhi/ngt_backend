@@ -1,3 +1,4 @@
+import { log } from "../log.ts";
 // Shrimad Bhagwat Katha after the website forms (handoff "Bhagwat Katha-Developer Handoff.xlsx", tabs "Form Fields" and
 // "Popup Flows"; message wording in ./messages.ts).
 //  • Katha Updates (kind "kathaUpdate"): updates only, never attendance registration. The confirmation goes on the one
@@ -139,7 +140,7 @@ export function createKathaOps(config: Config, auth: ReturnType<typeof createAut
         }
       } finally {
         running = false;
-        console.info(JSON.stringify({ event: "katha_announcement_finished", recipients: rows.length, delivered }));
+        log.info({ event: "katha_announcement_finished", recipients: rows.length, delivered });
       }
     })();
     res.status(202).json({ queued: rows.length });

@@ -1,9 +1,11 @@
+import { log } from "./log.ts";
 import type { ObjectId } from "mongodb";
 import type { Config } from "./env.ts";
 import { boeInbox, boeMap, boePath } from "./boeIntake.ts";
 import copy from "./boeMessageCopy.json" with { type: "json" };
 import { database } from "./store.ts";
 import { mail } from "./mail.ts";
+import { renderEventEmailHtml } from "./emailLayout.ts";
 import { sendWhatsApp } from "./whatsapp.ts";
 import { siteSettings } from "./siteSettings.ts";
 
@@ -60,7 +62,22 @@ export function buildBoeMessage(row: Row, channel: Channel, config: Config) {
   const tokens = [...(subject + "\n" + source).matchAll(/\{\{([a-z_]+)\}\}/g)];
   if (tokens.some(([, key]) => !String(values[key] ?? "").trim() || /\{\{|\}\}/.test(String(values[key])))) return null;
   const fill = (value: string) => value.replace(/\{\{([a-z_]+)\}\}/g, (_, key: string) => String(values[key]));
-  return { subject: fill(subject).replace(/[\r\n]/g, " "), text: fill(source) };
+  const filledSubject = fill(subject).replace(/[\r\n]/g, " ");
+  const text = fill(source);
+  const isEmail = channel === "visitorEmail" || channel === "staffEmail";
+  const html = isEmail
+    ? renderEventEmailHtml({
+        subject: filledSubject,
+        department: "Bharat Organic Expo 2027",
+        eyebrow: channel === "staffEmail" ? "Internal · BOE Operations" : "Bharat Organic Expo 2027",
+        headline: template.topic,
+        headlineAccent: channel === "staffEmail" ? row.reference : "Bharat Organic Expo 2027",
+        reference: row.reference,
+        bodyText: text,
+        actionUrl: channel === "staffEmail" ? String(values.crm_url || "") : undefined,
+      })
+    : undefined;
+  return { subject: filledSubject, text, html };
 }
 
 const lease = 5 * 60_000;
@@ -84,7 +101,7 @@ async function work(config: Config) {
       if (message) {
         if (channel === "visitorEmail" || channel === "staffEmail") {
           await mail(config, channel === "visitorEmail" ? row.email : config.BOE_STAFF_EMAIL!, message.subject, message.text,
-            { replyTo: "info@namogangewellness.com" });
+            { html: message.html, replyTo: "info@namogangewellness.com" });
           state = "sent";
         } else {
           const recipient = channel === "visitorWhatsApp" ? row.mobile : config.BOE_STAFF_WHATSAPP;
@@ -118,7 +135,7 @@ export function startBoeNotifications(config: Config) {
     if (running) return;
     running = true;
     try { await work(config); }
-    catch { console.warn(JSON.stringify({ event: "boe_delivery_worker_unavailable" })); }
+    catch { log.warn({ event: "boe_delivery_worker_unavailable" }); }
     finally { running = false; }
   }, 3000);
   timer.unref();

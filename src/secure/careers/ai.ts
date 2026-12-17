@@ -1,3 +1,4 @@
+import { log } from "../log.ts";
 import { analyzeCvWithOpenAI, type AIAnalysisOutput } from "./openaiCv.ts";
 import { isEmployer, parseCvSections, type EducationEntry, type ExperienceEntry } from "./cvSections.ts";
 
@@ -414,7 +415,7 @@ export const runCvAnalysisPipeline = async (
   try {
     aiOutput = await analyzeCvWithOpenAI(cvText, jobDescription);
   } catch (openAiError) {
-    console.warn(JSON.stringify({ event: "career_cv_ai_unavailable", error: (openAiError as Error).message }));
+    log.warn({ event: "career_cv_ai_unavailable", error: (openAiError as Error).message });
   }
 
   // A malformed model response must never fail the request — fall back to the

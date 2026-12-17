@@ -102,7 +102,7 @@ export async function safeFetch(raw: string, init: { method?: string; headers?: 
   const pinned = addresses[0];
   const agent = new Agent({
     connect: {
-      lookup: (_host: string, opts: any, cb: any) => {
+      lookup: (_host, opts, cb) => {
         if (opts && opts.all) cb(null, [{ address: pinned.address, family: pinned.family }]);
         else cb(null, pinned.address, pinned.family);
       },
@@ -116,7 +116,7 @@ export async function safeFetch(raw: string, init: { method?: string; headers?: 
       redirect: "manual",
       dispatcher: agent,
       signal: AbortSignal.timeout(init.timeoutMs ?? 10000),
-    } as any);
+    });
     return res as unknown as Response;
   } finally {
     // the body may still be streaming: close the agent once it is done

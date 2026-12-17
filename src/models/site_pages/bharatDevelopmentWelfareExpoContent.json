@@ -1,0 +1,546 @@
+{
+  "hero": {
+    "isActive": true,
+    "kicker": "2025 CONCURRENT EXHIBITION · IHWE",
+    "title": "Bharat Development & Govt. Welfare",
+    "accent": "Schemes Expo",
+    "description": "Empowering Citizens · Showcasing Development · Connecting Opportunities",
+    "editionLabel": "PREVIOUS EDITION",
+    "editionValue": "2025 · Hall 12",
+    "venueLabel": "PREVIOUS VENUE",
+    "venue": "Pragati Maidan, New Delhi",
+    "primaryCtaLabel": "Explore the Expo",
+    "secondaryCtaLabel": "Exhibitor Interest",
+    "organisers": "Organised by Namo Gange Trust · Next edition: to be announced",
+    "image": "/event/bharat-development-welfare-schemes-expo/hero.webp",
+    "imageAlt": "Visitors speaking with an exhibitor at a development and welfare exhibition stand",
+    "caption": ""
+  },
+  "platform": {
+    "isActive": true,
+    "kicker": "THE DEVELOPMENT PLATFORM",
+    "heading": "Connecting People with Development",
+    "description": "A dedicated platform to bring development initiatives, welfare information, institutions and citizens together.",
+    "ctaLabel": "Explore Focus Areas",
+    "spotlightHeading": "Information and opportunity",
+    "image": "/event/bharat-development-welfare-schemes-expo/welfare-information-desk.webp",
+    "imageAlt": "A support-desk volunteer explaining a document to an elderly woman and her son",
+    "caption": "",
+    "items": [
+      {
+        "title": "For citizens",
+        "text": "Understand development and welfare programmes and discover where to seek official guidance."
+      },
+      {
+        "title": "For organisations",
+        "text": "Present services, innovations and inclusive development initiatives."
+      },
+      {
+        "title": "For institutions",
+        "text": "Explore dialogue, collaboration and public awareness opportunities."
+      }
+    ]
+  },
+  "about": {
+    "isActive": true,
+    "kicker": "ABOUT THE EXPO",
+    "heading": "A Platform for Inclusive Growth",
+    "description": "Bharat Development & Govt. Welfare Schemes Expo is a Namo Gange Trust exhibition initiative focused on public awareness, inclusive growth and development opportunities.",
+    "secondaryDescription": "Held in 2025 at Hall No. 12, Pragati Maidan, New Delhi, alongside the International Health & Wellness Expo (IHWE).",
+    "note": "",
+    "ctaLabel": "Explore Previous Edition",
+    "spotlightHeading": "A meeting place for development",
+    "image": "/event/bharat-development-welfare-schemes-expo/exhibition-hall.webp",
+    "imageAlt": "Visitors walking through a bright exhibition hall between stalls",
+    "caption": "",
+    "items": [
+      {
+        "title": "ORGANISED BY",
+        "text": "Namo Gange Trust"
+      },
+      {
+        "title": "EVENT FORMAT",
+        "text": "Concurrent Expo"
+      }
+    ]
+  },
+  "missionVision": {
+    "isActive": true,
+    "kicker": "MISSION & VISION",
+    "heading": "Development that Reaches People",
+    "items": [
+      {
+        "title": "Our Mission",
+        "text": "Create opportunities for citizens and organisations to learn about welfare initiatives, development solutions and relevant support channels.",
+        "image": "/event/bharat-development-welfare-schemes-expo/mission-information.webp",
+        "imageAlt": "A woman reading an information booklet in a community centre"
+      },
+      {
+        "title": "Our Vision",
+        "text": "An informed, inclusive and empowered society in which access to knowledge, innovation and development opportunities supports sustainable progress.",
+        "image": "/event/bharat-development-welfare-schemes-expo/vision-education.webp",
+        "imageAlt": "Schoolgirls in a classroom raising their hands with a teacher"
+      }
+    ]
+  },
+  "whyMatters": {
+    "isActive": true,
+    "kicker": "WHY THIS PLATFORM MATTERS",
+    "heading": "Turning Awareness into Opportunity",
+    "items": [
+      {
+        "title": "Improve awareness",
+        "text": "Help people discover development themes and sources of official information.",
+        "image": "/event/bharat-development-welfare-schemes-expo/awareness-session-outdoor.webp",
+        "imageAlt": "An outdoor awareness session with a presenter, a chart and seated families"
+      },
+      {
+        "title": "Encourage inclusion",
+        "text": "Highlight livelihoods, education, health and opportunities for underserved communities.",
+        "image": "/event/bharat-development-welfare-schemes-expo/inclusion-learning.webp",
+        "imageAlt": "Mentors helping girls with their studies around a shared table"
+      },
+      {
+        "title": "Connect stakeholders",
+        "text": "Facilitate conversation between institutions, civil society and enterprise.",
+        "image": "/event/bharat-development-welfare-schemes-expo/stakeholder-conversation.webp",
+        "imageAlt": "Three people in conversation at a community meeting"
+      },
+      {
+        "title": "Promote responsible progress",
+        "text": "Showcase innovations that address local and community needs.",
+        "image": "/event/bharat-development-welfare-schemes-expo/responsible-progress-plantation.webp",
+        "imageAlt": "Community members planting and watering saplings together"
+      }
+    ]
+  },
+  "previousEdition": {
+    "isActive": true,
+    "kicker": "PREVIOUS EDITION",
+    "heading": "The 2025 Exhibition",
+    "editionLabel": "COMPLETED EDITION",
+    "editionValue": "2025",
+    "venue": "Pragati Maidan, New Delhi",
+    "description": "Hall No. 12 · Concurrent event with International Health & Wellness Expo (IHWE).",
+    "note": "Exact historical event dates, participant list and event-specific photographs are awaiting confirmation.",
+    "ctaLabel": "Explore Exhibition Glimpses",
+    "spotlightHeading": "NGT Exhibition Experience",
+    "image": "/event/bharat-development-welfare-schemes-expo/ihwe-inauguration.webp",
+    "imageAlt": "Guests lighting the ceremonial lamp at an IHWE inauguration",
+    "caption": ""
+  },
+  "sectors": {
+    "isActive": true,
+    "kicker": "EXHIBITION FOCUS",
+    "heading": "Key Development & Welfare Sectors",
+    "note": "Proposed focus areas. Specific schemes and participating departments are subject to confirmation.",
+    "ctaLabel": "Exhibitor Enquiry",
+    "items": [
+      {
+        "title": "Rural & Urban Development",
+        "text": "Community infrastructure, sanitation and local development.",
+        "image": "/event/bharat-development-welfare-schemes-expo/sector-rural-urban.webp",
+        "imageAlt": "Volunteers handing out cleanliness kits at a community sanitation drive"
+      },
+      {
+        "title": "Women Empowerment",
+        "text": "Livelihoods, enterprise, self-help groups and inclusion.",
+        "image": "/event/bharat-development-welfare-schemes-expo/sector-women.webp",
+        "imageAlt": "Women at a skills session with fabrics and a trainer in a village courtyard"
+      },
+      {
+        "title": "Skill Development & Employment",
+        "text": "Vocational training, career opportunities and capacity building.",
+        "image": "/event/bharat-development-welfare-schemes-expo/sector-skills.webp",
+        "imageAlt": "A trainer guiding young women at a sewing machine"
+      },
+      {
+        "title": "Health & Social Welfare",
+        "text": "Health awareness, accessibility and social support programmes.",
+        "image": "/event/bharat-development-welfare-schemes-expo/sector-health.webp",
+        "imageAlt": "A health worker checking an elderly man's blood pressure at a camp"
+      },
+      {
+        "title": "MSME & Entrepreneurship",
+        "text": "Enterprise support, innovation and livelihood opportunities.",
+        "image": "/event/bharat-development-welfare-schemes-expo/sector-msme.webp",
+        "imageAlt": "A small enterprise team packing grain products for sale"
+      },
+      {
+        "title": "Environment & Sustainability",
+        "text": "Water conservation, renewable energy and sustainable living.",
+        "image": "/event/bharat-development-welfare-schemes-expo/sector-environment.webp",
+        "imageAlt": "Villagers planting saplings on community land"
+      },
+      {
+        "title": "Education & Digital Inclusion",
+        "text": "Learning opportunities, access and digital literacy.",
+        "image": "/event/bharat-development-welfare-schemes-expo/sector-education.webp",
+        "imageAlt": "Students doing a hands-on science experiment with a teacher"
+      },
+      {
+        "title": "Government Welfare Information",
+        "text": "Explore welfare themes and official sources for current eligibility.",
+        "image": "/event/bharat-development-welfare-schemes-expo/sector-welfare-information.webp",
+        "imageAlt": "An adviser with a folder explaining information to an elderly woman"
+      }
+    ]
+  },
+  "highlights": {
+    "isActive": true,
+    "kicker": "PROPOSED EXPO FORMAT",
+    "heading": "Highlights & Activities",
+    "note": "Activity schedule and participation are subject to organiser confirmation.",
+    "items": [
+      {
+        "title": "Exhibition Floor",
+        "text": "Discover development solutions and public awareness initiatives.",
+        "image": "/event/bharat-development-welfare-schemes-expo/activity-exhibition-floor.webp",
+        "imageAlt": "Professionals in discussion at an exhibition stall",
+        "ctaLabel": "Explore Sectors",
+        "action": "#s7"
+      },
+      {
+        "title": "Awareness Sessions",
+        "text": "Explore opportunities for discussion and information exchange.",
+        "image": "/event/bharat-development-welfare-schemes-expo/activity-awareness-sessions.webp",
+        "imageAlt": "An audience listening to a speaker at a knowledge session",
+        "ctaLabel": "Explore Sessions",
+        "action": "#s11"
+      },
+      {
+        "title": "Institutional Dialogue",
+        "text": "Connect with organisations interested in collaboration.",
+        "image": "/event/bharat-development-welfare-schemes-expo/activity-institutional-dialogue.webp",
+        "imageAlt": "Representatives in a round-table discussion with notes",
+        "ctaLabel": "Institutional Enquiry",
+        "action": "form:institutional"
+      },
+      {
+        "title": "Innovation Showcase",
+        "text": "Explore social enterprise and community-focused innovations.",
+        "image": "/event/bharat-development-welfare-schemes-expo/activity-innovation-showcase.webp",
+        "imageAlt": "Young people and a mentor working on hand block printing",
+        "ctaLabel": "Explore Innovation",
+        "action": "#s13"
+      }
+    ]
+  },
+  "whoCanConnect": {
+    "isActive": true,
+    "kicker": "PARTICIPATION",
+    "heading": "Who Can Connect?",
+    "items": [
+      {
+        "title": "Citizens & Community Groups",
+        "text": "Individuals, students, families, community organisations and self-help groups.",
+        "image": "/event/bharat-development-welfare-schemes-expo/connect-citizens.webp",
+        "imageAlt": "Families and community members gathered for a discussion",
+        "ctaLabel": "Visitor Interest",
+        "action": "form:visitor"
+      },
+      {
+        "title": "Exhibitors & Institutions",
+        "text": "Public bodies, NGOs, CSR teams, training organisations and development solution providers.",
+        "image": "/event/bharat-development-welfare-schemes-expo/connect-institutions.webp",
+        "imageAlt": "Two officials reviewing a report with a chart",
+        "ctaLabel": "Exhibitor Enquiry",
+        "action": "form:exhibitor"
+      },
+      {
+        "title": "Enterprises & Innovators",
+        "text": "MSMEs, social enterprises, startups, associations and professionals.",
+        "image": "/event/bharat-development-welfare-schemes-expo/connect-enterprises.webp",
+        "imageAlt": "An entrepreneur presenting natural products to visitors",
+        "ctaLabel": "Innovation Interest",
+        "action": "form:startup"
+      }
+    ]
+  },
+  "benefits": {
+    "isActive": true,
+    "kicker": "BENEFITS OF PARTICIPATION",
+    "heading": "Discover, Connect and Collaborate",
+    "primaryCtaLabel": "Express Visitor Interest",
+    "secondaryCtaLabel": "Partnership Enquiry",
+    "spotlightHeading": "Community-focused development",
+    "image": "/event/bharat-development-welfare-schemes-expo/benefits-community-outreach.webp",
+    "imageAlt": "A community volunteer talking warmly with an elderly woman at an outreach gathering",
+    "caption": "",
+    "items": [
+      {
+        "title": "Discover Information",
+        "text": "Explore welfare themes and the official channels relevant to your needs."
+      },
+      {
+        "title": "Exchange Knowledge",
+        "text": "Discuss community needs, effective initiatives and practical solutions."
+      },
+      {
+        "title": "Showcase Work",
+        "text": "Introduce your development products, services or community programmes."
+      },
+      {
+        "title": "Build Partnerships",
+        "text": "Connect with institutions, NGOs, CSR teams and enterprise representatives."
+      }
+    ]
+  },
+  "knowledge": {
+    "isActive": true,
+    "kicker": "PROPOSED KNOWLEDGE PROGRAMME",
+    "heading": "Knowledge & Awareness Sessions",
+    "description": "A space for informative dialogue on development and community welfare.",
+    "primaryCtaLabel": "Session Interest",
+    "secondaryCtaLabel": "Speaker Enquiry",
+    "spotlightHeading": "Knowledge and public awareness",
+    "image": "/event/bharat-development-welfare-schemes-expo/knowledge-session.webp",
+    "imageAlt": "A facilitator speaking to a seated group in a community hall",
+    "caption": "",
+    "items": [
+      {
+        "title": "Welfare awareness",
+        "text": "Understanding where to seek official scheme information and support."
+      },
+      {
+        "title": "Inclusive development",
+        "text": "Livelihoods, community empowerment, health and education."
+      },
+      {
+        "title": "Sustainable solutions",
+        "text": "Innovation, accessibility and collaboration for development."
+      }
+    ]
+  },
+  "institutional": {
+    "isActive": true,
+    "kicker": "GOVERNMENT & INSTITUTIONAL CONNECT",
+    "heading": "Government Welfare Schemes & Institutional Connect",
+    "description": "Explore possibilities for engagement with public institutions and development organisations.",
+    "ctaLabel": "Institutional Participation Enquiry",
+    "spotlightHeading": "Institutional collaboration",
+    "image": "/event/bharat-development-welfare-schemes-expo/institutional-meeting.webp",
+    "imageAlt": "Representatives listening to a speaker in a meeting room",
+    "caption": "",
+    "items": [
+      {
+        "title": "Ministries & departments",
+        "text": "Proposed participation invitations for relevant public authorities; attendance is not confirmed."
+      },
+      {
+        "title": "Development agencies & institutions",
+        "text": "Explore public-awareness initiatives, capacity building and community support."
+      },
+      {
+        "title": "NGOs & CSR teams",
+        "text": "Identify opportunities for coordinated community outreach."
+      }
+    ]
+  },
+  "innovation": {
+    "isActive": true,
+    "kicker": "SOCIAL INNOVATION",
+    "heading": "Innovations for Inclusive Development",
+    "ctaLabel": "Innovation Showcase Enquiry",
+    "spotlightHeading": "Social enterprise and innovation",
+    "image": "/event/bharat-development-welfare-schemes-expo/innovation-workshop.webp",
+    "imageAlt": "Young women making handcrafted products at a skills workshop",
+    "caption": "",
+    "items": [
+      {
+        "title": "Digital Inclusion",
+        "text": "Accessible services and information tools."
+      },
+      {
+        "title": "Livelihood Solutions",
+        "text": "Enterprise, skills and market-linkage innovations."
+      },
+      {
+        "title": "Sustainable Technology",
+        "text": "Resource-efficient, community-oriented solutions."
+      },
+      {
+        "title": "Community Impact",
+        "text": "Ideas addressing local challenges and practical needs."
+      }
+    ]
+  },
+  "partnerships": {
+    "isActive": true,
+    "kicker": "PARTNER WITH THE EXPO",
+    "heading": "Partnerships & Institutional Participation",
+    "primaryCtaLabel": "Partnership & Sponsorship",
+    "secondaryCtaLabel": "Institutional Enquiry",
+    "spotlightHeading": "Collaboration for development",
+    "image": "/event/bharat-development-welfare-schemes-expo/partnership-discussion.webp",
+    "imageAlt": "Partners discussing plans and documents around a table",
+    "caption": "",
+    "items": [
+      {
+        "title": "Government & Public Institutions",
+        "text": "Explore awareness, information and knowledge-sharing participation."
+      },
+      {
+        "title": "CSR & Civil Society",
+        "text": "Discuss collaboration aligned with development and social impact."
+      },
+      {
+        "title": "Corporate & Industry Partners",
+        "text": "Explore sponsorship, branding and suitable participation opportunities."
+      }
+    ]
+  },
+  "pastEdition": {
+    "isActive": true,
+    "kicker": "PAST EDITION",
+    "heading": "2025 & NGT Exhibition Glimpses",
+    "editionValue": "2025",
+    "editionTitle": "New Delhi",
+    "editionText": "Hall No. 12, Pragati Maidan",
+    "editionNote": "Concurrent with IHWE",
+    "archiveTitle": "Photo archive",
+    "archiveText": "Expo-specific verified photos are to be added when available.",
+    "galleryTitle": "NGT’s Related Exhibition Experience",
+    "gallerySubtitle": "IHWE gallery · context only",
+    "bottomTitle": "Explore the concurrent exhibition relationship.",
+    "ctaLabel": "Event Updates",
+    "items": [
+      {
+        "title": "Exhibition Floor",
+        "text": "Related IHWE gallery.",
+        "image": "/event/bharat-development-welfare-schemes-expo/ihwe-exhibition-floor.webp",
+        "imageAlt": "Visitors at stalls on an IHWE exhibition floor"
+      },
+      {
+        "title": "Industry Interaction",
+        "text": "Related IHWE gallery.",
+        "image": "/event/bharat-development-welfare-schemes-expo/ihwe-industry-interaction.webp",
+        "imageAlt": "Delegates and guests seated together in an exhibition lounge"
+      },
+      {
+        "title": "Knowledge Exchange",
+        "text": "Related IHWE gallery.",
+        "image": "/event/bharat-development-welfare-schemes-expo/ihwe-knowledge-exchange.webp",
+        "imageAlt": "Delegates with conference badges seated in a seminar hall"
+      }
+    ]
+  },
+  "upcoming": {
+    "isActive": true,
+    "kicker": "EVENT UPDATES",
+    "heading": "Stay Connected with the Next Edition",
+    "badgeTitle": "DATES",
+    "badgeText": "TO BE ANNOUNCED",
+    "editionHeading": "Upcoming Edition",
+    "editionText": "Date, venue and schedule will be announced after confirmation.",
+    "note": "Interest submission does not confirm registration, stall booking, participation or a government benefit.",
+    "primaryCtaLabel": "Visitor Interest",
+    "secondaryCtaLabel": "Exhibitor Enquiry",
+    "spotlightHeading": "A development exhibition platform",
+    "image": "/event/bharat-development-welfare-schemes-expo/upcoming-exhibition.webp",
+    "imageAlt": "Visitors talking with exhibitors at a busy exhibition stall",
+    "caption": "",
+    "items": [
+      {
+        "title": "Concurrent Exhibition",
+        "text": "The 2025 edition was held alongside International Health & Wellness Expo (IHWE)."
+      }
+    ]
+  },
+  "faqs": {
+    "isActive": true,
+    "kicker": "FAQ",
+    "heading": "Frequently Asked Questions",
+    "bottomTitle": "Need more information?",
+    "ctaLabel": "General Enquiry",
+    "items": [
+      {
+        "title": "When and where was the previous edition held?",
+        "text": "The 2025 edition was held at Hall No. 12, Pragati Maidan, New Delhi."
+      },
+      {
+        "title": "Was the Expo concurrent with IHWE?",
+        "text": "Yes, the 2025 event was held alongside International Health & Wellness Expo."
+      },
+      {
+        "title": "Who organises the Expo?",
+        "text": "Namo Gange Trust organises the event."
+      },
+      {
+        "title": "When is the next edition?",
+        "text": "The upcoming date, venue and schedule are yet to be announced."
+      },
+      {
+        "title": "Who can express interest?",
+        "text": "Citizens, community groups, institutions, NGOs, businesses, startups and relevant professionals."
+      },
+      {
+        "title": "Are government departments confirmed?",
+        "text": "A confirmed participant list will be published only after approval."
+      },
+      {
+        "title": "Can I apply for government welfare benefits here?",
+        "text": "No. This is an exhibition and enquiry platform, not an official scheme application portal. Use official government channels for applications and eligibility."
+      },
+      {
+        "title": "How can organisations participate?",
+        "text": "Submit an exhibitor, partnership or institutional interest enquiry; the organising team can review your proposal."
+      },
+      {
+        "title": "Does an enquiry confirm admission or a stall?",
+        "text": "No. It expresses interest only; participation terms will be communicated separately."
+      },
+      {
+        "title": "How can I get more information?",
+        "text": "Use the general enquiry form or contact Namo Gange Trust."
+      }
+    ]
+  },
+  "connect": {
+    "isActive": true,
+    "kicker": "CONNECT WITH US",
+    "heading": "Explore Participation Opportunities",
+    "bottomTitle": "Other enquiries",
+    "knowledgeCtaLabel": "Knowledge Sessions",
+    "speakerCtaLabel": "Speaker Enquiry",
+    "innovationCtaLabel": "Innovation Showcase",
+    "items": [
+      {
+        "title": "Visitor Interest",
+        "text": "Learn about upcoming event updates and focus areas.",
+        "ctaLabel": "Visitor Interest",
+        "action": "form:visitor"
+      },
+      {
+        "title": "Exhibitor Interest",
+        "text": "Share your proposed exhibition sector and stall requirements.",
+        "ctaLabel": "Exhibitor Enquiry",
+        "action": "form:exhibitor"
+      },
+      {
+        "title": "Institutional Interest",
+        "text": "Discuss public institution, NGO or CSR participation.",
+        "ctaLabel": "Institutional Enquiry",
+        "action": "form:institutional"
+      },
+      {
+        "title": "Partnerships",
+        "text": "Explore collaboration and sponsorship.",
+        "ctaLabel": "Partnership Enquiry",
+        "action": "form:partnership"
+      },
+      {
+        "title": "Group & Community",
+        "text": "Share group interests and coordination needs.",
+        "ctaLabel": "Group Enquiry",
+        "action": "form:group"
+      },
+      {
+        "title": "General Enquiry",
+        "text": "Ask questions about the event.",
+        "ctaLabel": "General Enquiry",
+        "action": "form:general"
+      }
+    ]
+  }
+}

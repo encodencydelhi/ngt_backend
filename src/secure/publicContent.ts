@@ -1,0 +1,105 @@
+import { Router } from "express";
+import { ObjectId } from "mongodb";
+import { z } from "zod";
+import { parse } from "./http.ts";
+import { database } from "./store.ts";
+
+const empty = z.strictObject({});
+const galleryQuery = z.strictObject({
+  t: z
+    .string()
+    .regex(/^\d{1,16}$/)
+    .optional(),
+});
+const limit = 1000;
+
+type PublicRead = {
+  path: string;
+  collection: string;
+  key: "gallery" | "data";
+  fields: string[];
+  defaults?: Record<string, unknown>;
+  images?: "images" | "pages_images";
+};
+
+// Keep the legacy collection, public fields, sort order and defaults. Website
+// content lists expose active rows, including older rows with the default status.
+const reads: PublicRead[] = [
+  {
+    path: "/galleryimage",
+    collection: "galleryimages",
+    key: "gallery",
+    fields: ["images", "image_alt", "category", "slug"],
+    images: "images",
+  },
+  {
+    path: "/blog",
+    collection: "blogs",
+    key: "data",
+    fields: ["title", "slug", "category", "author", "image", "image_alt", "imageAlt", "description"],
+    defaults: { image_alt: "" },
+  },
+  {
+    path: "/faq",
+    collection: "faqs",
+    key: "data",
+    fields: ["question", "answer", "category"],
+    defaults: { category: "General" },
+  },
+  {
+    path: "/objectives",
+    collection: "objectives",
+    key: "data",
+    fields: ["title", "slug", "desc", "image", "image_alt", "logo", "logo_alt", "link", "meta_desc"],
+  },
+  {
+    path: "/initiatives",
+    collection: "initiatives",
+    key: "data",
+    fields: ["title", "slug", "link", "desc", "page_description", "image", "image_alt", "logo_alt", "pages_images", "objective_catagory"],
+    defaults: { link: "", page_description: "" },
+    images: "pages_images",
+  },
+  {
+    path: "/social-media/get",
+    collection: "socialmedias",
+    key: "data",
+    fields: ["facebook", "instagram", "twitter", "linkedin", "youtube", "whatsappNumber", "whatsappMessage", "callNumber", "callNumber2", "mail", "mail2", "address"],
+  },
+];
+
+function publicImages(value: unknown) {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) return value;
+  return value.map((item: unknown) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return item;
+    const { _id = new ObjectId(), url, alt = "" } = item as Record<string, unknown>;
+    return { _id, url, alt };
+  });
+}
+
+export function createPublicContent() {
+  const router = Router();
+  for (const read of reads) {
+    const projection = Object.fromEntries(["_id", "status", "createdAt", "updatedAt", ...read.fields].map(field => [field, 1]));
+    router.get(read.path, async (req, res) => {
+      parse(read.key === "gallery" ? galleryQuery : empty, req.query);
+      const filter = read.path === "/social-media/get" ? {} : {
+        deletedAt: null,
+        $or: [{ status: { $in: ["Active", "active"] } }, { status: { $exists: false } }],
+      };
+      const items = await database().collection<Record<string, unknown>>(read.collection).find(filter, { projection }).sort({ createdAt: -1 }).limit(limit).toArray();
+      const defaults = { status: "Active", ...read.defaults };
+      const data = items.map(item => {
+        // The legacy Mongoose read filled only missing fields, not explicit nulls.
+        for (const [field, value] of Object.entries(defaults)) {
+          if (item[field] === undefined) item[field] = value;
+        }
+        if (read.images) item[read.images] = publicImages(item[read.images]);
+        return item;
+      });
+      res.json({ success: true, [read.key]: data });
+    });
+  }
+  return router;
+}

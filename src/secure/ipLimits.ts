@@ -1,3 +1,4 @@
+import { log } from "./log.ts";
 import { Router, type RequestHandler } from "express";
 import { ObjectId } from "mongodb";
 import { z } from "zod";
@@ -101,7 +102,7 @@ export function ipBlockGuard(config: Config): RequestHandler {
         if (res.statusCode < 400) attempts().insertOne({ _id: new ObjectId(), ip: address, api: api.key, createdAt: new Date() }).catch(() => undefined);
       });
     } catch {
-      console.warn(JSON.stringify({ event: "ip_block_check_failed", api: api.key }));
+      log.warn({ event: "ip_block_check_failed", api: api.key });
     }
     next();
   };

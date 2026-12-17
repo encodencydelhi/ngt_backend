@@ -1,3 +1,4 @@
+import { log } from "./log.ts";
 // Admin → bell: one feed of what needs the team's attention (new form submissions, online donations).
 // Each notification names the permission needed to see it, so staff only get alerts for the modules their role covers.
 // Read state and "dismiss" are per person (readBy / dismissedBy); nothing is ever deleted.
@@ -41,7 +42,7 @@ export async function pushNotification(input: Omit<AdminNotification, "_id" | "r
   try {
     await notifications().insertOne({ ...input, _id: new ObjectId(), readBy: [], dismissedBy: [], createdAt: new Date(), deletedAt: null });
   } catch {
-    console.warn(JSON.stringify({ event: "admin_notification_unavailable", type: input.type }));
+    log.warn({ event: "admin_notification_unavailable", type: input.type });
   }
 }
 

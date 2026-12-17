@@ -1,0 +1,1165 @@
+[
+ {
+  "key": "exhibitor",
+  "name": "Exhibitor Interest",
+  "title": "Exhibitor interest enquiry",
+  "intro": "Share your exhibition interests and requirements.",
+  "submit": "Submit Enquiry",
+  "team": "Exhibitor Relations",
+  "template": "BDWE-01",
+  "fields": [
+   {
+    "key": "full_name",
+    "label": "Full Name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "key": "email_address",
+    "label": "Email Address",
+    "type": "email",
+    "required": true
+   },
+   {
+    "key": "mobile_number",
+    "label": "Mobile Number",
+    "type": "tel",
+    "required": true
+   },
+   {
+    "key": "organisation_brand",
+    "label": "Organisation / Brand",
+    "type": "text",
+    "required": true
+   },
+   {
+    "key": "exhibition_sector",
+    "label": "Exhibition Sector",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Rural & Urban Development",
+     "Women Empowerment",
+     "Skill Development & Employment",
+     "Health & Social Welfare",
+     "MSME & Entrepreneurship",
+     "Environment & Sustainability",
+     "Education & Digital Inclusion",
+     "Government Welfare Information",
+     "NGO & CSR Initiatives",
+     "Other"
+    ]
+   },
+   {
+    "key": "country",
+    "label": "Country",
+    "type": "select",
+    "required": true,
+    "options": [
+     "India",
+     "Bangladesh",
+     "Nepal",
+     "Sri Lanka",
+     "Bhutan",
+     "Pakistan",
+     "Maldives",
+     "United Arab Emirates",
+     "United Kingdom",
+     "United States",
+     "Australia",
+     "Canada",
+     "China",
+     "France",
+     "Germany",
+     "Japan",
+     "Kenya",
+     "Malaysia",
+     "Singapore",
+     "South Africa",
+     "Other"
+    ]
+   },
+   {
+    "key": "preferred_stall_area",
+    "label": "Preferred Stall Area",
+    "type": "select",
+    "required": false,
+    "options": [
+     "Up to 9 sq m",
+     "10–18 sq m",
+     "19–36 sq m",
+     "More than 36 sq m",
+     "Not decided"
+    ]
+   },
+   {
+    "key": "stall_type",
+    "label": "Stall Type",
+    "type": "select",
+    "required": false,
+    "options": [
+     "Shell scheme",
+     "Raw space",
+     "Not decided",
+     "Other"
+    ]
+   },
+   {
+    "key": "website",
+    "label": "Website",
+    "type": "url",
+    "required": false
+   },
+   {
+    "key": "exhibition_requirements",
+    "label": "Exhibition requirements",
+    "type": "textarea",
+    "required": false,
+    "placeholder": "Tell us what you will showcase and any display or setup requirements."
+   },
+   {
+    "key": "consent",
+    "label": "I agree to be contacted about this enquiry.",
+    "type": "checkbox",
+    "required": true
+   },
+   {
+    "key": "whatsapp_opt_in",
+    "label": "I agree to receive WhatsApp updates about this enquiry (optional).",
+    "type": "checkbox",
+    "required": false
+   }
+  ]
+ },
+ {
+  "key": "visitor",
+  "name": "Visitor Interest",
+  "title": "Visitor interest enquiry",
+  "intro": "Share your interest in Bharat Development & Govt. Welfare Schemes Expo.",
+  "submit": "Submit Interest",
+  "team": "Visitor Relations",
+  "template": "BDWE-02",
+  "fields": [
+   {
+    "key": "full_name",
+    "label": "Full Name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "key": "email_address",
+    "label": "Email Address",
+    "type": "email",
+    "required": true
+   },
+   {
+    "key": "mobile_number",
+    "label": "Mobile Number",
+    "type": "tel",
+    "required": true
+   },
+   {
+    "key": "city",
+    "label": "City",
+    "type": "text",
+    "required": true
+   },
+   {
+    "key": "state_ut",
+    "label": "State / UT",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Andaman & Nicobar Islands",
+     "Andhra Pradesh",
+     "Arunachal Pradesh",
+     "Assam",
+     "Bihar",
+     "Chandigarh",
+     "Chhattisgarh",
+     "Dadra & Nagar Haveli and Daman & Diu",
+     "Delhi",
+     "Goa",
+     "Gujarat",
+     "Haryana",
+     "Himachal Pradesh",
+     "Jammu & Kashmir",
+     "Jharkhand",
+     "Karnataka",
+     "Kerala",
+     "Ladakh",
+     "Lakshadweep",
+     "Madhya Pradesh",
+     "Maharashtra",
+     "Manipur",
+     "Meghalaya",
+     "Mizoram",
+     "Nagaland",
+     "Odisha",
+     "Puducherry",
+     "Punjab",
+     "Rajasthan",
+     "Sikkim",
+     "Tamil Nadu",
+     "Telangana",
+     "Tripura",
+     "Uttar Pradesh",
+     "Uttarakhand",
+     "West Bengal",
+     "Outside India"
+    ]
+   },
+   {
+    "key": "country",
+    "label": "Country",
+    "type": "select",
+    "required": true,
+    "options": [
+     "India",
+     "Bangladesh",
+     "Nepal",
+     "Sri Lanka",
+     "Bhutan",
+     "Pakistan",
+     "Maldives",
+     "United Arab Emirates",
+     "United Kingdom",
+     "United States",
+     "Australia",
+     "Canada",
+     "China",
+     "France",
+     "Germany",
+     "Japan",
+     "Kenya",
+     "Malaysia",
+     "Singapore",
+     "South Africa",
+     "Other"
+    ]
+   },
+   {
+    "key": "profession",
+    "label": "Profession",
+    "type": "text",
+    "required": false
+   },
+   {
+    "key": "area_of_interest",
+    "label": "Area of Interest",
+    "type": "select",
+    "required": false,
+    "options": [
+     "Rural & Urban Development",
+     "Women Empowerment",
+     "Skill Development & Employment",
+     "Health & Social Welfare",
+     "MSME & Entrepreneurship",
+     "Environment & Sustainability",
+     "Education & Digital Inclusion",
+     "Government Welfare Information",
+     "NGO & CSR Initiatives",
+     "Other"
+    ]
+   },
+   {
+    "key": "purpose_of_interest",
+    "label": "Purpose of Interest",
+    "type": "select",
+    "required": false,
+    "options": [
+     "Welfare awareness",
+     "Development solutions",
+     "Knowledge sessions",
+     "Institutional networking",
+     "Other"
+    ]
+   },
+   {
+    "key": "additional_details",
+    "label": "Additional details",
+    "type": "textarea",
+    "required": false,
+    "placeholder": "Share your development or welfare information interests."
+   },
+   {
+    "key": "consent",
+    "label": "I agree to be contacted about this enquiry.",
+    "type": "checkbox",
+    "required": true
+   },
+   {
+    "key": "whatsapp_opt_in",
+    "label": "I agree to receive WhatsApp updates about this enquiry (optional).",
+    "type": "checkbox",
+    "required": false
+   }
+  ]
+ },
+ {
+  "key": "partnership",
+  "name": "Partnership & Sponsorship",
+  "title": "Partnership & sponsorship enquiry",
+  "intro": "Tell us what kind of collaboration or sponsorship you want to explore.",
+  "submit": "Submit Enquiry",
+  "team": "Partnerships & Sponsorship",
+  "template": "BDWE-03",
+  "fields": [
+   {
+    "key": "full_name",
+    "label": "Full Name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "key": "email_address",
+    "label": "Email Address",
+    "type": "email",
+    "required": true
+   },
+   {
+    "key": "mobile_number",
+    "label": "Mobile Number",
+    "type": "tel",
+    "required": true
+   },
+   {
+    "key": "organisation",
+    "label": "Organisation",
+    "type": "text",
+    "required": true
+   },
+   {
+    "key": "designation",
+    "label": "Designation",
+    "type": "text",
+    "required": false
+   },
+   {
+    "key": "country",
+    "label": "Country",
+    "type": "select",
+    "required": true,
+    "options": [
+     "India",
+     "Bangladesh",
+     "Nepal",
+     "Sri Lanka",
+     "Bhutan",
+     "Pakistan",
+     "Maldives",
+     "United Arab Emirates",
+     "United Kingdom",
+     "United States",
+     "Australia",
+     "Canada",
+     "China",
+     "France",
+     "Germany",
+     "Japan",
+     "Kenya",
+     "Malaysia",
+     "Singapore",
+     "South Africa",
+     "Other"
+    ]
+   },
+   {
+    "key": "enquiry_type",
+    "label": "Enquiry Type",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Sponsorship",
+     "Institutional partnership",
+     "Visitor or exhibitor information",
+     "General",
+     "Other"
+    ]
+   },
+   {
+    "key": "area_of_interest",
+    "label": "Area of Interest",
+    "type": "select",
+    "required": false,
+    "options": [
+     "Rural & Urban Development",
+     "Women Empowerment",
+     "Skill Development & Employment",
+     "Health & Social Welfare",
+     "MSME & Entrepreneurship",
+     "Environment & Sustainability",
+     "Education & Digital Inclusion",
+     "Government Welfare Information",
+     "NGO & CSR Initiatives",
+     "Other"
+    ]
+   },
+   {
+    "key": "website",
+    "label": "Website",
+    "type": "url",
+    "required": false
+   },
+   {
+    "key": "proposed_collaboration",
+    "label": "Proposed collaboration",
+    "type": "textarea",
+    "required": false,
+    "placeholder": "Describe your proposal, intended audience and how your organisation can contribute."
+   },
+   {
+    "key": "consent",
+    "label": "I agree to be contacted about this enquiry.",
+    "type": "checkbox",
+    "required": true
+   },
+   {
+    "key": "whatsapp_opt_in",
+    "label": "I agree to receive WhatsApp updates about this enquiry (optional).",
+    "type": "checkbox",
+    "required": false
+   }
+  ]
+ },
+ {
+  "key": "institutional",
+  "name": "Institutional Participation",
+  "title": "Institutional participation enquiry",
+  "intro": "Tell us about your organisation and proposed development or public-awareness participation.",
+  "submit": "Submit Enquiry",
+  "team": "Institutional Relations",
+  "template": "BDWE-04",
+  "fields": [
+   {
+    "key": "full_name",
+    "label": "Full Name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "key": "email_address",
+    "label": "Email Address",
+    "type": "email",
+    "required": true
+   },
+   {
+    "key": "mobile_number",
+    "label": "Mobile Number",
+    "type": "tel",
+    "required": true
+   },
+   {
+    "key": "company_institution",
+    "label": "Institution / Organisation",
+    "type": "text",
+    "required": true
+   },
+   {
+    "key": "designation",
+    "label": "Designation",
+    "type": "text",
+    "required": false
+   },
+   {
+    "key": "country",
+    "label": "Country",
+    "type": "select",
+    "required": true,
+    "options": [
+     "India",
+     "Bangladesh",
+     "Nepal",
+     "Sri Lanka",
+     "Bhutan",
+     "Pakistan",
+     "Maldives",
+     "United Arab Emirates",
+     "United Kingdom",
+     "United States",
+     "Australia",
+     "Canada",
+     "China",
+     "France",
+     "Germany",
+     "Japan",
+     "Kenya",
+     "Malaysia",
+     "Singapore",
+     "South Africa",
+     "Other"
+    ]
+   },
+   {
+    "key": "institution_type",
+    "label": "Institution Type",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Government department / public body",
+     "Development agency",
+     "NGO / foundation",
+     "CSR organisation",
+     "Educational institution",
+     "Other"
+    ]
+   },
+   {
+    "key": "sector_of_interest",
+    "label": "Development Focus Area",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Rural & Urban Development",
+     "Women Empowerment",
+     "Skill Development & Employment",
+     "Health & Social Welfare",
+     "MSME & Entrepreneurship",
+     "Environment & Sustainability",
+     "Education & Digital Inclusion",
+     "Government Welfare Information",
+     "NGO & CSR Initiatives",
+     "Other"
+    ]
+   },
+   {
+    "key": "preferred_contact_method",
+    "label": "Preferred Contact Method",
+    "type": "text",
+    "required": false
+   },
+   {
+    "key": "participation_proposal",
+    "label": "Participation proposal",
+    "type": "textarea",
+    "required": false,
+    "placeholder": "Share your proposed information, outreach or collaboration activity."
+   },
+   {
+    "key": "consent",
+    "label": "I agree to be contacted about this enquiry.",
+    "type": "checkbox",
+    "required": true
+   },
+   {
+    "key": "whatsapp_opt_in",
+    "label": "I agree to receive WhatsApp updates about this enquiry (optional).",
+    "type": "checkbox",
+    "required": false
+   }
+  ]
+ },
+ {
+  "key": "group",
+  "name": "Group Interest",
+  "title": "Group interest enquiry",
+  "intro": "Tell us about your group and its interest in the development expo.",
+  "submit": "Submit Enquiry",
+  "team": "Group Coordination",
+  "template": "BDWE-05",
+  "fields": [
+   {
+    "key": "coordinator_name",
+    "label": "Coordinator Name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "key": "email_address",
+    "label": "Email Address",
+    "type": "email",
+    "required": true
+   },
+   {
+    "key": "mobile_number",
+    "label": "Mobile Number",
+    "type": "tel",
+    "required": true
+   },
+   {
+    "key": "institution_group",
+    "label": "Institution / Group",
+    "type": "text",
+    "required": true
+   },
+   {
+    "key": "city",
+    "label": "City",
+    "type": "text",
+    "required": true
+   },
+   {
+    "key": "country",
+    "label": "Country",
+    "type": "select",
+    "required": true,
+    "options": [
+     "India",
+     "Bangladesh",
+     "Nepal",
+     "Sri Lanka",
+     "Bhutan",
+     "Pakistan",
+     "Maldives",
+     "United Arab Emirates",
+     "United Kingdom",
+     "United States",
+     "Australia",
+     "Canada",
+     "China",
+     "France",
+     "Germany",
+     "Japan",
+     "Kenya",
+     "Malaysia",
+     "Singapore",
+     "South Africa",
+     "Other"
+    ]
+   },
+   {
+    "key": "group_type",
+    "label": "Group Type",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Community group",
+     "Self-help group",
+     "NGO",
+     "Educational institution",
+     "Institutional delegation",
+     "Other"
+    ]
+   },
+   {
+    "key": "expected_group_size",
+    "label": "Expected Group Size",
+    "type": "number",
+    "required": true
+   },
+   {
+    "key": "group_focus",
+    "label": "Group Focus",
+    "type": "text",
+    "required": false
+   },
+   {
+    "key": "group_interest_details",
+    "label": "Group interest details",
+    "type": "textarea",
+    "required": false,
+    "placeholder": "Share your group’s objectives and areas of interest."
+   },
+   {
+    "key": "consent",
+    "label": "I agree to be contacted about this enquiry.",
+    "type": "checkbox",
+    "required": true
+   },
+   {
+    "key": "whatsapp_opt_in",
+    "label": "I agree to receive WhatsApp updates about this enquiry (optional).",
+    "type": "checkbox",
+    "required": false
+   }
+  ]
+ },
+ {
+  "key": "general",
+  "name": "General Enquiry",
+  "title": "General enquiry",
+  "intro": "Ask the organising team about the next edition, past editions or collaboration.",
+  "submit": "Submit Enquiry",
+  "team": "Event Enquiries",
+  "template": "BDWE-06",
+  "fields": [
+   {
+    "key": "full_name",
+    "label": "Full Name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "key": "email_address",
+    "label": "Email Address",
+    "type": "email",
+    "required": true
+   },
+   {
+    "key": "mobile_number",
+    "label": "Mobile Number",
+    "type": "tel",
+    "required": true
+   },
+   {
+    "key": "organisation",
+    "label": "Organisation",
+    "type": "text",
+    "required": false
+   },
+   {
+    "key": "city",
+    "label": "City",
+    "type": "text",
+    "required": false
+   },
+   {
+    "key": "country",
+    "label": "Country",
+    "type": "select",
+    "required": true,
+    "options": [
+     "India",
+     "Bangladesh",
+     "Nepal",
+     "Sri Lanka",
+     "Bhutan",
+     "Pakistan",
+     "Maldives",
+     "United Arab Emirates",
+     "United Kingdom",
+     "United States",
+     "Australia",
+     "Canada",
+     "China",
+     "France",
+     "Germany",
+     "Japan",
+     "Kenya",
+     "Malaysia",
+     "Singapore",
+     "South Africa",
+     "Other"
+    ]
+   },
+   {
+    "key": "subject",
+    "label": "Subject",
+    "type": "text",
+    "required": true
+   },
+   {
+    "key": "enquiry_type",
+    "label": "Enquiry Type",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Sponsorship",
+     "Institutional partnership",
+     "Visitor or exhibitor information",
+     "General",
+     "Other"
+    ]
+   },
+   {
+    "key": "existing_reference",
+    "label": "Existing Reference",
+    "type": "text",
+    "required": false
+   },
+   {
+    "key": "message",
+    "label": "Message",
+    "type": "textarea",
+    "required": true,
+    "placeholder": "Describe your question so we can direct it to the right team."
+   },
+   {
+    "key": "consent",
+    "label": "I agree to be contacted about this enquiry.",
+    "type": "checkbox",
+    "required": true
+   },
+   {
+    "key": "whatsapp_opt_in",
+    "label": "I agree to receive WhatsApp updates about this enquiry (optional).",
+    "type": "checkbox",
+    "required": false
+   }
+  ]
+ },
+ {
+  "key": "knowledge",
+  "name": "Knowledge Interest",
+  "title": "Knowledge session interest enquiry",
+  "intro": "Share your interest in knowledge exchange at Bharat Development & Govt. Welfare Schemes Expo.",
+  "submit": "Submit Interest",
+  "team": "Knowledge Programme",
+  "template": "BDWE-07",
+  "fields": [
+   {
+    "key": "full_name",
+    "label": "Full Name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "key": "email_address",
+    "label": "Email Address",
+    "type": "email",
+    "required": true
+   },
+   {
+    "key": "mobile_number",
+    "label": "Mobile Number",
+    "type": "tel",
+    "required": true
+   },
+   {
+    "key": "institution_company",
+    "label": "Institution / Company",
+    "type": "text",
+    "required": false
+   },
+   {
+    "key": "designation",
+    "label": "Designation",
+    "type": "text",
+    "required": false
+   },
+   {
+    "key": "country",
+    "label": "Country",
+    "type": "select",
+    "required": true,
+    "options": [
+     "India",
+     "Bangladesh",
+     "Nepal",
+     "Sri Lanka",
+     "Bhutan",
+     "Pakistan",
+     "Maldives",
+     "United Arab Emirates",
+     "United Kingdom",
+     "United States",
+     "Australia",
+     "Canada",
+     "China",
+     "France",
+     "Germany",
+     "Japan",
+     "Kenya",
+     "Malaysia",
+     "Singapore",
+     "South Africa",
+     "Other"
+    ]
+   },
+   {
+    "key": "delegate_category",
+    "label": "Delegate Category",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Government Official / Public Body Representative",
+     "NGO / Civil Society Representative",
+     "CSR / Corporate Representative",
+     "Researcher / Academic",
+     "Student",
+     "Development Professional",
+     "Entrepreneur / Social Innovator",
+     "Community Representative",
+     "Other"
+    ]
+   },
+   {
+    "key": "discipline",
+    "label": "Discipline",
+    "type": "select",
+    "required": false,
+    "options": [
+     "Public Administration / Policy",
+     "Social Work & Community Development",
+     "Economics & Livelihoods",
+     "Education & Skills",
+     "Public Health & Social Welfare",
+     "Sustainability & Environment",
+     "Technology & Digital Inclusion",
+     "Business / Entrepreneurship",
+     "Other"
+    ]
+   },
+   {
+    "key": "session_interest",
+    "label": "Session Interest",
+    "type": "select",
+    "required": false,
+    "options": [
+     "Welfare Scheme Awareness & Official Access Channels",
+     "Inclusive Development & Social Protection",
+     "Livelihoods & Skill Development",
+     "Women Empowerment & Community Participation",
+     "Sustainable Development & Innovation",
+     "CSR & Institutional Collaboration",
+     "Other"
+    ]
+   },
+   {
+    "key": "additional_details",
+    "label": "Additional details",
+    "type": "textarea",
+    "required": false,
+    "placeholder": "Share your development or welfare information interests."
+   },
+   {
+    "key": "consent",
+    "label": "I agree to be contacted about this enquiry.",
+    "type": "checkbox",
+    "required": true
+   },
+   {
+    "key": "whatsapp_opt_in",
+    "label": "I agree to receive WhatsApp updates about this enquiry (optional).",
+    "type": "checkbox",
+    "required": false
+   }
+  ]
+ },
+ {
+  "key": "speaker",
+  "name": "Speaker Enquiry",
+  "title": "Speaker & expert session enquiry",
+  "intro": "Share your expertise and potential contribution to knowledge exchange.",
+  "submit": "Submit Enquiry",
+  "team": "Speaker Coordination",
+  "template": "BDWE-08",
+  "fields": [
+   {
+    "key": "full_name",
+    "label": "Full Name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "key": "email_address",
+    "label": "Email Address",
+    "type": "email",
+    "required": true
+   },
+   {
+    "key": "mobile_number",
+    "label": "Mobile Number",
+    "type": "tel",
+    "required": true
+   },
+   {
+    "key": "organisation_institution",
+    "label": "Organisation / Institution",
+    "type": "text",
+    "required": true
+   },
+   {
+    "key": "designation",
+    "label": "Designation",
+    "type": "text",
+    "required": false
+   },
+   {
+    "key": "country",
+    "label": "Country",
+    "type": "select",
+    "required": true,
+    "options": [
+     "India",
+     "Bangladesh",
+     "Nepal",
+     "Sri Lanka",
+     "Bhutan",
+     "Pakistan",
+     "Maldives",
+     "United Arab Emirates",
+     "United Kingdom",
+     "United States",
+     "Australia",
+     "Canada",
+     "China",
+     "France",
+     "Germany",
+     "Japan",
+     "Kenya",
+     "Malaysia",
+     "Singapore",
+     "South Africa",
+     "Other"
+    ]
+   },
+   {
+    "key": "proposed_session_topic",
+    "label": "Proposed Session Topic",
+    "type": "text",
+    "required": true
+   },
+   {
+    "key": "expertise_area",
+    "label": "Expertise Area",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Rural & Urban Development",
+     "Women Empowerment",
+     "Skill Development & Employment",
+     "Health & Social Welfare",
+     "MSME & Entrepreneurship",
+     "Environment & Sustainability",
+     "Education & Digital Inclusion",
+     "Government Welfare Information",
+     "NGO & CSR Initiatives",
+     "Other"
+    ]
+   },
+   {
+    "key": "profile_supporting_file",
+    "label": "Profile / Supporting File",
+    "type": "file",
+    "required": false
+   },
+   {
+    "key": "proposed_session_summary",
+    "label": "Proposed session summary",
+    "type": "textarea",
+    "required": true,
+    "placeholder": "Describe the topic, audience and practical takeaways."
+   },
+   {
+    "key": "consent",
+    "label": "I agree to be contacted about this enquiry.",
+    "type": "checkbox",
+    "required": true
+   },
+   {
+    "key": "whatsapp_opt_in",
+    "label": "I agree to receive WhatsApp updates about this enquiry (optional).",
+    "type": "checkbox",
+    "required": false
+   }
+  ]
+ },
+ {
+  "key": "startup",
+  "name": "Social Innovation Interest",
+  "title": "Social enterprise & innovation showcase enquiry",
+  "intro": "Tell us about your social innovation or community-focused solution.",
+  "submit": "Submit Enquiry",
+  "team": "Social Innovation Showcase",
+  "template": "BDWE-09",
+  "fields": [
+   {
+    "key": "founder_contact_name",
+    "label": "Founder / Contact Name",
+    "type": "text",
+    "required": true
+   },
+   {
+    "key": "email_address",
+    "label": "Email Address",
+    "type": "email",
+    "required": true
+   },
+   {
+    "key": "mobile_number",
+    "label": "Mobile Number",
+    "type": "tel",
+    "required": true
+   },
+   {
+    "key": "startup_organisation",
+    "label": "Startup / Organisation",
+    "type": "text",
+    "required": true
+   },
+   {
+    "key": "innovation_category",
+    "label": "Innovation Category",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Rural & Urban Development",
+     "Women Empowerment",
+     "Skill Development & Employment",
+     "Health & Social Welfare",
+     "MSME & Entrepreneurship",
+     "Environment & Sustainability",
+     "Education & Digital Inclusion",
+     "Government Welfare Information",
+     "NGO & CSR Initiatives",
+     "Other"
+    ]
+   },
+   {
+    "key": "country",
+    "label": "Country",
+    "type": "select",
+    "required": true,
+    "options": [
+     "India",
+     "Bangladesh",
+     "Nepal",
+     "Sri Lanka",
+     "Bhutan",
+     "Pakistan",
+     "Maldives",
+     "United Arab Emirates",
+     "United Kingdom",
+     "United States",
+     "Australia",
+     "Canada",
+     "China",
+     "France",
+     "Germany",
+     "Japan",
+     "Kenya",
+     "Malaysia",
+     "Singapore",
+     "South Africa",
+     "Other"
+    ]
+   },
+   {
+    "key": "stage_of_development",
+    "label": "Stage of Development",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Idea",
+     "Prototype",
+     "Pilot",
+     "Commercial",
+     "Scaling",
+     "Other"
+    ]
+   },
+   {
+    "key": "website_profile",
+    "label": "Website / Profile",
+    "type": "url",
+    "required": false
+   },
+   {
+    "key": "presentation_brochure",
+    "label": "Presentation / Brochure",
+    "type": "file",
+    "required": false
+   },
+   {
+    "key": "innovation_summary",
+    "label": "Innovation summary",
+    "type": "textarea",
+    "required": true,
+    "placeholder": "Briefly describe your solution, target users and the problem it addresses."
+   },
+   {
+    "key": "consent",
+    "label": "I agree to be contacted about this enquiry.",
+    "type": "checkbox",
+    "required": true
+   },
+   {
+    "key": "whatsapp_opt_in",
+    "label": "I agree to receive WhatsApp updates about this enquiry (optional).",
+    "type": "checkbox",
+    "required": false
+   }
+  ]
+ }
+]

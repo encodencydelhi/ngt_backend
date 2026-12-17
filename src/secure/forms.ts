@@ -1,3 +1,4 @@
+import { log } from "./log.ts";
 import { Router, type Request } from "express";
 import { ObjectId } from "mongodb";
 import { randomBytes, randomInt } from "node:crypto";
@@ -7,7 +8,8 @@ import type { Permission, createAuth } from "./auth.ts";
 import { compareSecret, packSecret, randomToken, readableReference, sha256, unpackSecret } from "./crypto.ts";
 import { hmac } from "./donations.ts";
 import { HttpError, parse } from "./http.ts";
-import { name, email, mobile, normalize, objectId, opaqueToken, pagination, pincode, text, totp, isWorldPhone, worldPhone } from "./validation.ts";
+import { capitalizeIntakeName, intakeGmail, intakeLettersOnlyName } from "./formRules.ts";
+import { name, email, mobile, objectId, opaqueToken, pagination, pincode, text, totp, isWorldPhone, worldPhone } from "./validation.ts";
 import { ip, limit } from "./rate.ts";
 import { audit, database } from "./store.ts";
 import { mail, sendLetter } from "./mail.ts";
@@ -17,12 +19,11 @@ import { formTeamWhatsApp, formVisitorWhatsApp, otpWhatsApp } from "./whatsappMe
 import { contactPhone, siteSettings } from "./siteSettings.ts";
 import { pushNotification, type NotificationType } from "./notifications.ts";
 import { ayushPayToken } from "./ayushOps.ts";
-import { festivalRegistrationSchema, festivalRegistrations, festivalTopic, parseFestivalSubmission } from "./festivalIntake.ts";
+import { festivalRegistrationSchema, festivalRegistrations, festivalTopic, parseFestivalSubmission, FILM_REGISTRATION_FEE_RUPEES } from "./festivalIntake.ts";
 import { attendeeDecisions, buildEventMessage, festivalTeamAlert } from "./eventMessages.ts";
 import { buildIhweNotifications, isIhweRow } from "./ihweMessages.ts";
-import { ihweInbox, ihweTopic } from "./ihweIntake.ts";
+import { cleanIhweFile, ihweInbox, ihweTopic } from "./ihweIntake.ts";
 import { festivalLinks, festivalPayToken } from "./festivalPayments.ts";
-import { FILM_REGISTRATION_FEE_RUPEES } from "./festivalIntake.ts";
 import { tgmyAfterSubmit, tgmyBeforeSave, tgmyToken } from "./tgmy/ops.ts";
 import { boeConsent, boeConsentVersion, boeInbox, boeTopic, parseBoeSubmission } from "./boeIntake.ts";
 import { initialBoeDelivery, type BoeDelivery } from "./boeNotifications.ts";
@@ -30,6 +31,13 @@ import { ihexConsent, ihexConsentVersion, ihexInbox, ihexTopic, parseIhexSubmiss
 import { initialIhexDelivery, type IhexDelivery } from "./ihexNotifications.ts";
 import { phweConsent, phweConsentVersion, phweInbox, phweTopic, parsePhweSubmission } from "./phweIntake.ts";
 import { initialPhweDelivery, type PhweDelivery } from "./phweNotifications.ts";
+import { mbmaConsent, mbmaConsentVersion, mbmaInbox, mbmaReference, mbmaTopic, parseMbmaSubmission } from "./mbmaIntake.ts";
+import { initialMbmaDelivery, type MbmaDelivery } from "./mbmaNotifications.ts";
+import { aviralGangaConsent, aviralGangaConsentVersion, aviralGangaInbox, aviralGangaTopic, parseAviralGangaSubmission } from "./aviralGangaIntake.ts";
+import { dispatchAviralGangaNotifications, initialAgDelivery, type AgDelivery } from "./aviralGangaNotifications.ts";
+import { bdweConsent, bdweConsentVersion, bdweDisplayName, bdweFileAllowed, bdweInbox, bdweMultipart, bdweReference, bdweTopic, bdweWhatsAppConsent, parseBdweSubmission } from "./bdweIntake.ts";
+import { initialBdweDelivery, type BdweDelivery } from "./bdweNotifications.ts";
+import { savePrivateFiles, type PrivateContentType } from "./uploads.ts";
 import { isKathaKind, kathaAfterSubmit } from "./katha/ops.ts";
 
 export const kindSchema = z.enum(["contact", "csr", "support", "volunteer", "member", "campus", "career", "ayush", "ayushProvider", "tgmy", "tgmyEnquiry", "tgmyUpdate", "kathaUpdate", "kathaHosting", "kathaSewa"]);
@@ -43,6 +51,9 @@ const csrfActions = ["contact", "csr", "support", "volunteer", "member", "campus
 /** Student & Campus Engagement page: the programmes offered (same list as the page's dropdown) */
 export const campusProgrammes = ["Workshops & Talks", "Awareness Campaigns", "Community Sewa", "Yoga & Wellness", "Environment & Cleanliness", "Arts & Culture"] as const;
 const contactTopics = ["Volunteering", "Donations & Support", "CSR or partnerships", "Moksha Sewa / Last-rites assistance", "Media & Press", "General Enquiry"] as const;
+const awardsContactTopics = ["Award Nomination Enquiry", "Award Attendance Enquiry", "Award Sponsorship Enquiry",
+  "Award Partnership Enquiry", "Award Media Enquiry", "Awards Archive Enquiry", "General Awards Enquiry"] as const;
+const contactFields = { name, email, message: text(2, 2000) };
 const campusCommon = { email, city: text(2, 120), phone: mobile.optional(), details: optional(2000), consent: z.literal(true) };
 // Shrimad Bhagwat Katha (handoff "Form Fields"): phone numbers are 8–15 digits once spaces, dots, dashes and brackets are
 // removed, with an optional leading +. Ten-digit Indian numbers are stored with +91; anything else as +<digits>.
@@ -57,9 +68,16 @@ const kathaWords = (min: number, max: number) => text(min, max).refine(hasLetter
 const kathaOptionalWords = (max: number) => optional(max).refine(hasLetter, "Enter words, not only numbers or symbols");
 export const kathaSupport = ["Volunteer Sewa", "Local Event Support", "Institutional Partnership", "Yajman Support"] as const;
 const schemas = {
-  contact: z.strictObject({
-    name, email, phone: mobile.optional(), enquiryType: z.enum(contactTopics), message: text(2, 2000),
-  }),
+  contact: z.discriminatedUnion("enquiryType", [
+    z.strictObject({ ...contactFields, enquiryType: z.enum(contactTopics), phone: mobile.optional() }),
+    z.strictObject({
+      message: contactFields.message,
+      enquiryType: z.enum(awardsContactTopics),
+      name: text(2, 80).refine(intakeLettersOnlyName, "Use letters and spaces only").transform(capitalizeIntakeName),
+      email: email.refine(intakeGmail, "Enter a valid @gmail.com address"),
+      phone: mobile,
+    }),
+  ]),
   csr: z.strictObject({
     purpose: z.enum(["Discuss a partnership", "Request project documents", "Employee volunteering", "In-kind support", "Joint implementation", "General partnership enquiry"]),
     project: z.enum(["Ann Sewa", "Meri Beti Mera Abhimaan", "Community Health Camps", "Aviral Ganga", "Traditional Arts & Crafts", "Moksha Sewa", "Other mission"]),
@@ -166,6 +184,12 @@ type FormRow = {
   ihexDelivery?: IhexDelivery;
   phweRequest?: string; phwePayload?: string;
   phweDelivery?: PhweDelivery;
+  mbmaRequest?: string; mbmaPayload?: string;
+  mbmaDelivery?: MbmaDelivery;
+  agRequest?: string; agPayload?: string;
+  agDelivery?: AgDelivery;
+  bdweRequest?: string; bdwePayload?: string;
+  bdweDelivery?: BdweDelivery;
 };
 type Otp = { _id: string; destination: string; codeHash: string; attempts: number; sentAt: Date; expiresAt: Date; proofDigest?: string; verifiedAt?: Date };
 const forms = () => database().collection<FormRow>("ngt_public_intake");
@@ -186,6 +210,9 @@ export async function formIndexes() {
     forms().createIndex({ boeRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ ihexRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ phweRequest: 1 }, { unique: true, sparse: true }),
+    forms().createIndex({ mbmaRequest: 1 }, { unique: true, sparse: true }),
+    forms().createIndex({ agRequest: 1 }, { unique: true, sparse: true }),
+    forms().createIndex({ bdweRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ boePhoneDate: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ boeEmailDate: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ emailProofDigest: 1 }, { unique: true, sparse: true }),
@@ -205,7 +232,7 @@ export function turnstileAccepted(mode: string, result: { success: boolean; acti
 
 export async function deliverPublicOtp(config: Config, kind: "email" | "mobile", address: string, code: string) {
   if (config.NODE_ENV !== "production") {
-    if (config.NODE_ENV === "development") console.info(JSON.stringify({ event: "dev_otp", channel: kind, destination: address, code }));
+    if (config.NODE_ENV === "development") log.info({ event: "dev_otp", channel: kind, developmentCode: code });
     return;
   }
   if (kind === "email") {
@@ -224,7 +251,7 @@ export async function deliverPublicOtp(config: Config, kind: "email" | "mobile",
  */
 export async function turnstileSelfCheck(config: Config) {
   if (!config.TURNSTILE_SECRET || !config.TURNSTILE_VERIFY_URL) {
-    console.warn(JSON.stringify({ event: "turnstile_selfcheck", result: "not_configured" }));
+    log.warn({ event: "turnstile_selfcheck", result: "not_configured" });
     return;
   }
   const secret = config.TURNSTILE_SECRET;
@@ -238,10 +265,9 @@ export async function turnstileSelfCheck(config: Config) {
     const result = codes.includes("invalid-input-secret") || codes.includes("missing-input-secret") ? "secret_rejected"
       : codes.includes("invalid-input-response") || codes.includes("timeout-or-duplicate") ? "secret_ok"
       : shape.testKey ? "test_key_in_use" : "unexpected";
-    const log = result === "secret_ok" ? console.info : console.error;
-    log(JSON.stringify({ event: "turnstile_selfcheck", result, status: res.status, codes, verifyHost: new URL(config.TURNSTILE_VERIFY_URL).host, secret: shape }));
+    log[result === "secret_ok" ? "info" : "error"]({ event: "turnstile_selfcheck", result, status: res.status, codes, verifyHost: new URL(config.TURNSTILE_VERIFY_URL).host, secret: shape });
   } catch (error) {
-    console.error(JSON.stringify({ event: "turnstile_selfcheck", result: "unreachable", error: error instanceof Error ? `${error.name}: ${error.message}` : String(error), verifyHost: new URL(config.TURNSTILE_VERIFY_URL).host, secret: shape }));
+    log.error({ event: "turnstile_selfcheck", result: "unreachable", error: error instanceof Error ? `${error.name}: ${error.message}` : String(error), verifyHost: new URL(config.TURNSTILE_VERIFY_URL).host, secret: shape });
   }
 }
 
@@ -252,8 +278,8 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   function show(row: FormRow, detail = false) {
     return { id: row._id, reference: row.reference, name: row.name, email: row.email, mobile: row.mobile,
       status: row.status, notes: row.notes, version: row.version, createdAt: row.createdAt, deletedAt: row.deletedAt,
-      ...(detail && { data: (row.boeDelivery || row.ihexDelivery || row.phweDelivery)
-        ? { ...row.data, ...Object.fromEntries(Object.entries(row.boeDelivery ?? row.ihexDelivery ?? row.phweDelivery ?? {})
+      ...(detail && { data: (row.boeDelivery || row.ihexDelivery || row.phweDelivery || row.mbmaDelivery || row.agDelivery || row.bdweDelivery)
+        ? { ...row.data, ...Object.fromEntries(Object.entries(row.boeDelivery ?? row.ihexDelivery ?? row.phweDelivery ?? row.mbmaDelivery ?? row.agDelivery ?? row.bdweDelivery ?? {})
           .map(([channel, delivery]) => [channel + "Delivery", delivery.state])) }
         : row.data, files: row.fileIds ?? [], ...(row.encryptedScreenerPassword && { hasScreenerPassword: true }) }) };
   }
@@ -273,7 +299,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       : !compareSecret(hmac(key, "form:" + kind + ":" + host + ":" + timestamp + ":" + nonce), signature) ? "ticket_signature"
       : elapsed < 3_000 ? "ticket_too_fast"
       : elapsed > hour ? "ticket_expired" : null;
-    if (reason) console.warn(JSON.stringify({ event: "form_dropped", kind, reason, requestId: req.get("X-Request-Id") ?? undefined }));
+    if (reason) log.warn({ event: "form_dropped", kind, reason, requestId: req.get("X-Request-Id") ?? undefined });
     return !reason;
   }
 
@@ -291,21 +317,21 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       const codes = verified["error-codes"] ?? [];
       if (codes.some(code => code === "invalid-input-secret" || code === "missing-input-secret")) {
         // A server setting, not the visitor: TURNSTILE_SECRET does not belong to the site key the website uses
-        console.error(JSON.stringify({ event: "turnstile_secret_rejected", kind, codes }));
+        log.error({ event: "turnstile_secret_rejected", kind, codes });
         throw new Error("Verification secret rejected");
       }
       if (!verified.success) {
-        console.warn(JSON.stringify({ event: "turnstile_failed", kind, codes }));
+        log.warn({ event: "turnstile_failed", kind, codes });
         throw new HttpError(400, "Form verification failed. Please try again.");
       }
       if (!turnstileAccepted(config.NODE_ENV, verified, kind, new URL(origin(req)).hostname)) {
-        console.warn(JSON.stringify({ event: "turnstile_mismatch", kind, action: verified.action, hostname: verified.hostname }));
+        log.warn({ event: "turnstile_mismatch", kind, action: verified.action, hostname: verified.hostname });
         throw new HttpError(400, "Form verification failed");
       }
     } catch (error) {
       if (error instanceof HttpError) throw error;
       if (!(error instanceof Error && error.message === "Verification secret rejected")) {
-        console.error(JSON.stringify({ event: "turnstile_unreachable", kind, error: error instanceof Error ? error.message : String(error) }));
+        log.error({ event: "turnstile_unreachable", kind, error: error instanceof Error ? error.message : String(error) });
       }
       throw new HttpError(503, "Form verification temporarily unavailable");
     }
@@ -429,6 +455,60 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     respond(row, true);
   });
 
+  router.post("/aviral-ganga/submissions", async (req, res) => {
+    parse(empty, req.query);
+    if (!req.is("application/json")) throw new HttpError(415, "Send the form as JSON");
+    const body = parse(z.strictObject({ guard: bot, fields: z.unknown() }), req.body);
+    if (!timed(req, "contact", body.guard.formTicket, body.guard.website)) { res.sendStatus(204); return; }
+    const input = parseAviralGangaSubmission(body.fields);
+    const agRequest = hmac(key, "ag:request:" + input.idempotencyKey);
+    const agPayload = hmac(key, JSON.stringify([input.formKey, input.data]));
+    const respond = (row: FormRow, created: boolean) => {
+      if (row.agPayload !== agPayload) throw new HttpError(409, "This submission has already been used. Start a new form.");
+      res.status(created ? 201 : 200).json({ success: true, data: { reference: row.reference, form_id: input.messageId } });
+    };
+    const prior = await forms().findOne({ agRequest });
+    if (prior) { respond(prior, false); return; }
+    await ensureOpen("contact");
+    await limit(req, "ag:ip:hour", ip(req), 15, hour);
+    await limit(req, "ag:ip:day", ip(req), 40, day);
+    await captcha(req, "contact", body.guard.turnstileToken);
+    const _id = new ObjectId(), now = new Date();
+    const reference = `${input.messageId}-${now.getFullYear()}-${randomBytes(3).toString("hex").toUpperCase()}`;
+    const settings = await siteSettings(config);
+    const row: FormRow = {
+      _id, kind: "contact", reference, name: input.name, email: input.email, mobile: input.mobile, agRequest, agPayload,
+      data: {
+        ...input.data,
+        enquiryType: aviralGangaTopic,
+        formKey: input.formKey,
+        requestType: input.requestType,
+        messageId: input.messageId,
+        officialPath: input.officialPath,
+        ...(input.sourceCta && { sourceCta: input.sourceCta }),
+        consentAt: now.toISOString(),
+        consentVersion: aviralGangaConsentVersion,
+        consentWording: aviralGangaConsent,
+      },
+      agDelivery: initialAgDelivery(config, settings.notifications, input, now),
+      status: "NEW", notes: "", version: 0, createdAt: now, updatedAt: now, deletedAt: null,
+    };
+    try { await forms().insertOne(row); }
+    catch (error) {
+      if (!duplicate(error)) throw error;
+      const existing = await forms().findOne({ agRequest });
+      if (existing) { respond(existing, false); return; }
+      throw error;
+    }
+    await audit(req, "FORM_SUBMITTED", "contact", _id.toHexString(), undefined, { reference });
+    void pushNotification({
+      type: "ENQUIRY", title: "New Aviral Ganga " + input.requestType, team: aviralGangaTopic, message: reference,
+      link: aviralGangaInbox + "?open=" + _id.toHexString(), permission: "contact.read", entity: { collection: "forms", id: _id },
+    });
+    void dispatchAviralGangaNotifications(config);
+    respond(row, true);
+  });
+
   router.post("/phwe/2018/submissions", async (req, res) => {
     parse(empty, req.query);
     if (!req.is("application/json")) throw new HttpError(415, "Send the form as JSON");
@@ -477,6 +557,130 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     void pushNotification({
       type: "ENQUIRY", title: "New PHWE 2018 " + input.requestType, team: phweTopic, message: reference,
       link: phweInbox + "?open=" + _id.toHexString(), permission: "contact.read", entity: { collection: "forms", id: _id },
+    });
+    respond(row, true);
+  });
+
+  // Meri Beti Mera Abhiman (/activities/missions/meri-beti-mera-abhiman): the seven mission forms (src/secure/mbmaIntake.ts).
+  // Accepted and saved first; the same server reference (MBMA-PREFIX-YYYYMMDD-NNNNNN, India date) is returned, shown on
+  // the confirmation, stored on the record and used in every message. A retry with the same idempotency key returns the
+  // same record, so a double click or a lost response never creates a second request or a second set of messages.
+  router.post("/meri-beti-mera-abhiman/submissions", async (req, res) => {
+    parse(empty, req.query);
+    if (!req.is("application/json")) throw new HttpError(415, "Send the form as JSON");
+    const body = parse(z.strictObject({ guard: bot, fields: z.unknown() }), req.body);
+    if (!timed(req, "contact", body.guard.formTicket, body.guard.website)) { res.sendStatus(204); return; }
+    const input = parseMbmaSubmission(body.fields);
+    const mbmaRequest = hmac(key, "mbma:request:" + input.idempotencyKey);
+    const mbmaPayload = hmac(key, JSON.stringify([input.form, input.data]));
+    const respond = (row: FormRow, created: boolean) => {
+      if (row.mbmaPayload !== mbmaPayload) throw new HttpError(409, "This submission has already been used. Start a new form.");
+      res.status(created ? 201 : 200).json({ success: true, data: { reference: row.reference, form: row.data.form } });
+    };
+    const prior = await forms().findOne({ mbmaRequest });
+    if (prior) { respond(prior, false); return; }
+    await ensureOpen("contact");
+    await limit(req, "mbma:ip:hour", ip(req), 15, hour);
+    await limit(req, "mbma:ip:day", ip(req), 40, day);
+    await captcha(req, "contact", body.guard.turnstileToken);
+    const settings = await siteSettings(config);
+    const now = new Date();
+    // The six-digit suffix is random; the unique reference index catches the rare clash and a new one is drawn
+    for (let attempt = 0; ; attempt++) {
+      const _id = new ObjectId(), reference = mbmaReference(input.form, now);
+      const row: FormRow = {
+        _id, kind: "contact", reference, name: input.name, email: input.email, mobile: input.mobile, mbmaRequest, mbmaPayload,
+        data: {
+          ...input.data, form: input.form, enquiryType: mbmaTopic, requestType: input.requestType, queue: input.queue,
+          ...(input.sourceCta && { sourceCta: input.sourceCta }),
+          consentAt: now.toISOString(), consentVersion: mbmaConsentVersion, consentWording: mbmaConsent,
+        },
+        mbmaDelivery: initialMbmaDelivery(config, settings.notifications, { email: input.email, data: input.data }, now),
+        status: "NEW", notes: "", version: 0, createdAt: now, updatedAt: now, deletedAt: null,
+      };
+      try { await forms().insertOne(row); }
+      catch (error) {
+        if (!duplicate(error)) throw error;
+        const existing = await forms().findOne({ mbmaRequest });
+        if (existing) { respond(existing, false); return; }
+        if (attempt < 4) continue;
+        throw error;
+      }
+      await audit(req, "FORM_SUBMITTED", "contact", _id.toHexString(), undefined, { reference });
+      // Bell alert for staff who can read contact enquiries: reference and form only, no contact details
+      void pushNotification({
+        type: "ENQUIRY", title: "New Meri Beti Mera Abhiman request: " + input.requestType, team: mbmaTopic, message: reference,
+        link: mbmaInbox + "?open=" + _id.toHexString(), permission: "contact.read", entity: { collection: "forms", id: _id },
+      });
+      respond(row, true);
+      return;
+    }
+  });
+
+  // Bharat Development & Govt. Welfare Schemes Expo (/event/bharat-development-welfare-schemes-expo): the nine enquiry forms
+  // (src/secure/bdweIntake.ts). Multipart, because the speaker and social-innovation forms take one optional file; the bot
+  // checks run from headers before any file is read. Saved first, then the reference BDWE-ENQ-NNNNN (atomic sequence) is
+  // returned, shown on the confirmation and used in every message. A retry with the same idempotency key returns the
+  // original reference, so a double click or a lost response never creates a second enquiry or a second set of messages.
+  router.post("/bdwe/submissions", async (req, res, next) => {
+    parse(empty, req.query);
+    if (!req.is("multipart/form-data")) throw new HttpError(415, "Send the form as multipart/form-data");
+    if (!timed(req, "contact", req.get("X-Form-Ticket") ?? "", req.get("X-Form-Honeypot"))) { res.sendStatus(204); return; }
+    await captcha(req, "contact", req.get("X-Turnstile-Token"));
+    next();
+  }, bdweMultipart, async (req, res) => {
+    const { fields } = parse(z.strictObject({ fields: z.string().max(64 * 1024) }), req.body);
+    let decoded: unknown;
+    try { decoded = JSON.parse(fields); } catch { throw new HttpError(400, "Invalid form fields"); }
+    const uploaded = Object.values((req.files ?? {}) as Record<string, Express.Multer.File[]>).flat()[0];
+    const file = uploaded && { field: uploaded.fieldname, name: bdweDisplayName(uploaded.originalname) };
+    const input = parseBdweSubmission(decoded, file);
+    const bdweRequest = hmac(key, "bdwe:request:" + input.idempotencyKey);
+    const bdwePayload = hmac(key, JSON.stringify([input.form, input.data, uploaded ? sha256(uploaded.buffer.toString("base64")) : ""]));
+    const respond = (row: FormRow, created: boolean) => {
+      if (row.bdwePayload !== bdwePayload) throw new HttpError(409, "This submission has already been used. Start a new form.");
+      res.status(created ? 201 : 200).json({ success: true, data: { reference: row.reference, form: row.data.form, enquiryType: row.data.requestType } });
+    };
+    const prior = await forms().findOne({ bdweRequest });
+    if (prior) { respond(prior, false); return; }
+    await ensureOpen("contact");
+    await limit(req, "bdwe:ip:hour", ip(req), 15, hour);
+    await limit(req, "bdwe:ip:day", ip(req), 40, day);
+    let stored: { contentType: PrivateContentType; content: Buffer } | undefined;
+    if (uploaded) {
+      if (!bdweFileAllowed(uploaded.originalname)) throw new HttpError(422, "Invalid fields: " + uploaded.fieldname);
+      await limit(req, "public-file-upload", ip(req), 10, hour);
+      stored = await cleanIhweFile(config, uploaded, true);
+    }
+    const settings = await siteSettings(config);
+    const fileIds = stored && uploaded ? await savePrivateFiles(config, "contact", [{ field: uploaded.fieldname, ...stored }]) : [];
+    const now = new Date();
+    const _id = new ObjectId(), reference = await bdweReference();
+    const row: FormRow = {
+      _id, kind: "contact", reference, name: input.name, email: input.email, mobile: input.mobile, bdweRequest, bdwePayload,
+      data: {
+        ...input.data, form: input.form, enquiryType: bdweTopic, requestType: input.requestType, queue: input.queue, templateFamily: input.template,
+        ...(input.sourceCta && { sourceCta: input.sourceCta }),
+        consentAt: now.toISOString(), consentVersion: bdweConsentVersion, consentWording: bdweConsent,
+        ...(input.data.whatsappOptIn === true && { whatsappConsentWording: bdweWhatsAppConsent }),
+      },
+      ...(fileIds.length && { fileIds }),
+      bdweDelivery: initialBdweDelivery(config, settings.notifications, { email: input.email, data: input.data }, now),
+      status: "NEW", notes: "", version: 0, createdAt: now, updatedAt: now, deletedAt: null,
+    };
+    try { await forms().insertOne(row); }
+    catch (error) {
+      if (!duplicate(error)) throw error;
+      // the same request arrived twice at once: answer with the one that was saved
+      const existing = await forms().findOne({ bdweRequest });
+      if (existing) { respond(existing, false); return; }
+      throw error;
+    }
+    await audit(req, "FORM_SUBMITTED", "contact", _id.toHexString(), undefined, { reference });
+    // Bell alert for staff who can read contact enquiries: reference and form only, no contact details
+    void pushNotification({
+      type: "ENQUIRY", title: "New BDWE Expo " + input.requestType + " enquiry", team: bdweTopic, message: reference,
+      link: bdweInbox + "?open=" + _id.toHexString(), permission: "contact.read", entity: { collection: "forms", id: _id },
     });
     respond(row, true);
   });
@@ -604,8 +808,8 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
         ...(kind === "support" && { emailProofDigest: sha256(String(emailProof)), mobileProofDigest: sha256(String(mobileProof)) }) });
       await audit(req, "FORM_SUBMITTED", kind, id.toHexString(), undefined, { reference });
       const saved = await forms().findOne({ _id: id });
-      if (saved) notify(saved).catch(() => console.warn(JSON.stringify({ event: "form_notify_unavailable", formId: saved._id })));
-      if (saved) void pushNotification(adminAlert(saved));
+      if (saved) notify(saved).catch(() => log.warn({ event: "form_notify_unavailable", formId: saved._id }));
+      if (saved) await pushNotification(adminAlert(saved));
       return reference;
     } catch (error) {
       if (!await forms().findOne({ _id: id })) await dedup().updateOne({ _id: referenceKey, formId: id }, { $set: { expiresAt: new Date() } });
@@ -684,7 +888,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     if (festival && row.data.submissionType === "registration") {
       const pending = buildEventMessage("AFF-05", { recipient_name: row.name, enquiry_id: row.reference,
         fee_amount: formatInr(FILM_REGISTRATION_FEE_RUPEES * 100), payment_link: festivalLinks(config).payment(row.reference) });
-      if (visitorEmail && row.email) sendLetter(config, row.email, pending.letter).catch(() => console.warn(JSON.stringify({ event: "form_email_unavailable", audience: "visitor", formId: row._id })));
+      if (visitorEmail && row.email) sendLetter(config, row.email, pending.letter).catch(() => log.warn({ event: "form_email_unavailable", audience: "visitor", formId: row._id }));
       return;
     }
     const eventReceipt = festival ? buildEventMessage(row.data.submissionType === "film" ? "AFF-01" : "AFF-02", {
@@ -703,7 +907,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       ? festivalTeamAlert(row, config.ADMIN_ORIGIN.replace(/\/$/, "") + festivalInbox + "?open=" + row._id.toHexString())
       : undefined;
     if (teamEmail && team) jobs.push(["team", sendLetter(config, team, ihwe?.staffLetter ?? festivalAlert?.letter ?? teamLetter(record, config.ADMIN_ORIGIN))]);
-    for (const [audience, job] of jobs) job.catch(() => console.warn(JSON.stringify({ event: "form_email_unavailable", audience, formId: row._id })));
+    for (const [audience, job] of jobs) job.catch(() => log.warn({ event: "form_email_unavailable", audience, formId: row._id }));
     if (teamWhatsApp) alertTeam(config, ihwe?.staffWhatsapp ?? festivalAlert?.whatsapp ?? formTeamWhatsApp(record, config.ADMIN_ORIGIN), "form:" + row.kind);
     // Confirmation on the mobile entered in the form (fixed text; see formVisitorWhatsApp). CSR has no mobile field.
     const visitorText = ihwe?.applicantWhatsapp ?? eventReceipt?.whatsapp ?? formVisitorWhatsApp(record, contactPhone(settings, config));
@@ -840,13 +1044,15 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     const sent = { email: false, whatsapp: false };
     if (row.email) {
       try { await sendLetter(config, row.email, message.letter); sent.email = true; }
-      catch { console.warn(JSON.stringify({ event: "festival_decision_email_unavailable", formId: row._id })); }
+      catch { log.warn({ event: "festival_decision_email_unavailable", formId: row._id }); }
     }
     if (row.mobile && row.data.whatsappOptIn === true) sent.whatsapp = await sendWhatsApp(config, row.mobile, message.whatsapp, "festival:decision").catch(() => false);
     res.json({ ...show(updated, true), sent });
   });
 
-  const topicFor = (kind: Kind) => kind === "contact" ? z.enum([...contactTopics, festivalTopic, ihweTopic, boeTopic]).optional() : z.never().optional();
+  const topicFor = (kind: Kind) => kind === "contact"
+    ? z.enum([...contactTopics, ...awardsContactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, aviralGangaTopic, bdweTopic]).optional()
+    : z.never().optional();
 
   for (const kind of csrfActions) {
     const prefix = "/forms/admin/" + kind;
@@ -854,14 +1060,14 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       const query = parse(z.strictObject({ ...pagination, archived: z.enum(["true", "false"]).default("false"),
         status: z.enum(["NEW", "IN_PROGRESS", "CLOSED"]).optional(), topic: topicFor(kind) }), req.query);
       const filter = { kind, deletedAt: query.archived === "true" ? { $type: "date" as const } : null, ...(query.status && { status: query.status }),
-        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic, boeTopic] } }) };
+        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic, boeTopic, mbmaTopic, bdweTopic, aviralGangaTopic] } }) };
       const [total, items] = await Promise.all([forms().countDocuments(filter),
         forms().find(filter).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray()]);
       res.json({ total, items: items.map(item => show(item)) });
     });
     router.get(prefix + "/export", ...auth.requirePermission((kind + ".export") as Permission, "exportData"), async (req, res) => {
       const query = parse(z.strictObject({ ...pagination, topic: topicFor(kind) }), req.query);
-      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $ne: boeTopic } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
+      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [boeTopic, mbmaTopic, bdweTopic, aviralGangaTopic] } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
       await audit(req, "FORM_EXPORTED", kind, undefined, undefined, { count: items.length });
       res.attachment(kind + ".csv").type("text/csv").send(["Reference,Name,Email,Phone,Status",
         ...items.map(item => [item.reference, item.name, item.email, item.mobile, item.status].map(csvCell).join(","))].join("\r\n"));

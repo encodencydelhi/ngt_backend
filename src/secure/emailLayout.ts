@@ -148,6 +148,44 @@ export function renderEmail(spec: EmailSpec, mode: "email" | "download" = "email
   return { html, text: plainText(spec) };
 }
 
+export interface EventEmailMeta {
+  subject: string;
+  department: string;
+  eyebrow: string;
+  headline: string;
+  headlineAccent: string;
+  reference: string;
+  bodyText: string;
+  actionUrl?: string;
+  actionLabel?: string;
+}
+
+/** Renders plain-text event copy into the standard IHWE-styled NGT email layout. */
+export function renderEventEmailHtml(meta: EventEmailMeta): string {
+  const blocks = meta.bodyText.trim().split(/\n\s*\n/).map(b => b.trim()).filter(Boolean);
+  const greeting = blocks[0] ?? "Hello,";
+  const last = blocks.length > 2 ? blocks[blocks.length - 1] : "";
+  const intro = blocks.length > 2 ? blocks.slice(1, -1) : blocks.slice(1);
+  const signoff = last
+    ? last.split(/\n+/).map(s => s.trim()).filter(s => s && !/^namo gange trust$/i.test(s)).join(" ")
+    : meta.department + " Team";
+  const safeUrl = meta.actionUrl && /^https?:\/\//i.test(meta.actionUrl) ? meta.actionUrl : "";
+
+  return renderEmail({
+    title: meta.subject,
+    preheader: `${meta.department} · ${meta.headline} · ${meta.reference}`,
+    department: meta.department,
+    eyebrow: meta.eyebrow,
+    headline: meta.headline,
+    headlineAccent: meta.headlineAccent,
+    greeting,
+    intro,
+    reference: { label: "Reference number", value: meta.reference },
+    ...(safeUrl ? { buttons: [{ label: meta.actionLabel || "Open submission", href: safeUrl }] } : {}),
+    signoff: signoff || meta.department + " Team",
+  }).html;
+}
+
 /** Plain-text alternative: improves deliverability and is what text-only clients show. */
 function plainText(spec: EmailSpec) {
   const line = (field: Field) => present(field) ? field[0] + ": " + String(field[1]).trim() : "";
