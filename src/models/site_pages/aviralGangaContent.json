@@ -200,7 +200,7 @@
     "primaryCtaLabel": "Join as a Volunteer →",
     "secondaryCtaLabel": "Official Registration",
     "secondaryCtaHref": "/join/volunteer",
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797486826/site_pages/defaults/aviral-ganga/area-community.webp",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797498216/site_pages/defaults/aviral-ganga/volunteer-group.webp",
     "imageAlt": "A group of environmental volunteers",
     "items": [
       {
@@ -304,19 +304,19 @@
       {
         "title": "River & ghat care",
         "caption": "Collective care for the riverbanks",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797486823/site_pages/defaults/aviral-ganga/area-river-care.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797498216/site_pages/defaults/aviral-ganga/gallery-river-care.webp",
         "imageAlt": "Community volunteers at a riverbank cleanup"
       },
       {
         "title": "Education for a cleaner future",
         "caption": "Environmental education for the next generation",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797486825/site_pages/defaults/aviral-ganga/area-education.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797498217/site_pages/defaults/aviral-ganga/gallery-education.webp",
         "imageAlt": "Students learning about water conservation"
       },
       {
         "title": "Community in action",
         "caption": "Working together for a shared cause",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797486826/site_pages/defaults/aviral-ganga/area-community.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797498218/site_pages/defaults/aviral-ganga/gallery-community.webp",
         "imageAlt": "Volunteers together after environmental work"
       }
     ]
