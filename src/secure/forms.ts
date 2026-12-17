@@ -22,7 +22,7 @@ import { ayushPayToken } from "./ayushOps.ts";
 import { festivalRegistrationSchema, festivalRegistrations, festivalTopic, parseFestivalSubmission, FILM_REGISTRATION_FEE_RUPEES } from "./festivalIntake.ts";
 import { attendeeDecisions, buildEventMessage, festivalTeamAlert } from "./eventMessages.ts";
 import { buildIhweNotifications, isIhweRow } from "./ihweMessages.ts";
-import { ihweInbox, ihweTopic } from "./ihweIntake.ts";
+import { cleanIhweFile, ihweInbox, ihweTopic } from "./ihweIntake.ts";
 import { festivalLinks, festivalPayToken } from "./festivalPayments.ts";
 import { tgmyAfterSubmit, tgmyBeforeSave, tgmyToken } from "./tgmy/ops.ts";
 import { boeConsent, boeConsentVersion, boeInbox, boeTopic, parseBoeSubmission } from "./boeIntake.ts";
@@ -35,6 +35,9 @@ import { mbmaConsent, mbmaConsentVersion, mbmaInbox, mbmaReference, mbmaTopic, p
 import { initialMbmaDelivery, type MbmaDelivery } from "./mbmaNotifications.ts";
 import { aviralGangaConsent, aviralGangaConsentVersion, aviralGangaInbox, aviralGangaTopic, parseAviralGangaSubmission } from "./aviralGangaIntake.ts";
 import { initialAgDelivery, type AgDelivery } from "./aviralGangaNotifications.ts";
+import { bdweConsent, bdweConsentVersion, bdweDisplayName, bdweFileAllowed, bdweInbox, bdweMultipart, bdweReference, bdweTopic, bdweWhatsAppConsent, parseBdweSubmission } from "./bdweIntake.ts";
+import { initialBdweDelivery, type BdweDelivery } from "./bdweNotifications.ts";
+import { savePrivateFiles, type PrivateContentType } from "./uploads.ts";
 import { isKathaKind, kathaAfterSubmit } from "./katha/ops.ts";
 
 export const kindSchema = z.enum(["contact", "csr", "support", "volunteer", "member", "campus", "career", "ayush", "ayushProvider", "tgmy", "tgmyEnquiry", "tgmyUpdate", "kathaUpdate", "kathaHosting", "kathaSewa"]);
@@ -185,6 +188,8 @@ type FormRow = {
   mbmaDelivery?: MbmaDelivery;
   agRequest?: string; agPayload?: string;
   agDelivery?: AgDelivery;
+  bdweRequest?: string; bdwePayload?: string;
+  bdweDelivery?: BdweDelivery;
 };
 type Otp = { _id: string; destination: string; codeHash: string; attempts: number; sentAt: Date; expiresAt: Date; proofDigest?: string; verifiedAt?: Date };
 const forms = () => database().collection<FormRow>("ngt_public_intake");
@@ -207,6 +212,7 @@ export async function formIndexes() {
     forms().createIndex({ phweRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ mbmaRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ agRequest: 1 }, { unique: true, sparse: true }),
+    forms().createIndex({ bdweRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ boePhoneDate: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ boeEmailDate: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ emailProofDigest: 1 }, { unique: true, sparse: true }),
@@ -272,8 +278,8 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   function show(row: FormRow, detail = false) {
     return { id: row._id, reference: row.reference, name: row.name, email: row.email, mobile: row.mobile,
       status: row.status, notes: row.notes, version: row.version, createdAt: row.createdAt, deletedAt: row.deletedAt,
-      ...(detail && { data: (row.boeDelivery || row.ihexDelivery || row.phweDelivery || row.mbmaDelivery || row.agDelivery)
-        ? { ...row.data, ...Object.fromEntries(Object.entries(row.boeDelivery ?? row.ihexDelivery ?? row.phweDelivery ?? row.mbmaDelivery ?? row.agDelivery ?? {})
+      ...(detail && { data: (row.boeDelivery || row.ihexDelivery || row.phweDelivery || row.mbmaDelivery || row.agDelivery || row.bdweDelivery)
+        ? { ...row.data, ...Object.fromEntries(Object.entries(row.boeDelivery ?? row.ihexDelivery ?? row.phweDelivery ?? row.mbmaDelivery ?? row.agDelivery ?? row.bdweDelivery ?? {})
           .map(([channel, delivery]) => [channel + "Delivery", delivery.state])) }
         : row.data, files: row.fileIds ?? [], ...(row.encryptedScreenerPassword && { hasScreenerPassword: true }) }) };
   }
@@ -608,6 +614,74 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       respond(row, true);
       return;
     }
+  });
+
+  // Bharat Development & Govt. Welfare Schemes Expo (/event/bharat-development-welfare-schemes-expo): the nine enquiry forms
+  // (src/secure/bdweIntake.ts). Multipart, because the speaker and social-innovation forms take one optional file; the bot
+  // checks run from headers before any file is read. Saved first, then the reference BDWE-ENQ-NNNNN (atomic sequence) is
+  // returned, shown on the confirmation and used in every message. A retry with the same idempotency key returns the
+  // original reference, so a double click or a lost response never creates a second enquiry or a second set of messages.
+  router.post("/bdwe/submissions", async (req, res, next) => {
+    parse(empty, req.query);
+    if (!req.is("multipart/form-data")) throw new HttpError(415, "Send the form as multipart/form-data");
+    if (!timed(req, "contact", req.get("X-Form-Ticket") ?? "", req.get("X-Form-Honeypot"))) { res.sendStatus(204); return; }
+    await captcha(req, "contact", req.get("X-Turnstile-Token"));
+    next();
+  }, bdweMultipart, async (req, res) => {
+    const { fields } = parse(z.strictObject({ fields: z.string().max(64 * 1024) }), req.body);
+    let decoded: unknown;
+    try { decoded = JSON.parse(fields); } catch { throw new HttpError(400, "Invalid form fields"); }
+    const uploaded = Object.values((req.files ?? {}) as Record<string, Express.Multer.File[]>).flat()[0];
+    const file = uploaded && { field: uploaded.fieldname, name: bdweDisplayName(uploaded.originalname) };
+    const input = parseBdweSubmission(decoded, file);
+    const bdweRequest = hmac(key, "bdwe:request:" + input.idempotencyKey);
+    const bdwePayload = hmac(key, JSON.stringify([input.form, input.data, uploaded ? sha256(uploaded.buffer.toString("base64")) : ""]));
+    const respond = (row: FormRow, created: boolean) => {
+      if (row.bdwePayload !== bdwePayload) throw new HttpError(409, "This submission has already been used. Start a new form.");
+      res.status(created ? 201 : 200).json({ success: true, data: { reference: row.reference, form: row.data.form, enquiryType: row.data.requestType } });
+    };
+    const prior = await forms().findOne({ bdweRequest });
+    if (prior) { respond(prior, false); return; }
+    await ensureOpen("contact");
+    await limit(req, "bdwe:ip:hour", ip(req), 15, hour);
+    await limit(req, "bdwe:ip:day", ip(req), 40, day);
+    let stored: { contentType: PrivateContentType; content: Buffer } | undefined;
+    if (uploaded) {
+      if (!bdweFileAllowed(uploaded.originalname)) throw new HttpError(422, "Invalid fields: " + uploaded.fieldname);
+      await limit(req, "public-file-upload", ip(req), 10, hour);
+      stored = await cleanIhweFile(config, uploaded, true);
+    }
+    const settings = await siteSettings(config);
+    const fileIds = stored && uploaded ? await savePrivateFiles(config, "contact", [{ field: uploaded.fieldname, ...stored }]) : [];
+    const now = new Date();
+    const _id = new ObjectId(), reference = await bdweReference();
+    const row: FormRow = {
+      _id, kind: "contact", reference, name: input.name, email: input.email, mobile: input.mobile, bdweRequest, bdwePayload,
+      data: {
+        ...input.data, form: input.form, enquiryType: bdweTopic, requestType: input.requestType, queue: input.queue, templateFamily: input.template,
+        ...(input.sourceCta && { sourceCta: input.sourceCta }),
+        consentAt: now.toISOString(), consentVersion: bdweConsentVersion, consentWording: bdweConsent,
+        ...(input.data.whatsappOptIn === true && { whatsappConsentWording: bdweWhatsAppConsent }),
+      },
+      ...(fileIds.length && { fileIds }),
+      bdweDelivery: initialBdweDelivery(config, settings.notifications, { email: input.email, data: input.data }, now),
+      status: "NEW", notes: "", version: 0, createdAt: now, updatedAt: now, deletedAt: null,
+    };
+    try { await forms().insertOne(row); }
+    catch (error) {
+      if (!duplicate(error)) throw error;
+      // the same request arrived twice at once: answer with the one that was saved
+      const existing = await forms().findOne({ bdweRequest });
+      if (existing) { respond(existing, false); return; }
+      throw error;
+    }
+    await audit(req, "FORM_SUBMITTED", "contact", _id.toHexString(), undefined, { reference });
+    // Bell alert for staff who can read contact enquiries: reference and form only, no contact details
+    void pushNotification({
+      type: "ENQUIRY", title: "New BDWE Expo " + input.requestType + " enquiry", team: bdweTopic, message: reference,
+      link: bdweInbox + "?open=" + _id.toHexString(), permission: "contact.read", entity: { collection: "forms", id: _id },
+    });
+    respond(row, true);
   });
 
   async function issueOtp(req: Request, kind: "email" | "mobile") {
@@ -976,7 +1050,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   });
 
   const topicFor = (kind: Kind) => kind === "contact"
-    ? z.enum([...contactTopics, ...awardsContactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, aviralGangaTopic]).optional()
+    ? z.enum([...contactTopics, ...awardsContactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, aviralGangaTopic, bdweTopic]).optional()
     : z.never().optional();
 
   for (const kind of csrfActions) {
@@ -985,14 +1059,14 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       const query = parse(z.strictObject({ ...pagination, archived: z.enum(["true", "false"]).default("false"),
         status: z.enum(["NEW", "IN_PROGRESS", "CLOSED"]).optional(), topic: topicFor(kind) }), req.query);
       const filter = { kind, deletedAt: query.archived === "true" ? { $type: "date" as const } : null, ...(query.status && { status: query.status }),
-        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic, boeTopic, mbmaTopic] } }) };
+        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic, boeTopic, mbmaTopic, bdweTopic] } }) };
       const [total, items] = await Promise.all([forms().countDocuments(filter),
         forms().find(filter).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray()]);
       res.json({ total, items: items.map(item => show(item)) });
     });
     router.get(prefix + "/export", ...auth.requirePermission((kind + ".export") as Permission, "exportData"), async (req, res) => {
       const query = parse(z.strictObject({ ...pagination, topic: topicFor(kind) }), req.query);
-      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [boeTopic, mbmaTopic] } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
+      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [boeTopic, mbmaTopic, bdweTopic] } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
       await audit(req, "FORM_EXPORTED", kind, undefined, undefined, { count: items.length });
       res.attachment(kind + ".csv").type("text/csv").send(["Reference,Name,Email,Phone,Status",
         ...items.map(item => [item.reference, item.name, item.email, item.mobile, item.status].map(csvCell).join(","))].join("\r\n"));
