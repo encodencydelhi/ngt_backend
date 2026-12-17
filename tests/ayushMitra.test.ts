@@ -160,7 +160,7 @@ test("Pages & CMS saves shared layout fields, a music playlist and event detail 
   });
 
   const layout = await read("siteLayout");
-  assert.equal(layout.sections.hero.image, "/logo.webp");
+  assert.equal(layout.sections.hero.image, "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797492901/site_pages/defaults/header-logo.avif");
   assert.equal(layout.sections.topbar.adminLabel, "Admin");
   // the shipped default track: a website audio file or an uploaded Cloudinary recording (the same rule the editor enforces)
   assert.match(layout.sections.music.items[0].audioUrl, /^(\/audio\/[a-z0-9_.-]+\.(mp3|m4a|wav|ogg)|https:\/\/res\.cloudinary\.com\/[a-z0-9_-]+\/video\/upload\/\S+)$/i);
