@@ -14,7 +14,7 @@
     "organisers": "Organised by Namo Gange Trust · Next edition: to be announced",
     "image": "/event/bharat-development-welfare-schemes-expo/hero.webp",
     "imageAlt": "Visitors speaking with an exhibitor at a development and welfare exhibition stand",
-    "caption": "Illustrative visual"
+    "caption": ""
   },
   "platform": {
     "isActive": true,
@@ -25,7 +25,7 @@
     "spotlightHeading": "Information and opportunity",
     "image": "/event/bharat-development-welfare-schemes-expo/welfare-information-desk.webp",
     "imageAlt": "A support-desk volunteer explaining a document to an elderly woman and her son",
-    "caption": "Illustrative visual — not an archival photograph.",
+    "caption": "",
     "items": [
       {
         "title": "For citizens",
@@ -52,7 +52,7 @@
     "spotlightHeading": "A meeting place for development",
     "image": "/event/bharat-development-welfare-schemes-expo/exhibition-hall.webp",
     "imageAlt": "Visitors walking through a bright exhibition hall between stalls",
-    "caption": "Illustrative visual — not an archival photograph.",
+    "caption": "",
     "items": [
       {
         "title": "ORGANISED BY",
@@ -127,7 +127,7 @@
     "spotlightHeading": "NGT Exhibition Experience",
     "image": "/event/bharat-development-welfare-schemes-expo/ihwe-inauguration.webp",
     "imageAlt": "Guests lighting the ceremonial lamp at an IHWE inauguration",
-    "caption": "Related IHWE gallery photograph; not confirmed as this Expo’s event photograph."
+    "caption": ""
   },
   "sectors": {
     "isActive": true,
@@ -266,7 +266,7 @@
     "spotlightHeading": "Community-focused development",
     "image": "/event/bharat-development-welfare-schemes-expo/benefits-community-outreach.webp",
     "imageAlt": "A community volunteer talking warmly with an elderly woman at an outreach gathering",
-    "caption": "Illustrative visual — not an archival photograph.",
+    "caption": "",
     "items": [
       {
         "title": "Discover Information",
@@ -296,7 +296,7 @@
     "spotlightHeading": "Knowledge and public awareness",
     "image": "/event/bharat-development-welfare-schemes-expo/knowledge-session.webp",
     "imageAlt": "A facilitator speaking to a seated group in a community hall",
-    "caption": "Illustrative visual — not an archival photograph.",
+    "caption": "",
     "items": [
       {
         "title": "Welfare awareness",
@@ -321,7 +321,7 @@
     "spotlightHeading": "Institutional collaboration",
     "image": "/event/bharat-development-welfare-schemes-expo/institutional-meeting.webp",
     "imageAlt": "Representatives listening to a speaker in a meeting room",
-    "caption": "Illustrative visual — not an archival photograph.",
+    "caption": "",
     "items": [
       {
         "title": "Ministries & departments",
@@ -345,7 +345,7 @@
     "spotlightHeading": "Social enterprise and innovation",
     "image": "/event/bharat-development-welfare-schemes-expo/innovation-workshop.webp",
     "imageAlt": "Young women making handcrafted products at a skills workshop",
-    "caption": "Illustrative visual — not an archival photograph.",
+    "caption": "",
     "items": [
       {
         "title": "Digital Inclusion",
@@ -374,7 +374,7 @@
     "spotlightHeading": "Collaboration for development",
     "image": "/event/bharat-development-welfare-schemes-expo/partnership-discussion.webp",
     "imageAlt": "Partners discussing plans and documents around a table",
-    "caption": "Illustrative visual — not an archival photograph.",
+    "caption": "",
     "items": [
       {
         "title": "Government & Public Institutions",
@@ -439,7 +439,7 @@
     "spotlightHeading": "A development exhibition platform",
     "image": "/event/bharat-development-welfare-schemes-expo/upcoming-exhibition.webp",
     "imageAlt": "Visitors talking with exhibitors at a busy exhibition stall",
-    "caption": "Illustrative visual — not an archival photograph.",
+    "caption": "",
     "items": [
       {
         "title": "Concurrent Exhibition",
