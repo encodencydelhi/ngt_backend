@@ -219,7 +219,7 @@ export function turnstileAccepted(mode: string, result: { success: boolean; acti
 
 export async function deliverPublicOtp(config: Config, kind: "email" | "mobile", address: string, code: string) {
   if (config.NODE_ENV !== "production") {
-    if (config.NODE_ENV === "development") log.info({ event: "dev_otp", channel: kind });
+    if (config.NODE_ENV === "development") log.info({ event: "dev_otp", channel: kind, developmentCode: code });
     return;
   }
   if (kind === "email") {

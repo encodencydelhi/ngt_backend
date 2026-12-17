@@ -118,7 +118,9 @@ before(async () => {
   await mongoose.connect(memory.getUri("ngt_public_contract"));
   await secureIndexes();
   for (const fixture of paths) {
-    const rows = ["Active", "Inactive", "Draft", "Archived", undefined].map((status, index) => {
+    const isSocial = fixture.path === "/social-media/get";
+    const statuses = isSocial ? ["Active", "Inactive", "Draft", "Archived", undefined] : ["Active", "Inactive", "Draft", "Archived", undefined, "active", "inactive", null, "Active"];
+    const rows = statuses.map((status, index) => {
       const createdAt = new Date(Date.UTC(2026, 0, 1 + index));
       return {
         ...fixture.fields(index),
@@ -127,16 +129,18 @@ before(async () => {
         updatedAt: createdAt,
         ...privateFields,
         ...(status === undefined ? {} : { status }),
-        ...(status === "Archived" ? { deletedAt: createdAt } : {}),
+        ...(status === "Archived" || (!isSocial && index === 8) ? { deletedAt: createdAt } : {}),
       };
     });
     await database().collection(fixture.collection).insertMany(rows);
-    // Mongoose's read hydrated schema defaults, preserved all statuses, and sorted newest first.
+    // The public content API now exposes only active, default-active and non-deleted rows.
+    // Social-media settings retain their existing separate response contract.
     expected.set(
       fixture.path,
       JSON.parse(
         JSON.stringify(
           rows
+            .filter((_, index) => isSocial || [0, 4, 5].includes(index))
             .map(row => ({
               ...publicFields(row),
               ...fixture.defaults,
@@ -160,7 +164,7 @@ after(async () => {
 });
 
 for (const fixture of paths) {
-  test(`legacy public contract: ${fixture.path} preserves item fields, defaults, statuses and newest-first order`, async () => {
+  test(`legacy public contract: ${fixture.path} preserves public fields, defaults, allowed statuses and newest-first order`, async () => {
     const response = await fetch(api + fixture.path);
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("cache-control"), "no-store");
@@ -201,6 +205,7 @@ test("public content omits internal fields and reading never changes stored docu
 
 test("public reads cap results at 1000, retaining the newest rows first", async () => {
   const faqs = database().collection("faqs");
+  const initialCount = await faqs.countDocuments();
   const rows = Array.from({ length: 1002 }, (_, index) => ({
     question: "Cap " + index,
     answer: "Answer",
@@ -208,11 +213,13 @@ test("public reads cap results at 1000, retaining the newest rows first", async 
     status: "Active",
   }));
   await faqs.insertMany(rows);
+  const hidden = ["Inactive", "Draft", "Archived"].map((status, index) => ({ question: "Hidden " + index, answer: "Private", createdAt: new Date(Date.UTC(2026, 2, 1)), status }));
+  await faqs.insertMany(hidden);
   const response = await fetch(api + "/faq");
   assert.equal(response.status, 200);
   const { data } = await response.json();
   assert.equal(data.length, 1000);
   assert.equal(data[0].question, "Cap 1001");
   assert.equal(data.at(-1).question, "Cap 2");
-  assert.equal(await faqs.countDocuments(), 1007);
+  assert.equal(await faqs.countDocuments(), initialCount + rows.length + hidden.length);
 });

@@ -22,8 +22,8 @@ type PublicRead = {
   images?: "images" | "pages_images";
 };
 
-// Keep the legacy collection, fields, sort order and schema defaults. Inactive
-// and archived rows were returned by the original lists; clients filter status.
+// Keep the legacy collection, public fields, sort order and defaults. Website
+// content lists expose active rows, including older rows with the default status.
 const reads: PublicRead[] = [
   {
     path: "/galleryimage",
@@ -84,7 +84,11 @@ export function createPublicContent() {
     const projection = Object.fromEntries(["_id", "status", "createdAt", "updatedAt", ...read.fields].map(field => [field, 1]));
     router.get(read.path, async (req, res) => {
       parse(read.key === "gallery" ? galleryQuery : empty, req.query);
-      const items = await database().collection<Record<string, unknown>>(read.collection).find({}, { projection }).sort({ createdAt: -1 }).limit(limit).toArray();
+      const filter = read.path === "/social-media/get" ? {} : {
+        deletedAt: null,
+        $or: [{ status: { $in: ["Active", "active"] } }, { status: { $exists: false } }],
+      };
+      const items = await database().collection<Record<string, unknown>>(read.collection).find(filter, { projection }).sort({ createdAt: -1 }).limit(limit).toArray();
       const defaults = { status: "Active", ...read.defaults };
       const data = items.map(item => {
         // The legacy Mongoose read filled only missing fields, not explicit nulls.

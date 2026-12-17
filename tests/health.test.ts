@@ -87,7 +87,7 @@ test("health does not ping, readiness caches failures and shares concurrent prob
   assert.equal(pings, 1);
 });
 
-test("graceful shutdown refuses new connections, drains a request and stops timers before disconnect", async () => {
+test("graceful shutdown refuses new connections, drains a request and stops timers before disconnect", async context => {
   let entered!: () => void, release!: () => void;
   const inFlight = new Promise<void>(resolve => {
     entered = resolve;
@@ -109,7 +109,10 @@ test("graceful shutdown refuses new connections, drains a request and stops time
     code: number | undefined;
   let ready = true,
     timers = 0,
-    cleared = 0;
+    cleared = 0,
+    forced: number | undefined;
+  const handles: NodeJS.Timeout[] = [];
+  context.after(() => handles.forEach(handle => clearTimeout(handle)));
   const shutdown = createShutdown({
     server,
     markNotReady: () => {
@@ -127,9 +130,12 @@ test("graceful shutdown refuses new connections, drains a request and stops time
     setExitCode: value => {
       code = value;
     },
+    exit: value => { forced = value; },
     setTimer: (callback, ms) => {
+      const handle = setTimeout(callback, ms);
+      handles.push(handle);
       timers++;
-      return setTimeout(callback, ms);
+      return handle;
     },
     clearTimer: timer => {
       cleared++;
@@ -149,12 +155,14 @@ test("graceful shutdown refuses new connections, drains a request and stops time
   assert.equal(await (await response).text(), "finished");
   await done;
   assert.equal(disconnected, 1);
-  assert.equal(timers, 1);
+  assert.equal(timers, 2);
   assert.equal(cleared, 1);
+  assert.equal(handles[0].hasRef(), false);
+  assert.equal(forced, undefined);
   assert.equal(code, 0);
 });
 
-test("drain deadline closes outstanding connections and a repeated signal requests immediate failure exit", async () => {
+test("drain deadline closes outstanding connections and a repeated signal requests immediate failure exit", async context => {
   let entered!: () => void;
   const inFlight = new Promise<void>(resolve => {
     entered = resolve;
@@ -166,11 +174,14 @@ test("drain deadline closes outstanding connections and a repeated signal reques
   let disconnects = 0,
     forced: number | undefined,
     completed: number | undefined;
+  const handles: NodeJS.Timeout[] = [];
+  context.after(() => handles.forEach(handle => clearTimeout(handle)));
   const shutdown = createShutdown({
     server,
     markNotReady: () => {},
     stopTimers: [],
     timeoutMs: 20,
+    setTimer: (callback, ms) => { const handle = setTimeout(callback, ms); handles.push(handle); return handle; },
     disconnect: async () => {
       disconnects++;
     },
@@ -188,4 +199,35 @@ test("drain deadline closes outstanding connections and a repeated signal reques
   assert((await response) instanceof Error);
   assert.equal(disconnects, 1);
   assert.equal(completed, 0);
+});
+
+test("shutdown watchdog bounds a stalled disconnect and exits if a handle keeps the completed process alive", async () => {
+  for (const complete of [false, true]) {
+    const server = createServer();
+    await listen(server);
+    const scheduled = new Map<number, { callback: () => void; ms: number }>();
+    let nextTimer = 0, forced: number | undefined, exitCode: number | undefined;
+    let entered!: () => void, release!: () => void;
+    const disconnectEntered = new Promise<void>(resolve => { entered = resolve; });
+    const finishDisconnect = new Promise<void>(resolve => { release = resolve; });
+    const shutdown = createShutdown({
+      server, markNotReady: () => {}, stopTimers: [], timeoutMs: 8000,
+      disconnect: async () => { entered(); await finishDisconnect; },
+      exit: code => { forced = code; }, setExitCode: code => { exitCode = code; },
+      setTimer: (callback, ms) => { scheduled.set(++nextTimer, { callback, ms }); return nextTimer; },
+      clearTimer: timer => { if (typeof timer === "number") scheduled.delete(timer); },
+    });
+    const done = shutdown("SIGTERM");
+    await disconnectEntered;
+    const watchdog = [...scheduled.values()].find(timer => timer.ms === 9000);
+    assert(watchdog);
+    if (complete) {
+      release();
+      await done;
+      assert.equal(exitCode, 0);
+    }
+    watchdog.callback();
+    assert.equal(forced, complete ? 0 : 1);
+    if (!complete) { release(); await done; }
+  }
 });

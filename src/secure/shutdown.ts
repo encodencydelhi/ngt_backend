@@ -31,6 +31,15 @@ export function createShutdown(deps: ShutdownDeps) {
       return;
     }
     started = true;
+    let completed = false;
+    // Leave the watchdog unreferenced so normal shutdown can exit naturally.
+    // It still enforces a deadline if Mongo or another open handle keeps us alive.
+    const watchdog = setTimer(() => {
+      const exitCode = completed ? code : 1;
+      log.warn({ event: "shutdown_forced_exit", exitCode, completed });
+      exit(exitCode);
+    }, Math.min(deps.timeoutMs + 1000, 9500));
+    if (typeof watchdog !== "number") watchdog.unref();
     log.info({ event: "shutdown_started", reason });
     deps.markNotReady();
     const closed = new Promise<void>(resolve => {
@@ -56,8 +65,9 @@ export function createShutdown(deps: ShutdownDeps) {
         code = 1;
         log.error({ event: "shutdown_disconnect_failed" });
       }
-      log.info({ event: "shutdown_complete", code });
+      log.info({ event: "shutdown_complete", exitCode: code });
       setExitCode(code);
+      completed = true;
     }
   }
 
@@ -69,7 +79,7 @@ export function registerShutdown(deps: ShutdownDeps) {
   const terminate = () => void shutdown("SIGTERM");
   const interrupt = () => void shutdown("SIGINT");
   const fatal = (error: unknown) => {
-    log.error({ event: "fatal", message: error instanceof Error ? error.message : String(error), stack: error instanceof Error ? error.stack : undefined });
+    log.error({ event: "fatal", err: error, message: error instanceof Error ? error.message : String(error), stack: error instanceof Error ? error.stack : undefined });
     void shutdown("fatal", 1);
   };
   process.on("SIGTERM", terminate);

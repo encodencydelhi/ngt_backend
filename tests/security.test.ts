@@ -636,7 +636,7 @@ test("Turnstile accepts test response outside production and binds production ho
   assert.equal(turnstileAccepted("development", { success: false }, "contact", "localhost"), false);
 });
 
-test("development OTP logs a non-sensitive event only and production Opus uses restricted HTTPS GET", async context => {
+test("public OTP exposes the code only in development and production Opus uses restricted HTTPS GET", async context => {
   const { deliverPublicOtp } = await import("../src/secure/forms.ts");
   const info = context.mock.method(log, "info", () => {});
   const gateway = context.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
@@ -652,10 +652,17 @@ test("development OTP logs a non-sensitive event only and production Opus uses r
   await deliverPublicOtp({ ...fixture, NODE_ENV: "development" }, "email", "otp@example.test", "132456");
   await deliverPublicOtp({ ...fixture, NODE_ENV: "development" }, "mobile", "+919123456780", "132456");
   assert.equal(info.mock.callCount(), 2);
-  assert.ok(info.mock.calls.every(call => !/132456|otp@example\.test|919123456780/.test(JSON.stringify(call.arguments[0]))));
+  assert.deepEqual(info.mock.calls.map(call => call.arguments[0]), [
+    { event: "dev_otp", channel: "email", developmentCode: "132456" },
+    { event: "dev_otp", channel: "mobile", developmentCode: "132456" },
+  ]);
+  assert.ok(info.mock.calls.every(call => !/otp@example\.test|919123456780/.test(JSON.stringify(call.arguments[0]))));
+  await deliverPublicOtp({ ...fixture, NODE_ENV: "test" }, "email", "otp@example.test", "132456");
+  assert.equal(info.mock.callCount(), 2);
   assert.equal(gateway.mock.callCount(), 0);
   await deliverPublicOtp({ ...fixture, NODE_ENV: "production" }, "mobile", "+919123456780", "132456");
   assert.equal(gateway.mock.callCount(), 1);
+  assert.ok(info.mock.calls.slice(2).every(call => !/132456|developmentCode/.test(JSON.stringify(call.arguments[0]))));
   // The API key travels in the URL, so no log line may contain it.
   assert.ok(info.mock.calls.every(call => !JSON.stringify(call.arguments[0]).includes("test-fixture")));
   await assert.rejects(deliverPublicOtp({ ...fixture, NODE_ENV: "production", OPUS_API_KEY: undefined }, "mobile", "+919123456780", "132456"), { status: 503 });
