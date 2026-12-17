@@ -445,7 +445,7 @@
     "nameLabel": "Full name *",
     "namePlaceholder": "Enter your full name",
     "emailLabel": "Email address *",
-    "emailPlaceholder": "name@example.org",
+    "emailPlaceholder": "name@gmail.com",
     "mobileLabel": "Mobile number (optional)",
     "mobilePlaceholder": "9876543210",
     "topicLabel": "Enquiry topic *",

@@ -43,6 +43,9 @@ const csrfActions = ["contact", "csr", "support", "volunteer", "member", "campus
 /** Student & Campus Engagement page: the programmes offered (same list as the page's dropdown) */
 export const campusProgrammes = ["Workshops & Talks", "Awareness Campaigns", "Community Sewa", "Yoga & Wellness", "Environment & Cleanliness", "Arts & Culture"] as const;
 const contactTopics = ["Volunteering", "Donations & Support", "CSR or partnerships", "Moksha Sewa / Last-rites assistance", "Media & Press", "General Enquiry"] as const;
+const awardsContactTopics = ["Award Nomination Enquiry", "Award Attendance Enquiry", "Award Sponsorship Enquiry",
+  "Award Partnership Enquiry", "Award Media Enquiry", "Awards Archive Enquiry", "General Awards Enquiry"] as const;
+const contactFields = { name, email, message: text(2, 2000) };
 const campusCommon = { email, city: text(2, 120), phone: mobile.optional(), details: optional(2000), consent: z.literal(true) };
 // Shrimad Bhagwat Katha (handoff "Form Fields"): phone numbers are 8–15 digits once spaces, dots, dashes and brackets are
 // removed, with an optional leading +. Ten-digit Indian numbers are stored with +91; anything else as +<digits>.
@@ -57,9 +60,10 @@ const kathaWords = (min: number, max: number) => text(min, max).refine(hasLetter
 const kathaOptionalWords = (max: number) => optional(max).refine(hasLetter, "Enter words, not only numbers or symbols");
 export const kathaSupport = ["Volunteer Sewa", "Local Event Support", "Institutional Partnership", "Yajman Support"] as const;
 const schemas = {
-  contact: z.strictObject({
-    name, email, phone: mobile.optional(), enquiryType: z.enum(contactTopics), message: text(2, 2000),
-  }),
+  contact: z.discriminatedUnion("enquiryType", [
+    z.strictObject({ ...contactFields, enquiryType: z.enum(contactTopics), phone: mobile.optional() }),
+    z.strictObject({ ...contactFields, enquiryType: z.enum(awardsContactTopics), phone: worldPhone }),
+  ]),
   csr: z.strictObject({
     purpose: z.enum(["Discuss a partnership", "Request project documents", "Employee volunteering", "In-kind support", "Joint implementation", "General partnership enquiry"]),
     project: z.enum(["Ann Sewa", "Meri Beti Mera Abhimaan", "Community Health Camps", "Aviral Ganga", "Traditional Arts & Crafts", "Moksha Sewa", "Other mission"]),
@@ -846,7 +850,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     res.json({ ...show(updated, true), sent });
   });
 
-  const topicFor = (kind: Kind) => kind === "contact" ? z.enum([...contactTopics, festivalTopic, ihweTopic, boeTopic]).optional() : z.never().optional();
+  const topicFor = (kind: Kind) => kind === "contact" ? z.enum([...contactTopics, ...awardsContactTopics, festivalTopic, ihweTopic, boeTopic]).optional() : z.never().optional();
 
   for (const kind of csrfActions) {
     const prefix = "/forms/admin/" + kind;
