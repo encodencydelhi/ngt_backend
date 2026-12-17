@@ -6,7 +6,8 @@ import copy from "./aviralGangaMessageCopy.json" with { type: "json" };
 import { sendAviralGangaMedia360WhatsApp } from "./aviralGangaMetaTemplates.ts";
 import { database } from "./store.ts";
 import { mail } from "./mail.ts";
-import { renderEventEmailHtml } from "./emailLayout.ts";
+import { renderEmail, type EmailSection, type EmailSpec, type Field } from "./emailLayout.ts";
+import { formatDate } from "./emailTemplates.ts";
 import { media360Configured, sendWhatsApp } from "./whatsapp.ts";
 import { siteSettings } from "./siteSettings.ts";
 
@@ -60,11 +61,154 @@ export function initialAgDelivery(
   );
 }
 
+const str = (value: unknown) => typeof value === "string" ? value.trim() : typeof value === "number" ? String(value) : "";
+const phone = (value: unknown) => { const digits = str(value).replace(/^\+91/, ""); return digits ? "+91 " + digits : ""; };
+const inr = (value: unknown) => { const n = Number(value); return Number.isFinite(n) && n > 0 ? "₹" + n.toLocaleString("en-IN") : ""; };
+
+type AgId = "AG-VOL" | "AG-DRV" | "AG-CSR" | "AG-DON" | "AG-PLG";
+interface AgEmailMeta {
+  label: string;
+  visitorLabel: string;
+  visitorEyebrow: string;
+  visitorHeadline: string;
+  visitorAccent: string;
+  teamEyebrow: string;
+  teamHeadline: string;
+  teamAccent: string;
+  visitorFields: (row: Row) => Field[][];
+  teamSections: (row: Row) => EmailSection[];
+}
+
+const agEmailMeta: Record<AgId, AgEmailMeta> = {
+  "AG-VOL": {
+    label: "Volunteer registration",
+    visitorLabel: "Volunteer",
+    visitorEyebrow: "Volunteer interest received",
+    visitorHeadline: "Thank you for",
+    visitorAccent: "offering your sewa.",
+    teamEyebrow: "New volunteer registration",
+    teamHeadline: "A new volunteer",
+    teamAccent: "wants to serve.",
+    visitorFields: (row) => [
+      [["Request", "Volunteer registration"], ["Submitted on", formatDate(row.createdAt)]],
+      [["City / State", str(row.data.city_state)], ["Volunteer interest", str(row.data.volunteer_interest)]],
+      [["Availability", str(row.data.availability)]],
+    ],
+    teamSections: (row) => [
+      { title: "Applicant details", rows: [
+        [["Name", row.name], ["Mobile", phone(row.mobile)]],
+        [["Email", row.email], ["City / State", str(row.data.city_state)]],
+      ] },
+      { title: "Volunteer preferences", rows: [
+        [["Volunteer interest", str(row.data.volunteer_interest)], ["Availability", str(row.data.availability)]],
+        [["WhatsApp updates", row.data.whatsappOptIn === true ? "Yes" : "No"], ["Submitted on", formatDate(row.createdAt)]],
+      ], long: [["Relevant skills / message", str(row.data.message)]] },
+    ],
+  },
+  "AG-DRV": {
+    label: "Community activity enquiry",
+    visitorLabel: "Enquirer",
+    visitorEyebrow: "Community activity enquiry received",
+    visitorHeadline: "Together for",
+    visitorAccent: "a cleaner Ganga.",
+    teamEyebrow: "New community activity enquiry",
+    teamHeadline: "A community drive",
+    teamAccent: "awaits review.",
+    visitorFields: (row) => [
+      [["Request", "Community activity enquiry"], ["Submitted on", formatDate(row.createdAt)]],
+      [["Organisation / group", str(row.data.organisation)], ["Proposed location", str(row.data.city_state)]],
+      [["Activity type", str(row.data.activity_type)], ["Preferred date", str(row.data.preferred_date)]],
+    ],
+    teamSections: (row) => [
+      { title: "Contact details", rows: [
+        [["Contact person", row.name], ["Organisation / group", str(row.data.organisation)]],
+        [["Email", row.email], ["Mobile", phone(row.mobile)]],
+        [["Proposed location", str(row.data.city_state)], ["WhatsApp updates", row.data.whatsappOptIn === true ? "Yes" : "No"]],
+      ] },
+      { title: "Activity details", rows: [
+        [["Activity type", str(row.data.activity_type)], ["Preferred date", str(row.data.preferred_date)]],
+        [["Estimated participants", str(row.data.estimated_participants)], ["Submitted on", formatDate(row.createdAt)]],
+      ], long: [["Activity details", str(row.data.message)]] },
+    ],
+  },
+  "AG-CSR": {
+    label: "CSR & partnership enquiry",
+    visitorLabel: "Enquirer",
+    visitorEyebrow: "CSR & partnership enquiry received",
+    visitorHeadline: "Together in",
+    visitorAccent: "the spirit of sewa.",
+    teamEyebrow: "New CSR & partnership enquiry",
+    teamHeadline: "A new partnership",
+    teamAccent: "for Aviral Ganga.",
+    visitorFields: (row) => [
+      [["Request", "CSR & partnership enquiry"], ["Submitted on", formatDate(row.createdAt)]],
+      [["Organisation", str(row.data.organisation)], ["Designation", str(row.data.designation)]],
+      [["Partnership interest", str(row.data.partnership_interest)], ["City / State", str(row.data.city_state)]],
+    ],
+    teamSections: (row) => [
+      { title: "Organisation & contact", rows: [
+        [["Contact person", row.name], ["Designation", str(row.data.designation)]],
+        [["Organisation", str(row.data.organisation)], ["City / State", str(row.data.city_state)]],
+        [["Work email", row.email], ["Mobile", phone(row.mobile)]],
+      ] },
+      { title: "Proposal details", rows: [
+        [["Partnership interest", str(row.data.partnership_interest)], ["Indicative budget", str(row.data.indicative_budget)]],
+        [["WhatsApp updates", row.data.whatsappOptIn === true ? "Yes" : "No"], ["Submitted on", formatDate(row.createdAt)]],
+      ], long: [["Proposed scope / message", str(row.data.message)]] },
+    ],
+  },
+  "AG-DON": {
+    label: "Donation interest",
+    visitorLabel: "Donor",
+    visitorEyebrow: "Donation interest received",
+    visitorHeadline: "Your support",
+    visitorAccent: "strengthens our sewa.",
+    teamEyebrow: "New donation interest",
+    teamHeadline: "A new donation",
+    teamAccent: "interest received.",
+    visitorFields: (row) => [
+      [["Request", "Donation interest"], ["Submitted on", formatDate(row.createdAt)]],
+      [["Indicative amount", inr(row.data.indicative_amount)], ["City / State", str(row.data.city_state)]],
+    ],
+    teamSections: (row) => [
+      { title: "Donor details", rows: [
+        [["Name", row.name], ["Mobile", phone(row.mobile)]],
+        [["Email", row.email], ["City / State", str(row.data.city_state)]],
+      ] },
+      { title: "Contribution interest", rows: [
+        [["Indicative amount", inr(row.data.indicative_amount)], ["WhatsApp updates", row.data.whatsappOptIn === true ? "Yes" : "No"]],
+        [["Submitted on", formatDate(row.createdAt)]],
+      ], long: [["Message or designation preference", str(row.data.message)]] },
+    ],
+  },
+  "AG-PLG": {
+    label: "Ganga pledge",
+    visitorLabel: "Pledger",
+    visitorEyebrow: "Ganga pledge recorded",
+    visitorHeadline: "Thank you for",
+    visitorAccent: "taking the pledge.",
+    teamEyebrow: "New Ganga pledge",
+    teamHeadline: "A new pledge",
+    teamAccent: "for Maa Ganga.",
+    visitorFields: (row) => [
+      [["Request", "Ganga pledge"], ["Submitted on", formatDate(row.createdAt)]],
+      [["City / State", str(row.data.city_state)]],
+    ],
+    teamSections: (row) => [
+      { title: "Pledge details", rows: [
+        [["Name", row.name], ["City / State", str(row.data.city_state)]],
+        [["Email", row.email], ["Submitted on", formatDate(row.createdAt)]],
+      ] },
+    ],
+  },
+};
+
 export function buildAgMessage(row: Row, channel: Channel, config: Config) {
   const id = String(row.data.messageId);
   if (!/^AG-(VOL|DRV|CSR|DON|PLG)$/.test(id) || !Object.hasOwn(copy, id)) return null;
   if (id === "AG-PLG" && channel === "visitorWhatsApp") return null;
-  const template = copy[id as keyof typeof copy];
+  const agId = id as AgId;
+  const template = copy[agId];
   const values: Record<string, unknown> = {
     full_name: row.name,
     reference: row.reference,
@@ -78,23 +222,55 @@ export function buildAgMessage(row: Row, channel: Channel, config: Config) {
   if (tokens.some(([, key]) => !String(values[key] ?? "").trim() || /\{\{|\}\}/.test(String(values[key])))) return null;
   const fill = (value: string) => value.replace(/\{\{([a-z_]+)\}\}/g, (_, key: string) => String(values[key]));
   const filledSubject = fill(subject).replace(/[\r\n]/g, " ");
-  const text = fill(source);
-  const isEmail = channel === "visitorEmail" || channel === "staffEmail";
-  const headline = filledSubject.split(" | ")[0] || "Aviral Ganga";
-  const html = isEmail
-    ? renderEventEmailHtml({
-        subject: filledSubject,
+  const rawText = fill(source);
+
+  if (channel !== "visitorEmail" && channel !== "staffEmail") {
+    return { subject: filledSubject, text: rawText, html: undefined, officialUrl: String(values.official_url), recordUrl: String(values.record_url) };
+  }
+
+  const meta = agEmailMeta[agId];
+  const blocks = rawText.trim().split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
+  const officialHref = String(values.official_url || "");
+  const recordHref = String(values.record_url || "");
+
+  const spec: EmailSpec = channel === "visitorEmail"
+    ? {
+        title: filledSubject,
+        preheader: blocks[1] ?? meta.visitorEyebrow,
         department: "Aviral Ganga",
-        eyebrow: channel === "staffEmail" ? "Internal · Aviral Ganga" : "Aviral Ganga",
-        headline,
-        headlineAccent: channel === "staffEmail" ? row.reference : "Aviral Ganga",
-        reference: row.reference,
-        bodyText: text,
-        actionUrl: channel === "staffEmail" ? String(values.record_url || "") : String(values.official_url || ""),
-        actionLabel: channel === "staffEmail" ? "Open submission" : "Visit Aviral Ganga",
-      })
-    : undefined;
-  return { subject: filledSubject, text, html, officialUrl: String(values.official_url), recordUrl: String(values.record_url) };
+        eyebrow: meta.visitorEyebrow,
+        headline: meta.visitorHeadline,
+        headlineAccent: meta.visitorAccent,
+        greeting: blocks[0] ?? `Dear ${row.name},`,
+        intro: blocks[1] ? [blocks[1]] : [],
+        reference: { label: "Reference number", value: row.reference, note: "Keep for your records", fields: meta.visitorFields(row) },
+        ...(blocks[3] ? { next: { title: "What happens next", text: blocks[3] } } : {}),
+        ...(officialHref ? { buttons: [{ label: "Visit Aviral Ganga", href: officialHref }] } : {}),
+        signoff: "Aviral Ganga Team",
+      }
+    : {
+        title: filledSubject,
+        preheader: `${meta.label} · ${row.name} · ${row.reference}`,
+        department: "Aviral Ganga",
+        eyebrow: meta.teamEyebrow,
+        headline: meta.teamHeadline,
+        headlineAccent: meta.teamAccent,
+        greeting: blocks[0] ?? "Dear Aviral Ganga Team,",
+        intro: blocks[1] ? [blocks[1]] : [],
+        reference: { label: "Reference number", value: row.reference, note: formatDate(row.createdAt) },
+        sections: meta.teamSections(row),
+        buttons: [
+          ...(row.email
+            ? [{ label: "Reply to " + meta.visitorLabel, href: "mailto:" + row.email + "?subject=" + encodeURIComponent("Re: " + meta.label + " | " + row.reference) }]
+            : row.mobile ? [{ label: "Call " + phone(row.mobile), href: "tel:" + row.mobile }] : []),
+          ...(recordHref ? [{ label: "Open in Admin", href: recordHref, tone: "outline" as const }] : []),
+        ],
+        note: blocks[3] ?? "Please update the record after appropriate follow-up.",
+        signoff: "Aviral Ganga Team",
+      };
+
+  const rendered = renderEmail(spec);
+  return { subject: filledSubject, text: rendered.text, html: rendered.html, officialUrl: officialHref, recordUrl: recordHref };
 }
 
 const lease = 5 * 60_000;
@@ -160,11 +336,14 @@ export async function agDeliveryIndexes() {
   }));
 }
 
+export async function dispatchAviralGangaNotifications(config: Config) {
+  if (!config.AG_NOTIFICATIONS_ENABLED || config.NODE_ENV === "test") return;
+  try { await work(config); } catch { log.warn({ event: "ag_delivery_worker_unavailable" }); }
+}
+
 export function startAviralGangaNotifications(config: Config) {
   if (!config.AG_NOTIFICATIONS_ENABLED || config.NODE_ENV === "test") return () => {};
-  const run = async () => {
-    try { await work(config); } catch { log.warn({ event: "ag_delivery_worker_unavailable" }); }
-  };
+  const run = () => dispatchAviralGangaNotifications(config);
   const timer = setInterval(run, 30_000);
   timer.unref();
   void run();

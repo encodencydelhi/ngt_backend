@@ -74,7 +74,7 @@ const schema = z.object({
   BDWE_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
   BDWE_STAFF_EMAIL: optional.pipe(z.email().optional()),
   BDWE_STAFF_WHATSAPP: optional.pipe(z.string().regex(/^\+[1-9]\d{7,14}$/).optional()),
-  AG_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
+  AG_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("true").transform(value => value === "true"),
   AG_STAFF_EMAIL: optional.pipe(z.email().optional()),
   AG_STAFF_WHATSAPP: optional.pipe(z.string().regex(/^\+[1-9]\d{7,14}$/).optional()),
   MEDIA360_API_BASE_URL: z.string().trim().url().refine(v => v.startsWith("https://"), "HTTPS required").default("https://omniapi.vruumcab.com/api/v1/public/v1"),
