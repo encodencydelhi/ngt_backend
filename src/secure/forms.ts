@@ -604,59 +604,6 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     }
   });
 
-  router.post("/aviral-ganga/submissions", async (req, res) => {
-    parse(empty, req.query);
-    if (!req.is("application/json")) throw new HttpError(415, "Send the form as JSON");
-    const body = parse(z.strictObject({ guard: bot, fields: z.unknown() }), req.body);
-    if (!timed(req, "contact", body.guard.formTicket, body.guard.website)) { res.sendStatus(204); return; }
-    const input = parseAviralGangaSubmission(body.fields);
-    const agRequest = hmac(key, "ag:request:" + input.idempotencyKey);
-    const agPayload = hmac(key, JSON.stringify([input.formKey, input.data]));
-    const respond = (row: FormRow, created: boolean) => {
-      if (row.agPayload !== agPayload) throw new HttpError(409, "This submission has already been used. Start a new form.");
-      res.status(created ? 201 : 200).json({ success: true, data: { reference: row.reference, form_id: input.messageId } });
-    };
-    const prior = await forms().findOne({ agRequest });
-    if (prior) { respond(prior, false); return; }
-    await ensureOpen("contact");
-    await limit(req, "ag:ip:hour", ip(req), 15, hour);
-    await limit(req, "ag:ip:day", ip(req), 40, day);
-    await captcha(req, "contact", body.guard.turnstileToken);
-    const _id = new ObjectId(), now = new Date();
-    const reference = `${input.messageId}-${now.getFullYear()}-${randomBytes(3).toString("hex").toUpperCase()}`;
-    const settings = await siteSettings(config);
-    const row: FormRow = {
-      _id, kind: "contact", reference, name: input.name, email: input.email, mobile: input.mobile, agRequest, agPayload,
-      data: {
-        ...input.data,
-        enquiryType: aviralGangaTopic,
-        formKey: input.formKey,
-        requestType: input.requestType,
-        messageId: input.messageId,
-        officialPath: input.officialPath,
-        ...(input.sourceCta && { sourceCta: input.sourceCta }),
-        consentAt: now.toISOString(),
-        consentVersion: aviralGangaConsentVersion,
-        consentWording: aviralGangaConsent,
-      },
-      agDelivery: initialAgDelivery(config, settings.notifications, input, now),
-      status: "NEW", notes: "", version: 0, createdAt: now, updatedAt: now, deletedAt: null,
-    };
-    try { await forms().insertOne(row); }
-    catch (error) {
-      if (!duplicate(error)) throw error;
-      const existing = await forms().findOne({ agRequest });
-      if (existing) { respond(existing, false); return; }
-      throw error;
-    }
-    await audit(req, "FORM_SUBMITTED", "contact", _id.toHexString(), undefined, { reference });
-    void pushNotification({
-      type: "ENQUIRY", title: "New Aviral Ganga " + input.requestType, team: aviralGangaTopic, message: reference,
-      link: aviralGangaInbox + "?open=" + _id.toHexString(), permission: "contact.read", entity: { collection: "forms", id: _id },
-    });
-    respond(row, true);
-  });
-
   async function issueOtp(req: Request, kind: "email" | "mobile") {
     parse(empty, req.query);
     origin(req);
@@ -1022,11 +969,9 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     res.json({ ...show(updated, true), sent });
   });
 
-<<<<<<< HEAD
-  const topicFor = (kind: Kind) => kind === "contact" ? z.enum([...contactTopics, ...awardsContactTopics, festivalTopic, ihweTopic, boeTopic]).optional() : z.never().optional();
-=======
-  const topicFor = (kind: Kind) => kind === "contact" ? z.enum([...contactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic]).optional() : z.never().optional();
->>>>>>> 570723640dd5f0e8c68e1721f184529cd0a71cf9
+  const topicFor = (kind: Kind) => kind === "contact"
+    ? z.enum([...contactTopics, ...awardsContactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, aviralGangaTopic]).optional()
+    : z.never().optional();
 
   for (const kind of csrfActions) {
     const prefix = "/forms/admin/" + kind;
