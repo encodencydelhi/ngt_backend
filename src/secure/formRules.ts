@@ -18,3 +18,12 @@ export const intakeEmail = (value: string) => {
     local.split(".").every(segment => /^[A-Za-z0-9!#$%&'*+/=?^_{}|~-]+$/.test(segment)) &&
     /^(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+(?:[A-Za-z]{2,63}|xn--[A-Za-z0-9-]+)$/.test(domain);
 };
+
+export const intakeGmail = (value: string) =>
+  intakeEmail(value) && /^[a-z0-9]+(?:\.[a-z0-9]+)*(?:\+[^@]+)?@gmail\.com$/i.test(value);
+
+export const intakeLettersOnlyName = (value: string) =>
+  intakeName(value) && /^\p{L}[\p{L}\p{M}]*(?: +\p{L}[\p{L}\p{M}]*)*$/u.test(normalizeFormText(value));
+
+export const capitalizeIntakeName = (value: string) =>
+  value.toLowerCase().replace(/(^| )(\p{Ll})/gu, (_, space: string, letter: string) => space + letter.toUpperCase());

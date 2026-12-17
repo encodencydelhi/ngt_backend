@@ -8,6 +8,7 @@ import { compareSecret, packSecret, randomToken, readableReference, sha256, unpa
 import { hmac } from "./donations.ts";
 import { HttpError, parse } from "./http.ts";
 import { name, email, mobile, normalize, objectId, opaqueToken, pagination, pincode, text, totp, isWorldPhone, worldPhone } from "./validation.ts";
+import { capitalizeIntakeName, intakeGmail, intakeLettersOnlyName } from "./formRules.ts";
 import { ip, limit } from "./rate.ts";
 import { audit, database } from "./store.ts";
 import { mail, sendLetter } from "./mail.ts";
@@ -66,7 +67,13 @@ export const kathaSupport = ["Volunteer Sewa", "Local Event Support", "Instituti
 const schemas = {
   contact: z.discriminatedUnion("enquiryType", [
     z.strictObject({ ...contactFields, enquiryType: z.enum(contactTopics), phone: mobile.optional() }),
-    z.strictObject({ ...contactFields, enquiryType: z.enum(awardsContactTopics), phone: worldPhone }),
+    z.strictObject({
+      message: contactFields.message,
+      enquiryType: z.enum(awardsContactTopics),
+      name: text(2, 80).refine(intakeLettersOnlyName, "Use letters and spaces only").transform(capitalizeIntakeName),
+      email: email.refine(intakeGmail, "Enter a valid @gmail.com address"),
+      phone: mobile,
+    }),
   ]),
   csr: z.strictObject({
     purpose: z.enum(["Discuss a partnership", "Request project documents", "Employee volunteering", "In-kind support", "Joint implementation", "General partnership enquiry"]),
@@ -1022,11 +1029,9 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     res.json({ ...show(updated, true), sent });
   });
 
-<<<<<<< HEAD
-  const topicFor = (kind: Kind) => kind === "contact" ? z.enum([...contactTopics, ...awardsContactTopics, festivalTopic, ihweTopic, boeTopic]).optional() : z.never().optional();
-=======
-  const topicFor = (kind: Kind) => kind === "contact" ? z.enum([...contactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic]).optional() : z.never().optional();
->>>>>>> 570723640dd5f0e8c68e1721f184529cd0a71cf9
+  const topicFor = (kind: Kind) => kind === "contact"
+    ? z.enum([...contactTopics, ...awardsContactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic]).optional()
+    : z.never().optional();
 
   for (const kind of csrfActions) {
     const prefix = "/forms/admin/" + kind;
