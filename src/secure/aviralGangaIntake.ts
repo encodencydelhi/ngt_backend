@@ -7,7 +7,7 @@ export const aviralGangaTopic = "Aviral Ganga";
 export const aviralGangaInbox = "/aviral-ganga-submissions";
 export const aviralGangaConsentVersion = "aviral-ganga-v1";
 export const aviralGangaConsent = "I agree to be contacted regarding this Aviral Ganga request and acknowledge the Privacy Policy.";
-export const aviralGangaPath = "/event/aviral-ganga";
+export const aviralGangaPath = "/activities/missions/aviral-ganga";
 
 const formKeys = ["volunteer", "drive", "csr", "donation", "pledge"] as const;
 export type AviralGangaFormKey = (typeof formKeys)[number];

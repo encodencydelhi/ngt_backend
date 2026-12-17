@@ -36,7 +36,7 @@ function enabled(config: Config, settings: Settings) {
 
 function officialUrl(config: Config, pathValue: string) {
   const base = config.WEBSITE_URL?.startsWith("https://") ? config.WEBSITE_URL.replace(/\/$/, "") : "https://www.namogange.org";
-  return base + (pathValue.startsWith("/") ? pathValue : "/event/aviral-ganga");
+  return base + (pathValue.startsWith("/") ? pathValue : "/activities/missions/aviral-ganga");
 }
 
 function staffRecordUrl(config: Config, id: ObjectId) {
@@ -68,7 +68,7 @@ export function buildAgMessage(row: Row, channel: Channel, config: Config) {
   const values: Record<string, unknown> = {
     full_name: row.name,
     reference: row.reference,
-    official_url: officialUrl(config, String(row.data.officialPath || "/event/aviral-ganga")),
+    official_url: officialUrl(config, String(row.data.officialPath || "/activities/missions/aviral-ganga")),
     record_url: channel.startsWith("staff") ? staffRecordUrl(config, row._id) : "",
   };
   const source = template[channel];

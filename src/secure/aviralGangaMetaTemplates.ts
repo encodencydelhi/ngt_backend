@@ -23,7 +23,7 @@ export interface AgMetaTemplateSpec {
 }
 
 const ADMIN_SAMPLE_RECORD = "https://admin.namogange.org/aviral-ganga-submissions?open=675f1a2b3c4d5e6f7a8b9c0d";
-const OFFICIAL_SAMPLE_URL = "https://www.namogange.org/event/aviral-ganga";
+const OFFICIAL_SAMPLE_URL = "https://www.namogange.org/activities/missions/aviral-ganga";
 
 export const AVIRAL_GANGA_MEDIA360_TEMPLATES: readonly AgMetaTemplateSpec[] = [
   {

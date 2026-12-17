@@ -2,7 +2,7 @@ import sections from "./aviralGangaContent.json" with { type: "json" };
 
 export const AVIRAL_GANGA_PAGE_KEY = "aviralGanga";
 const title = "Aviral Ganga";
-const path = "/event/aviral-ganga";
+const path = "/activities/missions/aviral-ganga";
 const description = "Aviral Ganga — Namo Gange Trust's Nature & Environment mission for clean Ganga, ghat care, water conservation, volunteering, CSR partnerships, and community action.";
 
 function fields(keys, required) {
