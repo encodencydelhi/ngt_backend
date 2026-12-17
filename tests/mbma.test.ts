@@ -159,6 +159,37 @@ test("staff review the requests on their own admin page: list, open, update, arc
   assert.ok(archivedList.items.some((entry: { id: string }) => entry.id === item.id));
 });
 
+test("Pages & CMS: every section of the mission page is served, saves unchanged and rejects unsafe values", async () => {
+  const path = "/site-pages/meriBetiMeraAbhiman";
+  // a new page is created the first time an admin opens Pages & CMS; until then the website uses its built-in copy
+  assert.equal((await fetch(api + path)).status, 404);
+  const list = await (await admin("/site-pages")).json();
+  assert.ok(list.data.some((item: { key: string; path: string }) => item.key === "meriBetiMeraAbhiman" && item.path === "/activities/missions/meri-beti-mera-abhiman"));
+  const { data: page } = await (await fetch(api + path)).json();
+  assert.equal(page.defaults, undefined);
+  assert.deepEqual(Object.keys(page.sections).sort(), ["about", "closing", "csr", "donate", "faqs", "focus", "forms", "gallery", "hero",
+    "impact", "involved", "journey", "media", "participation", "programmes", "quickNav", "safety", "schools", "vision", "volunteer"]);
+  assert.equal(page.definition.sections.length, 20);
+  assert.equal(page.sections.faqs.items.length, 10);
+  assert.deepEqual(page.sections.forms.items.map((item: { form: string }) => item.form), [...mbmaForms]);
+  // no "Illustrative image" labels in the content
+  assert.ok(!/illustrative image/i.test(JSON.stringify(page.sections)));
+  for (const [key, section] of Object.entries(page.sections as Record<string, unknown>)) {
+    const response = await admin(path + "/section/" + key, "PUT", section);
+    assert.equal(response.status, 200, key + " " + await response.text());
+  }
+  const save = (section: string, value: unknown) => admin(path + "/section/" + section, "PUT", value);
+  const hero = page.sections.hero;
+  assert.equal((await save("hero", { ...hero, donateHref: "javascript:alert(1)" })).status, 400);
+  assert.equal((await save("hero", { ...hero, image: "https://example.com/photo.webp" })).status, 400);
+  const card = page.sections.programmes.items[0];
+  assert.equal((await save("programmes", { ...page.sections.programmes, items: [{ ...card, form: "payment" }] })).status, 400);
+  const dialog = page.sections.forms;
+  assert.equal((await save("forms", { ...dialog, items: dialog.items.map((item: object) => ({ ...item, form: "" })) })).status, 400);
+  assert.equal((await save("hero", { ...hero, title: "Meri Beti Mera Abhiman" })).status, 200);
+  assert.equal((await (await fetch(api + path)).json()).data.sections.hero.title, "Meri Beti Mera Abhiman");
+});
+
 test("the 28 templates fill completely; staff alerts carry no personal details", () => {
   const row = { _id: new ObjectId(), name: "Asha Verma", reference: "MBMA-JOIN-20261217-123456", data: {} as Record<string, unknown> };
   let count = 0;
