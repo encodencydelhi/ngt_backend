@@ -1,0 +1,524 @@
+{
+  "sections": {
+    "hero": {
+      "breadcrumbHome": "Home",
+      "breadcrumbParent": "Missions",
+      "breadcrumbParentHref": "/activities/missions",
+      "breadcrumbCurrent": "Women’s Empowerment",
+      "eyebrow": "Women’s Empowerment",
+      "title": "Meri Beti",
+      "titleAccent": "Mera Abhiman",
+      "tagline": "Her dreams deserve a chance.",
+      "description": "Every daughter deserves to be educated, respected, safe and free to dream. Together, we can help her realise her potential.",
+      "donateCtaLabel": "Donate to this mission",
+      "donateHref": "/donate/meri-beti-mera-abhiman",
+      "volunteerCtaLabel": "Become a volunteer",
+      "csrCtaLabel": "Partner through CSR",
+      "hindiLine": "मेरी बेटी, मेरा अभिमान",
+      "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797508179/site_pages/defaults/meri-beti-mera-abhiman/hero-mother-daughter.webp",
+      "imageAlt": ""
+    },
+    "quickNav": {
+      "items": [
+        {
+          "label": "About",
+          "target": "#about"
+        },
+        {
+          "label": "Our Work",
+          "target": "#programmes"
+        },
+        {
+          "label": "Impact",
+          "target": "#journey"
+        },
+        {
+          "label": "Volunteer",
+          "target": "#volunteer"
+        },
+        {
+          "label": "CSR",
+          "target": "#csr"
+        },
+        {
+          "label": "Donate",
+          "target": "#donate"
+        },
+        {
+          "label": "Gallery",
+          "target": "#gallery"
+        },
+        {
+          "label": "FAQs",
+          "target": "#faq"
+        }
+      ]
+    },
+    "about": {
+      "eyebrow": "Our Purpose",
+      "heading": "Every daughter deserves a future of her own.",
+      "description": "Meri Beti Mera Abhiman is a women’s empowerment mission of Namo Gange Trust. It seeks a society where girls grow up with dignity, equal opportunities, good health and the confidence to shape their own lives.",
+      "secondDescription": "Inspired by the spirit of Beti Bachao, Beti Padhao, the mission engages students, parents, teachers and communities to challenge discrimination and encourage families to value every daughter.",
+      "thirdDescription": "Through awareness, school and community engagement, creative expression and practical learning, we invite people to make equality a part of everyday life—not just a message for one day.",
+      "quote": "When a girl is encouraged to dream, an entire family learns to believe in possibility.",
+      "primaryCtaLabel": "Discover our work",
+      "primaryCtaTarget": "#focus",
+      "joinCtaLabel": "Join the mission",
+      "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797508177/site_pages/defaults/meri-beti-mera-abhiman/education-opens-doors.webp",
+      "imageAlt": "Education opens doors"
+    },
+    "vision": {
+      "eyebrow": "What We Believe",
+      "heading": "A future built on dignity, freedom and opportunity.",
+      "description": "Our vision becomes meaningful when parents, teachers, institutions and communities act together.",
+      "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797508186/site_pages/defaults/meri-beti-mera-abhiman/learning-encouragement.webp",
+      "imageAlt": "Learning and encouragement",
+      "items": [
+        {
+          "title": "Our Vision",
+          "text": "Every girl is valued, safe, educated and empowered to make informed choices, without gender-based discrimination."
+        },
+        {
+          "title": "Our Mission",
+          "text": "Build awareness and mobilise collaborative efforts for girls’ education, health, safety, life skills, leadership and equal opportunities."
+        },
+        {
+          "title": "Our Commitment",
+          "text": "Put dignity, consent and respectful participation first. Work through trusted adult representatives and responsible community partnerships."
+        }
+      ]
+    },
+    "focus": {
+      "eyebrow": "Six Areas of Focus",
+      "heading": "Empowerment is more than a single opportunity.",
+      "description": "A holistic approach to supporting girls and encouraging positive change in families and communities.",
+      "items": [
+        {
+          "title": "Education & Learning",
+          "text": "Encourage girls to stay engaged in education, pursue their interests and gain access to meaningful learning opportunities."
+        },
+        {
+          "title": "Health & Well-being",
+          "text": "Promote age-appropriate awareness of nutrition, menstrual hygiene, physical and emotional well-being, with responsible professionals."
+        },
+        {
+          "title": "Rights, Dignity & Safety",
+          "text": "Encourage mutual respect, awareness of boundaries, equal treatment and knowledge of trusted avenues for help."
+        },
+        {
+          "title": "Skills & Self-reliance",
+          "text": "Support communication, creative expression, practical life skills and digital awareness for confident participation."
+        },
+        {
+          "title": "Leadership & Confidence",
+          "text": "Create opportunities to speak up, explore aspirations, work with peers and recognise girls’ potential as future leaders."
+        },
+        {
+          "title": "Family & Community",
+          "text": "Invite parents, educators, boys and local groups to become allies and help nurture a culture of equality."
+        }
+      ]
+    },
+    "programmes": {
+      "eyebrow": "Our Programmes",
+      "heading": "Turning awareness into meaningful action.",
+      "description": "Programme formats can be discussed with NGT and adapted to the age group, setting and needs of the community.",
+      "items": [
+        {
+          "title": "School & College Outreach",
+          "text": "Interactive discussions, educational activities and campaigns that help young people reflect on dignity, equality and the value of education.",
+          "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797508177/site_pages/defaults/meri-beti-mera-abhiman/education-opens-doors.webp",
+          "imageAlt": "Students at an education session",
+          "ctaLabel": "Register institution",
+          "ctaHref": "",
+          "form": "institution"
+        },
+        {
+          "title": "Nukkad Natak & Awareness",
+          "text": "Street theatre, community conversations and creative campaigns that encourage reflection, challenge stereotypes and bring families together.",
+          "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797508187/site_pages/defaults/meri-beti-mera-abhiman/nukkad-natak-awareness.webp",
+          "imageAlt": "Street theatre awareness performance",
+          "ctaLabel": "Request programme",
+          "ctaHref": "",
+          "form": "programme"
+        },
+        {
+          "title": "Learning & Skills Workshops",
+          "text": "Facilitated creative expression, communication exercises and practical skills activities that encourage confidence and participation.",
+          "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797508189/site_pages/defaults/meri-beti-mera-abhiman/skills-workshop.webp",
+          "imageAlt": "Creativity and skills workshop",
+          "ctaLabel": "Request workshop",
+          "ctaHref": "",
+          "form": "programme"
+        }
+      ]
+    },
+    "schools": {
+      "eyebrow": "School & College Partnerships",
+      "heading": "Bring the movement into your campus.",
+      "description": "Schools, colleges and universities can turn awareness into a continuing conversation with students, teachers and parents.",
+      "bullets": "Co-design an age-appropriate awareness session or workshop with NGT.\nInvite students, teachers and parents to participate through guided activities.\nCreate opportunities for student-led messages, arts and respectful dialogue.\nPlan permissions, adult supervision, accessible participation and feedback.",
+      "quote": "A more equal tomorrow starts in the classrooms of today.",
+      "institutionCtaLabel": "Register your institution",
+      "programmeCtaLabel": "Request a programme",
+      "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797508187/site_pages/defaults/meri-beti-mera-abhiman/learning-together.webp",
+      "imageAlt": "Learning together"
+    },
+    "journey": {
+      "eyebrow": "Our Journey & Reach",
+      "heading": "Every conversation can help change a mindset.",
+      "description": "The campaign’s documented early activities reflect the importance of school and community engagement.",
+      "items": [
+        {
+          "period": "February 2017",
+          "title": "Early documented campaign",
+          "text": "Namo Gange Trust and Paridhi Art Group announced a Delhi NCR school and college street-theatre awareness programme themed Meri Beti Mera Abhiman, scheduled for 15 February 2017.",
+          "linkLabel": "View public record ›",
+          "linkHref": "https://www.eventzilla.net/e/nukkad-natak-2138893609"
+        },
+        {
+          "period": "March 2017",
+          "title": "Community awareness initiative",
+          "text": "A public listing described a joint campaign for the welfare of girls and improved status of women in society.",
+          "linkLabel": "View public record ›",
+          "linkHref": "https://www.freelistingindia.in/listings/save-the-girl-child-beti-bachao-beti-padhao"
+        },
+        {
+          "period": "Continuing mission",
+          "title": "Education, dignity and opportunity",
+          "text": "The Trust continues to identify Meri Beti Mera Abhiman as a dedicated girls’ empowerment initiative.",
+          "linkLabel": "View public record ›",
+          "linkHref": "https://in.linkedin.com/company/namo-gange-trust"
+        }
+      ],
+      "statLabel": "Reach & Impact",
+      "statValue": "1,000+",
+      "statTitle": "Schools reached — as reported by NGT",
+      "statNote": "NGT-reported campaign reach. Reporting period and detailed records have not been published here.",
+      "statCtaLabel": "Support the mission",
+      "statCtaTarget": "#donate"
+    },
+    "impact": {
+      "eyebrow": "Outcomes & Accountability",
+      "heading": "Not just awareness. A change in everyday life.",
+      "description": "We aim to understand whether our activities encourage dignity, learning and confidence. Programme feedback and agreed indicators can help guide future action.",
+      "bullets": "Participation: document schools, sessions and participants through approved records.\nLearning: collect age-appropriate, anonymous feedback on awareness and confidence.\nEngagement: record volunteer contributions and institutional follow-up.\nAccountability: agree partner reports and outcomes before programme delivery.",
+      "quote": "Education gives her possibilities. Respect gives her the freedom to pursue them.",
+      "primaryCtaLabel": "Support the mission",
+      "primaryCtaTarget": "#donate",
+      "secondaryCtaLabel": "Explore partnerships",
+      "secondaryCtaTarget": "#csr",
+      "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797508188/site_pages/defaults/meri-beti-mera-abhiman/skills-confidence.webp",
+      "imageAlt": "Confidence through participation"
+    },
+    "involved": {
+      "eyebrow": "Get Involved",
+      "heading": "One mission. Many ways to make a difference.",
+      "description": "Whether you give your time, your knowledge, your network or financial support, you can take a meaningful first step.",
+      "items": [
+        {
+          "title": "Become a Volunteer",
+          "text": "Offer your time, skills and energy through awareness, coordination or approved mentoring.",
+          "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797508184/site_pages/defaults/meri-beti-mera-abhiman/involved-volunteer.webp",
+          "imageAlt": "Volunteer at an awareness camp with schoolgirls",
+          "ctaLabel": "Explore volunteer roles",
+          "ctaHref": "#volunteer",
+          "form": ""
+        },
+        {
+          "title": "Support a Cause",
+          "text": "Make a contribution to help sustain the mission’s planned awareness and empowerment work.",
+          "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797508183/site_pages/defaults/meri-beti-mera-abhiman/involved-support.webp",
+          "imageAlt": "Girl studying at her desk",
+          "ctaLabel": "Explore donations",
+          "ctaHref": "#donate",
+          "form": ""
+        },
+        {
+          "title": "Partner through CSR",
+          "text": "Collaborate on a programme with agreed objectives, deliverables and impact reporting.",
+          "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797508181/site_pages/defaults/meri-beti-mera-abhiman/involved-csr.webp",
+          "imageAlt": "CSR partnership handshake",
+          "ctaLabel": "Explore CSR",
+          "ctaHref": "#csr",
+          "form": ""
+        },
+        {
+          "title": "Host a Programme",
+          "text": "Bring age-appropriate awareness and creative learning to your institution or community.",
+          "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797508182/site_pages/defaults/meri-beti-mera-abhiman/involved-programme.webp",
+          "imageAlt": "Community programme session",
+          "ctaLabel": "Request programme",
+          "ctaHref": "",
+          "form": "programme"
+        }
+      ]
+    },
+    "volunteer": {
+      "eyebrow": "Volunteer With Us",
+      "heading": "Give your time. Help a daughter believe in her future.",
+      "description": "Join NGT’s volunteer network and choose a role that matches your skills, availability and experience. Activities are coordinated by the Trust, with appropriate orientation and supervision.",
+      "bullets": "School & community outreach: assist awareness sessions and mobilise families.\nCampaign coordination: support Nukkad Natak, creative workshops and events.\nMentoring & skills: offer approved educational guidance or professional expertise.\nDocumentation & logistics: help capture approved feedback and organise activities.",
+      "quote": "Apply, discuss your role, complete orientation and contribute responsibly.",
+      "formCtaLabel": "Become a volunteer",
+      "linkCtaLabel": "NGT volunteer network",
+      "linkCtaHref": "/join/volunteer",
+      "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797508191/site_pages/defaults/meri-beti-mera-abhiman/volunteers.webp",
+      "imageAlt": "Volunteers enabling participation"
+    },
+    "csr": {
+      "eyebrow": "CSR & Institutional Partnerships",
+      "heading": "Build a programme that creates lasting value.",
+      "description": "NGT invites companies, foundations, institutions and community organisations to explore mission-aligned partnerships supporting girls’ education, dignity, health awareness and skills.",
+      "bullets": "Learning Materials: discuss support for educational resources and learning access.\nSchool Awareness Sessions: support outreach, creative activities or community dialogue.\nMentoring and Skills: support guided workshops and suitable employee volunteering.\nAgree project scope, location, budget, safeguarding, outcomes and reporting before launch.",
+      "quote": "Meaningful partnerships begin with shared purpose and accountable action.",
+      "formCtaLabel": "Discuss a CSR partnership",
+      "linkCtaLabel": "NGT CSR & partnerships",
+      "linkCtaHref": "/csr-partnerships",
+      "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797508176/site_pages/defaults/meri-beti-mera-abhiman/csr-planning.webp",
+      "imageAlt": "Collaborative planning"
+    },
+    "donate": {
+      "eyebrow": "Support the Mission",
+      "heading": "Your generosity can help open a door.",
+      "description": "Choose an area of support through the Trust’s dedicated Meri Beti Mera Abhiman donation page. Your contribution can help girls find more opportunities to learn and grow.",
+      "items": [
+        {
+          "title": "Learning Materials",
+          "text": "Help support educational resources and learning opportunities."
+        },
+        {
+          "title": "School Awareness Sessions",
+          "text": "Help support awareness programmes in schools and communities."
+        },
+        {
+          "title": "Mentoring and Skills",
+          "text": "Help support learning, confidence and practical skills activities."
+        }
+      ],
+      "donateCtaLabel": "Donate to this mission",
+      "donateHref": "/donate/meri-beti-mera-abhiman",
+      "otherCtaLabel": "Discuss other support",
+      "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797508178/site_pages/defaults/meri-beti-mera-abhiman/her-future-learning.webp",
+      "imageAlt": "Her future begins with learning"
+    },
+    "participation": {
+      "eyebrow": "How to Participate",
+      "heading": "Start with a conversation. Continue with action.",
+      "description": "A straightforward process helps us understand your interest and plan responsible participation.",
+      "items": [
+        {
+          "step": "Step 1",
+          "title": "Choose your way to help",
+          "text": "Volunteer, host a programme, offer institutional support or discuss a contribution."
+        },
+        {
+          "step": "Step 2",
+          "title": "Share your interest",
+          "text": "Complete the appropriate enquiry form as an adult or authorised representative."
+        },
+        {
+          "step": "Step 3",
+          "title": "Coordinate with NGT",
+          "text": "Discuss your preferred activity, role, scope, permissions and timing with the team."
+        },
+        {
+          "step": "Step 4",
+          "title": "Participate & reflect",
+          "text": "Contribute through an agreed activity and share relevant feedback or outcomes."
+        }
+      ],
+      "bandTitle": "Ready to take the first step?",
+      "bandText": "Tell us how you want to be involved, and discuss the appropriate next step with NGT.",
+      "joinCtaLabel": "Join the mission",
+      "questionCtaLabel": "Ask a question"
+    },
+    "safety": {
+      "eyebrow": "Dignity & Responsible Engagement",
+      "heading": "Respect and safeguarding come first.",
+      "description": "This is a movement for girls’ dignity. We encourage every supporter and partner to uphold that principle in how activities are planned, conducted and documented.",
+      "bullets": "Activities involving children must be coordinated with authorised adults and appropriate permissions.\nParticipation should be inclusive, respectful and suitable for the age group.\nDo not share children’s personal information or photos in enquiry forms.\nUse appropriate consent for photography, publication and reporting.",
+      "ctaLabel": "Discuss a programme",
+      "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797508186/site_pages/defaults/meri-beti-mera-abhiman/learning-encouragement.webp",
+      "imageAlt": "Supportive learning"
+    },
+    "gallery": {
+      "eyebrow": "Campaign Themes & Photo Archive",
+      "heading": "See the spirit of the movement.",
+      "description": "Explore the themes of education, creative expression and community participation. For published campaign photographs and updates, visit the mission’s official Facebook page.",
+      "items": [
+        {
+          "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797508177/site_pages/defaults/meri-beti-mera-abhiman/education-opens-doors.webp",
+          "imageAlt": "Education & opportunities"
+        },
+        {
+          "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797508175/site_pages/defaults/meri-beti-mera-abhiman/creativity-confidence.webp",
+          "imageAlt": "Creativity & confidence"
+        },
+        {
+          "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797508173/site_pages/defaults/meri-beti-mera-abhiman/community-participation.webp",
+          "imageAlt": "Community participation"
+        }
+      ],
+      "ctaLabel": "Explore official Facebook archive",
+      "ctaHref": "https://www.facebook.com/meribetimeraabhimaan.org"
+    },
+    "media": {
+      "eyebrow": "Public Records & Updates",
+      "heading": "Discover the campaign’s public presence.",
+      "description": "Explore documented announcements and official public channels. Follow NGT for further updates and stories from the mission.",
+      "items": [
+        {
+          "title": "2017 Nukkad Natak Announcement",
+          "text": "Historical listing documenting a school and college street-theatre awareness programme.",
+          "linkLabel": "Read programme listing",
+          "linkHref": "https://www.eventzilla.net/e/nukkad-natak-2138893609"
+        },
+        {
+          "title": "Meri Beti Mera Abhiman",
+          "text": "Official campaign Facebook page for public posts, photographs and updates.",
+          "linkLabel": "Visit campaign Facebook",
+          "linkHref": "https://www.facebook.com/meribetimeraabhimaan.org"
+        },
+        {
+          "title": "Namo Gange Trust",
+          "text": "Follow the Trust’s wider mission updates, activities and announcements.",
+          "linkLabel": "Explore Media & Press",
+          "linkHref": "/media-press"
+        }
+      ],
+      "bandTitle": "Keep the conversation going.",
+      "bandText": "Share the mission’s public updates with your community and contact us for enquiries.",
+      "questionCtaLabel": "Ask a question",
+      "followCtaLabel": "Follow the campaign",
+      "followHref": "https://www.facebook.com/meribetimeraabhimaan.org"
+    },
+    "faqs": {
+      "eyebrow": "Frequently Asked Questions",
+      "heading": "Your questions, answered.",
+      "description": "Everything you need to know to participate, collaborate or support the mission.",
+      "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797508180/site_pages/defaults/meri-beti-mera-abhiman/information-guidance.webp",
+      "imageAlt": "Information and guidance",
+      "ctaLabel": "Ask a question",
+      "items": [
+        {
+          "question": "What is Meri Beti Mera Abhiman?",
+          "answer": "Namo Gange Trust’s women’s empowerment mission promotes dignity, education, safety, skills, health awareness and equal opportunities for girls."
+        },
+        {
+          "question": "When did the campaign begin?",
+          "answer": "Public records document campaign activities in Delhi NCR in 2017. An exact launch date is not independently verified."
+        },
+        {
+          "question": "Who can participate?",
+          "answer": "Adults, authorised institutional representatives, community organisations, professionals and corporate partners can express interest. Student participation is coordinated by responsible adults."
+        },
+        {
+          "question": "Can our school or college host a programme?",
+          "answer": "Yes, express interest through the institution registration or programme form. NGT will discuss the appropriate format, permissions, venue and availability."
+        },
+        {
+          "question": "What activities can be organised?",
+          "answer": "Possible formats include awareness discussions, street theatre, educational sessions, creative activities and practical skills workshops."
+        },
+        {
+          "question": "How can I become a volunteer?",
+          "answer": "Complete the volunteer interest form or visit NGT’s volunteer page. Roles are discussed with the team and subject to appropriate orientation and supervision."
+        },
+        {
+          "question": "How can my company support through CSR?",
+          "answer": "Submit a partnership enquiry to discuss objectives, geography, budget, programme scope and reporting. Eligibility and documentation should be agreed with NGT."
+        },
+        {
+          "question": "How can I donate to this mission?",
+          "answer": "Visit the dedicated Meri Beti Mera Abhiman donation page to select an activity and amount. For in-kind or custom support, contact the mission team."
+        },
+        {
+          "question": "Are there fees to participate?",
+          "answer": "No fee is stated on this page. Any programme costs or arrangements must be discussed and confirmed by the Trust before participation."
+        },
+        {
+          "question": "Where can I see photos and updates?",
+          "answer": "Follow the official campaign Facebook page and NGT Media & Press for public updates. Photos on this page are illustrative."
+        }
+      ]
+    },
+    "closing": {
+      "eyebrow": "Be the Change",
+      "heading": "Her dreams. Our shared responsibility.",
+      "description": "Let every daughter know that her voice matters, her aspirations are valid and her future belongs to her. Together, we can help create a society that celebrates every daughter.",
+      "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797508172/site_pages/defaults/meri-beti-mera-abhiman/closing-mother-daughter.webp",
+      "imageAlt": "",
+      "donateCtaLabel": "Donate to this mission",
+      "donateHref": "/donate/meri-beti-mera-abhiman",
+      "volunteerCtaLabel": "Become a volunteer",
+      "csrCtaLabel": "Partner through CSR"
+    },
+    "forms": {
+      "eyebrow": "Meri Beti Mera Abhiman",
+      "notice": "Your details are shared only with the authorised Namo Gange Trust team handling this request.",
+      "cancelLabel": "Cancel",
+      "submitLabel": "Submit Request",
+      "submittingLabel": "Submitting…",
+      "successText": "Your request has been received. Our team will review it and contact you about suitable next steps.",
+      "assistLabel": "For assistance, write to",
+      "assistEmail": "info@namogange.org",
+      "copyLabel": "Copy Reference",
+      "copiedLabel": "Copied",
+      "doneLabel": "Done",
+      "items": [
+        {
+          "form": "join",
+          "intro": "Tell us how you would like to contribute to Meri Beti Mera Abhiman.",
+          "thanks": "Thank you for standing with every daughter."
+        },
+        {
+          "form": "institution",
+          "intro": "For authorised staff of a school, college, university or educational institution.",
+          "thanks": "Thank you for involving your institution."
+        },
+        {
+          "form": "programme",
+          "intro": "Share a proposed venue, activity and preferred date for discussion with NGT.",
+          "thanks": "Thank you for proposing a programme."
+        },
+        {
+          "form": "volunteer",
+          "intro": "Share your interests and availability. Volunteer roles are coordinated by NGT.",
+          "thanks": "Thank you for offering your time and skills."
+        },
+        {
+          "form": "csr",
+          "intro": "Tell us about your organisation and the programme or partnership you wish to explore.",
+          "thanks": "Thank you for exploring a partnership."
+        },
+        {
+          "form": "donation",
+          "intro": "For in-kind resources or customised support. For donations, use the dedicated mission donation page.",
+          "thanks": "Thank you for your generous intent."
+        },
+        {
+          "form": "enquiry",
+          "intro": "Share a question about the mission, programmes or participation.",
+          "thanks": "Thank you for reaching out."
+        }
+      ]
+    }
+  },
+  "seo": {
+    "metaTitle": "Meri Beti Mera Abhiman | Women’s Empowerment | Namo Gange Trust",
+    "metaDescription": "Meri Beti Mera Abhiman is Namo Gange Trust’s women’s empowerment mission for girls’ dignity, education, safety, skills and equal opportunities. Volunteer, partner, host a programme or donate.",
+    "metaKeywords": "Meri Beti Mera Abhiman, women’s empowerment, girls’ education, Beti Bachao Beti Padhao, Namo Gange Trust",
+    "canonicalUrl": "https://namogange.org/activities/missions/meri-beti-mera-abhiman",
+    "ogTitle": "Meri Beti Mera Abhiman | Namo Gange Trust",
+    "ogDescription": "Namo Gange Trust’s women’s empowerment mission for girls’ dignity, education, safety and equal opportunities.",
+    "ogImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797508179/site_pages/defaults/meri-beti-mera-abhiman/hero-mother-daughter.webp",
+    "h1Tag": "Meri Beti Mera Abhiman",
+    "breadcrumbName": "Meri Beti Mera Abhiman",
+    "robotsIndex": true,
+    "robotsFollow": true,
+    "schemaMarkup": "",
+    "canonicalTag": "",
+    "openGraphTags": ""
+  }
+}
