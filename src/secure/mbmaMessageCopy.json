@@ -1,0 +1,86 @@
+{
+  "join": {
+    "visitorWhatsAppId": "JOIN_WA_VIS",
+    "visitorWhatsApp": "Namo Gange Namaskar, {{name}}.\nThank you for expressing your interest in joining Meri Beti Mera Abhiman.\nReference: {{reference}}\nWe will review your interest and contact you about suitable ways to participate.\n– Namo Gange Trust",
+    "visitorEmailId": "JOIN_EM_VIS",
+    "visitorEmailSubject": "Meri Beti Mera Abhiman: Mission participation received – {{reference}}",
+    "visitorEmail": "Namo Gange Namaskar, {{name}}.\n\nThank you for expressing your interest in joining Meri Beti Mera Abhiman. Your request has been received.\nReference: {{reference}}\n\nOur mission team will review your area of interest and contact you about suitable ways to participate.\n\nFor assistance, write to info@namogange.org.\nWarm regards,\nMeri Beti Mera Abhiman Team, Namo Gange Trust",
+    "staffWhatsAppId": "JOIN_WA_TEAM",
+    "staffWhatsApp": "New mission participation request | Meri Beti Mera Abhiman\nReference: {{reference}}\nQueue: Mission coordination\nReview and assign the request in the secure CRM: {{record_url}}",
+    "staffEmailId": "JOIN_EM_TEAM",
+    "staffEmailSubject": "New mission participation request – {{reference}}",
+    "staffEmail": "Dear NGT Team,\nA new mission participation request has been recorded.\nReference: {{reference}}\nProposed queue: Mission coordination.\nReview the area of interest and route to the relevant participation coordinator.\nOpen the authorised CRM record: {{record_url}}\nRegards,\nNGT Website Notifications"
+  },
+  "institution": {
+    "visitorWhatsAppId": "INST_WA_VIS",
+    "visitorWhatsApp": "Namo Gange Namaskar, {{name}}.\nThank you for registering your institution’s interest in Meri Beti Mera Abhiman.\nReference: {{reference}}\nOur team will discuss the preferred activity and institutional arrangements. This is not a confirmed booking.\n– Namo Gange Trust",
+    "visitorEmailId": "INST_EM_VIS",
+    "visitorEmailSubject": "Meri Beti Mera Abhiman: Institutional participation received – {{reference}}",
+    "visitorEmail": "Namo Gange Namaskar, {{name}}.\n\nThank you for registering your institution’s interest in Meri Beti Mera Abhiman. Your request has been received.\nReference: {{reference}}\n\nOur team will discuss your preferred activity, audience, permissions and programme feasibility with your authorised representative. This is an expression of interest, not a confirmed booking.\n\nFor assistance, write to info@namogange.org.\nWarm regards,\nMeri Beti Mera Abhiman Team, Namo Gange Trust",
+    "staffWhatsAppId": "INST_WA_TEAM",
+    "staffWhatsApp": "New institutional participation request | Meri Beti Mera Abhiman\nReference: {{reference}}\nQueue: Schools and institutions\nReview and assign the request in the secure CRM: {{record_url}}",
+    "staffEmailId": "INST_EM_TEAM",
+    "staffEmailSubject": "New institutional participation request – {{reference}}",
+    "staffEmail": "Dear NGT Team,\nA new institutional participation request has been recorded.\nReference: {{reference}}\nProposed queue: Schools and institutions.\nReview institution type, authorised representative and preferred activity; coordinate permissions and next steps.\nOpen the authorised CRM record: {{record_url}}\nRegards,\nNGT Website Notifications"
+  },
+  "programme": {
+    "visitorWhatsAppId": "PROG_WA_VIS",
+    "visitorWhatsApp": "Namo Gange Namaskar, {{name}}.\nThank you for requesting an awareness programme through Meri Beti Mera Abhiman.\nReference: {{reference}}\nOur team will review the proposal and discuss feasibility and availability. No programme is confirmed yet.\n– Namo Gange Trust",
+    "visitorEmailId": "PROG_EM_VIS",
+    "visitorEmailSubject": "Meri Beti Mera Abhiman: Awareness programme received – {{reference}}",
+    "visitorEmail": "Namo Gange Namaskar, {{name}}.\n\nThank you for requesting an awareness programme through Meri Beti Mera Abhiman. Your request has been received.\nReference: {{reference}}\n\nOur team will review the proposed activity, venue, audience and preferred date. The programme is subject to availability, permissions and mutual confirmation.\n\nFor assistance, write to info@namogange.org.\nWarm regards,\nMeri Beti Mera Abhiman Team, Namo Gange Trust",
+    "staffWhatsAppId": "PROG_WA_TEAM",
+    "staffWhatsApp": "New awareness programme request | Meri Beti Mera Abhiman\nReference: {{reference}}\nQueue: Programme coordination\nReview and assign the request in the secure CRM: {{record_url}}",
+    "staffEmailId": "PROG_EM_TEAM",
+    "staffEmailSubject": "New awareness programme request – {{reference}}",
+    "staffEmail": "Dear NGT Team,\nA new awareness programme request has been recorded.\nReference: {{reference}}\nProposed queue: Programme coordination.\nReview organisation, activity, preferred date, estimated audience and venue proposal; check feasibility before confirming.\nOpen the authorised CRM record: {{record_url}}\nRegards,\nNGT Website Notifications"
+  },
+  "volunteer": {
+    "visitorWhatsAppId": "VOL_WA_VIS",
+    "visitorWhatsApp": "Namo Gange Namaskar, {{name}}.\nThank you for offering your time and skills to Meri Beti Mera Abhiman.\nReference: {{reference}}\nOur team will review your role and availability and discuss orientation and suitable opportunities.\n– Namo Gange Trust",
+    "visitorEmailId": "VOL_EM_VIS",
+    "visitorEmailSubject": "Meri Beti Mera Abhiman: Volunteer interest received – {{reference}}",
+    "visitorEmail": "Namo Gange Namaskar, {{name}}.\n\nThank you for offering your time and skills to Meri Beti Mera Abhiman. Your request has been received.\nReference: {{reference}}\n\nOur volunteer team will review your preferred role, availability and experience and discuss suitable opportunities, orientation and supervision. Submission is not a confirmed placement.\n\nFor assistance, write to info@namogange.org.\nWarm regards,\nMeri Beti Mera Abhiman Team, Namo Gange Trust",
+    "staffWhatsAppId": "VOL_WA_TEAM",
+    "staffWhatsApp": "New volunteer interest request | Meri Beti Mera Abhiman\nReference: {{reference}}\nQueue: Volunteer coordination\nReview and assign the request in the secure CRM: {{record_url}}",
+    "staffEmailId": "VOL_EM_TEAM",
+    "staffEmailSubject": "New volunteer interest request – {{reference}}",
+    "staffEmail": "Dear NGT Team,\nA new volunteer interest request has been recorded.\nReference: {{reference}}\nProposed queue: Volunteer coordination.\nReview role, availability and relevant experience; arrange appropriate orientation and safeguarding checks.\nOpen the authorised CRM record: {{record_url}}\nRegards,\nNGT Website Notifications"
+  },
+  "csr": {
+    "visitorWhatsAppId": "CSR_WA_VIS",
+    "visitorWhatsApp": "Namo Gange Namaskar, {{name}}.\nThank you for exploring a CSR partnership with Meri Beti Mera Abhiman.\nReference: {{reference}}\nOur team will review your proposed partnership and contact you to discuss next steps.\n– Namo Gange Trust",
+    "visitorEmailId": "CSR_EM_VIS",
+    "visitorEmailSubject": "Meri Beti Mera Abhiman: Csr partnership received – {{reference}}",
+    "visitorEmail": "Namo Gange Namaskar, {{name}}.\n\nThank you for exploring a CSR partnership with Meri Beti Mera Abhiman. Your request has been received.\nReference: {{reference}}\n\nOur partnership team will review your focus area and proposed scope, and discuss project objectives, geography, budget, due diligence and reporting. No funding commitment is implied.\n\nFor assistance, write to info@namogange.org.\nWarm regards,\nMeri Beti Mera Abhiman Team, Namo Gange Trust",
+    "staffWhatsAppId": "CSR_WA_TEAM",
+    "staffWhatsApp": "New CSR partnership request | Meri Beti Mera Abhiman\nReference: {{reference}}\nQueue: CSR and partnerships\nReview and assign the request in the secure CRM: {{record_url}}",
+    "staffEmailId": "CSR_EM_TEAM",
+    "staffEmailSubject": "New CSR partnership request – {{reference}}",
+    "staffEmail": "Dear NGT Team,\nA new CSR partnership request has been recorded.\nReference: {{reference}}\nProposed queue: CSR and partnerships.\nReview organisation, partnership focus and proposed scope; assign CSR lead and agree due diligence and reporting.\nOpen the authorised CRM record: {{record_url}}\nRegards,\nNGT Website Notifications"
+  },
+  "donation": {
+    "visitorWhatsAppId": "DON_WA_VIS",
+    "visitorWhatsApp": "Namo Gange Namaskar, {{name}}.\nThank you for expressing interest in supporting Meri Beti Mera Abhiman.\nReference: {{reference}}\nOur team will review your support interest. This is an enquiry only; no payment or receipt is involved.\n– Namo Gange Trust",
+    "visitorEmailId": "DON_EM_VIS",
+    "visitorEmailSubject": "Meri Beti Mera Abhiman: Other mission support received – {{reference}}",
+    "visitorEmail": "Namo Gange Namaskar, {{name}}.\n\nThank you for expressing interest in supporting Meri Beti Mera Abhiman. Your request has been received.\nReference: {{reference}}\n\nOur team will discuss your preferred support area or in-kind resources. This is an enquiry only; no payment has been made or receipt issued. For a direct donation, use the official mission donation page.\nhttps://namogange.netlify.app/donate/meri-beti-mera-abhiman\n\nFor assistance, write to info@namogange.org.\nWarm regards,\nMeri Beti Mera Abhiman Team, Namo Gange Trust",
+    "staffWhatsAppId": "DON_WA_TEAM",
+    "staffWhatsApp": "New other mission support request | Meri Beti Mera Abhiman\nReference: {{reference}}\nQueue: Resource mobilisation\nReview and assign the request in the secure CRM: {{record_url}}",
+    "staffEmailId": "DON_EM_TEAM",
+    "staffEmailSubject": "New other mission support request – {{reference}}",
+    "staffEmail": "Dear NGT Team,\nA new other mission support request has been recorded.\nReference: {{reference}}\nProposed queue: Resource mobilisation.\nReview support area, indicative amount if supplied, and in-kind/resource needs. This is not a payment; do not issue a receipt.\nOpen the authorised CRM record: {{record_url}}\nRegards,\nNGT Website Notifications"
+  },
+  "enquiry": {
+    "visitorWhatsAppId": "ENQ_WA_VIS",
+    "visitorWhatsApp": "Namo Gange Namaskar, {{name}}.\nThank you for contacting Meri Beti Mera Abhiman.\nReference: {{reference}}\nOur team will review your question and respond.\n– Namo Gange Trust",
+    "visitorEmailId": "ENQ_EM_VIS",
+    "visitorEmailSubject": "Meri Beti Mera Abhiman: General enquiry received – {{reference}}",
+    "visitorEmail": "Namo Gange Namaskar, {{name}}.\n\nThank you for contacting Meri Beti Mera Abhiman. Your request has been received.\nReference: {{reference}}\n\nOur team will review your question and respond through your submitted contact details.\n\nFor assistance, write to info@namogange.org.\nWarm regards,\nMeri Beti Mera Abhiman Team, Namo Gange Trust",
+    "staffWhatsAppId": "ENQ_WA_TEAM",
+    "staffWhatsApp": "New general enquiry request | Meri Beti Mera Abhiman\nReference: {{reference}}\nQueue: Mission helpdesk\nReview and assign the request in the secure CRM: {{record_url}}",
+    "staffEmailId": "ENQ_EM_TEAM",
+    "staffEmailSubject": "New general enquiry request – {{reference}}",
+    "staffEmail": "Dear NGT Team,\nA new general enquiry request has been recorded.\nReference: {{reference}}\nProposed queue: Mission helpdesk.\nReview enquiry topic and question; assign the appropriate response owner.\nOpen the authorised CRM record: {{record_url}}\nRegards,\nNGT Website Notifications"
+  }
+}

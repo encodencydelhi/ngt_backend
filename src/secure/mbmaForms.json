@@ -1,0 +1,142 @@
+{
+  "join": {
+    "title": "Join the Mission",
+    "intro": "Tell us how you would like to contribute to Meri Beti Mera Abhiman.",
+    "prefix": "JOIN",
+    "queue": "Mission coordination",
+    "thanks": "Thank you for standing with every daughter.",
+    "formScreen": "S20",
+    "confirmScreen": "S21",
+    "fields": [
+      { "key": "name", "label": "Full name", "control": "text", "required": true },
+      { "key": "mobile", "label": "Mobile number", "control": "tel", "required": true },
+      { "key": "email", "label": "Email address", "control": "email", "required": true },
+      { "key": "city", "label": "City / State", "control": "text", "required": true },
+      { "key": "interest", "label": "Area of interest", "control": "select", "required": true,
+        "options": ["Volunteer work", "School or college outreach", "Community programme", "CSR or institutional support", "Donations or resources", "Other"] },
+      { "key": "message", "label": "How would you like to contribute?", "control": "textarea", "required": false }
+    ]
+  },
+  "institution": {
+    "title": "Register Your Institution",
+    "intro": "For authorised staff of a school, college, university or educational institution.",
+    "prefix": "INST",
+    "queue": "Schools and institutions",
+    "thanks": "Thank you for involving your institution.",
+    "formScreen": "S22",
+    "confirmScreen": "S23",
+    "fields": [
+      { "key": "name", "label": "Full name", "control": "text", "required": true },
+      { "key": "mobile", "label": "Mobile number", "control": "tel", "required": true },
+      { "key": "email", "label": "Email address", "control": "email", "required": true },
+      { "key": "city", "label": "City / State", "control": "text", "required": true },
+      { "key": "organisation", "label": "Institution name", "control": "text", "required": true },
+      { "key": "type", "label": "Institution type", "control": "select", "required": true,
+        "options": ["School", "College", "University", "Other institution"] },
+      { "key": "designation", "label": "Designation", "control": "text", "required": true },
+      { "key": "interest", "label": "Preferred activity", "control": "select", "required": true,
+        "options": ["Awareness session", "Nukkad Natak", "Creative workshop", "Skills workshop", "Discuss options"] },
+      { "key": "message", "label": "Programme preferences", "control": "textarea", "required": false }
+    ]
+  },
+  "programme": {
+    "title": "Request an Awareness Programme",
+    "intro": "Share a proposed venue, activity and preferred date for discussion with NGT.",
+    "prefix": "PROG",
+    "queue": "Programme coordination",
+    "thanks": "Thank you for proposing a programme.",
+    "formScreen": "S24",
+    "confirmScreen": "S25",
+    "fields": [
+      { "key": "name", "label": "Full name", "control": "text", "required": true },
+      { "key": "mobile", "label": "Mobile number", "control": "tel", "required": true },
+      { "key": "email", "label": "Email address", "control": "email", "required": true },
+      { "key": "city", "label": "City / State", "control": "text", "required": true },
+      { "key": "organisation", "label": "Organisation / institution", "control": "text", "required": true },
+      { "key": "activity", "label": "Programme type", "control": "select", "required": true,
+        "options": ["School or college outreach", "Nukkad Natak", "Community discussion", "Creative activity", "Skills workshop"] },
+      { "key": "date", "label": "Preferred date", "control": "date", "required": false },
+      { "key": "audience", "label": "Estimated audience size", "control": "number", "required": false },
+      { "key": "message", "label": "Venue and programme details", "control": "textarea", "required": true }
+    ]
+  },
+  "volunteer": {
+    "title": "Become a Mission Volunteer",
+    "intro": "Share your interests and availability. Volunteer roles are coordinated by NGT.",
+    "prefix": "VOL",
+    "queue": "Volunteer coordination",
+    "thanks": "Thank you for offering your time and skills.",
+    "formScreen": "S26",
+    "confirmScreen": "S27",
+    "fields": [
+      { "key": "name", "label": "Full name", "control": "text", "required": true },
+      { "key": "mobile", "label": "Mobile number", "control": "tel", "required": true },
+      { "key": "email", "label": "Email address", "control": "email", "required": true },
+      { "key": "city", "label": "City / State", "control": "text", "required": true },
+      { "key": "role", "label": "Preferred volunteer role", "control": "select", "required": true,
+        "options": ["School and community outreach", "Campaign and event coordination", "Mentoring and professional skills", "Creative and educational support", "Documentation / logistics"] },
+      { "key": "availability", "label": "Availability", "control": "select", "required": true,
+        "options": ["Weekdays", "Weekends", "Flexible", "Occasional"] },
+      { "key": "experience", "label": "Skills / relevant experience", "control": "textarea", "required": false }
+    ]
+  },
+  "csr": {
+    "title": "Discuss a CSR Partnership",
+    "intro": "Tell us about your organisation and the programme or partnership you wish to explore.",
+    "prefix": "CSR",
+    "queue": "CSR and partnerships",
+    "thanks": "Thank you for exploring a partnership.",
+    "formScreen": "S28",
+    "confirmScreen": "S29",
+    "fields": [
+      { "key": "name", "label": "Full name", "control": "text", "required": true },
+      { "key": "mobile", "label": "Mobile number", "control": "tel", "required": true },
+      { "key": "email", "label": "Email address", "control": "email", "required": true },
+      { "key": "city", "label": "City / State", "control": "text", "required": true },
+      { "key": "organisation", "label": "Organisation name", "control": "text", "required": true },
+      { "key": "type", "label": "Organisation type", "control": "select", "required": true,
+        "options": ["Company / CSR", "Foundation", "NGO", "Institution", "Community group", "Other"] },
+      { "key": "designation", "label": "Designation", "control": "text", "required": true },
+      { "key": "focus", "label": "Partnership focus", "control": "select", "required": true,
+        "options": ["Learning materials", "School awareness sessions", "Mentoring and skills", "Health and dignity awareness", "Employee volunteering", "Other"] },
+      { "key": "message", "label": "Proposed scope / location / budget", "control": "textarea", "required": false }
+    ]
+  },
+  "donation": {
+    "title": "Discuss Other Mission Support",
+    "intro": "For in-kind resources or customised support. For donations, use the dedicated mission donation page.",
+    "prefix": "DON",
+    "queue": "Resource mobilisation",
+    "thanks": "Thank you for your generous intent.",
+    "formScreen": "S30",
+    "confirmScreen": "S31",
+    "fields": [
+      { "key": "name", "label": "Full name", "control": "text", "required": true },
+      { "key": "mobile", "label": "Mobile number", "control": "tel", "required": true },
+      { "key": "email", "label": "Email address", "control": "email", "required": true },
+      { "key": "city", "label": "City / State", "control": "text", "required": true },
+      { "key": "focus", "label": "Preferred support area", "control": "select", "required": true,
+        "options": ["Learning materials", "School awareness sessions", "Mentoring and skills", "In-kind resources", "Other mission support"] },
+      { "key": "amount", "label": "Indicative amount (INR, optional)", "control": "number", "required": false },
+      { "key": "message", "label": "Additional details", "control": "textarea", "required": false }
+    ]
+  },
+  "enquiry": {
+    "title": "Ask a Question",
+    "intro": "Share a question about the mission, programmes or participation.",
+    "prefix": "ENQ",
+    "queue": "Mission helpdesk",
+    "thanks": "Thank you for reaching out.",
+    "formScreen": "S32",
+    "confirmScreen": "S33",
+    "fields": [
+      { "key": "name", "label": "Full name", "control": "text", "required": true },
+      { "key": "mobile", "label": "Mobile number", "control": "tel", "required": true },
+      { "key": "email", "label": "Email address", "control": "email", "required": true },
+      { "key": "city", "label": "City / State", "control": "text", "required": true },
+      { "key": "topic", "label": "Enquiry topic", "control": "select", "required": true,
+        "options": ["Campaign information", "Volunteer opportunities", "School partnership", "CSR partnership", "Donation support", "Other"] },
+      { "key": "message", "label": "Your question", "control": "textarea", "required": true }
+    ]
+  }
+}
