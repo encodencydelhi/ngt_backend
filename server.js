@@ -93,7 +93,7 @@ import jobApplyRoutes from "./src/routes/job/jobApplyRoutes.js";
 import clickAnalyticsRoutes from "./src/routes/click_analytics/clickAnalytics.routes.js";
 import otpRoutes from "./src/routes/otpRoutes.js";
 import csrPartnershipRoutes from "./src/routes/csr_partnership/csrPartnershipRoutes.js";
-import agritechEnquiryRoutes from "./src/routes/agritech/agritechEnquiryRoutes.js";
+import { createAgritechEnquiryRoutes } from "./src/routes/agritech/agritechEnquiryRoutes.js";
 
 // Exact public reads retained for the existing website. Other legacy mutations stay closed
 const publicReads = new Set([
@@ -197,6 +197,7 @@ export function createApp(config) {
   // IHWE 2027: the nine Expo, conference and awards forms (multipart; abstract and award files)
   app.use("/api/v1", createIhweIntake(config, intake));
   app.use("/api/v1", intake.router);
+  app.use("/api/v1/agritech-enquiries", createAgritechEnquiryRoutes(intake, auth));
   // PIN code → city for the public forms (Ayush Mitra "City or PIN code")
   app.use("/api/v1", createPincode());
 
@@ -317,7 +318,6 @@ export function createApp(config) {
   app.use("/api/v1/click-analytics", clickAnalyticsRoutes);
   app.use("/api/v1/otp", otpRoutes);
   app.use("/api/v1/csr-partnerships", csrPartnershipRoutes);
-  app.use("/api/v1/agritech-enquiries", agritechEnquiryRoutes);
 
   app.get("/", (req, res) => res.send("Server Running"));
 

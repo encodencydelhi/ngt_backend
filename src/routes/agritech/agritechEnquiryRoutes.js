@@ -8,15 +8,41 @@ import {
 } from "../../controllers/agritech/agritechEnquiryController.js";
 import authMiddleware from "../../middlewares/authMiddleware.js";
 
-const router = express.Router();
 const upload = multer({
   dest: "uploads/",
   limits: { fileSize: 5 * 1024 * 1024 },
 });
 
-router.post("/create", upload.single("attachment"), createAgritechEnquiry);
-router.get("/", authMiddleware, getAllAgritechEnquiries);
-router.put("/:id", authMiddleware, updateAgritechEnquiryStatus);
-router.delete("/:id", authMiddleware, deleteAgritechEnquiry);
+export function createAgritechEnquiryRoutes(intake, auth) {
+  const router = express.Router();
+  const canRead = auth?.requirePermission
+    ? auth.requirePermission("contact.read")
+    : authMiddleware;
+  const canUpdate = auth?.requirePermission
+    ? auth.requirePermission("contact.update")
+    : authMiddleware;
 
-export default router;
+  router.post(
+    "/create",
+    async (req, res, next) => {
+      if (intake) {
+        const ticket = req.get("X-Form-Ticket") ?? "";
+        if (!intake.timed(req, "contact", ticket, req.get("X-Form-Honeypot"))) {
+          return res.sendStatus(204);
+        }
+        await intake.captcha(req, "contact", req.get("X-Turnstile-Token"));
+      }
+      return next();
+    },
+    upload.single("attachment"),
+    createAgritechEnquiry
+  );
+
+  router.get("/", canRead, getAllAgritechEnquiries);
+  router.put("/:id", canUpdate, updateAgritechEnquiryStatus);
+  router.delete("/:id", canUpdate, deleteAgritechEnquiry);
+
+  return router;
+}
+
+export default createAgritechEnquiryRoutes();
