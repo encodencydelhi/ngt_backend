@@ -2722,7 +2722,7 @@ export const SITE_PAGE_DEFAULTS = {
         ctaLabel: "Become a Volunteer",
         ctaHref: "/join/volunteer",
         ctaNote: "Register individually or as a group.",
-        image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796991988/site_pages/defaults/volunteer-tree-hd.jpg",
+        image: "/home/volunteer-tree-hd.jpg",
         imageAlt: "Volunteers caring for newly planted tree in the neighbourhood",
         photoTitle: "Volunteering in the neighbourhood",
         photoSubtitle: "Tree care",
