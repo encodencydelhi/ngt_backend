@@ -1,3 +1,4 @@
+import { log } from "./log.ts";
 import type { ObjectId } from "mongodb";
 import type { Config } from "./env.ts";
 import { boeInbox, boeMap, boePath } from "./boeIntake.ts";
@@ -134,7 +135,7 @@ export function startBoeNotifications(config: Config) {
     if (running) return;
     running = true;
     try { await work(config); }
-    catch { console.warn(JSON.stringify({ event: "boe_delivery_worker_unavailable" })); }
+    catch { log.warn({ event: "boe_delivery_worker_unavailable" }); }
     finally { running = false; }
   }, 3000);
   timer.unref();

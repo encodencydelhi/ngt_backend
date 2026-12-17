@@ -1,4 +1,4 @@
-import { MEDIA_EDITABLE, MEDIA_SECTIONS, type IMediaFeedSettings, type IMediaPost, type MediaFormat, type MediaKind, type MediaFileType, type MediaPlatform, type MediaSection } from "./model.ts";
+import { MEDIA_EDITABLE, MEDIA_SECTIONS, MEDIA_COPY_PARTS, type MediaCopyPart, type IMediaFeedSettings, type IMediaPost, type MediaFormat, type MediaKind, type MediaFileType, type MediaPlatform, type MediaSection } from "./model.ts";
 import { findDuplicates } from "./duplicates.ts";
 import { ApiError } from "./deps.ts";
 import { assertPublicHttpUrl } from "./ssrf.ts";
@@ -16,7 +16,6 @@ import {
 } from "./text.ts";
 import { archivePost, archiveSoon, checkPostLink, hasOutsideLink, LINK_GONE_REASON } from "./links.ts";
 import { copyLinkToken, copyPost, copySoon } from "./copy.ts";
-import { MEDIA_COPY_PARTS, type MediaCopyPart } from "./model.ts";
 
 /** The order on the website and in Admin: the admin's positions (1, 2, 3…) first, then pinned, then newest */
 const byPosition = (a: Pick<IMediaPost, "rank" | "pinned" | "publishedAt">, b: Pick<IMediaPost, "rank" | "pinned" | "publishedAt">) =>

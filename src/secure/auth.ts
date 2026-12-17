@@ -1,3 +1,4 @@
+import { log } from "./log.ts";
 import { Router, type Request, type RequestHandler, type Response } from "express";
 import { ObjectId } from "mongodb";
 import jwt from "jsonwebtoken";
@@ -129,9 +130,13 @@ export function createAuth(config: Config) {
   };
 
   // fresh: true always asks for a recent authenticator code; an action name asks only while that switch is on in Settings → Security.
+  function checkPermission(res: Response, permission: Permission) {
+    if (!(res.locals.permissions as string[]).includes(permission)) throw new HttpError(403, "Permission denied");
+  }
+
   function requirePermission(permission: Permission, fresh: boolean | StepUpAction = false): RequestHandler[] {
     return [authenticate, async (req, res, next) => {
-      if (!(res.locals.permissions as string[]).includes(permission)) throw new HttpError(403, "Permission denied");
+      checkPermission(res, permission);
       const needsCode = typeof fresh === "string" ? (await siteSettings(config)).security[fresh] : fresh;
       if (needsCode && !(res.locals.session.freshUntil?.getTime() > Date.now())) throw new HttpError(403, "Fresh authenticator code required");
       if (permission.endsWith(".export")) await limit(req, "admin-export", res.locals.actor._id.toHexString(), 10, hour);
@@ -270,7 +275,7 @@ export function createAuth(config: Config) {
       createdAt: now, expiresAt: new Date(now.getTime() + 7 * 24 * hour), idleUntil: new Date(now.getTime() + 12 * hour) });
     await audit(req, setup ? "TOTP_ENROLLED" : "LOGIN", "staff", context);
     if (setup || user.lastDevice !== device) await sendLetter(config, user.email, staffSecurityAlertLetter(user.first_name, setup ? "enrolled" : "new-device", config.ADMIN_ORIGIN)).catch(() => {
-      console.warn(JSON.stringify({ event: "login_alert_unavailable", userId: context }));
+      log.warn({ event: "login_alert_unavailable", userId: context });
     });
     setSession(res, id, refresh);
     await sendAccess(res, updated, id, backupCodes);
@@ -348,12 +353,12 @@ export function createAuth(config: Config) {
       const role = user.roleId ? await roles().findOne({ _id: user.roleId }) : null;
       await sendLetter(config, user.email, staffInviteLetter({ name: [user.first_name, user.last_name].filter(Boolean).join(" "), email: user.email,
         employeeId: user.employeeId ?? user.username, roleName: user.superAdmin ? "Super Admin" : role?.name ?? "Staff", code, hours: INVITE_HOURS }, config.ADMIN_ORIGIN)).catch(() => {
-        console.warn(JSON.stringify({ event: "staff_invite_email_unavailable", userId: user._id }));
+        log.warn({ event: "staff_invite_email_unavailable", userId: user._id });
       });
     } else if (user) {
       const code = await makeChallenge(user, "reset");
       await sendLetter(config, user.email, staffResetLetter(user.first_name, code, 15, config.ADMIN_ORIGIN, user.email)).catch(() => {
-        console.warn(JSON.stringify({ event: "password_reset_email_unavailable" }));
+        log.warn({ event: "password_reset_email_unavailable" });
       });
     }
     res.json(resetMessage);
@@ -393,7 +398,7 @@ export function createAuth(config: Config) {
     clearSession(res);
     res.sendStatus(204);
   });
-  return { router, authenticate, requirePermission, authOrigin, loadIdentity };
+  return { router, authenticate, requirePermission, checkPermission, authOrigin, loadIdentity };
 }
 
 const dummyPassword = hashPassword(randomToken());

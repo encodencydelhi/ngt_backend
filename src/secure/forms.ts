@@ -1,3 +1,4 @@
+import { log } from "./log.ts";
 import { Router, type Request } from "express";
 import { ObjectId } from "mongodb";
 import { randomBytes, randomInt } from "node:crypto";
@@ -7,8 +8,8 @@ import type { Permission, createAuth } from "./auth.ts";
 import { compareSecret, packSecret, randomToken, readableReference, sha256, unpackSecret } from "./crypto.ts";
 import { hmac } from "./donations.ts";
 import { HttpError, parse } from "./http.ts";
-import { name, email, mobile, normalize, objectId, opaqueToken, pagination, pincode, text, totp, isWorldPhone, worldPhone } from "./validation.ts";
 import { capitalizeIntakeName, intakeGmail, intakeLettersOnlyName } from "./formRules.ts";
+import { name, email, mobile, objectId, opaqueToken, pagination, pincode, text, totp, isWorldPhone, worldPhone } from "./validation.ts";
 import { ip, limit } from "./rate.ts";
 import { audit, database } from "./store.ts";
 import { mail, sendLetter } from "./mail.ts";
@@ -18,12 +19,11 @@ import { formTeamWhatsApp, formVisitorWhatsApp, otpWhatsApp } from "./whatsappMe
 import { contactPhone, siteSettings } from "./siteSettings.ts";
 import { pushNotification, type NotificationType } from "./notifications.ts";
 import { ayushPayToken } from "./ayushOps.ts";
-import { festivalRegistrationSchema, festivalRegistrations, festivalTopic, parseFestivalSubmission } from "./festivalIntake.ts";
+import { festivalRegistrationSchema, festivalRegistrations, festivalTopic, parseFestivalSubmission, FILM_REGISTRATION_FEE_RUPEES } from "./festivalIntake.ts";
 import { attendeeDecisions, buildEventMessage, festivalTeamAlert } from "./eventMessages.ts";
 import { buildIhweNotifications, isIhweRow } from "./ihweMessages.ts";
 import { ihweInbox, ihweTopic } from "./ihweIntake.ts";
 import { festivalLinks, festivalPayToken } from "./festivalPayments.ts";
-import { FILM_REGISTRATION_FEE_RUPEES } from "./festivalIntake.ts";
 import { tgmyAfterSubmit, tgmyBeforeSave, tgmyToken } from "./tgmy/ops.ts";
 import { boeConsent, boeConsentVersion, boeInbox, boeTopic, parseBoeSubmission } from "./boeIntake.ts";
 import { initialBoeDelivery, type BoeDelivery } from "./boeNotifications.ts";
@@ -226,7 +226,7 @@ export function turnstileAccepted(mode: string, result: { success: boolean; acti
 
 export async function deliverPublicOtp(config: Config, kind: "email" | "mobile", address: string, code: string) {
   if (config.NODE_ENV !== "production") {
-    if (config.NODE_ENV === "development") console.info(JSON.stringify({ event: "dev_otp", channel: kind, destination: address, code }));
+    if (config.NODE_ENV === "development") log.info({ event: "dev_otp", channel: kind, developmentCode: code });
     return;
   }
   if (kind === "email") {
@@ -245,7 +245,7 @@ export async function deliverPublicOtp(config: Config, kind: "email" | "mobile",
  */
 export async function turnstileSelfCheck(config: Config) {
   if (!config.TURNSTILE_SECRET || !config.TURNSTILE_VERIFY_URL) {
-    console.warn(JSON.stringify({ event: "turnstile_selfcheck", result: "not_configured" }));
+    log.warn({ event: "turnstile_selfcheck", result: "not_configured" });
     return;
   }
   const secret = config.TURNSTILE_SECRET;
@@ -259,10 +259,9 @@ export async function turnstileSelfCheck(config: Config) {
     const result = codes.includes("invalid-input-secret") || codes.includes("missing-input-secret") ? "secret_rejected"
       : codes.includes("invalid-input-response") || codes.includes("timeout-or-duplicate") ? "secret_ok"
       : shape.testKey ? "test_key_in_use" : "unexpected";
-    const log = result === "secret_ok" ? console.info : console.error;
-    log(JSON.stringify({ event: "turnstile_selfcheck", result, status: res.status, codes, verifyHost: new URL(config.TURNSTILE_VERIFY_URL).host, secret: shape }));
+    log[result === "secret_ok" ? "info" : "error"]({ event: "turnstile_selfcheck", result, status: res.status, codes, verifyHost: new URL(config.TURNSTILE_VERIFY_URL).host, secret: shape });
   } catch (error) {
-    console.error(JSON.stringify({ event: "turnstile_selfcheck", result: "unreachable", error: error instanceof Error ? `${error.name}: ${error.message}` : String(error), verifyHost: new URL(config.TURNSTILE_VERIFY_URL).host, secret: shape }));
+    log.error({ event: "turnstile_selfcheck", result: "unreachable", error: error instanceof Error ? `${error.name}: ${error.message}` : String(error), verifyHost: new URL(config.TURNSTILE_VERIFY_URL).host, secret: shape });
   }
 }
 
@@ -294,7 +293,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       : !compareSecret(hmac(key, "form:" + kind + ":" + host + ":" + timestamp + ":" + nonce), signature) ? "ticket_signature"
       : elapsed < 3_000 ? "ticket_too_fast"
       : elapsed > hour ? "ticket_expired" : null;
-    if (reason) console.warn(JSON.stringify({ event: "form_dropped", kind, reason, requestId: req.get("X-Request-Id") ?? undefined }));
+    if (reason) log.warn({ event: "form_dropped", kind, reason, requestId: req.get("X-Request-Id") ?? undefined });
     return !reason;
   }
 
@@ -312,21 +311,21 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       const codes = verified["error-codes"] ?? [];
       if (codes.some(code => code === "invalid-input-secret" || code === "missing-input-secret")) {
         // A server setting, not the visitor: TURNSTILE_SECRET does not belong to the site key the website uses
-        console.error(JSON.stringify({ event: "turnstile_secret_rejected", kind, codes }));
+        log.error({ event: "turnstile_secret_rejected", kind, codes });
         throw new Error("Verification secret rejected");
       }
       if (!verified.success) {
-        console.warn(JSON.stringify({ event: "turnstile_failed", kind, codes }));
+        log.warn({ event: "turnstile_failed", kind, codes });
         throw new HttpError(400, "Form verification failed. Please try again.");
       }
       if (!turnstileAccepted(config.NODE_ENV, verified, kind, new URL(origin(req)).hostname)) {
-        console.warn(JSON.stringify({ event: "turnstile_mismatch", kind, action: verified.action, hostname: verified.hostname }));
+        log.warn({ event: "turnstile_mismatch", kind, action: verified.action, hostname: verified.hostname });
         throw new HttpError(400, "Form verification failed");
       }
     } catch (error) {
       if (error instanceof HttpError) throw error;
       if (!(error instanceof Error && error.message === "Verification secret rejected")) {
-        console.error(JSON.stringify({ event: "turnstile_unreachable", kind, error: error instanceof Error ? error.message : String(error) }));
+        log.error({ event: "turnstile_unreachable", kind, error: error instanceof Error ? error.message : String(error) });
       }
       throw new HttpError(503, "Form verification temporarily unavailable");
     }
@@ -611,59 +610,6 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     }
   });
 
-  router.post("/aviral-ganga/submissions", async (req, res) => {
-    parse(empty, req.query);
-    if (!req.is("application/json")) throw new HttpError(415, "Send the form as JSON");
-    const body = parse(z.strictObject({ guard: bot, fields: z.unknown() }), req.body);
-    if (!timed(req, "contact", body.guard.formTicket, body.guard.website)) { res.sendStatus(204); return; }
-    const input = parseAviralGangaSubmission(body.fields);
-    const agRequest = hmac(key, "ag:request:" + input.idempotencyKey);
-    const agPayload = hmac(key, JSON.stringify([input.formKey, input.data]));
-    const respond = (row: FormRow, created: boolean) => {
-      if (row.agPayload !== agPayload) throw new HttpError(409, "This submission has already been used. Start a new form.");
-      res.status(created ? 201 : 200).json({ success: true, data: { reference: row.reference, form_id: input.messageId } });
-    };
-    const prior = await forms().findOne({ agRequest });
-    if (prior) { respond(prior, false); return; }
-    await ensureOpen("contact");
-    await limit(req, "ag:ip:hour", ip(req), 15, hour);
-    await limit(req, "ag:ip:day", ip(req), 40, day);
-    await captcha(req, "contact", body.guard.turnstileToken);
-    const _id = new ObjectId(), now = new Date();
-    const reference = `${input.messageId}-${now.getFullYear()}-${randomBytes(3).toString("hex").toUpperCase()}`;
-    const settings = await siteSettings(config);
-    const row: FormRow = {
-      _id, kind: "contact", reference, name: input.name, email: input.email, mobile: input.mobile, agRequest, agPayload,
-      data: {
-        ...input.data,
-        enquiryType: aviralGangaTopic,
-        formKey: input.formKey,
-        requestType: input.requestType,
-        messageId: input.messageId,
-        officialPath: input.officialPath,
-        ...(input.sourceCta && { sourceCta: input.sourceCta }),
-        consentAt: now.toISOString(),
-        consentVersion: aviralGangaConsentVersion,
-        consentWording: aviralGangaConsent,
-      },
-      agDelivery: initialAgDelivery(config, settings.notifications, input, now),
-      status: "NEW", notes: "", version: 0, createdAt: now, updatedAt: now, deletedAt: null,
-    };
-    try { await forms().insertOne(row); }
-    catch (error) {
-      if (!duplicate(error)) throw error;
-      const existing = await forms().findOne({ agRequest });
-      if (existing) { respond(existing, false); return; }
-      throw error;
-    }
-    await audit(req, "FORM_SUBMITTED", "contact", _id.toHexString(), undefined, { reference });
-    void pushNotification({
-      type: "ENQUIRY", title: "New Aviral Ganga " + input.requestType, team: aviralGangaTopic, message: reference,
-      link: aviralGangaInbox + "?open=" + _id.toHexString(), permission: "contact.read", entity: { collection: "forms", id: _id },
-    });
-    respond(row, true);
-  });
-
   async function issueOtp(req: Request, kind: "email" | "mobile") {
     parse(empty, req.query);
     origin(req);
@@ -787,8 +733,8 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
         ...(kind === "support" && { emailProofDigest: sha256(String(emailProof)), mobileProofDigest: sha256(String(mobileProof)) }) });
       await audit(req, "FORM_SUBMITTED", kind, id.toHexString(), undefined, { reference });
       const saved = await forms().findOne({ _id: id });
-      if (saved) notify(saved).catch(() => console.warn(JSON.stringify({ event: "form_notify_unavailable", formId: saved._id })));
-      if (saved) void pushNotification(adminAlert(saved));
+      if (saved) notify(saved).catch(() => log.warn({ event: "form_notify_unavailable", formId: saved._id }));
+      if (saved) await pushNotification(adminAlert(saved));
       return reference;
     } catch (error) {
       if (!await forms().findOne({ _id: id })) await dedup().updateOne({ _id: referenceKey, formId: id }, { $set: { expiresAt: new Date() } });
@@ -867,7 +813,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     if (festival && row.data.submissionType === "registration") {
       const pending = buildEventMessage("AFF-05", { recipient_name: row.name, enquiry_id: row.reference,
         fee_amount: formatInr(FILM_REGISTRATION_FEE_RUPEES * 100), payment_link: festivalLinks(config).payment(row.reference) });
-      if (visitorEmail && row.email) sendLetter(config, row.email, pending.letter).catch(() => console.warn(JSON.stringify({ event: "form_email_unavailable", audience: "visitor", formId: row._id })));
+      if (visitorEmail && row.email) sendLetter(config, row.email, pending.letter).catch(() => log.warn({ event: "form_email_unavailable", audience: "visitor", formId: row._id }));
       return;
     }
     const eventReceipt = festival ? buildEventMessage(row.data.submissionType === "film" ? "AFF-01" : "AFF-02", {
@@ -886,7 +832,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       ? festivalTeamAlert(row, config.ADMIN_ORIGIN.replace(/\/$/, "") + festivalInbox + "?open=" + row._id.toHexString())
       : undefined;
     if (teamEmail && team) jobs.push(["team", sendLetter(config, team, ihwe?.staffLetter ?? festivalAlert?.letter ?? teamLetter(record, config.ADMIN_ORIGIN))]);
-    for (const [audience, job] of jobs) job.catch(() => console.warn(JSON.stringify({ event: "form_email_unavailable", audience, formId: row._id })));
+    for (const [audience, job] of jobs) job.catch(() => log.warn({ event: "form_email_unavailable", audience, formId: row._id }));
     if (teamWhatsApp) alertTeam(config, ihwe?.staffWhatsapp ?? festivalAlert?.whatsapp ?? formTeamWhatsApp(record, config.ADMIN_ORIGIN), "form:" + row.kind);
     // Confirmation on the mobile entered in the form (fixed text; see formVisitorWhatsApp). CSR has no mobile field.
     const visitorText = ihwe?.applicantWhatsapp ?? eventReceipt?.whatsapp ?? formVisitorWhatsApp(record, contactPhone(settings, config));
@@ -1023,14 +969,14 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     const sent = { email: false, whatsapp: false };
     if (row.email) {
       try { await sendLetter(config, row.email, message.letter); sent.email = true; }
-      catch { console.warn(JSON.stringify({ event: "festival_decision_email_unavailable", formId: row._id })); }
+      catch { log.warn({ event: "festival_decision_email_unavailable", formId: row._id }); }
     }
     if (row.mobile && row.data.whatsappOptIn === true) sent.whatsapp = await sendWhatsApp(config, row.mobile, message.whatsapp, "festival:decision").catch(() => false);
     res.json({ ...show(updated, true), sent });
   });
 
   const topicFor = (kind: Kind) => kind === "contact"
-    ? z.enum([...contactTopics, ...awardsContactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic]).optional()
+    ? z.enum([...contactTopics, ...awardsContactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, aviralGangaTopic]).optional()
     : z.never().optional();
 
   for (const kind of csrfActions) {

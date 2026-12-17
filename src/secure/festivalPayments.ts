@@ -1,3 +1,4 @@
+import { log } from "./log.ts";
 // Arogya Film Festival 2027: the ₹2,500 filmmaker registration fee (handoff "Form Flows" F01–F02, "Launch QA" L02).
 //  • The registration is saved unpaid by the forms module (POST /arogya-film-festival/registrations), which answers with
 //    a signed token for that reference only. The browser then pays here through Razorpay.
@@ -114,13 +115,13 @@ export function createFestivalPayments(config: Config) {
         await sendLetter(config, row.email, message.letter);
         await payments().updateOne({ _id: payment._id }, { $set: { receiptEmailedAt: new Date() } });
       } catch {
-        console.warn(JSON.stringify({ event: "festival_registration_email_unavailable", formId: row._id }));
+        log.warn({ event: "festival_registration_email_unavailable", formId: row._id });
       }
     }
     if (notifications.visitorWhatsApp && row.mobile && row.data.whatsappOptIn === true) void sendWhatsApp(config, row.mobile, message.whatsapp, "festival:registration-paid");
     const alert = festivalTeamAlert(updated, config.ADMIN_ORIGIN.replace(/\/$/, "") + "/film-festival-submissions?open=" + row._id.toHexString());
     if (notifications.teamEmail && config.FORM_NOTIFY_EMAIL) {
-      sendLetter(config, config.FORM_NOTIFY_EMAIL, alert.letter).catch(() => console.warn(JSON.stringify({ event: "form_email_unavailable", audience: "team", formId: row._id })));
+      sendLetter(config, config.FORM_NOTIFY_EMAIL, alert.letter).catch(() => log.warn({ event: "form_email_unavailable", audience: "team", formId: row._id }));
     }
     if (notifications.teamWhatsApp) alertTeam(config, alert.whatsapp, "festival:registration-paid");
     void pushNotification({ type: "ENQUIRY", title: "Filmmaker registration paid", team: festivalTopic,

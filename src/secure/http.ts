@@ -1,3 +1,4 @@
+import { log } from "./log.ts";
 import { randomUUID } from "node:crypto";
 import type { ErrorRequestHandler, Request, RequestHandler } from "express";
 import { z } from "zod";
@@ -47,6 +48,6 @@ export const reportError: ErrorRequestHandler = (error: unknown, _req, res, next
   const jsonError = error instanceof SyntaxError && "status" in error && error.status === 400;
   const status = error instanceof HttpError ? error.status : sizeError ? 413 : jsonError ? 400 : 500;
   const message = error instanceof HttpError ? error.message : sizeError ? "Request too large" : jsonError ? "Invalid JSON" : "Request could not be completed";
-  if (status >= 500) console.error(JSON.stringify({ event: "request_error", requestId: res.locals.requestId, status }));
+  if (status >= 500) log.error({ event: "request_error", requestId: res.locals.requestId, status, err: error });
   res.status(status).json({ success: false, message, requestId: res.locals.requestId });
 };

@@ -1,4 +1,4 @@
-import { asData, openaiJson } from "./openai.ts";
+import { openaiJson } from "./openai.ts";
 
 export interface JobBasicInfo {
   title: string;

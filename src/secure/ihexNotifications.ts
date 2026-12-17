@@ -1,3 +1,4 @@
+import { log } from "./log.ts";
 import type { ObjectId } from "mongodb";
 import type { Config } from "./env.ts";
 import { ihexInbox } from "./ihexIntake.ts";
@@ -173,7 +174,7 @@ export function startIhexNotifications(config: Config) {
     if (running) return;
     running = true;
     try { await work(config); }
-    catch { console.warn(JSON.stringify({ event: "ihex_delivery_worker_unavailable" })); }
+    catch { log.warn({ event: "ihex_delivery_worker_unavailable" }); }
     finally { running = false; }
   }, 3000);
   timer.unref();

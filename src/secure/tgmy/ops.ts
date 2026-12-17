@@ -1,3 +1,4 @@
+import { log } from "../log.ts";
 // The Grand Master of Yoga 2027 after the website forms (handoff tabs "Registration", "Enquiry", "QA and Launch").
 //  • Registration (kind "tgmy"): the entry is saved unpaid, then the ₹ fee is paid online (Razorpay) from the same browser
 //    with a signed token. Payment is confirmed on the server (captured, INR, the fee, the same order) once, with one
@@ -23,7 +24,6 @@ import { sendLetter } from "../mail.ts";
 import { alertTeam, sendWhatsApp } from "../whatsapp.ts";
 import { siteSettings } from "../siteSettings.ts";
 import { objectId, text } from "../validation.ts";
-import type { Letter } from "../emailTemplates.ts";
 import * as m from "./messages.ts";
 import {
   TGMY_DEFAULTS, SETTINGS_ID, checkEntry, clearTgmySettingsCache, ensureOpen, istInstant, registrationState,
@@ -164,7 +164,6 @@ export function createTgmyOps(config: Config, auth: ReturnType<typeof createAuth
   const gateway = razorpay(config);
   const actorOf = (req: Request) => { const actor = req.res?.locals.actor as Staff | undefined;
     return actor ? { by: actor._id, byName: (actor.first_name + " " + actor.last_name).trim() } : { byName: "Online payment (Razorpay)" }; };
-  const adminLink = (kind: Kind, row: Row) => config.ADMIN_ORIGIN.replace(/\/$/, "") + "/forms/" + kind + "?open=" + row._id.toHexString();
   async function context() {
     const settings = await tgmySettings();
     const site = siteLinks(config, settings);
@@ -575,7 +574,7 @@ export function createTgmyOps(config: Config, auth: ReturnType<typeof createAuth
         }
       } finally {
         running = null;
-        console.info(JSON.stringify({ event: "tgmy_broadcast_finished", message: key, recipients: rows.length, delivered }));
+        log.info({ event: "tgmy_broadcast_finished", message: key, recipients: rows.length, delivered });
       }
     })();
     return rows.length;

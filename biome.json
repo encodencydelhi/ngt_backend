@@ -1,0 +1,60 @@
+{
+  "files": {
+    "includes": [
+      "server.js",
+      "src/secure/**",
+      "scripts/**",
+      "tests/**"
+    ]
+  },
+  "linter": {
+    "rules": {
+      "recommended": false,
+      "correctness": {
+        "noUnusedImports": "error",
+        "noUnusedVariables": "error"
+      },
+      "security": {
+        "noGlobalEval": "error"
+      },
+      "style": {
+        "useConst": "error"
+      },
+      "suspicious": {
+        "noDebugger": "error",
+        "noDoubleEquals": "error",
+        "noExplicitAny": "error"
+      },
+      "nursery": {
+        "noImpliedEval": "error"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "server.js",
+        "src/secure/**"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "error"
+          }
+        }
+      }
+    }
+  ],
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 200
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "double",
+      "semicolons": "always",
+      "arrowParentheses": "asNeeded"
+    }
+  }
+}

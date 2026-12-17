@@ -1,3 +1,4 @@
+import { log } from "./log.ts";
 import type { ObjectId } from "mongodb";
 import type { Config } from "./env.ts";
 import { phweInbox } from "./phweIntake.ts";
@@ -178,7 +179,7 @@ export function startPhweNotifications(config: Config) {
     if (running) return;
     running = true;
     try { await work(config); }
-    catch { console.warn(JSON.stringify({ event: "phwe_delivery_worker_unavailable" })); }
+    catch { log.warn({ event: "phwe_delivery_worker_unavailable" }); }
     finally { running = false; }
   }, 3000);
   timer.unref();

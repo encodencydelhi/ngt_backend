@@ -132,7 +132,6 @@ export const getCoordinatorStatusById = async (req, res) => {
 // };
 export const updateCoordinatorStatus = async (req, res) => {
   try {
-    console.log("REQ BODY 👉", req.body);
 
     const { title, status, updated_by } = req.body || {};
 

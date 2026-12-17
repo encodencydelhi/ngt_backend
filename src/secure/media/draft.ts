@@ -1,7 +1,5 @@
-import { env } from "./deps.ts";
-import type { IMediaFeedSettings, MediaFormat, MediaKind, MediaPlatform, MediaSection } from "./model.ts";
-import { MEDIA_PLATFORMS } from "./model.ts";
-import { logger } from "./deps.ts";
+import { env, logger } from "./deps.ts";
+import { MEDIA_PLATFORMS, type IMediaFeedSettings, type MediaFormat, type MediaKind, type MediaPlatform, type MediaSection } from "./model.ts";
 import { assertPublicHttpUrl } from "./ssrf.ts";
 import { articleMeta, oEmbed, youtubeDetails, youtubeThumbnail } from "./enrich.ts";
 import { metaPostForLink, type Candidate } from "./sources.ts";

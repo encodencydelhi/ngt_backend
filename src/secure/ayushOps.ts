@@ -13,7 +13,7 @@ import type { Config } from "./env.ts";
 import type { Permission, createAuth } from "./auth.ts";
 import { compareSecret, readableReference } from "./crypto.ts";
 import { hmac, razorpay, razorpayPayment as gatewayPayment } from "./razorpay.ts";
-import { formatInr } from "./emailTemplates.ts";
+import { formatInr, type Letter } from "./emailTemplates.ts";
 import { pushNotification } from "./notifications.ts";
 import { ip, limit } from "./rate.ts";
 import { HttpError, parse } from "./http.ts";
@@ -22,7 +22,6 @@ import { sendLetter } from "./mail.ts";
 import { sendWhatsApp } from "./whatsapp.ts";
 import { contactPhone, siteSettings } from "./siteSettings.ts";
 import { objectId, text } from "./validation.ts";
-import type { Letter } from "./emailTemplates.ts";
 import * as message from "./ayushMessages.ts";
 
 export const requestStages = ["NEW", "SHARED", "NO_PROVIDER", "CONFIRMED", "NOT_BOOKED"] as const;

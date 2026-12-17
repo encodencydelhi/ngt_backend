@@ -1,3 +1,4 @@
+import { log } from "../src/secure/log.ts";
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
@@ -635,9 +636,9 @@ test("Turnstile accepts test response outside production and binds production ho
   assert.equal(turnstileAccepted("development", { success: false }, "contact", "localhost"), false);
 });
 
-test("development OTP uses the console only and production Opus uses restricted HTTPS GET", async context => {
+test("public OTP exposes the code only in development and production Opus uses restricted HTTPS GET", async context => {
   const { deliverPublicOtp } = await import("../src/secure/forms.ts");
-  const info = context.mock.method(console, "info", () => {});
+  const info = context.mock.method(log, "info", () => {});
   const gateway = context.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
     assert.equal(url.protocol, "https:");
     assert.equal(url.searchParams.get("mobile"), "919123456780");
@@ -651,14 +652,22 @@ test("development OTP uses the console only and production Opus uses restricted 
   await deliverPublicOtp({ ...fixture, NODE_ENV: "development" }, "email", "otp@example.test", "132456");
   await deliverPublicOtp({ ...fixture, NODE_ENV: "development" }, "mobile", "+919123456780", "132456");
   assert.equal(info.mock.callCount(), 2);
+  assert.deepEqual(info.mock.calls.map(call => call.arguments[0]), [
+    { event: "dev_otp", channel: "email", developmentCode: "132456" },
+    { event: "dev_otp", channel: "mobile", developmentCode: "132456" },
+  ]);
+  assert.ok(info.mock.calls.every(call => !/otp@example\.test|919123456780/.test(JSON.stringify(call.arguments[0]))));
+  await deliverPublicOtp({ ...fixture, NODE_ENV: "test" }, "email", "otp@example.test", "132456");
+  assert.equal(info.mock.callCount(), 2);
   assert.equal(gateway.mock.callCount(), 0);
   await deliverPublicOtp({ ...fixture, NODE_ENV: "production" }, "mobile", "+919123456780", "132456");
   assert.equal(gateway.mock.callCount(), 1);
+  assert.ok(info.mock.calls.slice(2).every(call => !/132456|developmentCode/.test(JSON.stringify(call.arguments[0]))));
   // The API key travels in the URL, so no log line may contain it.
-  assert.ok(info.mock.calls.every(call => !String(call.arguments[0]).includes("test-fixture")));
+  assert.ok(info.mock.calls.every(call => !JSON.stringify(call.arguments[0]).includes("test-fixture")));
   await assert.rejects(deliverPublicOtp({ ...fixture, NODE_ENV: "production", OPUS_API_KEY: undefined }, "mobile", "+919123456780", "132456"), { status: 503 });
   // Opus can answer HTTP 200 with a failure in the body: that is not a delivered code.
-  context.mock.method(console, "warn", () => {});
+  context.mock.method(log, "warn", () => {});
   gateway.mock.mockImplementation(async () => Response.json({ status: "failed", message: "bad number" }));
   await assert.rejects(deliverPublicOtp({ ...fixture, NODE_ENV: "production" }, "mobile", "+919123456780", "132456"), { status: 503 });
 });
@@ -693,7 +702,7 @@ test("WhatsApp messages: plain text without emoji, fixed visitor text, team aler
   for (const text of [visitor, alert, donationVisitorWhatsApp(donation), donationTeamWhatsApp(donation, "https://admin.namogange.org")]) {
     assert.doesNotMatch(text, /\p{Extended_Pictographic}/u, "no emoji");
   }
-  context.mock.method(console, "info", () => {});
+  context.mock.method(log, "info", () => {});
   const sent: string[] = [];
   context.mock.method(globalThis, "fetch", async (url: URL) => { sent.push(url.searchParams.get("mobile") ?? ""); return Response.json({ status: "success" }); });
   alertTeam({ ...config, OPUS_API_KEY: "test-fixture", ADMIN_WHATSAPP_NUMBERS: ["9876543210", "+919123456780"] }, alert, "test");

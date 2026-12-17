@@ -3,10 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import * as cheerio from "cheerio";
 import { createRequire } from "node:module";
-import cloudinary, { isCloudinaryConfigured } from "./deps.ts";
-import { env } from "./deps.ts";
+import cloudinary, { isCloudinaryConfigured, env, logger } from "./deps.ts";
 import type { IMediaPost, MediaCopyFile, MediaCopyPart, MediaOwnCopy } from "./model.ts";
-import { logger } from "./deps.ts";
 import { assertPublicHttpUrl, safeFetch } from "./ssrf.ts";
 import { readPost, setPost } from "./store.ts";
 import { GOOGLE_NEWS, hasOutsideLink, LOGIN_WALLED, ownLink } from "./links.ts";
@@ -16,8 +14,24 @@ import { clip, decodeEntities } from "./text.ts";
 // Playwright is optional (not a dependency of this backend): installed on the server, it adds the screenshot, the PDF
 // and the reading of public Instagram / Facebook embeds. Without it every copy still keeps the text, page and pictures.
 const require = createRequire(import.meta.url);
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Browser = any;
+// Only the Playwright APIs this module uses. Playwright remains optional.
+type BrowserRoute = { request(): { url(): string }; continue(): Promise<void>; abort(): Promise<void> };
+type BrowserPage = {
+  route(pattern: string, handler: (route: BrowserRoute) => Promise<void>): Promise<void>;
+  goto(url: string, options: { waitUntil: string; timeout: number }): Promise<unknown>;
+  waitForLoadState(state: string, options: { timeout: number }): Promise<void>;
+  evaluate(script: string): Promise<unknown>;
+  waitForTimeout(ms: number): Promise<void>;
+  content(): Promise<string>;
+  screenshot(options: { type: "png"; timeout: number; fullPage?: boolean }): Promise<Buffer>;
+  emulateMedia(options: { media: string }): Promise<void>;
+  pdf(options: { format: string; printBackground: boolean; margin: Record<string, string> }): Promise<Buffer>;
+};
+type Browser = {
+  newContext(options: { userAgent: string; viewport: { width: number; height: number }; locale: string; extraHTTPHeaders?: Record<string, string> }): Promise<{ newPage(): Promise<BrowserPage> }>;
+  close(): Promise<void>;
+};
+type Playwright = { chromium: { launch(options: { args: string[]; executablePath?: string }): Promise<Browser> } };
 
 /*
  * The build (nixpacks.toml) downloads Chromium into node_modules (PLAYWRIGHT_BROWSERS_PATH=0). Where the server is
@@ -257,7 +271,7 @@ async function launchBrowser(): Promise<Browser | null> {
     return null;
   }
   if (Date.now() - browserFailedAt < BROWSER_RETRY_MS) return null;
-  let playwright: any;
+  let playwright: Playwright;
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     playwright = require("playwright");
@@ -302,7 +316,7 @@ async function captureInBrowser(url: string): Promise<Capture> {
       const context = await browser.newContext({ userAgent: UA, viewport: { width: 1280, height: 900 }, locale: "en-IN" });
       const page = await context.newPage();
       // the page's own requests (pictures, scripts) may only go to public addresses, never to this server's network
-      await page.route("**/*", async (route: any) => {
+      await page.route("**/*", async route => {
         const target = route.request().url();
         if (!/^https?:/i.test(target)) return route.continue();
         let host = "";
@@ -398,7 +412,7 @@ export async function readSocialEmbed(postUrl: string): Promise<EmbedRead> {
     try {
       const context = await browser.newContext({ userAgent: UA, viewport: { width: 540, height: 1100 }, locale: "en-US", extraHTTPHeaders: { "Accept-Language": "en-US,en;q=0.9" } });
       const page = await context.newPage();
-      await page.route("**/*", async (route: any) => {
+      await page.route("**/*", async route => {
         const target = route.request().url();
         if (!/^https?:/i.test(target)) return route.continue();
         let host = "";

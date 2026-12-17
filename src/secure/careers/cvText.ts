@@ -1,3 +1,4 @@
+import { log } from "../log.ts";
 import { PDFParse } from "pdf-parse";
 import mammoth from "mammoth";
 
@@ -34,7 +35,7 @@ export async function extractCvText(buffer: Buffer, kind: CvKind): Promise<strin
     const result = await mammoth.extractRawText({ buffer });
     return clean(result.value ?? "").slice(0, 60_000);
   } catch (error) {
-    console.warn(JSON.stringify({ event: "career_cv_text_failed", kind, error: error instanceof Error ? error.message : String(error) }));
+    log.warn({ event: "career_cv_text_failed", kind, error: error instanceof Error ? error.message : String(error) });
     return "";
   }
 }

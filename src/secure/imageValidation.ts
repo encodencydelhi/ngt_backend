@@ -9,8 +9,10 @@ import { HttpError } from "./http.ts";
 const PNG_SIG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024; // 2 MB
 
-export async function validateImageBuffer(buffer: Buffer): Promise<{ contentType: "image/jpeg" | "image/png" | "image/webp"; buffer: Buffer }> {
-  if (buffer.length > MAX_IMAGE_BYTES) throw new HttpError(413, "Image must be at most 2 MB");
+export async function validateImageBuffer(buffer: Buffer, options?: { maxBytes: number; preserveFormat: true }): Promise<{ contentType: "image/jpeg" | "image/png" | "image/webp"; buffer: Buffer }> {
+  const maxBytes = options?.maxBytes ?? MAX_IMAGE_BYTES;
+  const sizeMessage = `Image must be at most ${maxBytes / (1024 * 1024)} MB`;
+  if (buffer.length > maxBytes) throw new HttpError(413, sizeMessage);
 
   const head = buffer.subarray(0, 12);
   const isJpeg = head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
@@ -27,14 +29,18 @@ export async function validateImageBuffer(buffer: Buffer): Promise<{ contentType
   else contentType = "image/webp";
 
   try {
-    const result = await sharp(buffer, { limitInputPixels: 16_000_000, animated: false, failOn: "warning" })
-      .rotate()
-      .resize({ width: 1920, height: 1920, fit: "inside", withoutEnlargement: true })
-      .webp({ quality: 82 })
-      .toBuffer();
-
-    if (result.length > MAX_IMAGE_BYTES) throw new HttpError(413, "Image must be at most 2 MB");
-    return { contentType: "image/webp", buffer: result };
+    const image = sharp(buffer, { limitInputPixels: 16_000_000, animated: false, failOn: "warning" }).rotate();
+    if (options?.preserveFormat) {
+      if (isJpeg) image.jpeg({ quality: 90 });
+      else if (isPng) image.png();
+      else image.webp({ quality: 90 });
+    } else {
+      image.resize({ width: 1920, height: 1920, fit: "inside", withoutEnlargement: true }).webp({ quality: 82 });
+      contentType = "image/webp";
+    }
+    const result = await image.toBuffer();
+    if (result.length > maxBytes) throw new HttpError(413, sizeMessage);
+    return { contentType, buffer: result };
   } catch (error) {
     if (error instanceof HttpError) throw error;
     throw new HttpError(400, "Image cannot be decoded");

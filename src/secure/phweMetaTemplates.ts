@@ -1,3 +1,4 @@
+import { log } from "./log.ts";
 import type { Config } from "./env.ts";
 import {
   listMedia360Templates,
@@ -313,7 +314,7 @@ export async function sendPhweMedia360WhatsApp(
 
   const templateId = await resolveApprovedTemplateId(config, spec.name);
   if (!templateId) {
-    console.warn(JSON.stringify({ event: "media360_template_not_approved", template: spec.name }));
+    log.warn({ event: "media360_template_not_approved", template: spec.name });
     return { sent: false, retryable: true };
   }
 

@@ -3,7 +3,6 @@ import GalleryVideo from "../models/GalleryVideoModel.js";
 // ---------------- CREATE ----------------
 export const createGalleryVideo = async (req, res) => {
   try {
-    console.log("BODY:", req.body); // 🔥 DEBUG LINE
 
     if (!req.body) {
       return res.status(400).json({
