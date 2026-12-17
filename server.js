@@ -11,6 +11,7 @@ import { createUploads } from "./src/secure/uploads.ts";
 import { boeDeliveryIndexes, startBoeNotifications } from "./src/secure/boeNotifications.ts";
 import { ihexDeliveryIndexes, startIhexNotifications } from "./src/secure/ihexNotifications.ts";
 import { phweDeliveryIndexes, startPhweNotifications } from "./src/secure/phweNotifications.ts";
+import { mbmaDeliveryIndexes, startMbmaNotifications } from "./src/secure/mbmaNotifications.ts";
 import { createIhweIntake } from "./src/secure/ihweIntake.ts";
 import { createForms, formIndexes, turnstileSelfCheck } from "./src/secure/forms.ts";
 import { createEventTemplateRoutes } from "./src/secure/eventTemplateRoutes.ts";
@@ -337,12 +338,14 @@ export async function start() {
   if (config.BOE_NOTIFICATIONS_ENABLED) await boeDeliveryIndexes();
   if (config.IHEX_NOTIFICATIONS_ENABLED) await ihexDeliveryIndexes();
   if (config.PHWE_NOTIFICATIONS_ENABLED) await phweDeliveryIndexes();
+  if (config.MBMA_NOTIFICATIONS_ENABLED) await mbmaDeliveryIndexes();
   warmPosts();
   startMediaFeedSchedule();
   const server = createApp(config).listen(config.PORT, config.HOST, () => console.info(JSON.stringify({ event: "server_ready", port: config.PORT })));
   server.once("close", startBoeNotifications(config));
   server.once("close", startIhexNotifications(config));
   server.once("close", startPhweNotifications(config));
+  server.once("close", startMbmaNotifications(config));
   return server;
 }
 

@@ -59,6 +59,11 @@ const schema = z.object({
   PHWE_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
   PHWE_STAFF_EMAIL: optional.pipe(z.email().optional()),
   PHWE_STAFF_WHATSAPP: optional.pipe(z.string().regex(/^\+[1-9]\d{7,14}$/).optional()),
+  // Meri Beti Mera Abhiman mission enquiries: acknowledgements and team alerts (src/secure/mbmaNotifications.ts).
+  // The staff email falls back to FORM_NOTIFY_EMAIL until NGT confirms the mission recipients.
+  MBMA_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
+  MBMA_STAFF_EMAIL: optional.pipe(z.email().optional()),
+  MBMA_STAFF_WHATSAPP: optional.pipe(z.string().regex(/^\+[1-9]\d{7,14}$/).optional()),
   MEDIA360_API_BASE_URL: z.string().trim().url().refine(v => v.startsWith("https://"), "HTTPS required").default("https://omniapi.vruumcab.com/api/v1/public/v1"),
   MEDIA360_API_KEY: optional,
   PASSWORD_BREACH_URL: optional.pipe(z.url().optional()),
