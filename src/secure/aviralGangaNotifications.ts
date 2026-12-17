@@ -5,6 +5,7 @@ import copy from "./aviralGangaMessageCopy.json" with { type: "json" };
 import { sendAviralGangaMedia360WhatsApp } from "./aviralGangaMetaTemplates.ts";
 import { database } from "./store.ts";
 import { mail } from "./mail.ts";
+import { renderEventEmailHtml } from "./emailLayout.ts";
 import { media360Configured, sendWhatsApp } from "./whatsapp.ts";
 import { siteSettings } from "./siteSettings.ts";
 
@@ -75,7 +76,24 @@ export function buildAgMessage(row: Row, channel: Channel, config: Config) {
   const tokens = [...(subject + "\n" + source).matchAll(/\{\{([a-z_]+)\}\}/g)];
   if (tokens.some(([, key]) => !String(values[key] ?? "").trim() || /\{\{|\}\}/.test(String(values[key])))) return null;
   const fill = (value: string) => value.replace(/\{\{([a-z_]+)\}\}/g, (_, key: string) => String(values[key]));
-  return { subject: fill(subject).replace(/[\r\n]/g, " "), text: fill(source), officialUrl: String(values.official_url), recordUrl: String(values.record_url) };
+  const filledSubject = fill(subject).replace(/[\r\n]/g, " ");
+  const text = fill(source);
+  const isEmail = channel === "visitorEmail" || channel === "staffEmail";
+  const headline = filledSubject.split(" | ")[0] || "Aviral Ganga";
+  const html = isEmail
+    ? renderEventEmailHtml({
+        subject: filledSubject,
+        department: "Aviral Ganga",
+        eyebrow: channel === "staffEmail" ? "Internal · Aviral Ganga" : "Aviral Ganga",
+        headline,
+        headlineAccent: channel === "staffEmail" ? row.reference : "Aviral Ganga",
+        reference: row.reference,
+        bodyText: text,
+        actionUrl: channel === "staffEmail" ? String(values.record_url || "") : String(values.official_url || ""),
+        actionLabel: channel === "staffEmail" ? "Open submission" : "Visit Aviral Ganga",
+      })
+    : undefined;
+  return { subject: filledSubject, text, html, officialUrl: String(values.official_url), recordUrl: String(values.record_url) };
 }
 
 const lease = 5 * 60_000;
@@ -99,7 +117,7 @@ async function work(config: Config) {
     try {
       if (message) {
         if (channel === "visitorEmail" || channel === "staffEmail") {
-          await mail(config, channel === "visitorEmail" ? row.email : staffEmail(config)!, message.subject, message.text, { replyTo: "info@namogange.org" });
+          await mail(config, channel === "visitorEmail" ? row.email : staffEmail(config)!, message.subject, message.text, { html: message.html, replyTo: "info@namogange.org" });
           state = "sent";
         } else {
           const recipient = channel === "visitorWhatsApp" ? row.mobile : staffWhatsApp(config);
