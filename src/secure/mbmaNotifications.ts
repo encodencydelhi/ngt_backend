@@ -5,6 +5,7 @@ import { mbmaForms, mbmaInbox, type MbmaForm } from "./mbmaIntake.ts";
 import copy from "./mbmaMessageCopy.json" with { type: "json" };
 import { database } from "./store.ts";
 import { mail } from "./mail.ts";
+import { renderEventEmailHtml } from "./emailLayout.ts";
 import { sendWhatsApp } from "./whatsapp.ts";
 import { siteSettings } from "./siteSettings.ts";
 
@@ -75,7 +76,23 @@ export function buildMbmaMessage(row: Pick<Row, "_id" | "name" | "reference" | "
   const tokens = [...(subject + "\n" + body).matchAll(/\{\{([a-z_]+)\}\}/g)];
   if (tokens.some(([, key]) => !values[key]?.trim() || /\{\{|\}\}/.test(values[key]))) return null;
   const fill = (value: string) => value.replace(/\{\{([a-z_]+)\}\}/g, (_, key: string) => values[key]);
-  return { id: template[(channel + "Id") as `${Channel}Id`], subject: fill(subject).replace(/[\r\n]/g, " "), text: fill(body) };
+  const filledSubject = fill(subject).replace(/[\r\n]/g, " ");
+  const text = fill(body);
+  const isEmail = channel === "visitorEmail" || channel === "staffEmail";
+  const headline = filledSubject.replace(/^Meri Beti Mera Abhiman:\s*/i, "").split(" – ")[0] || "Meri Beti Mera Abhiman";
+  const html = isEmail
+    ? renderEventEmailHtml({
+        subject: filledSubject,
+        department: "Meri Beti Mera Abhiman",
+        eyebrow: channel === "staffEmail" ? "Internal · MBMA Desk" : "Meri Beti Mera Abhiman",
+        headline,
+        headlineAccent: channel === "staffEmail" ? row.reference : "Meri Beti Mera Abhiman",
+        reference: row.reference,
+        bodyText: text,
+        actionUrl: channel === "staffEmail" ? values.record_url || undefined : undefined,
+      })
+    : undefined;
+  return { id: template[(channel + "Id") as `${Channel}Id`], subject: filledSubject, text, html };
 }
 
 const lease = 5 * 60_000;
@@ -100,7 +117,7 @@ async function work(config: Config) {
     try {
       if (message) {
         if (channel === "visitorEmail" || channel === "staffEmail") {
-          await mail(config, channel === "visitorEmail" ? row.email : staffEmail(config)!, message.subject, message.text, { replyTo: "info@namogange.org" });
+          await mail(config, channel === "visitorEmail" ? row.email : staffEmail(config)!, message.subject, message.text, { html: message.html, replyTo: "info@namogange.org" });
           state = "sent";
         } else {
           const recipient = channel === "visitorWhatsApp" ? row.mobile : staffWhatsApp(config);

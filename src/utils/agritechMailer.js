@@ -189,12 +189,8 @@ export function buildStaffAgritechWhatsApp(enquiry) {
   };
 }
 
-export async function sendAgritechEnquiryEmails(enquiry) {
-  const transporter = createTransporter();
-  const fromAddress = process.env.SMTP_FROM || process.env.SMTP_USER || "info@namogange.org";
-  const teamEmail = process.env.AGRITECH_TEAM_EMAIL || process.env.SMTP_USER || "info@namogange.org";
-  const adminBase = process.env.ADMIN_URL || "http://localhost:3003";
-  const crmRecordUrl = `${adminBase}/agritech-innovate-india-submissions?ref=${encodeURIComponent(enquiry.referenceNumber)}`;
+export async function sendAgritechEnquiryEmails(enquiry, config) {
+  const teamEmail = process.env.AGRITECH_TEAM_EMAIL || config?.SMTP_USER || process.env.SMTP_USER || "info@namogange.org";
 
   const visitorPayload = buildVisitorAgritechEmail(enquiry);
   const staffPayload = buildStaffAgritechEmail(enquiry, config.ADMIN_ORIGIN);

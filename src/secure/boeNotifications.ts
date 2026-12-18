@@ -32,7 +32,7 @@ function enabled(config: Config, settings: Settings) {
 export function initialBoeDelivery(
   config: Config, settings: Settings, submission: { email: string; mobile: string; data: Record<string, unknown> }, now: Date,
 ): BoeDelivery {
-  if (!config.BOE_NOTIFICATIONS_ENABLED || config.NODE_ENV !== "production") return {};
+  if (!config.BOE_NOTIFICATIONS_ENABLED || config.NODE_ENV === "test") return {};
   const available = enabled(config, settings);
   return Object.fromEntries(channels.filter(channel => available[channel] &&
     (channel !== "visitorEmail" || Boolean(submission.email)) &&
@@ -129,7 +129,7 @@ export async function boeDeliveryIndexes() {
 }
 
 export function startBoeNotifications(config: Config) {
-  if (!config.BOE_NOTIFICATIONS_ENABLED || config.NODE_ENV !== "production") return () => {};
+  if (!config.BOE_NOTIFICATIONS_ENABLED || config.NODE_ENV === "test") return () => {};
   let running = false;
   const timer = setInterval(async () => {
     if (running) return;

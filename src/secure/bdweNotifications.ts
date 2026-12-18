@@ -4,6 +4,7 @@ import { bdweForms, bdweInbox, type BdweForm } from "./bdweIntake.ts";
 import copy from "./bdweMessageCopy.json" with { type: "json" };
 import { database } from "./store.ts";
 import { mail } from "./mail.ts";
+import { renderEventEmailHtml } from "./emailLayout.ts";
 import { sendWhatsApp } from "./whatsapp.ts";
 import { siteSettings } from "./siteSettings.ts";
 import { log } from "./log.ts";
@@ -76,7 +77,23 @@ export function buildBdweMessage(row: Pick<Row, "_id" | "name" | "reference" | "
   const tokens = [...(subject + "\n" + body).matchAll(/\{\{([a-z_]+)\}\}/g)];
   if (tokens.some(([, key]) => !values[key]?.trim() || /\{\{|\}\}/.test(values[key]))) return null;
   const fill = (value: string) => value.replace(/\{\{([a-z_]+)\}\}/g, (_, key: string) => values[key]);
-  return { id: template[(channel + "Id") as `${Channel}Id`], subject: fill(subject).replace(/[\r\n]/g, " "), text: fill(body) };
+  const filledSubject = fill(subject).replace(/[\r\n]/g, " ");
+  const text = fill(body);
+  const isEmail = channel === "visitorEmail" || channel === "staffEmail";
+  const headline = (channel === "visitorEmail" ? filledSubject.split(" | ")[1] : filledSubject.split(" | ")[0]) || "Bharat Development & Welfare Expo";
+  const html = isEmail
+    ? renderEventEmailHtml({
+        subject: filledSubject,
+        department: "Bharat Development & Welfare Expo",
+        eyebrow: channel === "staffEmail" ? "Internal · BDWE Desk" : "Bharat Development & Govt. Welfare Schemes Expo",
+        headline,
+        headlineAccent: channel === "staffEmail" ? row.reference : "Namo Gange Trust",
+        reference: row.reference,
+        bodyText: text,
+        actionUrl: channel === "staffEmail" ? values.crm_record_url || undefined : undefined,
+      })
+    : undefined;
+  return { id: template[(channel + "Id") as `${Channel}Id`], subject: filledSubject, text, html };
 }
 
 const lease = 5 * 60_000;
@@ -101,7 +118,7 @@ async function work(config: Config) {
     try {
       if (message) {
         if (channel === "visitorEmail" || channel === "staffEmail") {
-          await mail(config, channel === "visitorEmail" ? row.email : staffEmail(config)!, message.subject, message.text, { replyTo: "info@namogange.org" });
+          await mail(config, channel === "visitorEmail" ? row.email : staffEmail(config)!, message.subject, message.text, { html: message.html, replyTo: "info@namogange.org" });
           state = "sent";
         } else {
           const recipient = channel === "visitorWhatsApp" ? row.mobile : staffWhatsApp(config);
