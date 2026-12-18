@@ -1,7 +1,7 @@
 import { log } from "./log.ts";
 import express, { Router, type Request } from "express";
 import { ObjectId } from "mongodb";
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { z } from "zod";
 import catalog from "./donation-catalog.json" with { type: "json" };
 import type { Config } from "./env.ts";
@@ -557,19 +557,20 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
   });
 
   // Reconciliation job: finds stale PENDING orders, queries Razorpay, and settles or expires them.
-  // Uses a MongoDB lock so only one instance runs at a time.
+  // Uses a MongoDB lock with unique owner token so only one instance runs at a time.
   function startDonationReconciliation() {
     if (!provider.configured) return () => {};
     const lockId = "donation-reconciliation-lock";
+    const owner = randomUUID();
     const run = async () => {
       const now = new Date();
-      const gotLock = await database().collection<{ _id: string; expiresAt?: Date }>("ngt_locks").findOneAndUpdate(
-        { _id: lockId, $or: [{ expiresAt: { $lt: now } }, { expiresAt: { $exists: false } }] },
-        { $set: { expiresAt: new Date(now.getTime() + 5 * 60_000) } },
-        { upsert: true, returnDocument: "after" }
-      );
-      if (!gotLock) return;
       try {
+        const gotLock = await database().collection<{ _id: string; owner: string; expiresAt: Date }>("ngt_locks").findOneAndUpdate(
+          { _id: lockId, $or: [{ expiresAt: { $lt: now } }, { _id: { $exists: false } }] },
+          { $set: { owner, expiresAt: new Date(now.getTime() + 5 * 60_000) } },
+          { upsert: true, returnDocument: "after" }
+        );
+        if (!gotLock || gotLock.owner !== owner) return;
         const staleCutoff = new Date(now.getTime() - 24 * 60 * 60_000);
         const staleDonations = await donations().find({
           status: "PENDING",
@@ -578,45 +579,83 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
           $or: [{ orderId: { $exists: true } }, { subscriptionId: { $exists: true } }],
         }).toArray();
         for (const record of staleDonations) {
-          let paymentFound = false;
-          if (record.orderId) {
-            const list = await provider.call("/orders/" + encodeURIComponent(record.orderId) + "/payments",
-              z.object({ items: z.array(paymentShape) })).catch(() => null);
-            const captured = list?.items.find((item: GatewayPayment) => item.status === "captured");
-            if (captured) {
-              paymentFound = true;
-              const mockReq = { res: { locals: {} } } as Request;
-              await capture(mockReq, record, captured).catch(() => {});
-            } else if (list?.items.length && list.items.every((item: GatewayPayment) => item.status === "failed")) {
-              paymentFound = true;
+          try {
+            let hasCaptured = false;
+            let hasAuthorizedOrPending = false;
+            let apiSucceeded = false;
+            if (record.orderId) {
+              let list: { items: GatewayPayment[] } | null = null;
+              try {
+                list = await provider.call("/orders/" + encodeURIComponent(record.orderId) + "/payments",
+                  z.object({ items: z.array(paymentShape) }));
+                apiSucceeded = true;
+              } catch {
+                // Razorpay API failure: skip this record, retry next run
+                log.warn({ event: "donation_reconciliation_api_error", donationId: record._id.toHexString(), orderId: record.orderId });
+                continue;
+              }
+              for (const item of list?.items ?? []) {
+                if (item.status === "captured") hasCaptured = true;
+                else if (["authorized", "created", "pending"].includes(item.status)) hasAuthorizedOrPending = true;
+              }
+              if (hasCaptured) {
+                const captured = list!.items.find((item: GatewayPayment) => item.status === "captured")!;
+                try {
+                  // Use a minimal request-like object for audit/capture that satisfies the function signature
+                  const systemReq = { res: { locals: { actor: { _id: new ObjectId("000000000000000000000000") } } } } as unknown as Request;
+                  await capture(systemReq, record, captured);
+                } catch (err) {
+                  log.error({ event: "donation_reconciliation_capture_failed", donationId: record._id.toHexString(), err: err instanceof Error ? err.message : String(err) });
+                  // Keep PENDING; do not expire
+                }
+              } else if (!hasAuthorizedOrPending && apiSucceeded) {
+                // No captured, no authorized/pending payments, API succeeded => expire
+                await donations().updateOne(
+                  { _id: record._id, status: "PENDING" },
+                  { $set: { status: "EXPIRED", updatedAt: new Date() }, $inc: { version: 1 } }
+                );
+                const systemReq = { res: { locals: { actor: { _id: new ObjectId("000000000000000000000000") } } } } as unknown as Request;
+                await audit(systemReq, "DONATION_EXPIRED", "donation", record._id.toHexString());
+              }
+              // If hasAuthorizedOrPending or !apiSucceeded: leave untouched (already handled)
+            } else if (record.subscriptionId) {
+              // Check subscription status first
+              let subscription: { status: string } | null = null;
+              try {
+                subscription = await provider.call("/subscriptions/" + encodeURIComponent(record.subscriptionId),
+                  z.object({ status: z.string() }));
+              } catch {
+                log.warn({ event: "donation_reconciliation_subscription_api_error", donationId: record._id.toHexString(), subscriptionId: record.subscriptionId });
+                continue;
+              }
+              const cancelledStatuses = ["cancelled", "expired", "halted", "completed"];
+              if (cancelledStatuses.includes((subscription?.status ?? "").toLowerCase())) {
+                // Subscription is terminal and no payment was captured => expire
+                await donations().updateOne(
+                  { _id: record._id, status: "PENDING" },
+                  { $set: { status: "EXPIRED", updatedAt: new Date() }, $inc: { version: 1 } }
+                );
+                const systemReq = { res: { locals: { actor: { _id: new ObjectId("000000000000000000000000") } } } } as unknown as Request;
+                await audit(systemReq, "DONATION_EXPIRED", "donation", record._id.toHexString());
+              }
+              // Active/created/pending subscription => leave untouched
             }
-          } else if (record.subscriptionId) {
-            const list = await provider.call("/subscriptions/" + encodeURIComponent(record.subscriptionId) + "/payments",
-              z.object({ items: z.array(paymentShape) })).catch(() => null);
-            const captured = list?.items.find((item: GatewayPayment) => item.status === "captured");
-            if (captured) {
-              paymentFound = true;
-              const mockReq = { res: { locals: {} } } as Request;
-              await capture(mockReq, record, captured).catch(() => {});
-            } else if (list?.items.length && list.items.every((item: GatewayPayment) => item.status === "failed")) {
-              paymentFound = true;
-            }
-          }
-          if (!paymentFound) {
-            await donations().updateOne(
-              { _id: record._id, status: "PENDING" },
-              { $set: { status: "EXPIRED", updatedAt: new Date() }, $inc: { version: 1 } }
-            );
-            await audit({ res: { locals: {} } } as Request, "DONATION_EXPIRED", "donation", record._id.toHexString());
+          } catch (err) {
+            log.error({ event: "donation_reconciliation_record_error", donationId: record._id.toHexString(), err: err instanceof Error ? err.message : String(err) });
           }
         }
       } finally {
-        await database().collection<{ _id: string; expiresAt?: Date }>("ngt_locks").updateOne({ _id: lockId }, { $unset: { expiresAt: 1 } });
+        // Release only our own lock
+        await database().collection<{ _id: string; owner: string; expiresAt?: Date }>("ngt_locks").updateOne(
+          { _id: lockId, owner },
+          { $unset: { expiresAt: 1, owner: 1 } }
+        );
       }
     };
     const timer = setInterval(run, 60 * 60_000);
     timer.unref();
-    void run();
+    // Initial run wrapped to never throw
+    run().catch(err => log.error({ event: "donation_reconciliation_initial_error", err: err instanceof Error ? err.message : String(err) }));
     return () => clearInterval(timer);
   }
 
