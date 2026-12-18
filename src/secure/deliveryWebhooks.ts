@@ -68,7 +68,7 @@ export async function recordEmailSuppression(email: string, reason: EmailSuppres
 export function createDeliveryWebhooks(config: Config) {
   const webhookRouter = Router();
 
-  webhookRouter.get("/webhooks/messaging/delivery", (req, res) => {
+  webhookRouter.get("/callbacks/messaging/delivery", (req, res) => {
     const mode = req.query["hub.mode"];
     const token = req.query["hub.verify_token"];
     const challenge = req.query["hub.challenge"];
@@ -85,7 +85,7 @@ export function createDeliveryWebhooks(config: Config) {
     throw new HttpError(403, "Webhook verification failed");
   });
 
-  webhookRouter.post("/webhooks/messaging/delivery", express.raw({ type: "application/json", limit: "100kb" }), async (req, res) => {
+  webhookRouter.post("/callbacks/messaging/delivery", express.raw({ type: "application/json", limit: "100kb" }), async (req, res) => {
     const sig = req.get("X-Hub-Signature-256") ?? req.get("X-Webhook-Signature");
     verifyRawSignature(config.MESSAGING_WEBHOOK_SECRET, req.body, sig);
     let payload: unknown;
@@ -150,7 +150,7 @@ export function createDeliveryWebhooks(config: Config) {
     res.sendStatus(204);
   });
 
-  webhookRouter.post("/webhooks/email/bounce", express.raw({ type: "application/json", limit: "100kb" }), async (req, res) => {
+  webhookRouter.post("/callbacks/email/bounce", express.raw({ type: "application/json", limit: "100kb" }), async (req, res) => {
     verifyRawSignature(config.EMAIL_BOUNCE_WEBHOOK_SECRET, req.body, req.get("X-Webhook-Signature"));
     let payload: unknown;
     try {
