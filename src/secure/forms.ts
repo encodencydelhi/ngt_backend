@@ -688,10 +688,20 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     respond(row, true);
   });
 
-  async function issueOtp(req: Request, kind: "email" | "mobile") {
+  const otpGuardBody = z.strictObject({ guard: bot, email: email.optional(), mobile: mobile.optional(), formKind: kindSchema.optional() });
+
+  async function issueOtp(req: Request, kind: "email" | "mobile"): Promise<boolean> {
     parse(empty, req.query);
     origin(req);
-    const address = kind === "email" ? parse(z.strictObject({ email }), req.body).email : parse(z.strictObject({ mobile }), req.body).mobile;
+    const body = parse(otpGuardBody, req.body);
+    const { formTicket, website, turnstileToken } = body.guard;
+    const formKind = body.formKind ?? "contact";
+    if (!timed(req, formKind, formTicket, website)) {
+      return false;
+    }
+    await captcha(req, formKind, turnstileToken);
+    const address = kind === "email" ? body.email : body.mobile;
+    if (!address) throw new HttpError(400, kind === "email" ? "Email is required" : "Mobile is required");
     await limit(req, "public-otp-ip", ip(req), 10, hour);
     await limit(req, "public-otp-dest-short", address, 3, 15 * minute);
     await limit(req, "public-otp-dest-day", address, 10, day);
@@ -710,15 +720,17 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       throw new HttpError(429, "Please wait before sending another code");
     }
     await deliverPublicOtp(config, kind, address, code);
-
+    return true;
   }
 
   router.post("/otp/send-email-otp", async (req, res) => {
-    await issueOtp(req, "email");
+    const ok = await issueOtp(req, "email");
+    if (!ok) { res.sendStatus(204); return; }
     res.json({ success: true });
   });
   router.post("/otp/send-mobile-otp", async (req, res) => {
-    await issueOtp(req, "mobile");
+    const ok = await issueOtp(req, "mobile");
+    if (!ok) { res.sendStatus(204); return; }
     res.json({ success: true });
   });
   router.post("/otp/verify-otp", async (req, res) => {
