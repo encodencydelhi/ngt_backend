@@ -707,9 +707,27 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     }
     const address = kind === "email" ? body.email : body.mobile;
     if (!address) throw new HttpError(400, kind === "email" ? "Email is required" : "Mobile is required");
+    if (kind === "mobile" && !config.OTP_MOBILE_ALLOWED_COUNTRY_CODES.some(code => address.startsWith(code))) {
+      throw new HttpError(400, "Mobile verification is not supported for this country code");
+    }
     await limit(req, "public-otp-ip", ip(req), 10, hour);
     await limit(req, "public-otp-dest-short", address, 3, 15 * minute);
     await limit(req, "public-otp-dest-day", address, 10, day);
+    const otpCap = kind === "email" ? config.OTP_DAILY_EMAIL_CAP : config.OTP_DAILY_MOBILE_CAP;
+    const today = new Date().toISOString().slice(0, 10);
+    try {
+      await database().collection<{ _id: string; date: string; kind: string; count: number }>("ngt_otp_budget").findOneAndUpdate(
+        { _id: `${today}:${kind}`, count: { $lt: otpCap } },
+        { $inc: { count: 1 }, $setOnInsert: { date: today, kind } },
+        { upsert: true }
+      );
+    } catch (error) {
+      if (duplicate(error)) {
+        log.error({ event: "otp_daily_cap_exceeded", kind, cap: otpCap, date: today });
+        throw new HttpError(429, "Daily verification limit reached. Please try again tomorrow.");
+      }
+      throw error;
+    }
     if (config.NODE_ENV === "production" && kind === "mobile" && !config.OPUS_API_KEY) throw new HttpError(503, "WhatsApp verification is not configured");
     if (config.NODE_ENV === "production" && kind === "email" && (!config.SMTP_HOST || !config.SMTP_FROM)) throw new HttpError(503, "Email verification is not configured");
     const now = new Date(), id = hmac(key, "otp:" + address);

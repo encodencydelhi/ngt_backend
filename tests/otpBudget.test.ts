@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { after, before, test } from "node:test";
+import mongoose from "mongoose";
+import { MongoMemoryServer } from "mongodb-memory-server";
+import { loadConfig, type Config } from "../src/secure/env.ts";
+import { database, secureIndexes } from "../src/secure/store.ts";
+import { formIndexes } from "../src/secure/forms.ts";
+import { donationIndexes } from "../src/secure/donations.ts";
+// @ts-expect-error The legacy Express entry point is JavaScript.
+import { createApp } from "../server.js";
+
+let mongo: MongoMemoryServer;
+let baseConfig: Config;
+
+before(async () => {
+  mongo = await MongoMemoryServer.create({ binary: { version: process.env.MONGOMS_VERSION || "8.0.10" } });
+  const key = () => randomBytes(32).toString("hex");
+  baseConfig = loadConfig({
+    NODE_ENV: "test",
+    HOST: "127.0.0.1",
+    PORT: "8000",
+    MONGO_URL: mongo.getUri(),
+    WEBSITE_URL: "https://site.example.test",
+    ADMIN_ORIGIN: "http://localhost:3003",
+    CORS_ORIGINS: "http://localhost:3003,https://site.example.test",
+    TRUST_PROXY: "0",
+    COOKIE_NAME: "ngt-test",
+    COOKIE_SECURE: "false",
+    COOKIE_SAME_SITE: "strict",
+    ACCESS_TOKEN_KEY: key(),
+    DATA_ENCRYPTION_KEY: key(),
+    OTP_DAILY_EMAIL_CAP: "2",
+    OTP_DAILY_MOBILE_CAP: "1",
+    OTP_MOBILE_ALLOWED_COUNTRY_CODES: "+91",
+  });
+  await mongoose.connect(mongo.getUri());
+  await Promise.all([secureIndexes(), formIndexes(), donationIndexes()]);
+});
+
+after(async () => {
+  await mongoose.disconnect();
+  await mongo.stop();
+});
+
+test("OTP daily cap enforces limit with 429 and country code check rejects non-Indian numbers", async () => {
+  const server = await new Promise<import("node:http").Server>(resolve => {
+    const s = createApp(baseConfig).listen(0, "127.0.0.1", () => resolve(s));
+  });
+  const addr = server.address();
+  assert.ok(addr && typeof addr !== "string");
+  const base = `http://127.0.0.1:${addr.port}/api/v1`;
+  const post = (path: string, body: unknown) =>
+    fetch(base + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: "https://site.example.test" },
+      body: JSON.stringify(body),
+    });
+
+  try {
+    // Email daily cap = 2
+    assert.equal((await post("/otp/send-email-otp", { email: "cap1@example.com" })).status, 200);
+    assert.equal((await post("/otp/send-email-otp", { email: "cap2@example.com" })).status, 200);
+    const capped = await post("/otp/send-email-otp", { email: "cap3@example.com" });
+    assert.equal(capped.status, 429);
+
+    // Mobile daily cap = 1
+    assert.equal((await post("/otp/send-mobile-otp", { mobile: "9876543210" })).status, 200);
+    const mobileCapped = await post("/otp/send-mobile-otp", { mobile: "9876543211" });
+    assert.equal(mobileCapped.status, 429);
+
+    // Non-allowed country code (even before cap or with fresh config)
+    const badCountry = await post("/otp/send-mobile-otp", { mobile: "+14155552671" });
+    assert.equal(badCountry.status, 400);
+
+    // Verify budget collection recorded today's counts
+    const today = new Date().toISOString().slice(0, 10);
+    const emailBudget = await database().collection("ngt_otp_budget").findOne({ _id: `${today}:email` as unknown as import("mongodb").ObjectId });
+    assert.equal(emailBudget?.count, 2);
+  } finally {
+    await new Promise<void>(resolve => server.close(() => resolve()));
+  }
+});

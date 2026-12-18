@@ -34,6 +34,7 @@ const donorSchema = z.strictObject({
   remark: text(0, 250).optional(), name, email, mobile: mobile.optional(), confirmed: z.literal(true),
   privacyConsent: z.literal(true), whatsappOptIn: z.boolean().default(false),
   taxReceipt: z.boolean().default(false), pan: pan.optional(), address: text(8, 250).optional(), requestKey: opaqueToken,
+  turnstileToken: z.string().max(4096).optional(),
 });
 type Settings = z.infer<typeof settingsSchema>;
 interface Donation {
@@ -356,6 +357,19 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     await limit(req, "donation-create-ip", ip(req), 10, 15 * minute);
     const input = parse(donorSchema, req.body);
     await limit(req, "donation-create-email", input.email, 5, 15 * minute);
+    if (config.TURNSTILE_INVISIBLE_SECRET && config.TURNSTILE_VERIFY_URL) {
+      if (!input.turnstileToken) throw new HttpError(400, "Verification required");
+      const verifyBody = new URLSearchParams({ secret: config.TURNSTILE_INVISIBLE_SECRET, response: input.turnstileToken, remoteip: ip(req) });
+      let verified = false;
+      try {
+        const reply = await fetch(config.TURNSTILE_VERIFY_URL, { method: "POST", body: verifyBody, redirect: "error", signal: AbortSignal.timeout(10_000) });
+        const payload = z.object({ success: z.boolean() }).parse(await reply.json().catch(() => ({})));
+        verified = payload.success;
+      } catch {
+        throw new HttpError(503, "Verification service temporarily unavailable");
+      }
+      if (!verified) throw new HttpError(400, "Verification failed");
+    }
     const rules = await policy();
     const { mission, card, suggestions } = activity(input.missionSlug, input.activityId);
     if (input.amount < rules.minimum || input.amount > rules.maximum) throw new HttpError(400, "Donation is outside the configured amount limits");

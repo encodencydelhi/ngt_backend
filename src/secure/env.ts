@@ -47,7 +47,11 @@ const schema = z.object({
   RAZORPAY_WEBHOOK_SECRET: optional,
   RAZORPAY_MONTHLY_COUNT: z.coerce.number().int().min(1).max(120).default(12),
   TURNSTILE_SECRET: optional,
+  TURNSTILE_INVISIBLE_SECRET: optional,
   TURNSTILE_VERIFY_URL: optional.pipe(z.url().optional()),
+  OTP_DAILY_EMAIL_CAP: z.coerce.number().int().min(1).max(100_000).default(500),
+  OTP_DAILY_MOBILE_CAP: z.coerce.number().int().min(1).max(100_000).default(500),
+  OTP_MOBILE_ALLOWED_COUNTRY_CODES: z.string().default("+91").transform(v => v.split(",").map(s => s.trim()).filter(Boolean)),
   PUBLIC_OTP_WHATSAPP_URL: optional.pipe(z.url().optional()),
   OPUS_API_KEY: optional,
   // Team numbers for WhatsApp alerts on new forms and donations, comma-separated (10 digits or with 91 / +91).
