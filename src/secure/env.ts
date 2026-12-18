@@ -87,6 +87,9 @@ const schema = z.object({
   // When set, an unreachable scanner refuses the upload.
   CLAMAV_HOST: optional,
   CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
+  CLOUDINARY_NAME: optional,
+  CLOUDINARY_API_KEY: optional,
+  CLOUDINARY_API_SECRET: optional,
 }).superRefine((value, ctx) => {
   function reject(path: string, message: string) {
     ctx.addIssue({ code: "custom", path: [path], message });
@@ -112,6 +115,9 @@ const schema = z.object({
     if (value.CORS_ORIGINS.some(url => !url.startsWith("https://") || /localhost|127\.0\.0\.1|\[::1\]/i.test(url))) reject("CORS_ORIGINS", "Production requires HTTPS deployment origins");
     if (!value.SMTP_HOST || !value.SMTP_PORT || !value.SMTP_FROM || !value.SMTP_USER || !value.SMTP_PASS) reject("SMTP_HOST", "Configure SMTP");
     if (!value.PASSWORD_BREACH_URL) reject("PASSWORD_BREACH_URL", "Configure the HTTPS password breach prefix service");
+    if (!value.TURNSTILE_SECRET) reject("TURNSTILE_SECRET", "Configure Turnstile secret");
+    if (!value.CLAMAV_HOST) reject("CLAMAV_HOST", "Configure ClamAV host");
+    if (!value.CLOUDINARY_NAME || !value.CLOUDINARY_API_KEY || !value.CLOUDINARY_API_SECRET) reject("CLOUDINARY_NAME", "Configure Cloudinary credentials");
   }
 }).transform(value => ({ ...value, LOG_LEVEL: value.LOG_LEVEL ?? defaultLogLevel(value.NODE_ENV) }));
 

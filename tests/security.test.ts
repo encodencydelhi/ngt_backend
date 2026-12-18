@@ -390,6 +390,10 @@ test("production website and admin origins must be explicitly configured HTTPS o
     COOKIE_SAME_SITE: "strict", ACCESS_TOKEN_KEY: raw(), DATA_ENCRYPTION_KEY: raw(),
     SMTP_HOST: "smtp.example.test", SMTP_PORT: "587", SMTP_USER: "test@example.test", SMTP_PASS: "test", SMTP_FROM: "test@example.test",
     PASSWORD_BREACH_URL: "https://passwords.example.test",
+    TURNSTILE_SECRET: "1x0000000000000000000000000000000AA",
+    TURNSTILE_VERIFY_URL: "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+    CLAMAV_HOST: "clamav.example.test",
+    CLOUDINARY_NAME: "example", CLOUDINARY_API_KEY: "example", CLOUDINARY_API_SECRET: "example",
   };
   assert.equal(loadConfig(production).WEBSITE_URL, "https://website.example.test");
   for (const invalid of ["", "http://localhost:3002", "https://127.0.0.1", "https://website.example.test/path"]) {
