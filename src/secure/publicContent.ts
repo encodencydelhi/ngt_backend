@@ -2,17 +2,23 @@ import { Router } from "express";
 import { ObjectId } from "mongodb";
 import { z } from "zod";
 import { parse } from "./http.ts";
+import { ip, limit as rateLimit } from "./rate.ts";
 import { database } from "./store.ts";
 import { sanitizeRichHtml } from "./richHtml.ts";
 
-const empty = z.strictObject({});
+const pageQuery = z.strictObject({
+  page: z.coerce.number().int().min(1).max(1000).optional(),
+  limit: z.coerce.number().int().min(1).max(1000).optional(),
+});
 const galleryQuery = z.strictObject({
   t: z
     .string()
     .regex(/^\d{1,16}$/)
     .optional(),
+  page: z.coerce.number().int().min(1).max(1000).optional(),
+  limit: z.coerce.number().int().min(1).max(1000).optional(),
 });
-const limit = 1000;
+const defaultLimit = 1000;
 
 type PublicRead = {
   path: string;
@@ -88,13 +94,16 @@ export function createPublicContent() {
   for (const read of reads) {
     const projection = Object.fromEntries(["_id", "status", "createdAt", "updatedAt", ...read.fields].map(field => [field, 1]));
     router.get(read.path, async (req, res) => {
-      parse(read.key === "gallery" ? galleryQuery : empty, req.query);
+      await rateLimit(req, "public-content:" + read.path, ip(req), 120, 15 * 60_000);
+      const q = parse(read.key === "gallery" ? galleryQuery : pageQuery, req.query);
+      const size = q.limit ?? defaultLimit;
+      const skip = ((q.page ?? 1) - 1) * size;
       const filter = read.path === "/social-media/get" ? {} : {
         deletedAt: null,
         ...(read.path === "/faq" && { visibility: { $in: [null, "Public"] } }),
         $or: [{ status: { $in: ["Active", "active"] } }, { status: { $exists: false } }],
       };
-      const items = await database().collection<Record<string, unknown>>(read.collection).find(filter, { projection }).sort({ createdAt: -1 }).limit(limit).toArray();
+      const items = await database().collection<Record<string, unknown>>(read.collection).find(filter, { projection }).sort({ createdAt: -1 }).skip(skip).limit(size).toArray();
       const defaults = { status: "Active", ...read.defaults };
       const hidden = read.detailPrefix && items.length ? new Set((await database().collection<{ key: string }>("ngt_site_pages").find({
         key: { $in: items.map(item => read.detailPrefix + String(item._id)) },
