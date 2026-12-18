@@ -56,6 +56,7 @@ test("reconciliation: API error, authorized, captured, lock contention, and subs
   const failedId = new ObjectId();
   const activeSubId = new ObjectId();
   const cancelledSubId = new ObjectId();
+  const expiredThenPaidId = new ObjectId();
 
   const baseDoc = {
     missionSlug: "disaster-relief", missionTitle: "Disaster Relief", activityId: "1-1", activityTitle: "Relief",
@@ -71,6 +72,7 @@ test("reconciliation: API error, authorized, captured, lock contention, and subs
     { ...baseDoc, _id: failedId, requestHash: "h_fail", orderId: "order_fail" },
     { ...baseDoc, _id: activeSubId, requestHash: "h_sub_act", frequency: "monthly", subscriptionId: "sub_active" },
     { ...baseDoc, _id: cancelledSubId, requestHash: "h_sub_can", frequency: "monthly", subscriptionId: "sub_cancelled" },
+    { ...baseDoc, _id: expiredThenPaidId, requestHash: "h_exp_paid", orderId: "order_exp_paid", status: "EXPIRED", updatedAt: new Date() },
   ]);
 
   let orderCapCalls = 0;
@@ -95,6 +97,9 @@ test("reconciliation: API error, authorized, captured, lock contention, and subs
     if (u.pathname === "/v1/subscriptions/sub_cancelled") {
       return Response.json({ status: "cancelled" });
     }
+    if (u.pathname === "/v1/orders/order_exp_paid/payments") {
+      return Response.json({ items: [{ id: "pay_expPaid1", order_id: "order_exp_paid", amount: 50_000, currency: "INR", status: "captured", created_at: 1700000000 }] });
+    }
     return new Response("not found", { status: 404 });
   });
 
@@ -118,6 +123,11 @@ test("reconciliation: API error, authorized, captured, lock contention, and subs
   assert.equal(capPayments.length, 1);
   assert.equal(capPayments[0]._id, "pay_cap1");
   assert.ok(orderCapCalls >= 1);
+
+  // EXPIRED record that was captured in Razorpay settles exactly once via reconciliation
+  const expPaidPayments = await paymentsCol.find({ donationId: expiredThenPaidId }).toArray();
+  assert.equal(expPaidPayments.length, 1);
+  assert.equal(expPaidPayments[0]._id, "pay_expPaid1");
 
   // System actor audit was recorded cleanly without fake Request
   const auditRow = await auditsCol.findOne({ entityId: capturedId.toHexString(), action: "DONATION_PAYMENT_CONFIRMED" });

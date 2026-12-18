@@ -818,14 +818,22 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
         throw err;
       }
       const staleCutoff = new Date(now.getTime() - 24 * 60 * 60_000);
+      const expiredGraceCutoff = new Date(now.getTime() - 48 * 60 * 60_000);
       const staleDonations = await donations().find({
-        status: "PENDING",
-        createdAt: { $lt: staleCutoff },
         deletedAt: null,
-        $or: [{ orderId: { $exists: true } }, { subscriptionId: { $exists: true } }],
+        $and: [
+          { $or: [{ orderId: { $exists: true } }, { subscriptionId: { $exists: true } }] },
+          {
+            $or: [
+              { status: "PENDING", createdAt: { $lt: staleCutoff } },
+              { status: "EXPIRED", updatedAt: { $gte: expiredGraceCutoff } },
+            ],
+          },
+        ],
       }).toArray();
       for (const record of staleDonations) {
         try {
+          if (record.status === "EXPIRED" && await latest(record)) continue;
           if (record.orderId) {
             let list: { items: GatewayPayment[] } | null = null;
             try {
@@ -851,7 +859,7 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
               } catch (err) {
                 log.error({ event: "donation_reconciliation_capture_failed", donationId: record._id.toHexString(), err: err instanceof Error ? err.message : String(err) });
               }
-            } else if (!hasAuthorizedOrPending) {
+            } else if (!hasAuthorizedOrPending && record.status === "PENDING") {
               await donations().updateOne(
                 { _id: record._id, status: "PENDING" },
                 { $set: { status: "EXPIRED", updatedAt: new Date() }, $inc: { version: 1 } }
@@ -872,7 +880,7 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
               continue;
             }
             const terminalStatuses = ["cancelled", "expired", "halted"];
-            if (terminalStatuses.includes(subscription.status.toLowerCase())) {
+            if (record.status === "PENDING" && terminalStatuses.includes(subscription.status.toLowerCase())) {
               await donations().updateOne(
                 { _id: record._id, status: "PENDING" },
                 { $set: { status: "EXPIRED", updatedAt: new Date() }, $inc: { version: 1 } }

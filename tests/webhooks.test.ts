@@ -52,29 +52,55 @@ test("webhooks: bad JSON 400, duplicate delivery, handler failure isolation, ref
   const deliveriesCol = database().collection("ngt_donation_receipt_deliveries");
 
   const donationId = new ObjectId();
-  await donationsCol.insertOne({
-    _id: donationId,
-    requestHash: "wh_test_1",
-    missionSlug: "disaster-relief",
-    missionTitle: "Disaster Relief",
-    activityId: "1-1",
-    activityTitle: "Relief",
-    amountPaise: 50_000,
-    frequency: "one-time",
-    donorName: "Webhook Donor",
-    email: "wh@example.com",
-    taxReceipt: false,
-    keepPrivate: true,
-    offline: false,
-    accessDigest: "0".repeat(64),
-    orderId: "order_wh_1",
-    status: "PENDING",
-    provisioning: "ready",
-    createdAt: new Date(),
-    updatedAt: new Date(),
-    version: 0,
-    deletedAt: null,
-  });
+  const expiredId = new ObjectId();
+  await donationsCol.insertMany([
+    {
+      _id: donationId,
+      requestHash: "wh_test_1",
+      missionSlug: "disaster-relief",
+      missionTitle: "Disaster Relief",
+      activityId: "1-1",
+      activityTitle: "Relief",
+      amountPaise: 50_000,
+      frequency: "one-time",
+      donorName: "Webhook Donor",
+      email: "wh@example.com",
+      taxReceipt: false,
+      keepPrivate: true,
+      offline: false,
+      accessDigest: "0".repeat(64),
+      orderId: "order_wh_1",
+      status: "PENDING",
+      provisioning: "ready",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      version: 0,
+      deletedAt: null,
+    },
+    {
+      _id: expiredId,
+      requestHash: "wh_test_exp",
+      missionSlug: "disaster-relief",
+      missionTitle: "Disaster Relief",
+      activityId: "1-1",
+      activityTitle: "Relief",
+      amountPaise: 50_000,
+      frequency: "one-time",
+      donorName: "Expired Donor",
+      email: "expired@example.com",
+      taxReceipt: false,
+      keepPrivate: true,
+      offline: false,
+      accessDigest: "1".repeat(64),
+      orderId: "order_wh_exp",
+      status: "EXPIRED",
+      provisioning: "ready",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      version: 1,
+      deletedAt: null,
+    },
+  ]);
 
   // Pre-insert a payment with the exact base receipt to force a receipt collision
   const capturedAt = 1700000000;
@@ -106,6 +132,16 @@ test("webhooks: bad JSON 400, duplicate delivery, handler failure isolation, ref
     }
     if (u.pathname === "/v1/payments/pay_whFailOnce") {
       return new Response("upstream down", { status: 503 });
+    }
+    if (u.pathname === "/v1/payments/pay_whExp1") {
+      return Response.json({
+        id: "pay_whExp1",
+        order_id: "order_wh_exp",
+        amount: 50_000,
+        currency: "INR",
+        status: "captured",
+        created_at: capturedAt,
+      });
     }
     return new Response("not found", { status: 404 });
   });
@@ -228,6 +264,14 @@ test("webhooks: bad JSON 400, duplicate delivery, handler failure isolation, ref
       }),
       /E11000/
     );
+    const expBody = JSON.stringify({
+      event: "payment.captured",
+      payload: { payment: { entity: { id: "pay_whExp1", order_id: "order_wh_exp" } } },
+    });
+    assert.equal((await postHook("evt_exp_1", expBody)).status, 204);
+    assert.equal((await postHook("evt_exp_2", expBody)).status, 204);
+    const expPaid = await paymentsCol.find({ donationId: expiredId }).toArray();
+    assert.equal(expPaid.length, 1, "EXPIRED record must still settle exactly once via webhook");
   } finally {
     await new Promise<void>(resolve => server.close(() => resolve()));
   }
