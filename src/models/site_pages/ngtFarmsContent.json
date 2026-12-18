@@ -1,0 +1,454 @@
+{
+  "seo": {
+    "metaTitle": "NGT Farms – Fresh & Natural | Nature & Environment | Namo Gange Trust",
+    "metaDescription": "NGT Farms is Namo Gange Trust’s farmer empowerment initiative for organic and medicinal plant farming, soil health, training, corporate partnerships and market access through Bharat Organic Expo.",
+    "metaKeywords": "NGT Farms, organic farming, medicinal plant cultivation, soil health, farmer training, FPO, Bharat Organic Expo, Namo Gange Trust",
+    "canonicalUrl": "https://namogange.org/activities/missions/ngt-farms",
+    "ogTitle": "NGT Farms – Fresh & Natural | Namo Gange Trust",
+    "ogDescription": "Healthier soil. Stronger farmers. Wider markets. Register as a farmer, request training, partner with us or explore market linkage.",
+    "ogImage": "/missions/ngt-farms/hero.webp",
+    "h1Tag": "NGT Farms",
+    "breadcrumbName": "NGT Farms",
+    "robotsIndex": true,
+    "robotsFollow": true,
+    "schemaMarkup": "",
+    "canonicalTag": "",
+    "openGraphTags": ""
+  },
+  "sections": {
+    "hero": {
+      "kicker": "Nature & Environment · Namo Gange Trust",
+      "logoImage": "/missions/ngt-farms/logo.webp",
+      "logoImageAlt": "NGT Farms – Fresh & Natural logo",
+      "title": "NGT",
+      "titleAccent": "Farms",
+      "subtitle": "Fresh & Natural",
+      "description": "Healthier soil. Stronger farmers. Wider markets. Empowering farming communities through organic and medicinal cultivation, modern agricultural skills, corporate collaboration and access to national and international markets.",
+      "farmerCtaLabel": "Register as a Farmer",
+      "trainingCtaLabel": "Training & Camps",
+      "csrCtaLabel": "Corporate Partnership",
+      "hindiLine": "समृद्ध किसान। स्वस्थ धरती। वैश्विक अवसर।",
+      "image": "/missions/ngt-farms/hero.webp",
+      "imageAlt": "A farming couple harvests leafy greens in a field at sunrise, with a cow grazing behind them"
+    },
+    "about": {
+      "highlights": "Healthy soil & sustainable farming\nFarmer livelihoods & capacity building\nCorporate & market connections",
+      "eyebrow": "About NGT Farms",
+      "heading": "Empowering the hands that nourish our nation.",
+      "description": "NGT Farms is a farmer-centred initiative of Namo Gange Trust under its Nature & Environment mission. Our vision extends beyond the field: we work to help farmers build practical knowledge, cultivate responsibly and explore opportunities to earn better value from their produce.",
+      "secondDescription": "Through organic farming awareness, medicinal plant cultivation, soil health education, training programmes and corporate connections, we aim to strengthen the complete journey from soil preparation to product promotion. Bharat Organic Expo provides an additional platform for national and international visibility.",
+      "quote": "Building a healthier environment and a more resilient farming community, together.",
+      "ctaLabel": "Explore Our Work",
+      "ctaTarget": "#work",
+      "image": "/missions/ngt-farms/about.webp",
+      "imageAlt": "Farmers and an agricultural adviser look over freshly harvested vegetables in a field"
+    },
+    "vision": {
+      "eyebrow": "Vision, Mission & Commitment",
+      "heading": "A future where farmers and nature thrive together.",
+      "description": "Our work brings responsible agricultural practices, practical learning, partnerships and market access into one connected initiative.",
+      "items": [
+        {
+          "title": "Our Vision",
+          "text": "An empowered farming community with healthier soil, sustainable cultivation, stronger livelihoods and the confidence to access wider agricultural markets.",
+          "image": "/missions/ngt-farms/vision.webp",
+          "imageAlt": "A smiling farmer holds a seedling in a handful of rich soil"
+        },
+        {
+          "title": "Our Mission",
+          "text": "Promote organic and medicinal plant farming through awareness, field demonstrations, expert-led training, suitable technology and meaningful farmer–corporate connections.",
+          "image": "/missions/ngt-farms/mission.webp",
+          "imageAlt": "An adviser talks with two farmers among their crops"
+        },
+        {
+          "title": "Our Commitment",
+          "text": "Create opportunities for farmers and grower groups to learn, connect, showcase produce and explore support, while respecting nature and preserving productive land for future generations.",
+          "image": "/missions/ngt-farms/commitment.webp",
+          "imageAlt": "A basket of fresh vegetables on a table beside a farm field"
+        }
+      ]
+    },
+    "why": {
+      "eyebrow": "Why NGT Farms Matters",
+      "heading": "Support farmers across the agricultural journey.",
+      "description": "Farmers need more than seeds and land. They need good soil, relevant skills, dependable connections and opportunities to take produce to market.",
+      "items": [
+        {
+          "title": "Soil health & resilience",
+          "text": "Encourage soil assessment, organic matter enhancement, composting and informed nutrient-management practices to preserve the land.",
+          "image": "/missions/ngt-farms/soil-health.webp",
+          "imageAlt": "Farmers watch an expert test soil samples in the field"
+        },
+        {
+          "title": "Sustainable diversification",
+          "text": "Help farmers understand organic and medicinal crops, local suitability, cultivation requirements and potential demand.",
+          "image": "/missions/ngt-farms/medicinal-plants.webp",
+          "imageAlt": "A farmer inspects flowering medicinal plants"
+        },
+        {
+          "title": "Economic opportunities",
+          "text": "Facilitate introductions to interested businesses for training, procurement discussions and potential financial or CSR support.",
+          "image": "/missions/ngt-farms/partnerships.webp",
+          "imageAlt": "Farmers and business representatives meet over samples of produce"
+        },
+        {
+          "title": "Markets beyond the farm",
+          "text": "Create pathways to showcase produce, connect with buyers and explore domestic and international trade exposure.",
+          "image": "/missions/ngt-farms/markets.webp",
+          "imageAlt": "A producer presents packaged organic products to buyers at a trade expo"
+        }
+      ]
+    },
+    "work": {
+      "eyebrow": "Our Core Work",
+      "heading": "Practical cultivation. Meaningful change.",
+      "description": "NGT Farms develops awareness and learning opportunities for three interconnected priorities that underpin sustainable agricultural development.",
+      "items": [
+        {
+          "title": "Organic & Natural Farming",
+          "text": "Encourage responsible crop planning, soil-friendly cultivation, compost and reduced dependence on unsuitable inputs. Share practical learning suited to local growing conditions.",
+          "image": "/missions/ngt-farms/commitment.webp",
+          "imageAlt": "A basket of fresh organic vegetables beside a farm field",
+          "ctaLabel": "Register as a Farmer",
+          "ctaHref": "",
+          "form": "farmer"
+        },
+        {
+          "title": "Medicinal Plant Cultivation",
+          "text": "Introduce growers to commercially relevant herbs, suitable growing conditions, cultivation and crop handling. Explore appropriate buyer and market linkages.",
+          "image": "/missions/ngt-farms/medicinal-plants.webp",
+          "imageAlt": "A farmer inspects flowering medicinal plants",
+          "ctaLabel": "Medicinal Plant Enquiry",
+          "ctaHref": "",
+          "form": "activity"
+        },
+        {
+          "title": "Soil Health Management",
+          "text": "Promote awareness of soil testing, organic matter, crop rotation, soil conservation and responsible nutrient management for long-term productivity.",
+          "image": "/missions/ngt-farms/soil-health.webp",
+          "imageAlt": "Farmers watch an expert test soil samples in the field",
+          "ctaLabel": "Request Soil Training",
+          "ctaHref": "",
+          "form": "activity"
+        }
+      ]
+    },
+    "training": {
+      "eyebrow": "Modern Agriculture & Training",
+      "heading": "Equip farmers with relevant skills and technology.",
+      "description": "Training is designed to connect practical field knowledge with emerging techniques, guided by local needs and suitable agricultural expertise.",
+      "ctaLabel": "Request a Training Programme",
+      "items": [
+        {
+          "title": "Efficient water & farm technology",
+          "text": "Explore water-efficient irrigation, appropriate farm equipment and innovations for crop management. Learn how to choose tools suited to land and resources.",
+          "image": "/missions/ngt-farms/farm-technology.webp",
+          "imageAlt": "Drip irrigation lines water young plants in a field"
+        },
+        {
+          "title": "Field demonstrations & expert sessions",
+          "text": "Learn through practical demonstrations, hands-on sessions and interaction with agricultural experts. Discuss cultivation challenges in a local context.",
+          "image": "/missions/ngt-farms/field-training.webp",
+          "imageAlt": "An expert demonstrates farm equipment to a group of farmers in the field"
+        },
+        {
+          "title": "Crop quality & market readiness",
+          "text": "Build awareness of harvest planning, grading, handling, quality, packing and product information so growers can prepare for buyer discussions.",
+          "image": "/missions/ngt-farms/commitment.webp",
+          "imageAlt": "A basket of freshly harvested vegetables ready for market"
+        }
+      ]
+    },
+    "approach": {
+      "eyebrow": "Farmer Empowerment Journey",
+      "heading": "From soil to market: a connected approach.",
+      "description": "Our goal is to support informed decisions along the farming journey, with opportunities matched to farmers’ needs and partner availability.",
+      "ctaLabel": "Register Your Interest",
+      "items": [
+        {
+          "title": "Register & assess needs",
+          "text": "Tell us about your crops, location, interests and challenges so our team can understand your priorities.",
+          "image": "/missions/ngt-farms/vision.webp",
+          "imageAlt": "A farmer holds a seedling in a handful of soil"
+        },
+        {
+          "title": "Learn & build capacity",
+          "text": "Explore farm training, awareness sessions and practical knowledge on cultivation, soil and technology.",
+          "image": "/missions/ngt-farms/mission.webp",
+          "imageAlt": "An adviser talks with farmers among their crops"
+        },
+        {
+          "title": "Connect with partners",
+          "text": "Facilitate conversations with interested corporate partners, industry experts and potential buyers.",
+          "image": "/missions/ngt-farms/partnerships.webp",
+          "imageAlt": "Farmers and business representatives meet over samples of produce"
+        },
+        {
+          "title": "Showcase & reach markets",
+          "text": "Explore product visibility, trade participation and market connections through Bharat Organic Expo and related platforms.",
+          "image": "/missions/ngt-farms/markets.webp",
+          "imageAlt": "A producer presents organic products to buyers at a trade expo"
+        }
+      ]
+    },
+    "firstStep": {
+      "eyebrow": "Take the First Step",
+      "heading": "Knowledge that transforms the farm.",
+      "description": "Agricultural knowledge is most useful when farmers can see it in action. NGT Farms brings awareness, practical training and field demonstrations closer to farming communities.",
+      "trainingCtaLabel": "Join a Training Programme",
+      "farmerCtaLabel": "Register as a Farmer",
+      "image": "/missions/ngt-farms/field-training.webp",
+      "imageAlt": "Farmers gather around an expert during a field demonstration",
+      "items": [
+        {
+          "title": "Learn from the field",
+          "text": "Explore methods that address crop, soil and resource challenges."
+        },
+        {
+          "title": "Build confidence together",
+          "text": "Invite farmer groups, FPOs and local institutions to learning programmes."
+        },
+        {
+          "title": "Apply the right knowledge",
+          "text": "Discuss suitable next steps with relevant experts and programme partners."
+        }
+      ]
+    },
+    "growers": {
+      "eyebrow": "For Farmers, FPOs & Grower Groups",
+      "heading": "Grow with knowledge, confidence and opportunity.",
+      "description": "Individual farmers, women growers, producer groups, cooperatives and Farmer Producer Organisations (FPOs) can share their needs and explore relevant training and connections.",
+      "farmerCtaLabel": "Register as a Farmer",
+      "marketCtaLabel": "Market Linkage Enquiry",
+      "image": "/missions/ngt-farms/mission.webp",
+      "imageAlt": "A woman farmer and her neighbour talk with an adviser in their field",
+      "items": [
+        {
+          "title": "Cultivation and soil health",
+          "text": "Seek learning on organic farming, medicinal crops and soil stewardship."
+        },
+        {
+          "title": "Technology and capacity building",
+          "text": "Request practical demonstrations or group training on new techniques."
+        },
+        {
+          "title": "Corporate and market connections",
+          "text": "Share produce and requirements to explore potential support or buyer introductions."
+        }
+      ]
+    },
+    "community": {
+      "eyebrow": "Awareness, Camps & Workshops",
+      "heading": "Taking agricultural knowledge to communities.",
+      "description": "Continuous awareness campaigns, training camps, workshops and seminars help foster a culture of sustainable cultivation and connect farmers with expertise.",
+      "items": [
+        {
+          "title": "Awareness campaigns",
+          "text": "Engage rural communities through dialogues, local outreach and awareness activities on organic agriculture, medicinal plants and soil care.",
+          "image": "/missions/ngt-farms/awareness.webp",
+          "imageAlt": "Villagers plant a sapling together during a community activity",
+          "ctaLabel": "Propose an Awareness Drive",
+          "ctaHref": "",
+          "form": "activity"
+        },
+        {
+          "title": "Farmer training camps",
+          "text": "Bring growers together for practical demonstrations, problem-solving and guided learning around relevant cultivation practices and technology.",
+          "image": "/missions/ngt-farms/field-training.webp",
+          "imageAlt": "Farmers learn from an expert during a field training camp",
+          "ctaLabel": "Request a Training Camp",
+          "ctaHref": "",
+          "form": "activity"
+        },
+        {
+          "title": "Workshops & seminars",
+          "text": "Create opportunities for farmers, technical experts, corporate representatives and other stakeholders to share knowledge and explore collaboration.",
+          "image": "/missions/ngt-farms/soil-health.webp",
+          "imageAlt": "Farmers and an expert discuss soil samples at a workshop",
+          "ctaLabel": "Propose a Workshop",
+          "ctaHref": "",
+          "form": "activity"
+        }
+      ]
+    },
+    "partners": {
+      "eyebrow": "Farmer–Corporate Connect",
+      "heading": "Building partnerships that create opportunity.",
+      "description": "NGT Farms brings farmers and interested companies together to explore mutually suitable support, training and market arrangements. Collaboration can help strengthen livelihoods and local agricultural capacity.",
+      "csrCtaLabel": "Corporate Partnership Enquiry",
+      "donationCtaLabel": "Support the Mission",
+      "image": "/missions/ngt-farms/partnerships.webp",
+      "imageAlt": "Farmers and corporate representatives discuss produce samples around a table",
+      "items": [
+        {
+          "title": "Potential financial and CSR support",
+          "text": "Discuss suitable sponsorship, field-level training or resource assistance subject to partner assessment."
+        },
+        {
+          "title": "Technology and skills partnerships",
+          "text": "Collaborate on practical training, demonstrations and access to relevant modern techniques."
+        },
+        {
+          "title": "Crop procurement and market linkage",
+          "text": "Explore product requirements, quality expectations and potential buyer or procurement relationships."
+        }
+      ]
+    },
+    "expo": {
+      "eyebrow": "Market Linkage & International Exposure",
+      "heading": "Bharat Organic Expo: from local farms to wider markets.",
+      "description": "NGT Farms aims to help farmers and producers build visibility through Bharat Organic Expo, an important platform connecting the organic agriculture ecosystem with business and trade audiences.",
+      "ctaLabel": "Market Linkage & Expo Enquiry",
+      "image": "/missions/ngt-farms/markets.webp",
+      "imageAlt": "A producer presents packaged organic products to buyers at Bharat Organic Expo",
+      "items": [
+        {
+          "title": "Showcase produce",
+          "text": "Explore promotion of organic, natural and medicinal plant products and connect with industry stakeholders."
+        },
+        {
+          "title": "Connect with prospective buyers",
+          "text": "Discuss business opportunities with processors, distributors, procurement teams and relevant trade participants."
+        },
+        {
+          "title": "International market exposure",
+          "text": "Explore opportunities to present Indian produce to domestic and international audiences, subject to event and buyer requirements."
+        }
+      ]
+    },
+    "gallery": {
+      "eyebrow": "Mission Visuals",
+      "heading": "Cultivate. Learn. Connect.",
+      "description": "Explore the farming, knowledge-sharing and trade-linkage activities that define the programme.",
+      "items": [
+        {
+          "title": "Medicinal plant cultivation",
+          "image": "/missions/ngt-farms/medicinal-plants.webp",
+          "imageAlt": "A farmer inspects flowering medicinal plants"
+        },
+        {
+          "title": "Farmer training & demonstrations",
+          "image": "/missions/ngt-farms/field-training.webp",
+          "imageAlt": "An expert demonstrates farm equipment to a group of farmers"
+        },
+        {
+          "title": "Market linkage & trade exposure",
+          "image": "/missions/ngt-farms/markets.webp",
+          "imageAlt": "A producer presents organic products to buyers at a trade expo"
+        }
+      ]
+    },
+    "faqs": {
+      "eyebrow": "Frequently Asked Questions",
+      "heading": "Your questions, answered.",
+      "description": "Learn how farmers, organisations and partners can take part in NGT Farms.",
+      "image": "/missions/ngt-farms/vision.webp",
+      "imageAlt": "A farmer holds a seedling in a handful of healthy soil",
+      "ctaLabel": "Contact the Trust",
+      "ctaHref": "mailto:info@namogange.org",
+      "items": [
+        {
+          "question": "What is NGT Farms?",
+          "answer": "NGT Farms is a farmer empowerment initiative of Namo Gange Trust under Nature & Environment, connecting sustainable cultivation, skills, partnerships and markets."
+        },
+        {
+          "question": "Who can register or take part?",
+          "answer": "Individual farmers, grower groups, cooperatives and FPOs can submit their farming interests and needs. Companies and institutions can enquire about partnership."
+        },
+        {
+          "question": "Can I learn organic and medicinal plant farming?",
+          "answer": "Yes. Express interest in awareness or training covering suitable organic cultivation and medicinal plant crops, subject to programme availability."
+        },
+        {
+          "question": "How can I improve soil health?",
+          "answer": "Request guidance on soil-health learning, including awareness of testing, organic matter, crop rotation and locally suitable practices."
+        },
+        {
+          "question": "Can a village or FPO request a training camp?",
+          "answer": "Yes. Use the training and camps form to share your location, preferred topic, group requirements and proposed date."
+        },
+        {
+          "question": "How does corporate collaboration work?",
+          "answer": "We facilitate discussions with interested companies about training, technology, support and procurement opportunities. Specific arrangements depend on review and agreement."
+        },
+        {
+          "question": "Is financial support guaranteed?",
+          "answer": "No. Potential support is subject to partner interest, eligibility or assessment, agreed arrangements and available resources."
+        },
+        {
+          "question": "Can I get help connecting with buyers?",
+          "answer": "Share product category, quantity and season through the Market Linkage & Expo Enquiry. Our team can explore relevant connections; sales are not guaranteed."
+        },
+        {
+          "question": "How does Bharat Organic Expo help farmers?",
+          "answer": "It offers a platform for product promotion, networking and domestic and international market exposure. Participation depends on event requirements and coordination."
+        },
+        {
+          "question": "How can I partner with or support NGT Farms?",
+          "answer": "Submit a Corporate Partnership Enquiry or Donation Interest form so the Trust can review your interest and discuss next steps."
+        }
+      ]
+    },
+    "join": {
+      "eyebrow": "Join the Movement",
+      "heading": "Together, let us empower India’s farmers.",
+      "description": "Every farmer deserves the opportunity to learn, grow and connect with a wider agricultural ecosystem. Whether you are a grower, expert, company, institution or supporter, there is a meaningful way to contribute.",
+      "farmerCtaLabel": "Register as a Farmer",
+      "csrCtaLabel": "Corporate Partnership",
+      "donationCtaLabel": "Support the Mission",
+      "image": "/missions/ngt-farms/awareness.webp",
+      "imageAlt": "Community members and young volunteers plant a sapling together",
+      "items": [
+        {
+          "title": "Farmers and FPOs",
+          "text": "Register your needs and explore training or market linkage."
+        },
+        {
+          "title": "Companies and institutions",
+          "text": "Enquire about farmer-focused CSR, training and business collaboration."
+        },
+        {
+          "title": "Individuals and supporters",
+          "text": "Share your interest in supporting the mission and its knowledge-building activities."
+        }
+      ]
+    },
+    "forms": {
+      "notice": "Fields marked * are required. Your details are shared only with the authorised NGT Farms team.",
+      "cancelLabel": "Cancel",
+      "submittingLabel": "Submitting…",
+      "successTitle": "Thank you for your interest!",
+      "successText": "Your request has been received. Our team will review it and contact you about suitable next steps. This is not an approval, a confirmation of support or a payment.",
+      "referenceLabel": "Reference number",
+      "keepText": "Keep the reference for your records.",
+      "copyLabel": "Copy Reference",
+      "copiedLabel": "Copied",
+      "continueLabel": "Continue to NGT Farms",
+      "closeLabel": "Close",
+      "assistLabel": "For assistance, write to",
+      "assistEmail": "info@namogange.org",
+      "items": [
+        {
+          "form": "farmer",
+          "intro": "Share your farming details and the areas where you seek support."
+        },
+        {
+          "form": "activity",
+          "intro": "Tell us which agricultural training, awareness activity or camp you would like to request."
+        },
+        {
+          "form": "csr",
+          "intro": "Tell us how your organisation would like to collaborate with and support farmers."
+        },
+        {
+          "form": "market",
+          "intro": "Share your produce or business interest to explore market connections and Bharat Organic Expo promotion."
+        },
+        {
+          "form": "donation",
+          "intro": "Share your contribution interest. No payment is collected in this enquiry."
+        }
+      ]
+    }
+  }
+}

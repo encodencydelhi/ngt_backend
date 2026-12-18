@@ -1,0 +1,62 @@
+{
+  "farmer": {
+    "visitorWhatsAppId": "NTF-01",
+    "visitorWhatsApp": "Namo Gange Namaskar, {{name}}. Thank you for registering your interest in NGT Farms. We have received your farming details and area of interest: {{primary_interest}}. Our team will review your request and contact you regarding relevant guidance, training or possible support opportunities.\nReference No.: {{reference_no}}\nTeam NGT Farms, Namo Gange Trust",
+    "visitorEmailId": "NTF-02",
+    "visitorEmailSubject": "Farmer registration received – {{reference_no}}",
+    "visitorEmail": "Dear {{name}},\nThank you for registering your interest in NGT Farms – Fresh & Natural, an initiative of Namo Gange Trust. We have received your details and will review your farming needs. Based on your request, our team may guide you towards organic farming, medicinal plant cultivation, soil health improvement, technology training, corporate connections or market access. Any support is subject to review and availability.\nReference No.: {{reference_no}}\nPlease retain this reference for future communication.\nWarm regards,\nTeam NGT Farms\nNamo Gange Trust",
+    "staffWhatsAppId": "NTF-03",
+    "staffWhatsApp": "NGT Farms: Farmer registration received.\nReference: {{reference_no}}\nQueue: Farmer support.\nReview: {{record_url}}",
+    "staffEmailId": "NTF-04",
+    "staffEmailSubject": "New Farmer Registration – {{reference_no}}",
+    "staffEmail": "Dear Team,\nA new NGT Farms Farmer Registration has been submitted.\nReference No.: {{reference_no}}\nPrimary interest: {{primary_interest}}\nLocation: {{location}}\nAction: Review the farming profile, farming needs and selected primary interest; assign the appropriate guidance or follow-up.\nOpen secure record: {{record_url}}"
+  },
+  "activity": {
+    "visitorWhatsAppId": "NTF-05",
+    "visitorWhatsApp": "Namo Gange Namaskar, {{name}}. Thank you for your enquiry about NGT Farms training and awareness programmes. We have noted your interest in {{programme_interest}}. Our team will review your requirements and contact you about suitable camps, training sessions or workshops.\nReference No.: {{reference_no}}\nTeam NGT Farms, Namo Gange Trust",
+    "visitorEmailId": "NTF-06",
+    "visitorEmailSubject": "Training / awareness enquiry received – {{reference_no}}",
+    "visitorEmail": "Dear {{name}},\nThank you for your interest in NGT Farms agricultural training and awareness programmes. We have received your enquiry for {{programme_interest}}. Our team will review your location, participant requirements and proposed date, if provided, and discuss suitable training, camps, workshops or awareness activities. The date and participation are not confirmed until separately communicated.\nReference No.: {{reference_no}}\nPlease retain this reference for future communication.\nWarm regards,\nTeam NGT Farms\nNamo Gange Trust",
+    "staffWhatsAppId": "NTF-07",
+    "staffWhatsApp": "NGT Farms: Training / awareness enquiry received.\nReference: {{reference_no}}\nQueue: Training and outreach.\nReview: {{record_url}}",
+    "staffEmailId": "NTF-08",
+    "staffEmailSubject": "New Training & Awareness Camp – {{reference_no}}",
+    "staffEmail": "Dear Team,\nA new Training & Awareness Camp Enquiry has been submitted.\nReference No.: {{reference_no}}\nProgramme interest: {{programme_interest}}\nLocation: {{location}}\nAction: Review the programme interest, proposed date (if provided), location and participant requirements. Coordinate feasibility and an appropriate response.\nOpen secure record: {{record_url}}"
+  },
+  "csr": {
+    "visitorWhatsAppId": "NTF-09",
+    "visitorWhatsApp": "Namo Gange Namaskar, {{name}}. Thank you for your interest in partnering with NGT Farms. Your enquiry regarding {{partnership_interest}} has been received. Our team will review your proposal and contact you to discuss possible collaboration for farmer empowerment.\nReference No.: {{reference_no}}\nTeam NGT Farms, Namo Gange Trust",
+    "visitorEmailId": "NTF-10",
+    "visitorEmailSubject": "Corporate partnership enquiry received – {{reference_no}}",
+    "visitorEmail": "Dear {{name}},\nThank you for expressing interest in a corporate partnership with NGT Farms – Fresh & Natural. We welcome opportunities to connect farmers with companies for potential financial support, technology and training, crop procurement, market access and CSR collaboration. Our team will review your proposal and discuss suitable next steps. Any collaboration is subject to mutual agreement and applicable approvals.\nReference No.: {{reference_no}}\nPlease retain this reference for future communication.\nWarm regards,\nTeam NGT Farms\nNamo Gange Trust",
+    "staffWhatsAppId": "NTF-11",
+    "staffWhatsApp": "NGT Farms: Corporate partnership enquiry received.\nReference: {{reference_no}}\nQueue: Corporate partnerships.\nReview: {{record_url}}",
+    "staffEmailId": "NTF-12",
+    "staffEmailSubject": "New Corporate Partnership – {{reference_no}}",
+    "staffEmail": "Dear Team,\nA new Corporate Partnership Enquiry has been submitted.\nReference No.: {{reference_no}}\nOrganisation: {{organisation}}\nPartnership interest: {{partnership_interest}}\nAction: Review the organisation, partnership interest and proposal. Assign a partnership lead and arrange a discussion if appropriate.\nOpen secure record: {{record_url}}"
+  },
+  "market": {
+    "visitorWhatsAppId": "NTF-13",
+    "visitorWhatsApp": "Namo Gange Namaskar, {{name}}. Thank you for your market linkage enquiry with NGT Farms. We have received your interest in {{market_interest}} for {{product_category}}. Our team will review your request and explore relevant market connections or Bharat Organic Expo promotion opportunities.\nReference No.: {{reference_no}}\nTeam NGT Farms, Namo Gange Trust",
+    "visitorEmailId": "NTF-14",
+    "visitorEmailSubject": "Market linkage / Expo enquiry received – {{reference_no}}",
+    "visitorEmail": "Dear {{name}},\nThank you for sharing your produce or business interest with NGT Farms. We aim to connect farmers and producers with buyers, processors, corporate procurement opportunities and domestic or international market exposure, including through Bharat Organic Expo. Our team will review your product, selected market interest and any quantity or season details provided. Buyer connections, expo participation, sales and exports are subject to review, eligibility and availability.\nReference No.: {{reference_no}}\nPlease retain this reference for future communication.\nWarm regards,\nTeam NGT Farms\nNamo Gange Trust",
+    "staffWhatsAppId": "NTF-15",
+    "staffWhatsApp": "NGT Farms: Market linkage / Expo enquiry received.\nReference: {{reference_no}}\nQueue: Market linkage / Expo.\nReview: {{record_url}}",
+    "staffEmailId": "NTF-16",
+    "staffEmailSubject": "New Market Linkage & Expo – {{reference_no}}",
+    "staffEmail": "Dear Team,\nA new Market Linkage & Expo Enquiry has been submitted.\nReference No.: {{reference_no}}\nProduct category: {{product_category}}\nMarket interest: {{market_interest}}\nAction: Review product category, market interest, quantity and season when supplied. Identify potential buyer linkage or Bharat Organic Expo follow-up.\nOpen secure record: {{record_url}}"
+  },
+  "donation": {
+    "visitorWhatsAppId": "NTF-17",
+    "visitorWhatsApp": "Namo Gange Namaskar, {{name}}. Thank you for your interest in supporting NGT Farms and our farmer empowerment initiatives. We have received your contribution enquiry for {{support_interest}}. Our team will contact you with the appropriate next steps. No payment has been collected through this form.\nReference No.: {{reference_no}}\nTeam NGT Farms, Namo Gange Trust",
+    "visitorEmailId": "NTF-18",
+    "visitorEmailSubject": "Donation interest received – {{reference_no}}",
+    "visitorEmail": "Dear {{name}},\nThank you for your willingness to support NGT Farms – Fresh & Natural. We have received your donation interest for {{support_interest}}. Your support can help advance farmer training, organic and medicinal plant cultivation, soil health awareness or the wider mission. Our team will review your enquiry and share the appropriate contribution process. This acknowledgement is not a payment confirmation or donation receipt.\nReference No.: {{reference_no}}\nPlease retain this reference for future communication.\nWarm regards,\nTeam NGT Farms\nNamo Gange Trust",
+    "staffWhatsAppId": "NTF-19",
+    "staffWhatsApp": "NGT Farms: Donation interest received.\nReference: {{reference_no}}\nQueue: Donor relations.\nReview: {{record_url}}",
+    "staffEmailId": "NTF-20",
+    "staffEmailSubject": "New Donation Interest – {{reference_no}}",
+    "staffEmail": "Dear Team,\nA new NGT Farms Donation Interest has been submitted.\nReference No.: {{reference_no}}\nSupport interest: {{support_interest}}\nAction: Review the selected support interest and indicative amount, if supplied. Share only verified contribution instructions; record and issue receipts separately after actual payment verification.\nOpen secure record: {{record_url}}"
+  }
+}

@@ -33,6 +33,8 @@ import { phweConsent, phweConsentVersion, phweInbox, phweTopic, parsePhweSubmiss
 import { initialPhweDelivery, type PhweDelivery } from "./phweNotifications.ts";
 import { mbmaConsent, mbmaConsentVersion, mbmaInbox, mbmaReference, mbmaTopic, parseMbmaSubmission } from "./mbmaIntake.ts";
 import { initialMbmaDelivery, type MbmaDelivery } from "./mbmaNotifications.ts";
+import { ngtFarmsConsent, ngtFarmsConsentVersion, ngtFarmsInbox, ngtFarmsPath, ngtFarmsReference, ngtFarmsTopic, parseNgtFarmsSubmission } from "./ngtFarmsIntake.ts";
+import { initialNgtFarmsDelivery, type NgtFarmsDelivery } from "./ngtFarmsNotifications.ts";
 import { aviralGangaConsent, aviralGangaConsentVersion, aviralGangaInbox, aviralGangaTopic, parseAviralGangaSubmission } from "./aviralGangaIntake.ts";
 import { dispatchAviralGangaNotifications, initialAgDelivery, type AgDelivery } from "./aviralGangaNotifications.ts";
 import { bdweConsent, bdweConsentVersion, bdweDisplayName, bdweFileAllowed, bdweInbox, bdweMultipart, bdweReference, bdweTopic, bdweWhatsAppConsent, parseBdweSubmission } from "./bdweIntake.ts";
@@ -186,6 +188,8 @@ type FormRow = {
   phweDelivery?: PhweDelivery;
   mbmaRequest?: string; mbmaPayload?: string;
   mbmaDelivery?: MbmaDelivery;
+  ngtfRequest?: string; ngtfPayload?: string;
+  ngtfDelivery?: NgtFarmsDelivery;
   agRequest?: string; agPayload?: string;
   agDelivery?: AgDelivery;
   bdweRequest?: string; bdwePayload?: string;
@@ -211,6 +215,7 @@ export async function formIndexes() {
     forms().createIndex({ ihexRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ phweRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ mbmaRequest: 1 }, { unique: true, sparse: true }),
+    forms().createIndex({ ngtfRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ agRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ bdweRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ boePhoneDate: 1 }, { unique: true, sparse: true }),
@@ -278,8 +283,8 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   function show(row: FormRow, detail = false) {
     return { id: row._id, reference: row.reference, name: row.name, email: row.email, mobile: row.mobile,
       status: row.status, notes: row.notes, version: row.version, createdAt: row.createdAt, deletedAt: row.deletedAt,
-      ...(detail && { data: (row.boeDelivery || row.ihexDelivery || row.phweDelivery || row.mbmaDelivery || row.agDelivery || row.bdweDelivery)
-        ? { ...row.data, ...Object.fromEntries(Object.entries(row.boeDelivery ?? row.ihexDelivery ?? row.phweDelivery ?? row.mbmaDelivery ?? row.agDelivery ?? row.bdweDelivery ?? {})
+      ...(detail && { data: (row.boeDelivery || row.ihexDelivery || row.phweDelivery || row.mbmaDelivery || row.ngtfDelivery || row.agDelivery || row.bdweDelivery)
+        ? { ...row.data, ...Object.fromEntries(Object.entries(row.boeDelivery ?? row.ihexDelivery ?? row.phweDelivery ?? row.mbmaDelivery ?? row.ngtfDelivery ?? row.agDelivery ?? row.bdweDelivery ?? {})
           .map(([channel, delivery]) => [channel + "Delivery", delivery.state])) }
         : row.data, files: row.fileIds ?? [], ...(row.encryptedScreenerPassword && { hasScreenerPassword: true }) }) };
   }
@@ -618,6 +623,59 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       respond(row, true);
       return;
     }
+  });
+
+  // NGT Farms (/activities/missions/ngt-farms): the five mission enquiry forms (src/secure/ngtFarmsIntake.ts).
+  // Accepted and saved first; the same server reference (NGTF-PREFIX-NNNNNN, per-form sequence) is returned, shown on the
+  // confirmation, stored on the record and used in every message. A retry with the same idempotency key returns the same
+  // record, so a double click or a lost response never creates a second request or a second set of messages.
+  router.post("/ngt-farms/submissions", async (req, res) => {
+    parse(empty, req.query);
+    if (!req.is("application/json")) throw new HttpError(415, "Send the form as JSON");
+    const body = parse(z.strictObject({ guard: bot, fields: z.unknown() }), req.body);
+    if (!timed(req, "contact", body.guard.formTicket, body.guard.website)) { res.sendStatus(204); return; }
+    const input = parseNgtFarmsSubmission(body.fields);
+    const ngtfRequest = hmac(key, "ngtf:request:" + input.idempotencyKey);
+    const ngtfPayload = hmac(key, JSON.stringify([input.form, input.data]));
+    const respond = (row: FormRow, created: boolean) => {
+      if (row.ngtfPayload !== ngtfPayload) throw new HttpError(409, "This submission has already been used. Start a new form.");
+      res.status(created ? 201 : 200).json({ success: true, data: { reference: row.reference, form: row.data.form } });
+    };
+    const prior = await forms().findOne({ ngtfRequest });
+    if (prior) { respond(prior, false); return; }
+    await ensureOpen("contact");
+    await limit(req, "ngtf:ip:hour", ip(req), 15, hour);
+    await limit(req, "ngtf:ip:day", ip(req), 40, day);
+    await captcha(req, "contact", body.guard.turnstileToken);
+    const settings = await siteSettings(config);
+    const now = new Date();
+    const _id = new ObjectId(), reference = await ngtFarmsReference(input.form);
+    const row: FormRow = {
+      _id, kind: "contact", reference, name: input.name, email: input.email, mobile: input.mobile, ngtfRequest, ngtfPayload,
+      data: {
+        ...input.data, form: input.form, enquiryType: ngtFarmsTopic, requestType: input.requestType, queue: input.queue,
+        sourcePage: ngtFarmsPath,
+        ...(input.sourceCta && { sourceCta: input.sourceCta }),
+        consentAt: now.toISOString(), consentVersion: ngtFarmsConsentVersion, consentWording: ngtFarmsConsent,
+      },
+      ngtfDelivery: initialNgtFarmsDelivery(config, settings.notifications, { email: input.email, data: input.data }, now),
+      status: "NEW", notes: "", version: 0, createdAt: now, updatedAt: now, deletedAt: null,
+    };
+    try { await forms().insertOne(row); }
+    catch (error) {
+      if (!duplicate(error)) throw error;
+      // the same request arrived twice at once: answer with the one that was saved
+      const existing = await forms().findOne({ ngtfRequest });
+      if (existing) { respond(existing, false); return; }
+      throw error;
+    }
+    await audit(req, "FORM_SUBMITTED", "contact", _id.toHexString(), undefined, { reference });
+    // Bell alert for staff who can read contact enquiries: reference and form only, no contact details
+    void pushNotification({
+      type: "ENQUIRY", title: "New NGT Farms request: " + input.requestType, team: ngtFarmsTopic, message: reference,
+      link: ngtFarmsInbox + "?open=" + _id.toHexString(), permission: "contact.read", entity: { collection: "forms", id: _id },
+    });
+    respond(row, true);
   });
 
   // Bharat Development & Govt. Welfare Schemes Expo (/event/bharat-development-welfare-schemes-expo): the nine enquiry forms
@@ -1055,7 +1113,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   });
 
   const topicFor = (kind: Kind) => kind === "contact"
-    ? z.enum([...contactTopics, ...awardsContactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, aviralGangaTopic, bdweTopic]).optional()
+    ? z.enum([...contactTopics, ...awardsContactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, ngtFarmsTopic, aviralGangaTopic, bdweTopic]).optional()
     : z.never().optional();
 
   for (const kind of csrfActions) {
@@ -1064,14 +1122,14 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       const query = parse(z.strictObject({ ...pagination, archived: z.enum(["true", "false"]).default("false"),
         status: z.enum(["NEW", "IN_PROGRESS", "CLOSED"]).optional(), topic: topicFor(kind) }), req.query);
       const filter = { kind, deletedAt: query.archived === "true" ? { $type: "date" as const } : null, ...(query.status && { status: query.status }),
-        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic, boeTopic, mbmaTopic, bdweTopic, aviralGangaTopic] } }) };
+        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic, boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic] } }) };
       const [total, items] = await Promise.all([forms().countDocuments(filter),
         forms().find(filter).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray()]);
       res.json({ total, items: items.map(item => show(item)) });
     });
     router.get(prefix + "/export", ...auth.requirePermission((kind + ".export") as Permission, "exportData"), async (req, res) => {
       const query = parse(z.strictObject({ ...pagination, topic: topicFor(kind) }), req.query);
-      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [boeTopic, mbmaTopic, bdweTopic, aviralGangaTopic] } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
+      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic] } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
       await audit(req, "FORM_EXPORTED", kind, undefined, undefined, { count: items.length });
       res.attachment(kind + ".csv").type("text/csv").send(["Reference,Name,Email,Phone,Status",
         ...items.map(item => [item.reference, item.name, item.email, item.mobile, item.status].map(csvCell).join(","))].join("\r\n"));

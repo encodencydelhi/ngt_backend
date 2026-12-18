@@ -17,6 +17,7 @@ import { boeDeliveryIndexes, startBoeNotifications } from "./src/secure/boeNotif
 import { ihexDeliveryIndexes, startIhexNotifications } from "./src/secure/ihexNotifications.ts";
 import { phweDeliveryIndexes, startPhweNotifications } from "./src/secure/phweNotifications.ts";
 import { mbmaDeliveryIndexes, startMbmaNotifications } from "./src/secure/mbmaNotifications.ts";
+import { ngtFarmsDeliveryIndexes, startNgtFarmsNotifications } from "./src/secure/ngtFarmsNotifications.ts";
 import { agDeliveryIndexes, startAviralGangaNotifications } from "./src/secure/aviralGangaNotifications.ts";
 import { bdweDeliveryIndexes, startBdweNotifications } from "./src/secure/bdweNotifications.ts";
 import { createIhweIntake } from "./src/secure/ihweIntake.ts";
@@ -218,6 +219,7 @@ export async function start() {
   if (config.IHEX_NOTIFICATIONS_ENABLED) await ihexDeliveryIndexes();
   if (config.PHWE_NOTIFICATIONS_ENABLED) await phweDeliveryIndexes();
   if (config.MBMA_NOTIFICATIONS_ENABLED) await mbmaDeliveryIndexes();
+  if (config.NGTF_NOTIFICATIONS_ENABLED) await ngtFarmsDeliveryIndexes();
   if (config.AG_NOTIFICATIONS_ENABLED) await agDeliveryIndexes();
   if (config.BDWE_NOTIFICATIONS_ENABLED) await bdweDeliveryIndexes();
   warmPosts();
@@ -228,6 +230,7 @@ export async function start() {
   server.once("close", startIhexNotifications(config));
   server.once("close", startPhweNotifications(config));
   server.once("close", startMbmaNotifications(config));
+  server.once("close", startNgtFarmsNotifications(config));
   server.once("close", startAviralGangaNotifications(config));
   server.once("close", startBdweNotifications(config));
   const stopAgritech = startAgritechNotifications(config);

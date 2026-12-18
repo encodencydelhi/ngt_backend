@@ -33,6 +33,7 @@ export const PROTECTED_APIS: ProtectedApi[] = [
   { key: "phwe", label: "Punjab Wellness Expo Forms", method: "POST", paths: [/^\/phwe\/2018\/submissions$/], display: "/phwe/2018/submissions", maxAttempts: 15, blockHours: 24 },
   { key: "aviral-ganga", label: "Aviral Ganga Forms", method: "POST", paths: [/^\/aviral-ganga\/submissions$/], display: "/aviral-ganga/submissions", maxAttempts: 15, blockHours: 24 },
   { key: "meri-beti", label: "Meri Beti Mera Abhiman Forms", method: "POST", paths: [/^\/meri-beti-mera-abhiman\/submissions$/], display: "/meri-beti-mera-abhiman/submissions", maxAttempts: 15, blockHours: 24 },
+  { key: "ngt-farms", label: "NGT Farms Forms", method: "POST", paths: [/^\/ngt-farms\/submissions$/], display: "/ngt-farms/submissions", maxAttempts: 15, blockHours: 24 },
   { key: "bdwe", label: "Bharat Development Expo Forms", method: "POST", paths: [/^\/bdwe\/submissions$/], display: "/bdwe/submissions", maxAttempts: 15, blockHours: 24 },
   { key: "tgmy", label: "Grand Master of Yoga Forms", method: "POST", paths: [/^\/tgmy\/(?:registrations|enquiries|updates)$/], display: "/tgmy/*", maxAttempts: 15, blockHours: 24 },
   { key: "bhagwat-katha", label: "Bhagwat Katha Forms", method: "POST", paths: [/^\/bhagwat-katha\/(?:updates|hosting|sewa)$/], display: "/bhagwat-katha/*", maxAttempts: 15, blockHours: 24 },

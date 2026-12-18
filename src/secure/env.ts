@@ -73,6 +73,11 @@ const schema = z.object({
   MBMA_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
   MBMA_STAFF_EMAIL: optional.pipe(z.email().optional()),
   MBMA_STAFF_WHATSAPP: optional.pipe(z.string().regex(/^\+[1-9]\d{7,14}$/).optional()),
+  // NGT Farms mission enquiries: acknowledgements and team alerts (src/secure/ngtFarmsNotifications.ts).
+  // The staff email falls back to FORM_NOTIFY_EMAIL until NGT confirms the queue recipients.
+  NGTF_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
+  NGTF_STAFF_EMAIL: optional.pipe(z.email().optional()),
+  NGTF_STAFF_WHATSAPP: optional.pipe(z.string().regex(/^\+[1-9]\d{7,14}$/).optional()),
   // Bharat Development & Govt. Welfare Schemes Expo enquiries (src/secure/bdweNotifications.ts); staff email falls back to FORM_NOTIFY_EMAIL
   BDWE_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
   BDWE_STAFF_EMAIL: optional.pipe(z.email().optional()),

@@ -1,0 +1,99 @@
+{
+  "farmer": {
+    "title": "NGT Farms Farmer Registration",
+    "intro": "Share your farming details and the areas where you seek support.",
+    "prefix": "FRM",
+    "queue": "Farmer support",
+    "submitLabel": "Submit Farmer Registration",
+    "formScreen": "17",
+    "confirmScreen": "18",
+    "fields": [
+      { "key": "name", "label": "Farmer / contact name", "control": "text", "required": true },
+      { "key": "mobile", "label": "Mobile number", "control": "tel", "required": true },
+      { "key": "email", "label": "Email address", "control": "email", "required": false },
+      { "key": "location", "label": "Village / District / State", "control": "text", "required": true },
+      { "key": "current_crops", "label": "Current crops / products", "control": "text", "required": true },
+      { "key": "primary_interest", "label": "Primary interest", "control": "select", "required": true,
+        "options": ["Organic farming", "Medicinal plant cultivation", "Soil health", "Modern technology", "Corporate or financial support", "Market access"] },
+      { "key": "farming_needs", "label": "Farming needs / message", "control": "textarea", "required": false }
+    ]
+  },
+  "activity": {
+    "title": "Training & Awareness Camp Enquiry",
+    "intro": "Tell us which agricultural training, awareness activity or camp you would like to request.",
+    "prefix": "TRN",
+    "queue": "Training and outreach",
+    "submitLabel": "Submit Training Enquiry",
+    "formScreen": "19",
+    "confirmScreen": "20",
+    "fields": [
+      { "key": "name", "label": "Full name", "control": "text", "required": true },
+      { "key": "organisation", "label": "Organisation / farmer group", "control": "text", "required": false },
+      { "key": "mobile", "label": "Mobile number", "control": "tel", "required": true },
+      { "key": "email", "label": "Email address", "control": "email", "required": false },
+      { "key": "location", "label": "Village / District / State", "control": "text", "required": true },
+      { "key": "programme_interest", "label": "Programme interest", "control": "select", "required": true,
+        "options": ["Organic farming", "Medicinal plant farming", "Soil health", "Modern technology", "Awareness camp", "Workshop / seminar", "Other"] },
+      { "key": "proposed_date", "label": "Proposed date (optional)", "control": "date", "required": false },
+      { "key": "participant_requirements", "label": "Participants / requirements", "control": "textarea", "required": true }
+    ]
+  },
+  "csr": {
+    "title": "Corporate Partnership Enquiry",
+    "intro": "Tell us how your organisation would like to collaborate with and support farmers.",
+    "prefix": "CSR",
+    "queue": "Corporate partnerships",
+    "submitLabel": "Submit Partnership Enquiry",
+    "formScreen": "21",
+    "confirmScreen": "22",
+    "fields": [
+      { "key": "name", "label": "Contact name", "control": "text", "required": true },
+      { "key": "organisation", "label": "Company / organisation", "control": "text", "required": true },
+      { "key": "designation", "label": "Designation", "control": "text", "required": false },
+      { "key": "mobile", "label": "Mobile number", "control": "tel", "required": true },
+      { "key": "email", "label": "Email address", "control": "email", "required": true },
+      { "key": "location", "label": "City / State", "control": "text", "required": true },
+      { "key": "partnership_interest", "label": "Partnership interest", "control": "select", "required": true,
+        "options": ["Potential financial support", "Technology and training", "Crop procurement", "Market connections", "CSR / sponsorship", "Other"] },
+      { "key": "proposal", "label": "Proposal / message", "control": "textarea", "required": true }
+    ]
+  },
+  "market": {
+    "title": "Market Linkage & Expo Enquiry",
+    "intro": "Share your produce or business interest to explore market connections and Bharat Organic Expo promotion.",
+    "prefix": "MKT",
+    "queue": "Market linkage / Expo",
+    "submitLabel": "Submit Market Enquiry",
+    "formScreen": "23",
+    "confirmScreen": "24",
+    "fields": [
+      { "key": "name", "label": "Farmer / business name", "control": "text", "required": true },
+      { "key": "mobile", "label": "Mobile number", "control": "tel", "required": true },
+      { "key": "email", "label": "Email address", "control": "email", "required": false },
+      { "key": "location", "label": "Village / District / State", "control": "text", "required": true },
+      { "key": "product_category", "label": "Produce / product category", "control": "text", "required": true },
+      { "key": "market_interest", "label": "Interest", "control": "select", "required": true,
+        "options": ["Domestic buyer linkage", "International market exposure", "Bharat Organic Expo promotion", "Medicinal plant buyers", "Corporate procurement", "Other"] },
+      { "key": "quantity_season_details", "label": "Quantity / season / details", "control": "textarea", "required": false }
+    ]
+  },
+  "donation": {
+    "title": "NGT Farms Donation Interest",
+    "intro": "Share your contribution interest. No payment is collected in this enquiry.",
+    "prefix": "DON",
+    "queue": "Donor relations",
+    "submitLabel": "Submit Donation Interest",
+    "formScreen": "25",
+    "confirmScreen": "26",
+    "fields": [
+      { "key": "name", "label": "Full name", "control": "text", "required": true },
+      { "key": "mobile", "label": "Mobile number", "control": "tel", "required": true },
+      { "key": "email", "label": "Email address", "control": "email", "required": true },
+      { "key": "location", "label": "City / State", "control": "text", "required": true },
+      { "key": "support_interest", "label": "Support interest", "control": "select", "required": true,
+        "options": ["Farmer training", "Organic cultivation", "Medicinal plant cultivation", "Soil health awareness", "General mission"] },
+      { "key": "indicative_amount_inr", "label": "Indicative amount (₹)", "control": "number", "required": false },
+      { "key": "message", "label": "Message", "control": "textarea", "required": false }
+    ]
+  }
+}
