@@ -47,6 +47,7 @@ export async function ayushIndexes() {
   await Promise.all([
     payments().createIndex({ applicationId: 1 }, { unique: true }),
     payments().createIndex({ receiptNumber: 1 }, { unique: true, sparse: true }),
+    payments().createIndex({ orderId: 1 }, { sparse: true }),
     intake().createIndex({ kind: 1, "ayush.stage": 1, deletedAt: 1 }),
   ]);
 }
@@ -319,12 +320,11 @@ export function createAyushOps(config: Config, auth: ReturnType<typeof createAut
     const details = { amountPaise: payment.amountPaise, transactionRef: payment.transactionRef, paidOn: payment.paidOn, receiptNumber, method: payment.method };
     const out = message.paymentReceipt(row, details, c.phone);
     const team = config.FORM_NOTIFY_EMAIL;
-    // the WhatsApp says "your receipt has been emailed", so it goes only after the receipt email went out
     const receipt = c.visitorEmail && row.email ? await sendLetter(config, row.email, out.email).then(() => true, () => false) : false;
     if (receipt) await payments().updateOne({ _id: payment._id }, { $set: { receiptEmailedAt: new Date() } });
     const sent = await deliver(updated, [
       ["Receipt email to provider", async () => receipt],
-      ["WhatsApp to provider", receipt && whatsapp(row, out.whatsapp, "ayush:payment-received", c.visitorWhatsApp)],
+      ["WhatsApp to provider", whatsapp(row, out.whatsapp, "ayush:payment-received", c.visitorWhatsApp)],
       ["Email to accounts team", c.teamEmail && Boolean(team) && email(team!, message.accountsVerified(row, details, adminLink("ayushProvider", row)))],
     ]);
     void pushNotification({ type: "AYUSH", title: "Ayush Mitra registration payment verified", team: "Ayush Mitra",

@@ -164,18 +164,27 @@ export async function sendWhatsApp(config: Config, phone: string, text: string, 
     url.searchParams.set("apikey", config.OPUS_API_KEY);
     url.searchParams.set("mobile", number);
     url.searchParams.set("msg", text);
-    const response = await fetch(url, { method: "GET", redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS) });
-    const body = await response.text();
-    let data: Record<string, unknown> | null = null;
-    try { data = JSON.parse(body); } catch { /* handled below */ }
-    // Opus answers with JSON; HTTP 200 with a status of false, failed, error or 0 still means nothing was sent.
-    const status = String(data?.status ?? data?.Status ?? data?.success ?? "").toLowerCase();
-    if (!response.ok || !data || ["false", "failed", "fail", "error", "0"].includes(status)) {
-      log.warn({ event: "whatsapp_not_sent", label, to: masked(number), httpStatus: response.status });
-      return false;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const response = await fetch(url, { method: "GET", redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS) });
+      if (response.status === 429 && attempt < 2) {
+        const retryAfter = Number(response.headers.get("retry-after"));
+        const delayMs = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1000, 10_000) : 1000 * 2 ** attempt;
+        await new Promise(resolve => setTimeout(resolve, delayMs));
+        continue;
+      }
+      const body = await response.text();
+      let data: Record<string, unknown> | null = null;
+      try { data = JSON.parse(body); } catch { /* handled below */ }
+      // Opus answers with JSON; HTTP 200 with a status of false, failed, error or 0 still means nothing was sent.
+      const status = String(data?.status ?? data?.Status ?? data?.success ?? "").toLowerCase();
+      if (!response.ok || !data || ["false", "failed", "fail", "error", "0"].includes(status)) {
+        log.warn({ event: "whatsapp_not_sent", label, to: masked(number), httpStatus: response.status });
+        return false;
+      }
+      log.info({ event: "whatsapp_sent", label, to: masked(number) });
+      return true;
     }
-    log.info({ event: "whatsapp_sent", label, to: masked(number) });
-    return true;
+    return false;
   } catch {
     log.warn({ event: "whatsapp_unreachable", label, to: masked(number) });
     return false;
