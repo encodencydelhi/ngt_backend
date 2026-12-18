@@ -107,6 +107,18 @@ export async function secureIndexes() {
   ]);
 }
 
+export interface SystemAuditContext {
+  systemActor: string;
+  ip?: string;
+}
+
+export async function auditSystem(ctx: SystemAuditContext, action: string, entityType: string, entityId?: string, before?: unknown, after?: unknown) {
+  await audits().insertOne({
+    actorName: ctx.systemActor,
+    action, entityType, entityId, ip: ctx.ip ?? "system", at: new Date(), before, after,
+  });
+}
+
 export async function audit(req: Request, action: string, entityType: string, entityId?: string, before?: unknown, after?: unknown) {
   const actor = req.res?.locals.actor as Staff | undefined;
   await audits().insertOne({

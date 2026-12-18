@@ -9,7 +9,7 @@ import type { createAuth } from "./auth.ts";
 import { compareSecret, packSecret, readableReference, sha256, unpackSecret } from "./crypto.ts";
 import { HttpError, parse } from "./http.ts";
 import { ip, limit } from "./rate.ts";
-import { audit, database, live } from "./store.ts";
+import { audit, auditSystem, database, live, type SystemAuditContext } from "./store.ts";
 import { email, mobile, name, objectId, opaqueToken, pan, pagination, text } from "./validation.ts";
 import { sendLetter } from "./mail.ts";
 import { alertTeam, sendWhatsApp } from "./whatsapp.ts";
@@ -280,7 +280,7 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     };
   }
 
-  async function capture(req: Request, record: Donation, payment: GatewayPayment) {
+  async function capture(req: Request | SystemAuditContext, record: Donation, payment: GatewayPayment) {
     if (payment.currency !== "INR" || payment.amount !== record.amountPaise || payment.status !== "captured") return false;
     if (record.frequency === "one-time") {
       if (!record.orderId || record.orderId !== payment.order_id) throw new HttpError(400, "Payment does not match donation");
@@ -313,7 +313,11 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
         result = { ...result, receipt: `${baseReceipt}-${randomUUID().slice(0, 4).toUpperCase()}` };
       }
     }
-    await audit(req, "DONATION_PAYMENT_CONFIRMED", "donation", record._id.toHexString(), undefined, { amountPaise: payment.amount, receipt: result.receipt });
+    if ("systemActor" in req) {
+      await auditSystem(req, "DONATION_PAYMENT_CONFIRMED", "donation", record._id.toHexString(), undefined, { amountPaise: payment.amount, receipt: result.receipt });
+    } else {
+      await audit(req, "DONATION_PAYMENT_CONFIRMED", "donation", record._id.toHexString(), undefined, { amountPaise: payment.amount, receipt: result.receipt });
+    }
     sendReceipts(record, result, true);
     void pushNotification({
       type: "DONATION", title: "New donation received", team: "Accounts",
@@ -755,12 +759,17 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
   });
 
   // Reconciliation job: finds stale PENDING orders, queries Razorpay, and settles or expires them.
-  // Uses a MongoDB lock with unique owner token so only one instance runs at a time.
-  function startDonationReconciliation() {
-    if (!provider.configured) return () => { };
+  // Uses a MongoDB lock with unique owner token and expiry so only one instance runs at a time.
+  // Policy on all-failed attempts: if Razorpay reports no captured and no authorized/created/pending
+  // payments after the 24h window (e.g., all attempts failed or none started), mark EXPIRED —
+  // consistent with the payment.failed webhook handler.
+  async function reconcilePendingDonations() {
+    if (!provider.configured) return;
     const lockId = "donation-reconciliation-lock";
     const owner = randomUUID();
-    const run = async () => {
+    const systemCtx: SystemAuditContext = { systemActor: "System (Reconciliation)", ip: "system" };
+    let lockAcquired = false;
+    try {
       const now = new Date();
       try {
         const gotLock = await database().collection<{ _id: string; owner: string; expiresAt: Date }>("ngt_locks").findOneAndUpdate(
@@ -769,91 +778,99 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
           { upsert: true, returnDocument: "after" }
         );
         if (!gotLock || gotLock.owner !== owner) return;
-        const staleCutoff = new Date(now.getTime() - 24 * 60 * 60_000);
-        const staleDonations = await donations().find({
-          status: "PENDING",
-          createdAt: { $lt: staleCutoff },
-          deletedAt: null,
-          $or: [{ orderId: { $exists: true } }, { subscriptionId: { $exists: true } }],
-        }).toArray();
-        for (const record of staleDonations) {
-          try {
-            let hasCaptured = false;
-            let hasAuthorizedOrPending = false;
-            let apiSucceeded = false;
-            if (record.orderId) {
-              let list: { items: GatewayPayment[] } | null = null;
-              try {
-                list = await provider.call("/orders/" + encodeURIComponent(record.orderId) + "/payments",
-                  z.object({ items: z.array(paymentShape) }));
-                apiSucceeded = true;
-              } catch {
-                // Razorpay API failure: skip this record, retry next run
-                log.warn({ event: "donation_reconciliation_api_error", donationId: record._id.toHexString(), orderId: record.orderId });
-                continue;
-              }
-              for (const item of list?.items ?? []) {
-                if (item.status === "captured") hasCaptured = true;
-                else if (["authorized", "created", "pending"].includes(item.status)) hasAuthorizedOrPending = true;
-              }
-              if (hasCaptured) {
-                const captured = list!.items.find((item: GatewayPayment) => item.status === "captured")!;
-                try {
-                  // Use a minimal request-like object for audit/capture that satisfies the function signature
-                  const systemReq = { res: { locals: { actor: { _id: new ObjectId("000000000000000000000000") } } } } as unknown as Request;
-                  await capture(systemReq, record, captured);
-                } catch (err) {
-                  log.error({ event: "donation_reconciliation_capture_failed", donationId: record._id.toHexString(), err: err instanceof Error ? err.message : String(err) });
-                  // Keep PENDING; do not expire
-                }
-              } else if (!hasAuthorizedOrPending && apiSucceeded) {
-                // No captured, no authorized/pending payments, API succeeded => expire
-                await donations().updateOne(
-                  { _id: record._id, status: "PENDING" },
-                  { $set: { status: "EXPIRED", updatedAt: new Date() }, $inc: { version: 1 } }
-                );
-                const systemReq = { res: { locals: { actor: { _id: new ObjectId("000000000000000000000000") } } } } as unknown as Request;
-                await audit(systemReq, "DONATION_EXPIRED", "donation", record._id.toHexString());
-              }
-              // If hasAuthorizedOrPending or !apiSucceeded: leave untouched (already handled)
-            } else if (record.subscriptionId) {
-              // Check subscription status first
-              let subscription: { status: string } | null = null;
-              try {
-                subscription = await provider.call("/subscriptions/" + encodeURIComponent(record.subscriptionId),
-                  z.object({ status: z.string() }));
-              } catch {
-                log.warn({ event: "donation_reconciliation_subscription_api_error", donationId: record._id.toHexString(), subscriptionId: record.subscriptionId });
-                continue;
-              }
-              const cancelledStatuses = ["cancelled", "expired", "halted", "completed"];
-              if (cancelledStatuses.includes((subscription?.status ?? "").toLowerCase())) {
-                // Subscription is terminal and no payment was captured => expire
-                await donations().updateOne(
-                  { _id: record._id, status: "PENDING" },
-                  { $set: { status: "EXPIRED", updatedAt: new Date() }, $inc: { version: 1 } }
-                );
-                const systemReq = { res: { locals: { actor: { _id: new ObjectId("000000000000000000000000") } } } } as unknown as Request;
-                await audit(systemReq, "DONATION_EXPIRED", "donation", record._id.toHexString());
-              }
-              // Active/created/pending subscription => leave untouched
-            }
-          } catch (err) {
-            log.error({ event: "donation_reconciliation_record_error", donationId: record._id.toHexString(), err: err instanceof Error ? err.message : String(err) });
-          }
-        }
-      } finally {
-        // Release only our own lock
-        await database().collection<{ _id: string; owner: string; expiresAt?: Date }>("ngt_locks").updateOne(
-          { _id: lockId, owner },
-          { $unset: { expiresAt: 1, owner: 1 } }
-        );
+        lockAcquired = true;
+      } catch (err) {
+        if (isDuplicate(err)) return; // Another instance holds the lock; skip this run
+        throw err;
       }
-    };
-    const timer = setInterval(run, 60 * 60_000);
+      const staleCutoff = new Date(now.getTime() - 24 * 60 * 60_000);
+      const staleDonations = await donations().find({
+        status: "PENDING",
+        createdAt: { $lt: staleCutoff },
+        deletedAt: null,
+        $or: [{ orderId: { $exists: true } }, { subscriptionId: { $exists: true } }],
+      }).toArray();
+      for (const record of staleDonations) {
+        try {
+          if (record.orderId) {
+            let list: { items: GatewayPayment[] } | null = null;
+            try {
+              list = await provider.call("/orders/" + encodeURIComponent(record.orderId) + "/payments",
+                z.object({ items: z.array(paymentShape) }));
+            } catch {
+              log.warn({ event: "donation_reconciliation_api_error", donationId: record._id.toHexString(), orderId: record.orderId });
+              continue;
+            }
+            if (!list || !Array.isArray(list.items)) {
+              log.warn({ event: "donation_reconciliation_empty_response", donationId: record._id.toHexString(), orderId: record.orderId });
+              continue;
+            }
+            let capturedPayment: GatewayPayment | undefined;
+            let hasAuthorizedOrPending = false;
+            for (const item of list.items) {
+              if (item.status === "captured" && !capturedPayment) capturedPayment = item;
+              else if (["authorized", "created", "pending"].includes(item.status)) hasAuthorizedOrPending = true;
+            }
+            if (capturedPayment) {
+              try {
+                await capture(systemCtx, record, capturedPayment);
+              } catch (err) {
+                log.error({ event: "donation_reconciliation_capture_failed", donationId: record._id.toHexString(), err: err instanceof Error ? err.message : String(err) });
+              }
+            } else if (!hasAuthorizedOrPending) {
+              await donations().updateOne(
+                { _id: record._id, status: "PENDING" },
+                { $set: { status: "EXPIRED", updatedAt: new Date() }, $inc: { version: 1 } }
+              );
+              await auditSystem(systemCtx, "DONATION_EXPIRED", "donation", record._id.toHexString());
+            }
+          } else if (record.subscriptionId) {
+            let subscription: { status: string } | null = null;
+            try {
+              subscription = await provider.call("/subscriptions/" + encodeURIComponent(record.subscriptionId),
+                z.object({ status: z.string() }));
+            } catch {
+              log.warn({ event: "donation_reconciliation_subscription_api_error", donationId: record._id.toHexString(), subscriptionId: record.subscriptionId });
+              continue;
+            }
+            if (!subscription || typeof subscription.status !== "string") {
+              log.warn({ event: "donation_reconciliation_subscription_empty", donationId: record._id.toHexString(), subscriptionId: record.subscriptionId });
+              continue;
+            }
+            const terminalStatuses = ["cancelled", "expired", "halted"];
+            if (terminalStatuses.includes(subscription.status.toLowerCase())) {
+              await donations().updateOne(
+                { _id: record._id, status: "PENDING" },
+                { $set: { status: "EXPIRED", updatedAt: new Date() }, $inc: { version: 1 } }
+              );
+              await auditSystem(systemCtx, "DONATION_EXPIRED", "donation", record._id.toHexString());
+            }
+          }
+        } catch (err) {
+          log.error({ event: "donation_reconciliation_record_error", donationId: record._id.toHexString(), err: err instanceof Error ? err.message : String(err) });
+        }
+      }
+    } catch (err) {
+      log.error({ event: "donation_reconciliation_error", err: err instanceof Error ? err.message : String(err) });
+    } finally {
+      if (lockAcquired) {
+        try {
+          await database().collection<{ _id: string; owner: string; expiresAt?: Date }>("ngt_locks").updateOne(
+            { _id: lockId, owner },
+            { $unset: { expiresAt: 1, owner: 1 } }
+          );
+        } catch (err) {
+          log.error({ event: "donation_reconciliation_unlock_error", err: err instanceof Error ? err.message : String(err) });
+        }
+      }
+    }
+  }
+
+  function startDonationReconciliation() {
+    if (!provider.configured) return () => { };
+    const timer = setInterval(() => { void reconcilePendingDonations(); }, 60 * 60_000);
     timer.unref();
-    // Initial run wrapped to never throw
-    run().catch(err => log.error({ event: "donation_reconciliation_initial_error", err: err instanceof Error ? err.message : String(err) }));
+    void reconcilePendingDonations();
     return () => clearInterval(timer);
   }
 
@@ -911,5 +928,5 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     return () => clearInterval(timer);
   }
 
-  return { router, webhook, startDonationReconciliation, startDonationReceiptWorker };
+  return { router, webhook, startDonationReconciliation, reconcilePendingDonations, startDonationReceiptWorker };
 }
