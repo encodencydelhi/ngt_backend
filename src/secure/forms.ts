@@ -35,6 +35,7 @@ import { mbmaConsent, mbmaConsentVersion, mbmaInbox, mbmaReference, mbmaTopic, p
 import { initialMbmaDelivery, type MbmaDelivery } from "./mbmaNotifications.ts";
 import { ngtFarmsConsent, ngtFarmsConsentVersion, ngtFarmsInbox, ngtFarmsPath, ngtFarmsReference, ngtFarmsTopic, parseNgtFarmsSubmission } from "./ngtFarmsIntake.ts";
 import { initialNgtFarmsDelivery, type NgtFarmsDelivery } from "./ngtFarmsNotifications.ts";
+import { icaConsent, icaInbox, icaTopic, parseIcaSubmission } from "./icaIntake.ts";
 import { aviralGangaConsent, aviralGangaConsentVersion, aviralGangaInbox, aviralGangaTopic, parseAviralGangaSubmission } from "./aviralGangaIntake.ts";
 import { dispatchAviralGangaNotifications, initialAgDelivery, type AgDelivery } from "./aviralGangaNotifications.ts";
 import { bdweConsent, bdweConsentVersion, bdweDisplayName, bdweFileAllowed, bdweInbox, bdweMultipart, bdweReference, bdweTopic, bdweWhatsAppConsent, parseBdweSubmission } from "./bdweIntake.ts";
@@ -190,6 +191,7 @@ type FormRow = {
   mbmaDelivery?: MbmaDelivery;
   ngtfRequest?: string; ngtfPayload?: string;
   ngtfDelivery?: NgtFarmsDelivery;
+  icaRequest?: string; icaPayload?: string;
   agRequest?: string; agPayload?: string;
   agDelivery?: AgDelivery;
   bdweRequest?: string; bdwePayload?: string;
@@ -216,6 +218,7 @@ export async function formIndexes() {
     forms().createIndex({ phweRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ mbmaRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ ngtfRequest: 1 }, { unique: true, sparse: true }),
+    forms().createIndex({ icaRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ agRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ bdweRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ boePhoneDate: 1 }, { unique: true, sparse: true }),
@@ -283,6 +286,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   function show(row: FormRow, detail = false) {
     return { id: row._id, reference: row.reference, name: row.name, email: row.email, mobile: row.mobile,
       status: row.status, notes: row.notes, version: row.version, createdAt: row.createdAt, deletedAt: row.deletedAt,
+      ...(row.data?.enquiryType === icaTopic && { requestType: row.data.requestType }),
       ...(detail && { data: (row.boeDelivery || row.ihexDelivery || row.phweDelivery || row.mbmaDelivery || row.ngtfDelivery || row.agDelivery || row.bdweDelivery)
         ? { ...row.data, ...Object.fromEntries(Object.entries(row.boeDelivery ?? row.ihexDelivery ?? row.phweDelivery ?? row.mbmaDelivery ?? row.ngtfDelivery ?? row.agDelivery ?? row.bdweDelivery ?? {})
           .map(([channel, delivery]) => [channel + "Delivery", delivery.state])) }
@@ -459,6 +463,55 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     void pushNotification({
       type: "ENQUIRY", title: "New IHEX 2027 " + input.requestType, team: ihexTopic, message: reference,
       link: ihexInbox + "?open=" + _id.toHexString(), permission: "contact.read", entity: { collection: "forms", id: _id },
+    });
+    respond(row, true);
+  });
+
+  router.post("/indian-folk-tribal-art/submissions", async (req, res) => {
+    parse(empty, req.query);
+    if (!req.is("application/json")) throw new HttpError(415, "Send the form as JSON");
+    const body = parse(z.strictObject({ guard: bot, fields: z.unknown() }), req.body);
+    if (!timed(req, "contact", body.guard.formTicket, body.guard.website)) { res.sendStatus(204); return; }
+
+    const { form, idempotencyKey, definition, data } = parseIcaSubmission(body.fields);
+    const { name, phone, email, ...fields } = data;
+    const icaRequest = hmac(key, "ica:request:" + idempotencyKey);
+    const icaPayload = hmac(key, JSON.stringify([form, data]));
+    const respond = (row: FormRow, created: boolean) => {
+      if (row.icaPayload !== icaPayload) throw new HttpError(409, "This submission has already been used. Start a new form.");
+      res.status(created ? 201 : 200).json({ success: true, data: { reference: row.reference, form } });
+    };
+    const prior = await forms().findOne({ icaRequest });
+    if (prior) { respond(prior, false); return; }
+
+    await ensureOpen("contact");
+    await limit(req, "ica:ip:hour", ip(req), 15, hour);
+    await limit(req, "ica:ip:day", ip(req), 40, day);
+    await captcha(req, "contact", body.guard.turnstileToken);
+
+    const _id = new ObjectId(), now = new Date();
+    const reference = readableReference("ICA-" + definition.prefix, _id.toHexString(), now);
+    const row: FormRow = {
+      _id, kind: "contact", reference, name, email: email ?? "", mobile: phone, icaRequest, icaPayload,
+      data: {
+        ...fields, form, requestType: definition.title, enquiryType: icaTopic,
+        consentAt: now.toISOString(), consentVersion: "ica-v1", consentWording: icaConsent,
+      },
+      status: "NEW", notes: "", version: 0, createdAt: now, updatedAt: now, deletedAt: null,
+    };
+    try { await forms().insertOne(row); }
+    catch (error) {
+      if (!duplicate(error)) throw error;
+      const existing = await forms().findOne({ icaRequest });
+      if (!existing) throw error;
+      respond(existing, false);
+      return;
+    }
+
+    await audit(req, "FORM_SUBMITTED", "contact", _id.toHexString(), undefined, { reference });
+    void pushNotification({
+      type: "ENQUIRY", title: "ICA: " + definition.title, team: icaTopic, message: reference,
+      link: icaInbox + "?open=" + _id.toHexString(), permission: "contact.read", entity: { collection: "forms", id: _id },
     });
     respond(row, true);
   });
@@ -1113,7 +1166,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   });
 
   const topicFor = (kind: Kind) => kind === "contact"
-    ? z.enum([...contactTopics, ...awardsContactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, ngtFarmsTopic, aviralGangaTopic, bdweTopic]).optional()
+    ? z.enum([...contactTopics, ...awardsContactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, ngtFarmsTopic, aviralGangaTopic, bdweTopic, icaTopic]).optional()
     : z.never().optional();
 
   for (const kind of csrfActions) {
@@ -1122,14 +1175,14 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       const query = parse(z.strictObject({ ...pagination, archived: z.enum(["true", "false"]).default("false"),
         status: z.enum(["NEW", "IN_PROGRESS", "CLOSED"]).optional(), topic: topicFor(kind) }), req.query);
       const filter = { kind, deletedAt: query.archived === "true" ? { $type: "date" as const } : null, ...(query.status && { status: query.status }),
-        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic, boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic] } }) };
+        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic, boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic] } }) };
       const [total, items] = await Promise.all([forms().countDocuments(filter),
         forms().find(filter).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray()]);
       res.json({ total, items: items.map(item => show(item)) });
     });
     router.get(prefix + "/export", ...auth.requirePermission((kind + ".export") as Permission, "exportData"), async (req, res) => {
       const query = parse(z.strictObject({ ...pagination, topic: topicFor(kind) }), req.query);
-      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic] } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
+      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic] } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
       await audit(req, "FORM_EXPORTED", kind, undefined, undefined, { count: items.length });
       res.attachment(kind + ".csv").type("text/csv").send(["Reference,Name,Email,Phone,Status",
         ...items.map(item => [item.reference, item.name, item.email, item.mobile, item.status].map(csvCell).join(","))].join("\r\n"));

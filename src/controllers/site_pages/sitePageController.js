@@ -10,6 +10,7 @@ import {
 } from "../../models/site_pages/sitePageDefaults.js";
 import { AROGYA_SANGOSHTHI_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsArogyaSangoshthi.js";
 import { THE_YOGSHALA_EXPO_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsTheYogshalaExpo.js";
+import { INDIAN_FOLK_TRIBAL_ART_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsIndianFolkTribalArt.js";
 import { normalize } from "../../secure/validation.ts";
 import { HttpError, parse } from "../../secure/http.ts";
 import { audit } from "../../secure/store.ts";
@@ -463,6 +464,10 @@ function sendPage(doc, res, editor = false) {
   delete data.defaults;
   for (const meta of data.definition?.sections ?? []) {
     const section = data.sections?.[meta.key];
+    if (!editor && data.key === INDIAN_FOLK_TRIBAL_ART_PAGE_KEY && section?.isActive === false) {
+      data.sections[meta.key] = { isActive: false };
+      continue;
+    }
     if (section) sanitizeSectionRichText(section, meta);
   }
   if (!editor) {
