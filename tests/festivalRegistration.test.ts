@@ -23,6 +23,7 @@ const site = "http://localhost:3002";
 const raw = () => randomBytes(32).toString("hex");
 const gatewayOrigin = "https://payments.example.invalid";
 const config = loadConfig({
+  WEBSITE_URL: "https://site.example.test",
   NODE_ENV: "test", HOST: "127.0.0.1", PORT: "8000", MONGO_URL: "mongodb://localhost/unused",
   ADMIN_ORIGIN: "http://localhost:3003", CORS_ORIGINS: site + ",http://localhost:3003", TRUST_PROXY: "0", COOKIE_NAME: "ngt-festival-test",
   COOKIE_SECURE: "false", COOKIE_SAME_SITE: "strict", ACCESS_TOKEN_KEY: raw(), DATA_ENCRYPTION_KEY: raw(),
@@ -79,9 +80,12 @@ const setWindow = (opensAt: string, closesAt: string) => pages().updateOne({ key
   { $set: { "sections.upcoming.registrationOpensAt": opensAt, "sections.upcoming.registrationClosesAt": closesAt } });
 
 test("filmmaker registration: window, one paid fee and receipt, then film submission", async () => {
-  // the page is seeded with the approved window (1 January to 1 June 2027, India time)
-  assert.equal((await get("/site-pages/arogyaFilmFestival")).status, 200);
-  const page = await pages().findOne({ key: "arogyaFilmFestival" });
+  // The approved default window is available without seeding on GET. Persist it with an authorized CMS write.
+  const response = await get("/site-pages/arogyaFilmFestival");
+  assert.equal(response.status, 200);
+  const { data: page } = await response.json();
+  assert.equal(await pages().findOne({ key: "arogyaFilmFestival" }), null);
+  assert.equal((await admin("PUT", "/site-pages/arogyaFilmFestival/section/upcoming", page.sections.upcoming)).status, 200);
   assert.equal(page?.sections.upcoming.registrationOpensAt, "2027-01-01T00:00:00+05:30");
   assert.equal(page?.sections.upcoming.registrationClosesAt, "2027-06-02T00:00:00+05:30");
   // editors cannot close the window before it opens

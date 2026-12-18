@@ -10,7 +10,10 @@ import {
 export function createAboutPageRoutes(auth) {
   const router = express.Router();
 
-  router.get("/", getAboutPage);
+  router.get("/", async (req, res, next) => {
+    if (req.get("Authorization")) await auth.loadIdentity(req, res);
+    return getAboutPage(req, res, next);
+  });
   router.put(
     "/section/:sectionKey",
     ...auth.requirePermission("settings.update"),

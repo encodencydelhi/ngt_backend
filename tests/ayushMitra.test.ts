@@ -21,6 +21,7 @@ import { createApp } from "../server.js";
 const site = "http://localhost:3002";
 const raw = () => randomBytes(32).toString("hex");
 const config = loadConfig({
+  WEBSITE_URL: "https://site.example.test",
   NODE_ENV: "test", HOST: "127.0.0.1", PORT: "8000", MONGO_URL: "mongodb://localhost/unused",
   ADMIN_ORIGIN: "http://localhost:3003", CORS_ORIGINS: site + ",http://localhost:3003", TRUST_PROXY: "0", COOKIE_NAME: "ngt-test",
   COOKIE_SECURE: "false", COOKIE_SAME_SITE: "strict", ACCESS_TOKEN_KEY: raw(), DATA_ENCRYPTION_KEY: raw(),
@@ -128,9 +129,8 @@ test("service requests and provider registrations are stored, validated and show
 });
 
 test("the CMS page is served with every section, and unknown pages are not", async () => {
-  // a new page is created in the database the first time an admin opens Pages & CMS; until then the website
-  // uses its built-in copy of the same content
-  assert.equal((await fetch(base + "/site-pages/ayushMitra")).status, 404);
+  // A missing stored page serves the same default content without creating a database record.
+  assert.equal((await fetch(base + "/site-pages/ayushMitra")).status, 200);
   const list = await (await admin("/site-pages")).json();
   assert.ok(list.data.some((item: { key: string; path: string }) => item.key === "ayushMitra" && item.path === "/activities/missions/ayush-mitra"));
   const response = await fetch(base + "/site-pages/ayushMitra");
@@ -237,12 +237,15 @@ test("existing objective, initiative and album routes have Pages & CMS editors",
   const hidden = await publicPage();
   assert.equal(hidden.publish.status, "Draft");
   assert.deepEqual(hidden.sections, {});
+  const publicObjectives = (await (await fetch(base + "/objectives")).json()).data;
+  assert.ok(!publicObjectives.some((row: { _id: string }) => row._id === objectiveId.toHexString()));
 });
 
 test("templates: confirmations never promise an appointment and work without an email", () => {
   const record: FormRecord = { kind: "ayush", reference: "AYM-TEST-1", name: "Ananya Sharma", email: "", mobile: "+919812345678",
     data: { service: "Yoga", area: "Ghaziabad", format: "", notes: "Saturday", consentShare: true, whatsappOptIn: true }, createdAt: new Date() };
-  const team = teamLetter(record, "http://localhost:3003");
+  const team = teamLetter(record, config.ADMIN_ORIGIN);
+  assert.equal(team.spec.buttons?.find(button => button.label === "Open in Admin")?.href, config.ADMIN_ORIGIN + "/forms/ayush");
   assert.equal(team.replyTo, undefined);
   assert.equal(team.spec.buttons?.[0].href, "tel:+919812345678");
   assert.equal(team.subject, "New service request · Yoga · AYM-TEST-1");
@@ -253,7 +256,7 @@ test("templates: confirmations never promise an appointment and work without an 
   assert.match(visitor.spec.next?.text ?? "", /appointment is not yet confirmed/);
   const timed = { ...record, email: "ananya@example.com", data: { ...record.data, preferredDate: "2027-01-21", preferredTime: "10:00" } };
   assert.match(visitorLetter(timed).spec.intro?.[0] ?? "", /in Ghaziabad\. Your preferred time is 21 January 2027 at 10:00 a\.m\. IST\.$/);
-  assert.match(teamLetter(timed, "x").spec.intro?.[0] ?? "", /Preferred time is 21 January 2027 at 10:00 a\.m\. IST\.$/);
+  assert.match(teamLetter(timed, config.ADMIN_ORIGIN).spec.intro?.[0] ?? "", /Preferred time is 21 January 2027 at 10:00 a\.m\. IST\.$/);
   assert.match(formVisitorWhatsApp({ ...timed, data: { ...timed.data, preferredTime: "17:30" } }) ?? "", /Preferred time: 21 January 2027 at 5:30 p\.m\. IST/);
   const home = visitorLetter({ ...record, email: "ananya@example.com", data: { ...record.data, format: "Home visit" } });
   assert.match(home.spec.intro?.[0] ?? "", /an at-home yoga session in Ghaziabad/);
@@ -267,7 +270,7 @@ test("templates: confirmations never promise an appointment and work without an 
   assert.match(whatsapp, /This is not a confirmed booking/);
   assert.match(whatsapp, /Any available format/);
   assert.doesNotMatch(whatsapp, /Saturday/); // the visitor's own free text is never echoed back
-  const alert = formTeamWhatsApp(record, "http://localhost:3003");
+  const alert = formTeamWhatsApp(record, config.ADMIN_ORIGIN);
   assert.match(alert, /NEW AYUSH MITRA SERVICE REQUEST/);
   assert.match(alert, /\/forms\/ayush$/m);
   assert.doesNotMatch(alert, /98123/); // customer phone numbers stay out of WhatsApp alerts
@@ -276,7 +279,7 @@ test("templates: confirmations never promise an appointment and work without an 
   assert.match(provider, /profile is not active yet/);
   const applied = visitorLetter({ ...record, kind: "ayushProvider", email: "kavita@example.com", data: { services: "Yoga", area: "Ghaziabad" } });
   assert.equal(applied.subject, "Your Ayush Mitra application has been received | AYM-TEST-1");
-  const providerTeam = teamLetter({ ...record, kind: "ayushProvider", name: "Kavita Rao", data: { services: "yoga", area: "Ghaziabad" } }, "http://localhost:3003");
+  const providerTeam = teamLetter({ ...record, kind: "ayushProvider", name: "Kavita Rao", data: { services: "yoga", area: "Ghaziabad" } }, config.ADMIN_ORIGIN);
   assert.equal(providerTeam.subject, "New provider application · Kavita Rao · AYM-TEST-1");
   assert.match(providerTeam.spec.intro?.[0] ?? "", /Kavita Rao has applied to join Ayush Mitra as a yoga provider serving Ghaziabad\./);
 });

@@ -10,7 +10,7 @@ import {
 } from "../../controllers/seo/seo.controller.js";
 import { generateSeo } from "../../controllers/seo/seoGenerate.controller.js";
 
-export function createSeoRoutes(auth) {
+export function createSeoRoutes(auth, config) {
   const router = express.Router();
 
   // Create - with file uploads and image validation
@@ -26,11 +26,14 @@ export function createSeoRoutes(auth) {
   );
 
   // Auto-generate SEO from the page's CMS content (OpenAI when configured); nothing is saved
-  router.post("/generate", ...auth.requirePermission("settings.update"), express.json({ limit: "64kb" }), generateSeo);
+  router.post("/generate", ...auth.requirePermission("settings.update"), express.json({ limit: "64kb" }), (req, res, next) => generateSeo(req, res, next, config));
 
   // Read
   router.get("/", ...auth.requirePermission("settings.update"), getAllSeo);
-  router.get("/page/:path", getSeoByPath);
+  router.get("/page/:path", async (req, res, next) => {
+    if (req.get("Authorization")) await auth.loadIdentity(req, res);
+    return getSeoByPath(req, res, next);
+  });
   router.get("/:id", ...auth.requirePermission("settings.update"), getSeoById);
 
   // Update - with file uploads and image validation

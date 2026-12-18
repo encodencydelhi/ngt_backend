@@ -171,6 +171,7 @@
 
 import Seo from "../../models/seo/seo.model.js";
 import SitePage from "../../models/site_pages/sitePageModel.js";
+import AboutPage from "../../models/about_us/aboutPageModel.js";
 import { SITE_PAGE_DEFAULTS } from "../../models/site_pages/sitePageDefaults.js";
 import cloudinary from "../../config/cloudinary.js";
 import { audit } from "../../secure/store.ts";
@@ -185,6 +186,24 @@ function validateOpenGraphImage(url, pagePath) {
   validateCloudinaryUrl(url);
 }
 
+function validateSeoId(id) {
+  if (typeof id !== "string" || !/^[a-f\d]{24}$/i.test(id)) throw new HttpError(400, "Invalid SEO record ID");
+}
+
+function validateSeoBody(body, fields) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) throw new HttpError(400, "Invalid SEO request");
+  for (const [key, value] of Object.entries(body)) {
+    if (!fields.includes(key) || typeof value !== "string" || value.length > 100000) throw new HttpError(400, "Invalid SEO request field");
+  }
+}
+const seoFields = ["page_name", "page_path", "h1tag", "page_banner", "metaTitle", "metaKeywords", "metaDescription", "banner_alt", "open_graph", "openGraphTags", "schemaMarkup", "status"];
+function validateMetadata(body) {
+  validateSeoBody(body, seoFields);
+  if (body.page_path && !/^\/[\p{L}\p{N}/_-]*$/u.test(body.page_path)) throw new HttpError(400, "Invalid page path");
+  if (body.status && !["Active", "Inactive"].includes(body.status)) throw new HttpError(400, "Invalid SEO status");
+  if (body.metaTitle?.length > 65 || body.metaDescription?.length > 155) throw new HttpError(400, "SEO title or description is too long");
+}
+
 /* ================= CLOUDINARY HELPER ================= */
 const uploadToCloudinary = (buffer) =>
   new Promise((resolve, reject) => {
@@ -197,8 +216,9 @@ const uploadToCloudinary = (buffer) =>
   });
 
 /* ================= CREATE ================= */
-export const createSeo = async (req, res) => {
+export const createSeo = async (req, res, next) => {
   try {
+    validateMetadata(req.body);
     const { page_name, page_path, metaTitle, metaDescription } = req.body;
 
     const name = page_name || "Untitled Page";
@@ -286,15 +306,12 @@ export const createSeo = async (req, res) => {
       data: seo,
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return next(error);
   }
 };
 
 /* ================= GET ALL ================= */
-export const getAllSeo = async (req, res) => {
+export const getAllSeo = async (req, res, next) => {
   try {
     const seoList = await Seo.find({ deletedAt: null }).sort({ createdAt: -1 });
 
@@ -304,16 +321,14 @@ export const getAllSeo = async (req, res) => {
       data: seoList,
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return next(error);
   }
 };
 
 /* ================= GET BY ID ================= */
-export const getSeoById = async (req, res) => {
+export const getSeoById = async (req, res, next) => {
   try {
+    validateSeoId(req.params.id);
     const seo = await Seo.findById(req.params.id);
 
     if (!seo || seo.deletedAt) {
@@ -328,20 +343,22 @@ export const getSeoById = async (req, res) => {
       data: seo,
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return next(error);
   }
 };
 
 /* ================= GET BY PAGE PATH ================= */
-export const getSeoByPath = async (req, res) => {
+export const getSeoByPath = async (req, res, next) => {
   try {
     let rawPath = req.params.path || "/";
     try { rawPath = decodeURIComponent(rawPath); } catch { /* keep raw if undecodable */ }
     if (!rawPath.startsWith("/")) rawPath = "/" + rawPath;
     const candidates = rawPath === "/" ? ["/", "/home", ""] : [rawPath];
+    const sitePage = await SitePage.findOne({ path: { $in: candidates } }).lean();
+    const about = rawPath === "/about" ? await AboutPage.findOne().select("status publish").lean() : null;
+    const hidden = page => page?.publish?.status === "Draft" || page?.publish?.visibility === "Private";
+    const editor = res.locals.permissions?.includes("settings.update");
+    if (!editor && (hidden(sitePage) || hidden(about) || about?.status === "Inactive")) throw new HttpError(404, "SEO not found for this path");
 
     const seo = await Seo.findOne({
       page_path: { $in: candidates },
@@ -352,12 +369,11 @@ export const getSeoByPath = async (req, res) => {
     if (seo) {
       return res.json({
         success: true,
-        data: seo,
+        data: editor ? seo : Object.fromEntries(Object.entries(seo.toObject()).filter(([key]) => !["created_by", "updated_by", "deletedBy", "deletedAt", "__v"].includes(key))),
       });
     }
 
     // Fallback to SitePage SEO (from DB or SITE_PAGE_DEFAULTS) so known routes don't 404 before manual SEO creation
-    const sitePage = await SitePage.findOne({ path: { $in: candidates } }).lean();
     const defaultEntry = Object.values(SITE_PAGE_DEFAULTS).find((entry) => candidates.includes(entry.path));
     // Field by field: a blank stored value falls back to the page's default SEO
     const storedSeo = Object.fromEntries(
@@ -396,16 +412,15 @@ export const getSeoByPath = async (req, res) => {
       message: "SEO not found for this path",
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return next(error);
   }
 };
 
 /* ================= UPDATE ================= */
-export const updateSeo = async (req, res) => {
+export const updateSeo = async (req, res, next) => {
   try {
+    validateSeoId(req.params.id);
+    validateMetadata(req.body);
     const seo = await Seo.findById(req.params.id);
 
     if (!seo) {
@@ -565,16 +580,14 @@ export const updateSeo = async (req, res) => {
       data: updated,
     });
   } catch (error) {
-    res.status(400).json({
-      success: false,
-      message: error.message,
-    });
+    return next(error);
   }
 };
 
 /* ================= DELETE ================= */
-export const deleteSeo = async (req, res) => {
+export const deleteSeo = async (req, res, next) => {
   try {
+    validateSeoId(req.params.id);
     const seo = await Seo.findById(req.params.id);
 
     if (!seo) {
@@ -613,9 +626,6 @@ export const deleteSeo = async (req, res) => {
       message: "SEO soft deleted successfully",
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return next(error);
   }
 };

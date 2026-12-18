@@ -10,7 +10,7 @@ import { log } from "./log.ts";
 import { Router, type Request } from "express";
 import { ObjectId } from "mongodb";
 import { z } from "zod";
-import type { Config } from "./env.ts";
+import { type Config, websiteOrigin } from "./env.ts";
 import { compareSecret, readableReference } from "./crypto.ts";
 import { hmac, razorpay, razorpayPayment } from "./razorpay.ts";
 import { formatInr } from "./emailTemplates.ts";
@@ -54,7 +54,7 @@ export const festivalPayToken = (config: Pick<Config, "DATA_ENCRYPTION_KEY">, re
 
 /** Public links in messages are always HTTPS (the approved templates reject anything else) */
 export function festivalLinks(config: Pick<Config, "WEBSITE_URL" | "DATA_ENCRYPTION_KEY">) {
-  const website = config.WEBSITE_URL?.startsWith("https://") ? config.WEBSITE_URL.replace(/\/$/, "") : "https://namogange.org";
+  const website = websiteOrigin(config);
   const page = website + PAGE_PATH;
   return {
     page,

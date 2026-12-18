@@ -1,4 +1,5 @@
 import AgritechEnquiry from "../../models/agritech/AgritechEnquiryModel.js";
+import { loadConfig } from "../../secure/env.ts";
 import { sendAgritechEnquiryEmails } from "../../utils/agritechMailer.js";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -22,7 +23,7 @@ async function generateReferenceNumber() {
   return `${prefix}${String(nextNumber).padStart(4, "0")}`;
 }
 
-export const createAgritechEnquiry = async (req, res) => {
+export const createAgritechEnquiry = async (req, res, config = loadConfig()) => {
   try {
     let body = req.body || {};
     if (typeof body.payload === "string") {
@@ -82,7 +83,7 @@ export const createAgritechEnquiry = async (req, res) => {
       whatsappOptInTimestamp: whatsappOptIn ? now : null,
     });
 
-    const emailStatus = await sendAgritechEnquiryEmails(enquiry);
+    const emailStatus = await sendAgritechEnquiryEmails(enquiry, config);
     enquiry.visitorEmailSent = emailStatus.visitorEmailSent;
     enquiry.staffEmailSent = emailStatus.staffEmailSent;
     await enquiry.save();

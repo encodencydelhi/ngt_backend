@@ -13,7 +13,7 @@ const upload = multer({
   limits: { fileSize: 5 * 1024 * 1024 },
 });
 
-export function createAgritechEnquiryRoutes(intake, auth) {
+export function createAgritechEnquiryRoutes(intake, auth, config) {
   const router = express.Router();
   const canRead = auth?.requirePermission
     ? auth.requirePermission("contact.read")
@@ -35,7 +35,7 @@ export function createAgritechEnquiryRoutes(intake, auth) {
       return next();
     },
     upload.single("attachment"),
-    createAgritechEnquiry
+    (req, res) => createAgritechEnquiry(req, res, config)
   );
 
   router.get("/", canRead, getAllAgritechEnquiries);

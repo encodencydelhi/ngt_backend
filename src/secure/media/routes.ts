@@ -1,12 +1,12 @@
 import { Router, type Request, type RequestHandler } from "express";
 import multer from "multer";
 import { z } from "zod";
-import type { Config } from "../env.ts";
+import { type Config, websiteOrigin } from "../env.ts";
 import type { createAuth } from "../auth.ts";
 import { HttpError, parse } from "../http.ts";
 import { ip, limit } from "../rate.ts";
 import { audit } from "../store.ts";
-import cloudinary, { env, isCloudinaryConfigured } from "./deps.ts";
+import cloudinary, { isCloudinaryConfigured } from "./deps.ts";
 import { draftFromLink } from "./draft.ts";
 import { engagementReport, likeItem, openItem, shareItem, totalsOf } from "./engagement.ts";
 import { openCopyFile } from "./copy.ts";
@@ -311,7 +311,7 @@ export function createMedia(config: Config, auth: ReturnType<typeof createAuth>)
     const { id } = parse(idParam, req.params);
     const to = await openItem(id, visitorOf(req), apiBase).catch(() => null);
     res.set({ "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" });
-    res.redirect(302, to && /^https?:\/\//i.test(to) ? to : env.WEBSITE_URL + "/media-press");
+    res.redirect(302, to && /^https?:\/\//i.test(to) ? to : websiteOrigin(config) + "/media-press");
   });
   router.post("/media-feed/posts/:id/like", publicLimit, async (req, res) => {
     const { id } = parse(idParam, req.params);

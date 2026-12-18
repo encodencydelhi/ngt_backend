@@ -3,7 +3,7 @@ import { Router, type Request } from "express";
 import { ObjectId } from "mongodb";
 import { randomBytes, randomInt } from "node:crypto";
 import { z } from "zod";
-import type { Config } from "./env.ts";
+import { type Config, websiteOrigin } from "./env.ts";
 import type { Permission, createAuth } from "./auth.ts";
 import { compareSecret, packSecret, randomToken, readableReference, sha256, unpackSecret } from "./crypto.ts";
 import { hmac } from "./donations.ts";
@@ -304,7 +304,10 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   }
 
   async function captcha(req: Request, kind: Kind, value?: string) {
-    if (!config.TURNSTILE_SECRET) return;
+    if (!config.TURNSTILE_SECRET) {
+      if (config.NODE_ENV === "production") throw new HttpError(503, "Form verification is temporarily unavailable");
+      return;
+    }
     if (!value) throw new HttpError(400, "Form verification required");
     const body = new URLSearchParams({ secret: config.TURNSTILE_SECRET, response: value, remoteip: ip(req) });
     try {
@@ -721,6 +724,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   router.post("/otp/verify-otp", async (req, res) => {
     parse(empty, req.query);
     origin(req);
+    await limit(req, "public-otp-verify-ip", ip(req), 30, 15 * minute);
     const data = parse(z.union([z.strictObject({ email, otp: totp }), z.strictObject({ mobile, otp: totp })]), req.body);
     const id = hmac(key, "otp:" + ("email" in data ? data.email : data.mobile));
     const now = new Date();
@@ -864,7 +868,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   }
 
   function festivalSupportLink() {
-    const website = config.WEBSITE_URL?.startsWith("https://") ? config.WEBSITE_URL.replace(/\/$/, "") : "https://namogange.org";
+    const website = websiteOrigin(config);
     return website + "/event/arogya-film-festival#contact-desk";
   }
 

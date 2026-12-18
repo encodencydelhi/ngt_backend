@@ -9,11 +9,11 @@ import {
   SITE_PAGE_KEYS,
 } from "../../models/site_pages/sitePageDefaults.js";
 import { AROGYA_SANGOSHTHI_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsArogyaSangoshthi.js";
-import { CONTACT_US_FOOTER_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsContactUsFooter.js";
 import { THE_YOGSHALA_EXPO_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsTheYogshalaExpo.js";
 import { normalize } from "../../secure/validation.ts";
 import { HttpError, parse } from "../../secure/http.ts";
 import { audit } from "../../secure/store.ts";
+import { sanitizeRichHtml } from "../../secure/richHtml.ts";
 
 const sitePageKeyPattern = /^[a-z][a-zA-Z0-9]{0,30}$/;
 const sectionKeyPattern = /^[a-zA-Z][a-zA-Z0-9_]{0,40}$/;
@@ -209,7 +209,7 @@ const pageKey = (value) => {
 
 const actorId = (res) => res.locals.actor?._id?.toString() ?? null;
 
-async function syncDocWithDefaults(doc, source = SITE_PAGE_DEFAULTS[doc?.key]) {
+async function syncDocWithDefaults(doc, source = SITE_PAGE_DEFAULTS[doc?.key], persist = false) {
   if (!doc || !source) return doc;
 
   let changed = false;
@@ -369,7 +369,7 @@ async function syncDocWithDefaults(doc, source = SITE_PAGE_DEFAULTS[doc?.key]) {
     changed = true;
   }
 
-  if (changed) {
+  if (changed && persist) {
     await doc.save();
   }
   return doc;
@@ -387,31 +387,34 @@ async function seedPage(key, source) {
   }
 }
 
-async function ensureSeeded() {
-  for (const key of SITE_PAGE_KEYS) {
-    if (SITE_PAGE_DEFAULTS[key]) await seedPage(key, SITE_PAGE_DEFAULTS[key]);
-  }
+function defaultPage(key, source) {
+  const { title, path, sections, seo, definition } = source;
+  return new SitePage({ key, title, path, sections: clone(sections), defaults: clone(sections),
+    seo: clone(seo), publish: {}, definition: clone(definition), updatedBy: null });
 }
 
 // Pages folded into another one. Their stored record stays (no hard delete) but is no longer served or edited.
 // "grandMasterYoga" (hero and enquiry copy) duplicated "grandMasterOfYoga", which holds the whole championship page.
 const RETIRED_SITE_PAGE_KEYS = new Set(["grandMasterYoga"]);
 
-async function findPage(key, { ensure = false, sync = false } = {}) {
+async function findPage(key, { write = false, sync = false } = {}) {
   if (RETIRED_SITE_PAGE_KEYS.has(key)) throw new HttpError(404, "Site page not found");
   let source = SITE_PAGE_DEFAULTS[key];
   if (isDetailPageKey(key)) {
     source = await getDetailPageDefaults(key);
     if (!source) throw new HttpError(404, "Site page not found");
-    await seedPage(key, source);
   }
   let doc = await SitePage.findOne({ key });
-  if (!doc && ensure && source) {
-    await seedPage(key, source);
-    doc = await SitePage.findOne({ key });
+  if (!doc && source) {
+    if (write) {
+      await seedPage(key, source);
+      doc = await SitePage.findOne({ key });
+    } else {
+      doc = defaultPage(key, source);
+    }
   }
   if (!doc) throw new HttpError(404, "Site page not found");
-  return sync ? syncDocWithDefaults(doc, source) : doc;
+  return sync ? syncDocWithDefaults(doc, source, write) : doc;
 }
 
 function summary(doc) {
@@ -432,7 +435,6 @@ function summary(doc) {
 
 export const listSitePages = async (req, res, next) => {
   try {
-    await ensureSeeded();
     // Retired pages keep their stored record but are no longer listed or synced
     const [docs, details] = await Promise.all([SitePage.find({}).sort({ key: 1 }), listDetailPageDefaults()])
       .then(([all, sources]) => [all.filter((doc) => !RETIRED_SITE_PAGE_KEYS.has(doc.key)), sources]);
@@ -445,16 +447,28 @@ export const listSitePages = async (req, res, next) => {
     }));
     const stored = new Map(docs.map((doc) => [doc.key, doc]));
     for (const doc of docs) if (!isDetailPageKey(doc.key)) rows.push(summary(doc));
+    for (const key of SITE_PAGE_KEYS) {
+      if (!stored.has(key) && !RETIRED_SITE_PAGE_KEYS.has(key) && SITE_PAGE_DEFAULTS[key]) rows.push(summary(defaultPage(key, SITE_PAGE_DEFAULTS[key])));
+    }
     for (const source of details) rows.push(summary(stored.get(source.key) ?? source));
+    rows.sort((a, b) => a.key.localeCompare(b.key));
     res.json({ success: true, count: rows.length, data: rows });
   } catch (error) {
     next(error);
   }
 };
 
-function sendPage(doc, res) {
+function sendPage(doc, res, editor = false) {
   const data = doc.toObject();
   delete data.defaults;
+  for (const meta of data.definition?.sections ?? []) {
+    const section = data.sections?.[meta.key];
+    if (section) sanitizeSectionRichText(section, meta);
+  }
+  if (!editor) {
+    delete data.updatedBy;
+    delete data.__v;
+  }
   res.json({ success: true, data });
 }
 
@@ -462,16 +476,16 @@ export const getSitePage = async (req, res, next) => {
   try {
     const key = pageKey(req.params.key);
     if (isDetailPageKey(key)) throw new HttpError(404, "Site page not found");
-    const eventPage = PUBLISH_PROTECTED_SITE_PAGE_KEYS.has(key);
-    const doc = await findPage(key, { ensure: eventPage || key === CONTACT_US_FOOTER_PAGE_KEY, sync: true });
+    const doc = await findPage(key, { sync: true });
     const unpublished = doc.publish?.status === "Draft" || doc.publish?.visibility === "Private";
-    if (eventPage && unpublished && !res.locals.permissions?.includes("settings.update")) {
+    const editor = Boolean(res.locals.permissions?.includes("settings.update"));
+    if (unpublished && !editor) {
       return res.json({
         success: true,
         data: { key, path: doc.path, publish: { status: doc.publish.status, visibility: doc.publish.visibility }, sections: {} },
       });
     }
-    sendPage(doc, res);
+    sendPage(doc, res, editor);
   } catch (error) {
     next(error);
   }
@@ -481,7 +495,7 @@ export const getDetailEditorPage = async (req, res, next) => {
   try {
     const key = pageKey(req.params.key);
     if (!isDetailPageKey(key)) throw new HttpError(404, "Site page not found");
-    sendPage(await findPage(key, { sync: true }), res);
+    sendPage(await findPage(key, { sync: true }), res, true);
   } catch (error) {
     next(error);
   }
@@ -506,7 +520,10 @@ export const getPublicDetailPage = async (req, res, next) => {
       if (typeof sections[key]?.description === "string") sections[key].description = sanitizeDetailHtml(sections[key].description);
     }
     if (Array.isArray(sections.related?.items)) {
-      sections.related.items = sections.related.items.map((item) => ({ ...item, description: sanitizeDetailHtml(item.description) }));
+      const paths = sections.related.items.map(item => item.href).filter(href => typeof href === "string" && href.startsWith("/initiatives/"));
+      const hidden = paths.length ? new Set((await SitePage.find({ path: { $in: paths },
+        $or: [{ "publish.status": "Draft" }, { "publish.visibility": "Private" }] }).select("path").lean()).map(page => page.path)) : new Set();
+      sections.related.items = sections.related.items.filter(item => !hidden.has(item.href)).map((item) => ({ ...item, description: sanitizeDetailHtml(item.description) }));
     }
     res.json({ success: true, data: { key: source.key, title: source.title, path: source.path,
       sections, seo: doc?.seo ?? source.seo, publish: doc?.publish ?? {} } });
@@ -518,7 +535,7 @@ export const getPublicDetailPage = async (req, res, next) => {
 export const getSiteDefaults = async (req, res, next) => {
   try {
     const key = pageKey(req.params.key);
-    const doc = await findPage(key, { ensure: true, sync: true });
+    const doc = await findPage(key, { sync: true });
     res.json({
       success: true,
       data: { sections: doc.defaults || {}, seo: doc.seo || {} },
@@ -532,6 +549,30 @@ const definitionFor = (doc, sectionKey) => {
   const definition = doc.definition || {};
   return (definition.sections || []).find((s) => s.key === sectionKey) || null;
 };
+
+function sanitizeSectionRichText(section, meta) {
+  for (const field of meta.fields ?? []) {
+    if (field.rich && typeof section[field.key] === "string") section[field.key] = sanitizeRichHtml(section[field.key]);
+  }
+  for (const listMeta of meta.extraLists ?? []) {
+    const listKey = listMeta.key;
+    if (!Array.isArray(section[listKey])) continue;
+    for (const item of section[listKey]) {
+      if (!item || typeof item !== "object") continue;
+      for (const field of listMeta.fields ?? []) {
+        if (field.rich && typeof item[field.key] === "string") item[field.key] = sanitizeRichHtml(item[field.key]);
+      }
+    }
+  }
+  if (Array.isArray(section.items) && meta.items) {
+    for (const item of section.items) {
+      if (!item || typeof item !== "object") continue;
+      for (const field of meta.items.fields ?? []) {
+        if (field.rich && typeof item[field.key] === "string") item[field.key] = sanitizeRichHtml(item[field.key]);
+      }
+    }
+  }
+}
 
 const validateSectionInput = (doc, sectionKey, input) => {
   const meta = definitionFor(doc, sectionKey);
@@ -548,11 +589,12 @@ export const updateSection = async (req, res, next) => {
   try {
     const key = pageKey(req.params.key);
     const { sectionKey } = parse(sectionKeySchema, req.params);
-    const doc = await findPage(key, { ensure: true, sync: true });
+    const doc = await findPage(key, { write: true, sync: true });
     const existing = (doc.sections || {})[sectionKey];
     const input = validateSectionInput(doc, sectionKey, req.body ?? {});
     const meta = definitionFor(doc, sectionKey);
     const validated = { ...(existing || {}), ...input };
+    sanitizeSectionRichText(validated, meta);
     if (isDetailPageKey(key) && typeof validated.description === "string" && meta.fields.some((field) => field.key === "description" && field.rich)) {
       validated.description = sanitizeDetailHtml(validated.description);
     }
@@ -583,7 +625,7 @@ export const updateSection = async (req, res, next) => {
 export const updatePublish = async (req, res, next) => {
   try {
     const key = pageKey(req.params.key);
-    const doc = await findPage(key, { ensure: true, sync: true });
+    const doc = await findPage(key, { write: true, sync: true });
     const merged = { ...(doc.publish || {}), ...(req.body ?? {}) };
     const publishSchema = z.object({
       status: z.enum(["Published", "Draft"]).optional(),
@@ -613,7 +655,7 @@ export const updatePublish = async (req, res, next) => {
 export const resetSitePage = async (req, res, next) => {
   try {
     const key = pageKey(req.params.key);
-    const doc = await findPage(key, { ensure: true, sync: true });
+    const doc = await findPage(key, { write: true, sync: true });
     const before = JSON.parse(JSON.stringify(doc.sections || {}));
     const sections = clone(doc.defaults || {});
     const after = JSON.parse(JSON.stringify(sections));
@@ -632,7 +674,7 @@ export const resetSitePage = async (req, res, next) => {
 export const updateSeo = async (req, res, next) => {
   try {
     const key = pageKey(req.params.key);
-    const doc = await findPage(key, { ensure: true, sync: true });
+    const doc = await findPage(key, { write: true, sync: true });
     const input = parse(seoSchema, req.body ?? {});
     const before = JSON.parse(JSON.stringify(doc.seo || {}));
     doc.seo = { ...(doc.seo || {}), ...input };

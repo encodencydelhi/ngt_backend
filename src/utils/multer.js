@@ -16,6 +16,10 @@ const upload = multer({
   storage,
   limits: {
     fileSize: 5 * 1024 * 1024,
+    files: 3,
+    fields: 25,
+    fieldSize: 100 * 1024,
+    parts: 28,
   },
 });
 
@@ -41,9 +45,9 @@ export function validateImageUpload(req, res, next) {
       next();
     } catch (error) {
       if (error instanceof HttpError) return next(error);
-      next(new HttpError(error.status ?? 400, error.message ?? "Invalid upload"));
+      next(new HttpError(400, "Invalid upload"));
     }
-  })().catch((error) => next(new HttpError(error.status ?? 400, error.message ?? "Invalid upload")));
+  })().catch(() => next(new HttpError(400, "Invalid upload")));
 }
 
 /**
@@ -63,7 +67,7 @@ export function validateSeoCodeUpload(req, res, next) {
     next();
   } catch (error) {
     if (error instanceof HttpError) return next(error);
-    next(new HttpError(error.status ?? 400, error.message ?? "Invalid SEO file upload"));
+    next(new HttpError(400, "Invalid SEO file upload"));
   }
 }
 

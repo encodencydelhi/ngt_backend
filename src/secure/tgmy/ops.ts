@@ -10,7 +10,7 @@ import { log } from "../log.ts";
 import { Router, type Request } from "express";
 import { ObjectId } from "mongodb";
 import { z } from "zod";
-import type { Config } from "../env.ts";
+import { type Config, websiteOrigin } from "../env.ts";
 import type { Permission, createAuth } from "../auth.ts";
 import { compareSecret, readableReference } from "../crypto.ts";
 import { hmac, razorpay, razorpayPayment } from "../razorpay.ts";
@@ -74,7 +74,7 @@ const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const istDateTime = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
 
 export function siteLinks(config: Config, settings: TgmySettings) {
-  const page = (config.WEBSITE_URL ?? "https://namogange.org") + PAGE_PATH;
+  const page = websiteOrigin(config) + PAGE_PATH;
   return {
     page,
     links: { guide: page + "?open=guide", register: page + "?open=register", support: settings.supportLink || page + "#enquiry" } satisfies m.Links,

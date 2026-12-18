@@ -10,6 +10,7 @@ import { createApp } from "../server.js";
 
 const origin = "http://localhost:3003";
 const config = loadConfig({
+  WEBSITE_URL: "https://site.example.test",
   NODE_ENV: "test",
   HOST: "127.0.0.1",
   PORT: "8000",
@@ -100,7 +101,7 @@ test("kept public reads retain their pre-unmount status and response shape", asy
     assert.equal(body.success, true, path);
     assert(Array.isArray(body[key]), path);
   }
-  for (const path of ["about-page", "seo/page/%2F"]) {
+  for (const path of ["about-page", "seo/page/%2F", "site-pages/home"]) {
     const response = await fetch(api + "/" + path);
     assert.equal(response.status, 200, path);
     const body = await response.json();
@@ -110,7 +111,7 @@ test("kept public reads retain their pre-unmount status and response shape", asy
   }
   for (const [path, status] of [
     ["seo", 401],
-    ["site-pages/home", 404],
+    ["site-pages/unknownPage", 404],
   ] as const) {
     const response = await fetch(api + "/" + path);
     assert.equal(response.status, status, path);

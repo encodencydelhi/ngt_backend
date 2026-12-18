@@ -3,6 +3,7 @@ import { ObjectId } from "mongodb";
 import { z } from "zod";
 import { parse } from "./http.ts";
 import { database } from "./store.ts";
+import { sanitizeRichHtml } from "./richHtml.ts";
 
 const empty = z.strictObject({});
 const galleryQuery = z.strictObject({
@@ -20,6 +21,7 @@ type PublicRead = {
   fields: string[];
   defaults?: Record<string, unknown>;
   images?: "images" | "pages_images";
+  detailPrefix?: "obj" | "ini" | "alb";
 };
 
 // Keep the legacy collection, public fields, sort order and defaults. Website
@@ -31,6 +33,7 @@ const reads: PublicRead[] = [
     key: "gallery",
     fields: ["images", "image_alt", "category", "slug"],
     images: "images",
+    detailPrefix: "alb",
   },
   {
     path: "/blog",
@@ -51,6 +54,7 @@ const reads: PublicRead[] = [
     collection: "objectives",
     key: "data",
     fields: ["title", "slug", "desc", "image", "image_alt", "logo", "logo_alt", "link", "meta_desc"],
+    detailPrefix: "obj",
   },
   {
     path: "/initiatives",
@@ -59,6 +63,7 @@ const reads: PublicRead[] = [
     fields: ["title", "slug", "link", "desc", "page_description", "image", "image_alt", "logo_alt", "pages_images", "objective_catagory"],
     defaults: { link: "", page_description: "" },
     images: "pages_images",
+    detailPrefix: "ini",
   },
   {
     path: "/social-media/get",
@@ -90,12 +95,20 @@ export function createPublicContent() {
       };
       const items = await database().collection<Record<string, unknown>>(read.collection).find(filter, { projection }).sort({ createdAt: -1 }).limit(limit).toArray();
       const defaults = { status: "Active", ...read.defaults };
-      const data = items.map(item => {
+      const hidden = read.detailPrefix && items.length ? new Set((await database().collection<{ key: string }>("ngt_site_pages").find({
+        key: { $in: items.map(item => read.detailPrefix + String(item._id)) },
+        $or: [{ "publish.status": "Draft" }, { "publish.visibility": "Private" }],
+      }, { projection: { key: 1 } }).toArray()).map(page => page.key)) : new Set<string>();
+      const data = items.filter(item => !hidden.has(read.detailPrefix + String(item._id))).map(item => {
         // The legacy Mongoose read filled only missing fields, not explicit nulls.
         for (const [field, value] of Object.entries(defaults)) {
           if (item[field] === undefined) item[field] = value;
         }
         if (read.images) item[read.images] = publicImages(item[read.images]);
+        for (const field of ["description", "desc", "page_description"]) {
+          const value = item[field];
+          if (typeof value === "string" && value.includes("<")) item[field] = sanitizeRichHtml(value);
+        }
         return item;
       });
       res.json({ success: true, [read.key]: data });

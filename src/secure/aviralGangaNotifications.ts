@@ -1,6 +1,6 @@
 import { log } from "./log.ts";
 import type { ObjectId } from "mongodb";
-import type { Config } from "./env.ts";
+import { type Config, websiteOrigin } from "./env.ts";
 import { aviralGangaInbox } from "./aviralGangaIntake.ts";
 import copy from "./aviralGangaMessageCopy.json" with { type: "json" };
 import { sendAviralGangaMedia360WhatsApp } from "./aviralGangaMetaTemplates.ts";
@@ -36,7 +36,7 @@ function enabled(config: Config, settings: Settings) {
 }
 
 function officialUrl(config: Config, pathValue: string) {
-  const base = config.WEBSITE_URL?.startsWith("https://") ? config.WEBSITE_URL.replace(/\/$/, "") : "https://www.namogange.org";
+  const base = websiteOrigin(config);
   return base + (pathValue.startsWith("/") ? pathValue : "/activities/missions/aviral-ganga");
 }
 

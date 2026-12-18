@@ -19,9 +19,12 @@ const schema = z.object({
   HOST: z.string().min(1),
   MONGO_URL: z.string().regex(/^mongodb(?:\+srv)?:\/\//),
   ADMIN_ORIGIN: origin,
-  // Public website (also used by Media Feed): payment links in emails, e.g. the Ayush Mitra registration fee. Without it emails carry no link.
-  // lenient like Media Feed (a trailing slash is fine); only http(s) links are used
-  WEBSITE_URL: z.string().url().regex(/^https?:\/\//).transform(value => value.replace(/\/+$/, "")).optional().or(z.literal("").transform(() => undefined)),
+  // Canonical public website for messages, SEO and media redirects. Local previews have a separate origin.
+  WEBSITE_URL: optional.transform(value => value?.replace(/\/+$/, "")).pipe(origin.optional()),
+  WEBSITE_URL_LOCAL: optional.transform(value => value?.replace(/\/+$/, "")).pipe(origin.optional()),
+  OPENAI_API_KEY: optional,
+  OPENAI_MODEL: optional,
+  AGRITECH_TEAM_EMAIL: optional.pipe(z.email().optional()),
   CORS_ORIGINS: z.string().transform(value => value.split(",").map(item => item.trim())).pipe(z.array(origin).min(1)),
   TRUST_PROXY: z.string().default("").transform(value => value.split(",").map(entry => entry.trim()).filter(entry => entry && entry !== "0")),
   ADMIN_PROXY_IPS: z.string().default("").transform(value => value.split(",").map(entry => entry.trim()).filter(Boolean)),
@@ -92,6 +95,7 @@ const schema = z.object({
     try { trustedProxies(value[field]); } catch { reject(field, "Use exact proxy addresses or CIDRs"); }
   }
   if (!value.CORS_ORIGINS.includes(value.ADMIN_ORIGIN)) reject("CORS_ORIGINS", "Include ADMIN_ORIGIN");
+  if (!value.WEBSITE_URL) reject("WEBSITE_URL", "Configure the public website origin");
   if (value.TURNSTILE_SECRET && !value.TURNSTILE_VERIFY_URL) reject("TURNSTILE_VERIFY_URL", "Configure the verification endpoint");
   for (const name of ["TURNSTILE_VERIFY_URL", "PUBLIC_OTP_WHATSAPP_URL"] as const) {
     if (value[name] && new URL(value[name]).protocol !== "https:") reject(name, "HTTPS required");
@@ -103,6 +107,7 @@ const schema = z.object({
   if (value.ACCESS_TOKEN_KEY === value.DATA_ENCRYPTION_KEY) reject("DATA_ENCRYPTION_KEY", "Use a separate key");
   if (value.PASSWORD_BREACH_URL && new URL(value.PASSWORD_BREACH_URL).protocol !== "https:") reject("PASSWORD_BREACH_URL", "HTTPS required");
   if (value.NODE_ENV === "production") {
+    if (value.WEBSITE_URL && (!value.WEBSITE_URL.startsWith("https://") || /localhost|127\.0\.0\.1|\[::1\]/i.test(value.WEBSITE_URL))) reject("WEBSITE_URL", "Production requires an HTTPS public website origin");
     if (!value.COOKIE_SECURE || !value.COOKIE_NAME.startsWith("__Secure-")) reject("COOKIE_NAME", "Configure a Secure __Secure- cookie");
     if (value.CORS_ORIGINS.some(url => !url.startsWith("https://") || /localhost|127\.0\.0\.1|\[::1\]/i.test(url))) reject("CORS_ORIGINS", "Production requires HTTPS deployment origins");
     if (!value.SMTP_HOST || !value.SMTP_PORT || !value.SMTP_FROM || !value.SMTP_USER || !value.SMTP_PASS) reject("SMTP_HOST", "Configure SMTP");
@@ -119,6 +124,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
 }
 
 export type Config = ReturnType<typeof loadConfig>;
+
+/** Read the validated deployment origin instead of falling back to another installation. */
+export function websiteOrigin(config: Pick<Config, "WEBSITE_URL">): string {
+  if (!config.WEBSITE_URL) throw new Error("Configure WEBSITE_URL");
+  return config.WEBSITE_URL;
+}
 
 export function trustedProxies(entries: string[]) {
   const addresses = new BlockList();

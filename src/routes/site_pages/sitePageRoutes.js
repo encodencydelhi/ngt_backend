@@ -1,5 +1,4 @@
 import express from "express";
-import { PUBLISH_PROTECTED_SITE_PAGE_KEYS } from "../../models/site_pages/sitePageDefaults.js";
 import {
   getSiteDefaults,
   getDetailEditorPage,
@@ -25,8 +24,8 @@ export function createSitePageRoutes(auth) {
   router.post("/:key/reset", ...permit(), resetSitePage);
   router.get("/details/:kind/:slug", getPublicDetailPage);
   router.get("/:key", async (req, res, next) => {
-    // event pages: staff with Pages & CMS access can preview a Draft or Private page
-    if (PUBLISH_PROTECTED_SITE_PAGE_KEYS.has(req.params.key) && req.get("Authorization")) {
+    // Only staff with Pages & CMS permission may preview an unpublished page.
+    if (req.get("Authorization")) {
       await auth.loadIdentity(req, res);
     }
     return getSitePage(req, res, next);

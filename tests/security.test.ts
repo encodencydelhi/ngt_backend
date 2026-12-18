@@ -25,6 +25,7 @@ let base: string;
 const password = "secure horse candle correct";
 const raw = () => randomBytes(32).toString("hex");
 const config = loadConfig({
+  WEBSITE_URL: "https://site.example.test",
   NODE_ENV: "test", HOST: "127.0.0.1", PORT: "8000", MONGO_URL: "mongodb://localhost/unused",
   ADMIN_ORIGIN: admin, CORS_ORIGINS: admin, TRUST_PROXY: "0", COOKIE_NAME: "ngt-test", COOKIE_SECURE: "false",
   COOKIE_SAME_SITE: "strict", ACCESS_TOKEN_KEY: raw(), DATA_ENCRYPTION_KEY: raw(),
@@ -379,6 +380,22 @@ test("production startup rejects missing, insecure or default environment values
   assert.throws(() => loadConfig({ NODE_ENV: "production", PORT: "8000", HOST: "127.0.0.1", MONGO_URL: "mongodb://localhost/test",
     ADMIN_ORIGIN: admin, CORS_ORIGINS: admin, TRUST_PROXY: "0", COOKIE_NAME: "local", COOKIE_SECURE: "false",
     COOKIE_SAME_SITE: "strict", ACCESS_TOKEN_KEY: "0".repeat(64), DATA_ENCRYPTION_KEY: raw() }), /Invalid environment/);
+});
+
+test("production website and admin origins must be explicitly configured HTTPS origins", () => {
+  const production = {
+    NODE_ENV: "production", PORT: "8000", HOST: "127.0.0.1", MONGO_URL: "mongodb://localhost/test",
+    ADMIN_ORIGIN: "https://admin.example.test", CORS_ORIGINS: "https://admin.example.test,https://website.example.test",
+    WEBSITE_URL: "https://website.example.test/", COOKIE_NAME: "__Secure-ngt-test", COOKIE_SECURE: "true",
+    COOKIE_SAME_SITE: "strict", ACCESS_TOKEN_KEY: raw(), DATA_ENCRYPTION_KEY: raw(),
+    SMTP_HOST: "smtp.example.test", SMTP_PORT: "587", SMTP_USER: "test@example.test", SMTP_PASS: "test", SMTP_FROM: "test@example.test",
+    PASSWORD_BREACH_URL: "https://passwords.example.test",
+  };
+  assert.equal(loadConfig(production).WEBSITE_URL, "https://website.example.test");
+  for (const invalid of ["", "http://localhost:3002", "https://127.0.0.1", "https://website.example.test/path"]) {
+    assert.throws(() => loadConfig({ ...production, WEBSITE_URL: invalid }), /WEBSITE_URL/);
+  }
+  assert.throws(() => loadConfig({ ...production, ADMIN_ORIGIN: "http://localhost:3003" }), /Invalid environment/);
 });
 
 test("Razorpay stub checks amount, stored order, replay, duplicate and concurrent signed events", async context => {

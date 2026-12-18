@@ -1,18 +1,6 @@
-import nodemailer from "nodemailer";
+import { mail } from "../secure/mail.ts";
+import { log } from "../secure/log.ts";
 import { renderEventEmailHtml } from "../secure/emailLayout.ts";
-
-const createTransporter = () => {
-  const port = parseInt(process.env.SMTP_PORT || "587", 10);
-  return nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port,
-    secure: port === 465,
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS,
-    },
-  });
-};
 
 const TEMPLATE_META = {
   exhibitor: {
@@ -132,7 +120,9 @@ export function buildVisitorAgritechEmail(enquiry) {
   return { subject, text, html, templateId: `${meta.id}-V-EM` };
 }
 
-export function buildStaffAgritechEmail(enquiry, crmRecordUrl) {
+export function buildStaffAgritechEmail(enquiry, adminOrigin) {
+  const crmRecordUrl = new URL("/agritech-innovate-india-submissions", adminOrigin);
+  crmRecordUrl.searchParams.set("ref", enquiry.referenceNumber);
   const meta = TEMPLATE_META[enquiry.formKey] || TEMPLATE_META.general;
   const ref = String(enquiry.referenceNumber || "").trim();
   const queue = String(enquiry.assignedQueue || meta.queue).trim();
@@ -149,6 +139,7 @@ export function buildStaffAgritechEmail(enquiry, crmRecordUrl) {
     `Assigned Queue: ${queue}`,
     "",
     `Action: ${meta.staffAction}`,
+    `CRM Record: ${crmRecordUrl.href}`,
   ].join("\n");
 
   const html = renderEventEmailHtml({
@@ -159,49 +150,23 @@ export function buildStaffAgritechEmail(enquiry, crmRecordUrl) {
     headlineAccent: ref,
     reference: ref,
     bodyText: text,
-    actionUrl: crmRecordUrl,
+    actionUrl: crmRecordUrl.href,
   });
 
   return { subject, text, html, templateId: `${meta.id}-S-EM` };
 }
 
-export async function sendAgritechEnquiryEmails(enquiry) {
-  const transporter = createTransporter();
-  const fromAddress = process.env.SMTP_FROM || process.env.SMTP_USER || "info@namogange.org";
-  const teamEmail = process.env.AGRITECH_TEAM_EMAIL || process.env.SMTP_USER || "info@namogange.org";
-  const adminBase = process.env.ADMIN_URL || "http://localhost:3003";
-  const crmRecordUrl = `${adminBase}/agritech-innovate-india-submissions?ref=${encodeURIComponent(enquiry.referenceNumber)}`;
-
+export async function sendAgritechEnquiryEmails(enquiry, config) {
+  const teamEmail = config.AGRITECH_TEAM_EMAIL ?? config.SMTP_USER ?? config.FORM_NOTIFY_EMAIL;
   const visitorPayload = buildVisitorAgritechEmail(enquiry);
-  const staffPayload = buildStaffAgritechEmail(enquiry, crmRecordUrl);
-
+  const staffPayload = buildStaffAgritechEmail(enquiry, config.ADMIN_ORIGIN);
   const [visitorRes, staffRes] = await Promise.allSettled([
-    transporter.sendMail({
-      from: fromAddress,
-      to: enquiry.email,
-      subject: visitorPayload.subject,
-      text: visitorPayload.text,
-      html: visitorPayload.html,
-    }),
-    transporter.sendMail({
-      from: fromAddress,
-      to: teamEmail,
-      replyTo: enquiry.email,
-      subject: staffPayload.subject,
-      text: staffPayload.text,
-      html: staffPayload.html,
-    }),
+    mail(config, enquiry.email, visitorPayload.subject, visitorPayload.text, { html: visitorPayload.html }),
+    teamEmail
+      ? mail(config, teamEmail, staffPayload.subject, staffPayload.text, { html: staffPayload.html, replyTo: enquiry.email })
+      : Promise.reject(new Error("Agritech team email is not configured")),
   ]);
-
-  if (visitorRes.status === "rejected") {
-    console.error("Agritech visitor email failed:", visitorRes.reason?.message || visitorRes.reason);
-  }
-  if (staffRes.status === "rejected") {
-    console.error("Agritech staff email failed:", staffRes.reason?.message || staffRes.reason);
-  }
-
-  return {
-    visitorEmailSent: visitorRes.status === "fulfilled",
-    staffEmailSent: staffRes.status === "fulfilled",
-  };
+  if (visitorRes.status === "rejected") log.warn({ event: "agritech_visitor_email_failed", enquiryId: enquiry._id });
+  if (staffRes.status === "rejected") log.warn({ event: "agritech_staff_email_failed", enquiryId: enquiry._id });
+  return { visitorEmailSent: visitorRes.status === "fulfilled", staffEmailSent: staffRes.status === "fulfilled" };
 }

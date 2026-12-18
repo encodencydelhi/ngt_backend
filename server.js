@@ -147,7 +147,7 @@ export function createApp(config, deps = {}) {
   // IHWE 2027: the nine Expo, conference and awards forms (multipart; abstract and award files)
   app.use("/api/v1", createIhweIntake(config, intake));
   app.use("/api/v1", intake.router);
-  app.use("/api/v1/agritech-enquiries", createAgritechEnquiryRoutes(intake, auth));
+  app.use("/api/v1/agritech-enquiries", createAgritechEnquiryRoutes(intake, auth, config));
   // PIN code → city for the public forms (Ayush Mitra "City or PIN code")
   app.use("/api/v1", createPincode());
   app.use("/api/v1", createPublicContent());
@@ -188,7 +188,7 @@ export function createApp(config, deps = {}) {
   });
 
   // Routes
-  app.use("/api/v1/seo", createSeoRoutes(auth));
+  app.use("/api/v1/seo", createSeoRoutes(auth, config));
   app.use("/api/v1/about-page", createAboutPageRoutes(auth));
   app.use("/api/v1/site-pages", createSitePageRoutes(auth));
   app.use("/api/v1/seo-code", createSeoCodeRoutes(auth));

@@ -1,8 +1,21 @@
+import { log } from "../../secure/log.ts";
 import SeoCode from "../../models/seo/seocodeModel.js";
 import cloudinary from "../../config/cloudinary.js";
 import { audit } from "../../secure/store.ts";
 import { HttpError } from "../../secure/http.ts";
 import { sanitizeSeoCode } from "../../secure/imageValidation.ts";
+
+function validateSeoId(id) {
+  if (typeof id !== "string" || !/^[a-f\d]{24}$/i.test(id)) throw new HttpError(400, "Invalid SEO record ID");
+}
+
+function validateSeoBody(body, fields) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) throw new HttpError(400, "Invalid SEO request");
+  for (const [key, value] of Object.entries(body)) {
+    if (!fields.includes(key) || typeof value !== "string" || value.length > 100000) throw new HttpError(400, "Invalid SEO request field");
+  }
+}
+const seoCodeFields = ["seo_header_code", "seo_footer_code", "google_search_console", "report", "sitemap", "status"];
 
 /* ================= CLOUDINARY HELPER ================= */
 const uploadToCloudinary = (buffer, folder, resourceType = "auto") =>
@@ -36,13 +49,14 @@ const deleteFromCloudinary = async (url, folder, resourceType = "image") => {
       resource_type: resourceType,
     });
   } catch (error) {
-    console.error("Cloudinary delete error:", error);
+    log.warn({ event: "seo_asset_delete_failed", err: error });
   }
 };
 
 /* ================= CREATE ================= */
-export const createSeoCode = async (req, res) => {
+export const createSeoCode = async (req, res, next) => {
   try {
+    validateSeoBody(req.body, seoCodeFields);
     const { seo_header_code, seo_footer_code, status } = req.body;
 
     // Strictly allow only GTM/GA tracking IDs and generate canonical snippets in code
@@ -102,35 +116,38 @@ export const createSeoCode = async (req, res) => {
       data: newSeoCode,
     });
   } catch (error) {
-    res.status(error instanceof HttpError ? error.status : 500).json({ success: false, message: error.message });
+    return next(error);
   }
 };
 
 /* ================= GET ALL ================= */
-export const getAllSeoCode = async (req, res) => {
+export const getAllSeoCode = async (req, res, next) => {
   try {
     const list = await SeoCode.find({ deletedAt: null }).sort({ createdAt: -1 });
     res.json({ success: true, count: list.length, data: list });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    return next(error);
   }
 };
 
 /* ================= GET BY ID ================= */
-export const getSeoCodeById = async (req, res) => {
+export const getSeoCodeById = async (req, res, next) => {
   try {
+    validateSeoId(req.params.id);
     const data = await SeoCode.findOne({ _id: req.params.id, deletedAt: null });
     if (!data)
       return res.status(404).json({ success: false, message: "Not found" });
     res.json({ success: true, data });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    return next(error);
   }
 };
 
 /* ================= UPDATE ================= */
-export const updateSeoCode = async (req, res) => {
+export const updateSeoCode = async (req, res, next) => {
   try {
+    validateSeoId(req.params.id);
+    validateSeoBody(req.body, seoCodeFields);
     const seoCode = await SeoCode.findOne({ _id: req.params.id, deletedAt: null });
     if (!seoCode)
       return res.status(404).json({ success: false, message: "Not found" });
@@ -227,13 +244,14 @@ export const updateSeoCode = async (req, res) => {
 
     res.json({ success: true, message: "Updated successfully", data: updated });
   } catch (error) {
-    res.status(error instanceof HttpError ? error.status : 500).json({ success: false, message: error.message });
+    return next(error);
   }
 };
 
 /* ================= DELETE ================= */
-export const deleteSeoCode = async (req, res) => {
+export const deleteSeoCode = async (req, res, next) => {
   try {
+    validateSeoId(req.params.id);
     const seoCode = await SeoCode.findById(req.params.id);
     if (!seoCode)
       return res.status(404).json({ success: false, message: "Not found" });
@@ -261,6 +279,6 @@ export const deleteSeoCode = async (req, res) => {
 
     res.json({ success: true, message: "Soft deleted successfully" });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    return next(error);
   }
 };
