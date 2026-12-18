@@ -478,7 +478,7 @@ export const getSitePage = async (req, res, next) => {
     if (isDetailPageKey(key)) throw new HttpError(404, "Site page not found");
     const doc = await findPage(key, { sync: true });
     const unpublished = doc.publish?.status === "Draft" || doc.publish?.visibility === "Private";
-    const editor = Boolean(res.locals.permissions?.includes("settings.update"));
+    const editor = Boolean(res.locals.permissions?.includes("content.read"));
     if (unpublished && !editor) {
       return res.json({
         success: true,

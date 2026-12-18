@@ -16,7 +16,7 @@ export function createSeoRoutes(auth, config) {
   // Create - with file uploads and image validation
   router.post(
     "/create",
-    ...auth.requirePermission("settings.update"),
+    ...auth.requirePermission("seo.create"),
     upload.fields([
       { name: "page_banner", maxCount: 1 },
       { name: "open_graph", maxCount: 1 },
@@ -26,20 +26,20 @@ export function createSeoRoutes(auth, config) {
   );
 
   // Auto-generate SEO from the page's CMS content (OpenAI when configured); nothing is saved
-  router.post("/generate", ...auth.requirePermission("settings.update"), express.json({ limit: "64kb" }), (req, res, next) => generateSeo(req, res, next, config));
+  router.post("/generate", ...auth.requirePermission("seo.update"), express.json({ limit: "64kb" }), (req, res, next) => generateSeo(req, res, next, config));
 
   // Read
-  router.get("/", ...auth.requirePermission("settings.update"), getAllSeo);
+  router.get("/", ...auth.requirePermission("seo.read"), getAllSeo);
   router.get("/page/:path", async (req, res, next) => {
     if (req.get("Authorization")) await auth.loadIdentity(req, res);
     return getSeoByPath(req, res, next);
   });
-  router.get("/:id", ...auth.requirePermission("settings.update"), getSeoById);
+  router.get("/:id", ...auth.requirePermission("seo.read"), getSeoById);
 
   // Update - with file uploads and image validation
   router.put(
     "/:id",
-    ...auth.requirePermission("settings.update"),
+    ...auth.requirePermission("seo.update"),
     upload.fields([
       { name: "page_banner", maxCount: 1 },
       { name: "open_graph", maxCount: 1 },
@@ -49,7 +49,7 @@ export function createSeoRoutes(auth, config) {
   );
 
   // Delete
-  router.delete("/:id", ...auth.requirePermission("settings.update"), deleteSeo);
+  router.delete("/:id", ...auth.requirePermission("seo.archive"), deleteSeo);
 
   return router;
 }

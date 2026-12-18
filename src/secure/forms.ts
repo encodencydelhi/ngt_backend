@@ -224,7 +224,7 @@ export async function formIndexes() {
   ]);
 }
 
-const csvCell = (value: unknown) => '"' + String(value ?? "").replace(/^[\s\uFEFF]*[=+\-@]/, match => "'" + match).replace(/"/g, '""') + '"';
+export const csvCell = (value: unknown) => '"' + String(value ?? "").replace(/^[\s\uFEFF]*[=+\-@]/, match => "'" + match).replace(/"/g, '""') + '"';
 
 export function turnstileAccepted(mode: string, result: { success: boolean; action?: string; hostname?: string }, kind: Kind, hostname: string) {
   return result.success && (mode !== "production" || (result.action === kind && result.hostname === hostname));
@@ -1109,5 +1109,5 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     router.post(prefix + "/:id/restore", ...auth.requirePermission((kind + ".restore") as Permission, "restoreForms"), change("restore"));
   }
 
-  return { router, submit, timed, captcha };
+  return { router, ensureOpen, submit, timed, captcha };
 }

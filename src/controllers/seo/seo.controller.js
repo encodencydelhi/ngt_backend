@@ -357,7 +357,7 @@ export const getSeoByPath = async (req, res, next) => {
     const sitePage = await SitePage.findOne({ path: { $in: candidates } }).lean();
     const about = rawPath === "/about" ? await AboutPage.findOne().select("status publish").lean() : null;
     const hidden = page => page?.publish?.status === "Draft" || page?.publish?.visibility === "Private";
-    const editor = res.locals.permissions?.includes("settings.update");
+    const editor = res.locals.permissions?.includes("seo.read");
     if (!editor && (hidden(sitePage) || hidden(about) || about?.status === "Inactive")) throw new HttpError(404, "SEO not found for this path");
 
     const seo = await Seo.findOne({

@@ -8,7 +8,7 @@ export function createSeoCodeRoutes(auth) {
   // Create - with file uploads and image validation
   router.post(
     "/create",
-    ...auth.requirePermission("settings.update"),
+    ...auth.requirePermission("seo.create"),
     upload.fields([
       { name: "google_search_console", maxCount: 1 },
       { name: "report", maxCount: 1 },
@@ -19,13 +19,13 @@ export function createSeoCodeRoutes(auth) {
   );
 
   // Read
-  router.get("/", ...auth.requirePermission("settings.update"), getAllSeoCode);
-  router.get("/:id", ...auth.requirePermission("settings.update"), getSeoCodeById);
+  router.get("/", ...auth.requirePermission("seo.read"), getAllSeoCode);
+  router.get("/:id", ...auth.requirePermission("seo.read"), getSeoCodeById);
 
   // Update - with file uploads and image validation, requires fresh authenticator
   router.put(
     "/:id",
-    ...auth.requirePermission("settings.update", true),
+    ...auth.requirePermission("seo.manage", true),
     upload.fields([
       { name: "google_search_console", maxCount: 1 },
       { name: "report", maxCount: 1 },
@@ -38,7 +38,7 @@ export function createSeoCodeRoutes(auth) {
   // Delete - requires fresh authenticator since it removes Cloudinary assets
   router.delete(
     "/:id",
-    ...auth.requirePermission("settings.update", true),
+    ...auth.requirePermission("seo.archive", true),
     deleteSeoCode,
   );
 
