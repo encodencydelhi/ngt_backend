@@ -1,5 +1,6 @@
 import { log } from "../log.ts";
 import sharp from "sharp";
+import { recordOpenAIUsage, checkOpenAIBudget } from "../openaiBudget.ts";
 
 /*
  * Candidate profile photos. Every photo is decoded and re-encoded with sharp, so only real image pixels are stored
@@ -34,14 +35,21 @@ export async function checkCandidatePhoto(buffer: Buffer): Promise<PhotoCheck> {
     return { allowed: false, checked: true, error: "That file is not a readable photo. Please upload a JPG, PNG or WEBP photo." };
   }
 
+  const budgetCheck = await checkOpenAIBudget("careers-photo", { dailyCostUsd: 5, monthlyCostUsd: 100 });
+  if (!budgetCheck.allowed) {
+    log.warn(`[careers] OpenAI budget exceeded: ${budgetCheck.reason}`);
+    return { allowed: true, checked: false, jpeg };
+  }
+
   const apiKey = process.env.OPENAI_API_KEY?.trim();
   if (!apiKey) return { allowed: true, checked: false, jpeg };
   try {
+    const model = process.env.OPENAI_MODEL?.trim() || "gpt-6.2-sol";
     const res = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: process.env.OPENAI_MODEL?.trim() || "gpt-6.2-sol",
+        model,
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: SYSTEM },
@@ -54,14 +62,18 @@ export async function checkCandidatePhoto(buffer: Buffer): Promise<PhotoCheck> {
       signal: AbortSignal.timeout(20_000),
     });
     if (!res.ok) throw new Error(`OpenAI answered ${res.status}`);
-    const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+    const body = (await res.json()) as { choices?: { message?: { content?: string } }[]; usage?: { prompt_tokens: number; completion_tokens: number } };
     const verdict = JSON.parse(body.choices?.[0]?.message?.content || "{}") as Record<string, unknown>;
     if (verdict.isSafe !== true) return { allowed: false, checked: true, error: "This photo cannot be used. Please upload a respectful, professional portrait photo." };
     if (verdict.isPerson !== true) return { allowed: false, checked: true, error: "Please upload a photo of yourself. Only a clear photo of a person is allowed." };
     if (verdict.isBlurry === true) return { allowed: false, checked: true, error: "That photo looks blurry or unclear. Please upload a clear, sharp photo of your face." };
+
+    const usage = body.usage ?? { prompt_tokens: 200, completion_tokens: 50 };
+    await recordOpenAIUsage(model, usage.prompt_tokens, usage.completion_tokens, "careers-photo");
+
     return { allowed: true, checked: true, jpeg };
   } catch (error) {
-    log.warn({ event: "career_photo_check_unavailable", error: error instanceof Error ? error.message : String(error) });
+    log.warn(`[careers] Photo check unavailable: ${error instanceof Error ? error.message : String(error)}`);
     return { allowed: true, checked: false, jpeg };
   }
 }
