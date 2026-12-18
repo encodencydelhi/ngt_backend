@@ -109,7 +109,9 @@ const schema = z.object({
   }
   if (!value.CORS_ORIGINS.includes(value.ADMIN_ORIGIN)) reject("CORS_ORIGINS", "Include ADMIN_ORIGIN");
   if (!value.WEBSITE_URL) reject("WEBSITE_URL", "Configure the public website origin");
-  if (value.TURNSTILE_SECRET && !value.TURNSTILE_VERIFY_URL) reject("TURNSTILE_VERIFY_URL", "Configure the verification endpoint");
+  if ((value.TURNSTILE_SECRET || value.TURNSTILE_INVISIBLE_SECRET) && !value.TURNSTILE_VERIFY_URL) {
+    reject("TURNSTILE_VERIFY_URL", "Configure TURNSTILE_VERIFY_URL when Turnstile secret is set");
+  }
   for (const name of ["TURNSTILE_VERIFY_URL", "PUBLIC_OTP_WHATSAPP_URL"] as const) {
     if (value[name] && new URL(value[name]).protocol !== "https:") reject(name, "HTTPS required");
   }
