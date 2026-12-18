@@ -10,7 +10,7 @@ async function generateReferenceNumber() {
   const latest = await AgritechEnquiry.findOne({
     referenceNumber: { $regex: `^${prefix}` },
   })
-    .sort({ createdAt: -1 })
+    .sort({ referenceNumber: -1, createdAt: -1 })
     .select("referenceNumber")
     .lean();
 

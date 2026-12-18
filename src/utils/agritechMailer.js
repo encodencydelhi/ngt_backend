@@ -91,14 +91,14 @@ export function buildVisitorAgritechEmail(enquiry) {
   const fullName = String(enquiry.contactName || "").trim();
   const ref = String(enquiry.referenceNumber || "").trim();
 
-  const subject = `${meta.enquiryType} received • Agritech Innovate India 2027 • ${ref}`;
+  const subject = `Agritech Innovate India 2027 | ${meta.enquiryType} received | ${ref}`;
   const text = [
     `Namo Gange Namaskar, ${fullName} ji.`,
     "",
     meta.visitorIntro,
     "",
-    `Enquiry Type: ${meta.enquiryType}`,
-    `Reference: ${ref}`,
+    "Event: 21–23 September 2027, Pragati Maidan, New Delhi",
+    `Enquiry Type: ${meta.enquiryType} | Reference: ${ref}`,
     "",
     `${meta.visitorLine} Your enquiry does not constitute confirmed registration, booking or participation. Please quote your reference when contacting us.`,
     "",
@@ -127,19 +127,20 @@ export function buildStaffAgritechEmail(enquiry, adminOrigin) {
   const ref = String(enquiry.referenceNumber || "").trim();
   const queue = String(enquiry.assignedQueue || meta.queue).trim();
 
-  const subject = `[Agritech 2027] New ${meta.enquiryType} • ${ref}`;
+  const subject = `New Agritech 2027 ${meta.enquiryType} | ${ref}`;
   const text = [
     "Dear Team,",
     "",
     meta.staffIntro,
     "",
-    `Enquiry Type: ${meta.enquiryType}`,
-    `Reference: ${ref}`,
+    `Enquiry Type: ${meta.enquiryType} | Reference: ${ref}`,
+    `Assigned queue: ${queue}`,
     `Contact: ${enquiry.contactName} (${enquiry.email}${enquiry.mobile ? `, ${enquiry.mobile}` : ""})`,
-    `Assigned Queue: ${queue}`,
     "",
     `Action: ${meta.staffAction}`,
     `CRM Record: ${crmRecordUrl.href}`,
+    "",
+    "Namo Gange Trust | Agritech Enquiry Desk",
   ].join("\n");
 
   const html = renderEventEmailHtml({
@@ -156,8 +157,45 @@ export function buildStaffAgritechEmail(enquiry, adminOrigin) {
   return { subject, text, html, templateId: `${meta.id}-S-EM` };
 }
 
-export async function sendAgritechEnquiryEmails(enquiry, config) {
-  const teamEmail = config.AGRITECH_TEAM_EMAIL ?? config.SMTP_USER ?? config.FORM_NOTIFY_EMAIL;
+export function buildVisitorAgritechWhatsApp(enquiry) {
+  const meta = TEMPLATE_META[enquiry.formKey] || TEMPLATE_META.general;
+  const fullName = String(enquiry.contactName || "").trim();
+  const ref = String(enquiry.referenceNumber || "").trim();
+  return {
+    templateId: `${meta.id}-V-WA`,
+    text: [
+      `Namo Gange Namaskar, ${fullName} ji.`,
+      `${meta.visitorIntro} 21–23 September 2027, Pragati Maidan, New Delhi.`,
+      `Enquiry Type: ${meta.enquiryType} | Reference: ${ref}`,
+      `${meta.visitorLine} This acknowledges your enquiry only. It does not confirm booking or participation.`,
+      "Namo Gange Trust | +91 96549 00525",
+    ].join("\n"),
+  };
+}
+
+export function buildStaffAgritechWhatsApp(enquiry) {
+  const meta = TEMPLATE_META[enquiry.formKey] || TEMPLATE_META.general;
+  const ref = String(enquiry.referenceNumber || "").trim();
+  const queue = String(enquiry.assignedQueue || meta.queue).trim();
+  return {
+    templateId: `${meta.id}-S-WA`,
+    text: [
+      `New Agritech Innovate India 2027 ${meta.enquiryType.toLowerCase()}.`,
+      "21–23 September 2027, Pragati Maidan, New Delhi.",
+      `Enquiry Type: ${meta.enquiryType} | Reference: ${ref}`,
+      `Queue: ${queue}`,
+      "Review the enquiry in the authorised CRM and follow up as appropriate. No booking or participation is confirmed.",
+    ].join("\n"),
+  };
+}
+
+export async function sendAgritechEnquiryEmails(enquiry) {
+  const transporter = createTransporter();
+  const fromAddress = process.env.SMTP_FROM || process.env.SMTP_USER || "info@namogange.org";
+  const teamEmail = process.env.AGRITECH_TEAM_EMAIL || process.env.SMTP_USER || "info@namogange.org";
+  const adminBase = process.env.ADMIN_URL || "http://localhost:3003";
+  const crmRecordUrl = `${adminBase}/agritech-innovate-india-submissions?ref=${encodeURIComponent(enquiry.referenceNumber)}`;
+
   const visitorPayload = buildVisitorAgritechEmail(enquiry);
   const staffPayload = buildStaffAgritechEmail(enquiry, config.ADMIN_ORIGIN);
   const [visitorRes, staffRes] = await Promise.allSettled([
