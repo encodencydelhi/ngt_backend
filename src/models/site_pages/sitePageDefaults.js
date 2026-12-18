@@ -32,6 +32,7 @@ import { EXTRA_SITE_PAGE_DEFAULTS } from "./sitePageDefaultsExtra.js";
 import { SHRIMAD_BHAGWAT_KATHA_PAGE_DEFAULT, SHRIMAD_BHAGWAT_KATHA_PAGE_KEY } from "./sitePageDefaultsShrimadBhagwatKatha.js";
 import { AYUSH_MITRA_PAGE_DEFAULTS, AYUSH_MITRA_PAGE_KEY } from "./sitePageDefaultsAyushMitra.js";
 import { MERI_BETI_MERA_ABHIMAN_PAGE_DEFAULT, MERI_BETI_MERA_ABHIMAN_PAGE_KEY } from "./sitePageDefaultsMeriBetiMeraAbhiman.js";
+import { NGT_FARMS_PAGE_DEFAULT, NGT_FARMS_PAGE_KEY } from "./sitePageDefaultsNgtFarms.js";
 import {
   DONATE_MISSION_PAGE_DEFAULTS,
   DONATE_MISSION_PAGE_KEYS,
@@ -43,6 +44,7 @@ import { PUNJAB_HEALTH_WELLNESS_EXPO_PAGE_DEFAULT, PUNJAB_HEALTH_WELLNESS_EXPO_P
 import { AGRITECH_INNOVATE_INDIA_PAGE_DEFAULT, AGRITECH_INNOVATE_INDIA_PAGE_KEY } from "./sitePageDefaultsAgritechInnovateIndia.js";
 import { GLOBAL_HEALTHCARE_AWARDS_PAGE_DEFAULT, GLOBAL_HEALTHCARE_AWARDS_PAGE_KEY } from "./sitePageDefaultsGlobalHealthcareAwards.js";
 import { AVIRAL_GANGA_PAGE_DEFAULT, AVIRAL_GANGA_PAGE_KEY } from "./sitePageDefaultsAviralGanga.js";
+import { INDIAN_FOLK_TRIBAL_ART_PAGE_DEFAULT, INDIAN_FOLK_TRIBAL_ART_PAGE_KEY } from "./sitePageDefaultsIndianFolkTribalArt.js";
 import { BHARAT_DEVELOPMENT_WELFARE_EXPO_PAGE_DEFAULT, BHARAT_DEVELOPMENT_WELFARE_EXPO_PAGE_KEY } from "./sitePageDefaultsBharatDevelopmentWelfareExpo.js";
 
 export const PUBLISH_PROTECTED_SITE_PAGE_KEYS = new Set([
@@ -58,10 +60,11 @@ export const PUBLISH_PROTECTED_SITE_PAGE_KEYS = new Set([
   AGRITECH_INNOVATE_INDIA_PAGE_KEY,
   GLOBAL_HEALTHCARE_AWARDS_PAGE_KEY,
   AVIRAL_GANGA_PAGE_KEY,
+  INDIAN_FOLK_TRIBAL_ART_PAGE_KEY,
   BHARAT_DEVELOPMENT_WELFARE_EXPO_PAGE_KEY,
 ]);
 
-export const SITE_PAGE_KEYS = ["contactUs", CONTACT_US_FOOTER_PAGE_KEY, "csr", "support", "volunteer", "membership", "studentCampus", "services", "missions", AYUSH_MITRA_PAGE_KEY, MERI_BETI_MERA_ABHIMAN_PAGE_KEY, "events", "eventLanding", ...PUBLISH_PROTECTED_SITE_PAGE_KEYS, "preBooking", "pastEvents", "donate", ...DONATE_MISSION_PAGE_KEYS, "media", "photos", "tvVideo", "onlineNews", "newsletter", "resources", "blogDetail", "career", "siteLayout", "home", ...Object.keys(SCREEN_COPY_DEFAULTS)];
+export const SITE_PAGE_KEYS = ["contactUs", CONTACT_US_FOOTER_PAGE_KEY, "csr", "support", "volunteer", "membership", "studentCampus", "services", "missions", AYUSH_MITRA_PAGE_KEY, MERI_BETI_MERA_ABHIMAN_PAGE_KEY, NGT_FARMS_PAGE_KEY, "events", "eventLanding", ...PUBLISH_PROTECTED_SITE_PAGE_KEYS, "preBooking", "pastEvents", "donate", ...DONATE_MISSION_PAGE_KEYS, "media", "photos", "tvVideo", "onlineNews", "newsletter", "resources", "blogDetail", "career", "siteLayout", "home", ...Object.keys(SCREEN_COPY_DEFAULTS)];
 
 export const SITE_PAGE_DEFAULTS = {
   ...EXTRA_SITE_PAGE_DEFAULTS,
@@ -71,6 +74,7 @@ export const SITE_PAGE_DEFAULTS = {
   [AGRITECH_INNOVATE_INDIA_PAGE_KEY]: AGRITECH_INNOVATE_INDIA_PAGE_DEFAULT,
   [GLOBAL_HEALTHCARE_AWARDS_PAGE_KEY]: GLOBAL_HEALTHCARE_AWARDS_PAGE_DEFAULT,
   [AVIRAL_GANGA_PAGE_KEY]: AVIRAL_GANGA_PAGE_DEFAULT,
+  [INDIAN_FOLK_TRIBAL_ART_PAGE_KEY]: INDIAN_FOLK_TRIBAL_ART_PAGE_DEFAULT,
   [BHARAT_DEVELOPMENT_WELFARE_EXPO_PAGE_KEY]: BHARAT_DEVELOPMENT_WELFARE_EXPO_PAGE_DEFAULT,
   [CONTACT_US_FOOTER_PAGE_KEY]: CONTACT_US_FOOTER_PAGE_DEFAULT,
   [AROGYA_SANGOSHTHI_PAGE_KEY]: AROGYA_SANGOSHTHI_PAGE_DEFAULT,
@@ -82,6 +86,7 @@ export const SITE_PAGE_DEFAULTS = {
   ...DONATE_MISSION_PAGE_DEFAULTS,
   ...AYUSH_MITRA_PAGE_DEFAULTS,
   [MERI_BETI_MERA_ABHIMAN_PAGE_KEY]: MERI_BETI_MERA_ABHIMAN_PAGE_DEFAULT,
+  [NGT_FARMS_PAGE_KEY]: NGT_FARMS_PAGE_DEFAULT,
   contactUs: {
     title: "Contact Us",
     path: "/contact",

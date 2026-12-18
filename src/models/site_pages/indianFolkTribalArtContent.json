@@ -1,0 +1,451 @@
+{
+  "hero": {
+    "isActive": true,
+    "eyebrow": "Kala & Sanskriti Mission · An Initiative of Namo Gange Trust",
+    "title": "Indian Folk &",
+    "titleAccent": "Tribal Art (ICA)",
+    "description": "Every artist deserves respect. Every art deserves to survive. Join us in protecting India’s living cultural heritage and supporting the people who keep it alive.",
+    "image": "/missions/indian-folk-tribal-art/hero.webp",
+    "imageAlt": "Indian tribal artisan working on a traditional painting",
+    "taglineLine1": "Preserving Heritage. Honouring Artists.",
+    "taglineLine2": "Empowering Livelihoods.",
+    "artistCtaLabel": "Register as an Artist",
+    "groupCtaLabel": "Register an Art Group",
+    "mobileGroupCtaLabel": "Register a Group",
+    "partnerCtaLabel": "Partner with Us"
+  },
+  "quickActions": {
+    "isActive": true,
+    "items": [
+      {
+        "label": "Register as an Artist",
+        "form": "artist"
+      },
+      {
+        "label": "Invite / Engage Artists",
+        "form": "opportunity"
+      },
+      {
+        "label": "Institutional Collaboration",
+        "form": "partner"
+      }
+    ]
+  },
+  "about": {
+    "isActive": true,
+    "eyebrow": "About ICA",
+    "heading": "Art is identity. Artists are its custodians.",
+    "ctaLabel": "Explore Our Work",
+    "image": "/missions/indian-folk-tribal-art/exhibition.webp",
+    "imageAlt": "Exhibition displaying traditional Indian artwork",
+    "description1": "India’s folk, tribal and traditional art carries centuries of community knowledge, identity and expression. From forest villages and artisan settlements to regional stages, artists keep these living traditions alive, often with limited access to recognition and reliable income.",
+    "description2": "Indian Folk & Tribal Art (ICA), a Namo Gange Trust Kala & Sanskriti initiative, seeks to identify these custodians, amplify their voices before relevant institutions, preserve their art and connect them with dignified livelihoods.",
+    "hindiLine": "हर कलाकार को सम्मान, हर कला को पहचान, हर परंपरा को संरक्षण।"
+  },
+  "purpose": {
+    "isActive": true,
+    "eyebrow": "Vision, Mission & Commitment",
+    "heading": "A future where India’s living heritage thrives.",
+    "lead": "Our purpose extends beyond exhibitions: safeguard artistic traditions, strengthen the people who sustain them and create lasting pathways for cultural participation.",
+    "ctaLabel": "Join the Initiative",
+    "items": [
+      {
+        "title": "Our Vision",
+        "text": "A culturally vibrant India where indigenous, folk and traditional artists receive recognition, respect and opportunities to pass their knowledge to future generations.",
+        "image": "/missions/indian-folk-tribal-art/painting-detail.webp",
+        "imageAlt": "An elder artist painting a traditional design"
+      },
+      {
+        "title": "Our Mission",
+        "text": "Identify artists, document traditions with consent, facilitate government and institutional dialogue, build skills and connect practitioners to markets and cultural platforms.",
+        "image": "/missions/indian-folk-tribal-art/master-artists.webp",
+        "imageAlt": "Master artists in discussion with younger practitioners"
+      },
+      {
+        "title": "Our Commitment",
+        "text": "Champion dignity, attribution, fair engagement and community ownership of cultural knowledge; create opportunities without making unsupported promises.",
+        "image": "/missions/indian-folk-tribal-art/community-consultation.webp",
+        "imageAlt": "Community consultation with artists"
+      }
+    ]
+  },
+  "challenges": {
+    "isActive": true,
+    "eyebrow": "Why ICA matters",
+    "heading": "Preserving art means supporting artists.",
+    "lead": "The decline of traditional art is not only a cultural loss; it threatens the knowledge, identity and livelihood of the communities who sustain it.",
+    "items": [
+      {
+        "title": "Limited recognition",
+        "text": "Remote artists may remain invisible to mainstream cultural institutions and audiences.",
+        "image": "/missions/indian-folk-tribal-art/young-painter.webp",
+        "imageAlt": "A young artist painting at her workspace"
+      },
+      {
+        "title": "Uncertain livelihood",
+        "text": "Irregular engagements, weak buyer networks and low bargaining power threaten livelihoods.",
+        "image": "/missions/indian-folk-tribal-art/artisan-buyer.webp",
+        "imageAlt": "An artisan showing embroidered work to a buyer"
+      },
+      {
+        "title": "Loss of knowledge",
+        "text": "Without mentoring, traditional techniques and oral histories may not reach younger generations.",
+        "image": "/missions/indian-folk-tribal-art/master-artists.webp",
+        "imageAlt": "Elders sharing knowledge with younger artists"
+      },
+      {
+        "title": "Access to welfare",
+        "text": "Information about relevant schemes and processes can be hard to navigate.",
+        "image": "/missions/indian-folk-tribal-art/community-consultation.webp",
+        "imageAlt": "Artists discussing support schemes with a facilitator"
+      },
+      {
+        "title": "Unequal opportunity",
+        "text": "Rural and tribal artists need fair access to venues, events and buyers.",
+        "image": "/missions/indian-folk-tribal-art/exhibition.webp",
+        "imageAlt": "An artist presenting her work at an exhibition"
+      },
+      {
+        "title": "Cultural dignity",
+        "text": "Creators deserve respectful representation, agreed attribution and consent.",
+        "image": "/missions/indian-folk-tribal-art/handloom.webp",
+        "imageAlt": "A weaver working at a handloom"
+      }
+    ]
+  },
+  "arts": {
+    "isActive": true,
+    "eyebrow": "Art Forms",
+    "heading": "Celebrating India’s diverse artistic traditions.",
+    "lead": "ICA welcomes every living artistic tradition, whether practiced individually or through a family, village, community or cultural collective.",
+    "ctaLabel": "Register Your Art Form",
+    "items": [
+      {
+        "title": "Tribal & folk painting",
+        "text": "Gond, Warli, Madhubani and regional visual traditions.",
+        "image": "/missions/indian-folk-tribal-art/painting-detail.webp",
+        "imageAlt": "Traditional folk painting in progress"
+      },
+      {
+        "title": "Craft & sculpture",
+        "text": "Terracotta, wooden, bamboo, metal and traditional craftwork.",
+        "image": "/missions/indian-folk-tribal-art/craft-sculpture.webp",
+        "imageAlt": "Hands shaping clay craftwork"
+      },
+      {
+        "title": "Handloom & textiles",
+        "text": "Weaving, embroidery, block printing and regional textile traditions.",
+        "image": "/missions/indian-folk-tribal-art/handloom.webp",
+        "imageAlt": "Weaver at a traditional handloom"
+      },
+      {
+        "title": "Folk & tribal dance",
+        "text": "Community dances, regional celebrations and traditional choreography.",
+        "image": "/missions/indian-folk-tribal-art/folk-dance.webp",
+        "imageAlt": "Folk dancers in traditional dress"
+      },
+      {
+        "title": "Folk & traditional music",
+        "text": "Regional instruments, devotional, oral and community music.",
+        "image": "/missions/indian-folk-tribal-art/folk-music.webp",
+        "imageAlt": "Folk musicians playing traditional instruments"
+      },
+      {
+        "title": "Theatre & plays",
+        "text": "Folk theatre, street plays, local drama and performing traditions.",
+        "image": "/missions/indian-folk-tribal-art/theatre.webp",
+        "imageAlt": "Folk theatre performers on stage"
+      },
+      {
+        "title": "Puppetry & storytelling",
+        "text": "Puppetry, oral epics, narratives and storytelling traditions.",
+        "image": "/missions/indian-folk-tribal-art/puppetry.webp",
+        "imageAlt": "A puppeteer with traditional string puppets"
+      },
+      {
+        "title": "Other traditional arts",
+        "text": "All regionally rooted creative practices and cultural expressions.",
+        "image": "/missions/indian-folk-tribal-art/terracotta-potter.webp",
+        "imageAlt": "A potter shaping terracotta"
+      }
+    ]
+  },
+  "heritage": {
+    "isActive": true,
+    "eyebrow": "Heritage Conservation",
+    "heading": "Keep traditional knowledge alive.",
+    "image": "/missions/indian-folk-tribal-art/master-artists.webp",
+    "imageAlt": "Master artists teaching younger practitioners",
+    "description1": "Identify endangered art forms and the artists, families and groups who preserve them. Build consent-based artist profiles and knowledge records, including techniques, oral histories and local significance.",
+    "description2": "Encourage community-led documentation, demonstrations, workshops and intergenerational learning. Honour the artist’s authorship and avoid recording or sharing sacred or restricted cultural knowledge without permission.",
+    "description3": "Make living traditions visible through cultural awareness, school engagement and appropriate exhibition platforms.",
+    "highlightBullets": "Artist mapping\nConsent-based archives\nIntergenerational learning",
+    "primaryCtaLabel": "Support Heritage"
+  },
+  "rights": {
+    "isActive": true,
+    "eyebrow": "Artist Welfare & Rights",
+    "heading": "Recognition. Dignity. Access to support.",
+    "image": "/missions/indian-folk-tribal-art/community-consultation.webp",
+    "imageAlt": "Community consultation with artists",
+    "description1": "Listen to artists’ genuine needs and consolidate issues faced by rural, folk and tribal communities. Present relevant concerns and representations to competent government departments and cultural institutions.",
+    "description2": "Help artists understand applicable welfare schemes, recognition programmes, documentation requirements and application pathways. Promote respectful representation, fair credit, informed consent and transparent compensation.",
+    "description3": "ICA facilitates dialogue and guidance; eligibility, funding and official recognition remain with the responsible authority.",
+    "primaryCtaLabel": "Government & Institutional Collaboration"
+  },
+  "livelihood": {
+    "isActive": true,
+    "eyebrow": "Livelihood & Market Linkages",
+    "heading": "Turn talent into sustainable opportunities.",
+    "image": "/missions/indian-folk-tribal-art/artisan-buyer.webp",
+    "imageAlt": "Artisan showing traditional work to a prospective buyer",
+    "description1": "Build connections with art collectors, galleries, craft markets, exhibitions, cultural festivals, schools, companies and responsible buyers. Help artists present their profiles and products to suitable audiences.",
+    "description2": "Facilitate invitations for paid performances, workshops, craft demonstrations, commissions and exhibitions. Encourage transparent terms, fair compensation, appropriate credit and direct communication between artist and organiser.",
+    "description3": "Explore market readiness, product presentation and digital promotion so artists can sustain their practice. Opportunities depend on availability and mutual agreement.",
+    "primaryCtaLabel": "Create an Artistic Opportunity",
+    "secondaryCtaLabel": "Register as an Artist"
+  },
+  "training": {
+    "isActive": true,
+    "eyebrow": "Training & Capacity Building",
+    "heading": "Skills that carry heritage forward.",
+    "image": "/missions/indian-folk-tribal-art/cultural-learning.webp",
+    "imageAlt": "Hands-on cultural learning session",
+    "description1": "Facilitate master-artist workshops, apprenticeships and mentoring for emerging artists and young learners, helping traditional practices continue in their own cultural context.",
+    "description2": "Support artists in contemporary presentation, portfolio development, basic business skills, digital visibility and market readiness without compromising the integrity of their art.",
+    "description3": "Invite schools, colleges and cultural institutions to host learning sessions, exhibitions and performances, creating opportunities for both masters and learners.",
+    "highlightBullets": "Master-artist mentorship\nSkill development\nMarket readiness",
+    "primaryCtaLabel": "Organise a Workshop"
+  },
+  "platforms": {
+    "isActive": true,
+    "eyebrow": "Cultural Platforms",
+    "heading": "Bring living art to new audiences.",
+    "lead": "Connect artists with appropriate public and institutional platforms where their skills can be experienced, valued and fairly engaged.",
+    "ctaLabel": "Invite Artists",
+    "items": [
+      {
+        "title": "Art Exhibitions & Rangshala",
+        "text": "Facilitate curated displays, live demonstrations, artisan stalls, buyer interactions and cultural exchange through suitable exhibition platforms.",
+        "image": "/missions/indian-folk-tribal-art/exhibition.webp",
+        "imageAlt": "Visitors at a traditional art exhibition"
+      },
+      {
+        "title": "Dance, Music & Theatre",
+        "text": "Explore opportunities for folk troupes, musicians, theatre artists and puppeteers at festivals, cultural programmes and institution-led events.",
+        "image": "/missions/indian-folk-tribal-art/theatre.webp",
+        "imageAlt": "Folk theatre and music performance"
+      },
+      {
+        "title": "Schools & Youth Engagement",
+        "text": "Encourage heritage learning and creativity through Bachchon Ki Rangshala and suitable school, college and community-led cultural activities.",
+        "image": "/missions/indian-folk-tribal-art/puppetry.webp",
+        "imageAlt": "Puppetry performance for young audiences"
+      }
+    ]
+  },
+  "register": {
+    "isActive": true,
+    "eyebrow": "For Artists & Collectives",
+    "heading": "Let us discover your talent.",
+    "image": "/missions/indian-folk-tribal-art/folk-music.webp",
+    "imageAlt": "Folk musician sharing a traditional performance practice",
+    "description1": "Individual artists, artisans, folk performers, master practitioners, troupes, community collectives and traditional art associations can introduce their work to ICA.",
+    "description2": "Share your art form, location, experience, portfolio (where available) and the support you need. Our team intends to review profiles, identify relevant needs and explore suitable cultural, learning or livelihood opportunities.",
+    "description3": "Registration is an expression of interest, not a confirmed booking, grant or employment offer.",
+    "primaryCtaLabel": "Artist Registration",
+    "secondaryCtaLabel": "Art Group Registration"
+  },
+  "partnerships": {
+    "isActive": true,
+    "eyebrow": "Government, Institutions & CSR",
+    "heading": "Work together for artist welfare.",
+    "lead": "Collaborative support can make traditional arts more visible while creating appropriate, sustainable opportunities for artists.",
+    "ctaLabel": "Explore a Partnership",
+    "items": [
+      {
+        "title": "Government & public bodies",
+        "text": "Artist mapping, scheme awareness, representation of genuine needs, cultural documentation and referral to appropriate public programmes.",
+        "image": "/missions/indian-folk-tribal-art/community-consultation.webp",
+        "imageAlt": "Officials and artists in consultation"
+      },
+      {
+        "title": "Corporate & CSR partners",
+        "text": "Explore support for artisan tools, training, documentation, showcases, market access and livelihood projects in line with approved priorities.",
+        "image": "/missions/indian-folk-tribal-art/artisan-buyer.webp",
+        "imageAlt": "Artisan presenting textile work"
+      },
+      {
+        "title": "Schools, NGOs & cultural institutions",
+        "text": "Provide venues, cultural education, master-artist sessions, mentoring, performances and respectful public engagement.",
+        "image": "/missions/indian-folk-tribal-art/master-artists.webp",
+        "imageAlt": "Master artist session with learners"
+      }
+    ]
+  },
+  "gallery": {
+    "isActive": true,
+    "eyebrow": "Gallery",
+    "heading": "A glimpse of India’s living heritage.",
+    "lead": "Explore the types of artistic traditions and engagements ICA seeks to support.",
+    "items": [
+      {
+        "title": "Folk & Tribal Visual Arts",
+        "caption": "Traditional painting",
+        "image": "/missions/indian-folk-tribal-art/young-painter.webp",
+        "imageAlt": "A young artist painting a traditional folk design"
+      },
+      {
+        "title": "Cultural Performances",
+        "caption": "Folk dance and music",
+        "image": "/missions/indian-folk-tribal-art/folk-dance.webp",
+        "imageAlt": "Folk dancers performing in traditional dress"
+      },
+      {
+        "title": "Artisan Livelihoods",
+        "caption": "Craft and traditional skills",
+        "image": "/missions/indian-folk-tribal-art/terracotta-potter.webp",
+        "imageAlt": "A potter shaping terracotta at his wheel"
+      }
+    ],
+    "note": "Representative imagery, not documentary records of Namo Gange Trust activities.",
+    "lightboxNote": "Representative image, not an activity record."
+  },
+  "involved": {
+    "isActive": true,
+    "eyebrow": "Get Involved",
+    "heading": "You can help protect India’s living heritage.",
+    "lead": "Artists, organisers, institutions, volunteers and supporters can take meaningful action suited to their skills and resources.",
+    "volunteerCtaLabel": "Volunteer",
+    "opportunityCtaLabel": "Create Opportunities",
+    "supportCtaLabel": "Support ICA",
+    "items": [
+      {
+        "title": "Become a Volunteer",
+        "text": "Help locate artists, assist with community outreach, documentation, logistics and local cultural activities under the team’s guidance.",
+        "image": "/missions/indian-folk-tribal-art/master-artists.webp",
+        "imageAlt": "Volunteers and artists in a community session"
+      },
+      {
+        "title": "Create Opportunities",
+        "text": "Invite artists for fairly compensated workshops, performances, commissions, exhibitions or buyer interactions.",
+        "image": "/missions/indian-folk-tribal-art/theatre.webp",
+        "imageAlt": "Artists performing at a cultural event"
+      },
+      {
+        "title": "Support the Initiative",
+        "text": "Offer materials, equipment, training, venues, market connections or enquire about contributions through approved Trust channels.",
+        "image": "/missions/indian-folk-tribal-art/craft-sculpture.webp",
+        "imageAlt": "An artisan at work on clay craft"
+      }
+    ]
+  },
+  "faqs": {
+    "isActive": true,
+    "eyebrow": "Frequently Asked Questions",
+    "heading": "Your questions, answered.",
+    "image": "/missions/indian-folk-tribal-art/painting-detail.webp",
+    "imageAlt": "Traditional painting detail",
+    "items": [
+      {
+        "question": "Who can register with ICA?",
+        "answer": "Individual artists, artisans, traditional practitioners, folk performers and cultural groups from across India can express interest."
+      },
+      {
+        "question": "Which art forms does ICA support?",
+        "answer": "ICA covers tribal, indigenous, folk and traditional visual arts, crafts, textiles, music, dance, theatre, puppetry and other cultural traditions."
+      },
+      {
+        "question": "Can emerging artists and young learners participate?",
+        "answer": "Yes. Emerging artists and learners are welcome to express interest. Minors should participate through a parent, guardian or institution."
+      },
+      {
+        "question": "Can a dance troupe or artisan collective register?",
+        "answer": "Yes. A representative can submit the Art Group Registration form with the collective’s details."
+      },
+      {
+        "question": "Will ICA provide a job or financial assistance?",
+        "answer": "ICA seeks to facilitate livelihood, market and support opportunities. Registration does not guarantee employment, funding or sales."
+      },
+      {
+        "question": "Can ICA help with government welfare schemes?",
+        "answer": "ICA aims to guide artists toward relevant schemes and raise genuine needs with competent authorities. Eligibility and approvals remain with the responsible authority."
+      },
+      {
+        "question": "How can an institution or company collaborate?",
+        "answer": "Submit a partnership enquiry describing the proposed government, institutional or CSR collaboration."
+      },
+      {
+        "question": "Can I invite an artist for a workshop or event?",
+        "answer": "Use the Create an Artistic Opportunity form to share your event details, proposed date and requirements."
+      },
+      {
+        "question": "How can I volunteer or contribute?",
+        "answer": "Use the volunteer or support enquiry form. The team can discuss suitable ways to participate."
+      },
+      {
+        "question": "Does ICA take payments on this page?",
+        "answer": "No. The support form is an enquiry only and no payment is collected here. The team can guide you through the Trust’s approved contribution channels."
+      }
+    ]
+  },
+  "closing": {
+    "isActive": true,
+    "eyebrow": "Join ICA",
+    "heading": "Every artist deserves respect. Every art deserves to survive.",
+    "lead": "Together, we can honour artists, protect cultural knowledge and strengthen the future of India’s folk, tribal and traditional arts.",
+    "image": "/missions/indian-folk-tribal-art/young-painter.webp",
+    "imageAlt": "Traditional artisan painting a folk design",
+    "artistCtaLabel": "Register as an Artist",
+    "partnerCtaLabel": "Partner with Us",
+    "supportCtaLabel": "Support the Initiative",
+    "hindiLine": "हर कलाकार को सम्मान, हर कला को पहचान, हर परंपरा को संरक्षण।"
+  },
+  "dialogs": {
+    "isActive": true,
+    "items": [
+      {
+        "form": "artist",
+        "title": "Artist Registration",
+        "intro": "Tell us about your art, background and the support you seek.",
+        "submitLabel": "Submit Registration",
+        "message": "Your artist registration has been received. Our team will review the information and contact you as appropriate."
+      },
+      {
+        "form": "group",
+        "title": "Art Group Registration",
+        "intro": "Register a troupe, artisan collective, cultural group or traditional art association.",
+        "submitLabel": "Submit Registration",
+        "message": "Your group registration has been received. Our team will review your group profile and available opportunities."
+      },
+      {
+        "form": "opportunity",
+        "title": "Create an Artistic Opportunity",
+        "intro": "Invite artists for a performance, workshop, exhibition, commission or purchase enquiry.",
+        "submitLabel": "Submit Enquiry",
+        "message": "Your opportunity enquiry has been received. Our team will review the brief and coordinate with suitable artists where possible."
+      },
+      {
+        "form": "partner",
+        "title": "Government, Institutional & CSR Partnership",
+        "intro": "Explore collaboration to preserve heritage and support artist welfare.",
+        "submitLabel": "Submit Enquiry",
+        "message": "Your partnership enquiry has been received. Our team will review the proposal and discuss possible collaboration."
+      },
+      {
+        "form": "volunteer",
+        "title": "Volunteer for ICA",
+        "intro": "Contribute your time, skills and local knowledge to protect India’s living heritage.",
+        "submitLabel": "Submit Enquiry",
+        "message": "Your volunteer enquiry has been received. Our team will review your interests and available opportunities."
+      },
+      {
+        "form": "support",
+        "title": "Support Artists & Heritage",
+        "intro": "Express interest in supporting training, tools, exhibitions, documentation or artist livelihood. No payment is taken here.",
+        "submitLabel": "Submit Enquiry",
+        "message": "Your support enquiry has been received. No payment has been collected; our team can guide you through approved contribution channels."
+      }
+    ]
+  }
+}

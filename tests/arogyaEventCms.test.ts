@@ -1,6 +1,7 @@
 import { initialBdweDelivery } from "../src/secure/bdweNotifications.ts";
 import { initialAgDelivery } from "../src/secure/aviralGangaNotifications.ts";
 import { initialMbmaDelivery } from "../src/secure/mbmaNotifications.ts";
+import { initialNgtFarmsDelivery } from "../src/secure/ngtFarmsNotifications.ts";
 import { initialPhweDelivery } from "../src/secure/phweNotifications.ts";
 import { initialIhexDelivery } from "../src/secure/ihexNotifications.ts";
 import { initialBoeDelivery } from "../src/secure/boeNotifications.ts";
@@ -726,11 +727,11 @@ test("every media redirect goes through the same request policy", async () => {
 
 
 test("event delivery queues honor consent, channel settings and environment across events", () => {
-  const init = [initialBoeDelivery, initialIhexDelivery, initialPhweDelivery, initialMbmaDelivery, initialAgDelivery, initialBdweDelivery];
+  const init = [initialBoeDelivery, initialIhexDelivery, initialPhweDelivery, initialMbmaDelivery, initialNgtFarmsDelivery, initialAgDelivery, initialBdweDelivery];
   const enabled = { ...config, NODE_ENV: "production" as const, SMTP_HOST: "smtp.example.test",
     SMTP_FROM: "forms@example.test", OPUS_API_KEY: "fixture", BOE_NOTIFICATIONS_ENABLED: true,
     IHEX_NOTIFICATIONS_ENABLED: true, PHWE_NOTIFICATIONS_ENABLED: true, MBMA_NOTIFICATIONS_ENABLED: true,
-    AG_NOTIFICATIONS_ENABLED: true, BDWE_NOTIFICATIONS_ENABLED: true };
+    NGTF_NOTIFICATIONS_ENABLED: true, AG_NOTIFICATIONS_ENABLED: true, BDWE_NOTIFICATIONS_ENABLED: true };
   const settings = { visitorEmail: true, visitorWhatsApp: true, teamEmail: false, teamWhatsApp: false };
   const now = new Date("2027-01-15T00:00:00.000Z");
   const submission = { formKey: "volunteer", email: "visitor@example.test", mobile: "+919876543210",
