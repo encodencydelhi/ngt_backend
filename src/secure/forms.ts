@@ -688,18 +688,21 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     respond(row, true);
   });
 
-  const otpGuardBody = z.strictObject({ guard: bot, email: email.optional(), mobile: mobile.optional(), formKind: kindSchema.optional() });
+  const otpGuardBody = z.strictObject({ guard: bot.optional(), email: email.optional(), mobile: mobile.optional(), formKind: kindSchema.optional() });
 
   async function issueOtp(req: Request, kind: "email" | "mobile"): Promise<boolean> {
     parse(empty, req.query);
     origin(req);
     const body = parse(otpGuardBody, req.body);
-    const { formTicket, website, turnstileToken } = body.guard;
+    const guard = body.guard;
     const formKind = body.formKind ?? "contact";
-    if (!timed(req, formKind, formTicket, website)) {
-      return false;
+    if (guard) {
+      const { formTicket, website, turnstileToken } = guard;
+      if (!timed(req, formKind, formTicket, website)) {
+        return false;
+      }
+      await captcha(req, formKind, turnstileToken);
     }
-    await captcha(req, formKind, turnstileToken);
     const address = kind === "email" ? body.email : body.mobile;
     if (!address) throw new HttpError(400, kind === "email" ? "Email is required" : "Mobile is required");
     await limit(req, "public-otp-ip", ip(req), 10, hour);
