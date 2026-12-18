@@ -328,7 +328,13 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
   router.get("/donations/orders/:id/status", async (req, res) => {
     parse(empty, req.query);
     await limit(req, "donation-verify-status", ip(req), 30, 15 * minute);
-    res.json(await customerState(await stored(req)));
+    const record = await stored(req);
+    if (record.status === "PENDING" && record.orderId && provider.configured && !(await latest(record))) {
+      const list = await provider.call("/orders/" + encodeURIComponent(record.orderId) + "/payments", z.object({ items: z.array(paymentShape) })).catch(() => null);
+      const captured = list?.items.find(item => item.status === "captured");
+      if (captured) await capture(req, record, captured).catch(() => false);
+    }
+    res.json(await customerState(record));
   });
   router.get("/donations/orders/:id/receipt", async (req, res) => {
     parse(empty, req.query);
