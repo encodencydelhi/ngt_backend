@@ -9,16 +9,23 @@ import { csvCell, type createForms } from "./forms.ts";
 import { HttpError, parse } from "./http.ts";
 import { cleanIhweFile } from "./ihweIntake.ts";
 import { log } from "./log.ts";
+import { mail } from "./mail.ts";
 import { ip, limit } from "./rate.ts";
 import { audit, database, live } from "./store.ts";
 import type { PrivateContentType } from "./uploads.ts";
 import { email, name, objectId, pagination, text } from "./validation.ts";
 import definitions from "./agritechForms.json" with { type: "json" };
 // @ts-expect-error Existing mail templates are shared with the legacy event.
-import { sendAgritechEnquiryEmails } from "../utils/agritechMailer.js";
+import { buildStaffAgritechEmail, buildVisitorAgritechEmail } from "../utils/agritechMailer.js";
 
 const statuses = ["New", "In Review", "Contacted", "Closed"] as const;
 type Status = typeof statuses[number];
+const emailChannels = ["visitor", "staff"] as const;
+type EmailChannel = typeof emailChannels[number];
+type EmailJob = { state: "pending" | "sending" | "sent" | "review"; attempts: number; nextAt: Date };
+const emailLeaseMs = 5 * 60_000;
+const staffAddress = (config: Config) => config.AGRITECH_TEAM_EMAIL ?? config.SMTP_USER ?? config.FORM_NOTIFY_EMAIL;
+const canDeliver = (config: Config) => Boolean(config.SMTP_HOST && config.SMTP_FROM);
 export type AgritechAttachment = { contentType: PrivateContentType; encrypted: string };
 type Row = {
   _id: ObjectId; referenceNumber: string; formKey: string; enquiryType: string; templateId: string;
@@ -26,6 +33,7 @@ type Row = {
   consent: boolean; consentTimestamp: Date; whatsappOptIn: boolean; whatsappOptInTimestamp: Date | null;
   attachmentPath?: string;
   status: string; createdAt: Date; updatedAt: Date; deletedAt?: Date | null; deletedBy?: ObjectId | null;
+  emailDelivery?: Partial<Record<EmailChannel, EmailJob>>;
   visitorEmailSent: boolean; staffEmailSent: boolean; ticketHash?: string; payloadHash?: string; attachment?: AgritechAttachment;
 };
 const rows = () => database().collection<Row>("agritechenquiries");
@@ -133,7 +141,63 @@ export async function agritechIndexes() {
     rows().createIndex({ referenceNumber: 1 }, { unique: true }),
     rows().createIndex({ ticketHash: 1 }, { unique: true, sparse: true }),
     rows().createIndex({ deletedAt: 1, createdAt: -1, _id: -1 }),
+    ...emailChannels.map(channel => rows().createIndex({
+      ["emailDelivery." + channel + ".state"]: 1, ["emailDelivery." + channel + ".nextAt"]: 1,
+    }, { sparse: true })),
   ]);
+}
+
+// A saved enquiry carries its delivery jobs, so a restart before email delivery leaves the jobs available.
+export async function processAgritechEmail(config: Config) {
+  if (!canDeliver(config)) return;
+  await Promise.all(emailChannels.map(async channel => {
+    const job = "emailDelivery." + channel;
+    const stateKey = job + ".state";
+    const nextAt = job + ".nextAt";
+    const now = new Date();
+    // An expired lease may have reached the provider. Do not automatically resend it.
+    await rows().updateMany({ [stateKey]: "sending", [nextAt]: { $lte: now } }, { $set: { [stateKey]: "review" } });
+    const team = staffAddress(config);
+    if (channel === "staff" && !team) return;
+    const record = await rows().findOneAndUpdate({ ...live, [stateKey]: "pending", [nextAt]: { $lte: now } }, {
+      $set: { [stateKey]: "sending", [nextAt]: new Date(now.getTime() + emailLeaseMs) },
+      $inc: { [job + ".attempts"]: 1 },
+    }, { sort: { createdAt: 1 }, returnDocument: "after", projection: {
+      email: 1, contactName: 1, formKey: 1, referenceNumber: 1, assignedQueue: 1, emailDelivery: 1,
+    } });
+    if (!record) return;
+
+    let state: EmailJob["state"] = "review";
+    try {
+      const message = channel === "visitor" ? buildVisitorAgritechEmail(record) : buildStaffAgritechEmail(record, config.ADMIN_ORIGIN);
+      await mail(config, channel === "visitor" ? record.email : team!, message.subject, message.text, { html: message.html });
+      state = "sent";
+    } catch (error) {
+      // An explicit temporary SMTP rejection confirms the recipient did not accept the message.
+      const code = error && typeof error === "object" && "responseCode" in error ? Number(error.responseCode) : 0;
+      if (code >= 400 && code < 500 && (record.emailDelivery?.[channel]?.attempts ?? 3) < 3) state = "pending";
+    }
+    if (state === "review") log.warn({ event: "agritech_delivery_review", enquiryId: record._id, channel });
+    const sentKey = channel === "visitor" ? "visitorEmailSent" : "staffEmailSent";
+    await rows().updateOne({ _id: record._id, [stateKey]: "sending" }, {
+      $set: { [stateKey]: state, [sentKey]: state === "sent",
+        ...(state === "pending" && { [nextAt]: new Date(Date.now() + emailLeaseMs) }) },
+    });
+  }));
+}
+
+export function startAgritechNotifications(config: Config) {
+  if (!canDeliver(config)) return () => {};
+  let running = false;
+  const timer = setInterval(async () => {
+    if (running) return;
+    running = true;
+    try { await processAgritechEmail(config); }
+    catch { log.warn({ event: "agritech_delivery_worker_unavailable" }); }
+    finally { running = false; }
+  }, 3000);
+  timer.unref();
+  return () => clearInterval(timer);
 }
 
 export function createAgritech(config: Config, auth: ReturnType<typeof createAuth>, intake: ReturnType<typeof createForms>) {
@@ -177,6 +241,8 @@ export function createAgritech(config: Config, auth: ReturnType<typeof createAut
     if (await replay()) return;
     const attachment = req.file ? await sealAgritechAttachment(config, _id, req.file) : undefined;
     const now = new Date();
+    const job: EmailJob = { state: "pending", attempts: 0, nextAt: now };
+    const emailDelivery = canDeliver(config) ? { visitor: job, ...(staffAddress(config) && { staff: job }) } : undefined;
     const row: Row = {
       _id, referenceNumber: await nextReference(), formKey: form.key, enquiryType: form.name, templateId: form.template,
       assignedQueue: form.team, contactName: fields.full_name ?? fields.coordinator_name ?? fields.founder_contact_name,
@@ -184,21 +250,14 @@ export function createAgritech(config: Config, auth: ReturnType<typeof createAut
       whatsappOptIn: input.whatsappOptIn, whatsappOptInTimestamp: input.whatsappOptIn ? now : null,
       status: "New", visitorEmailSent: false, staffEmailSent: false, ticketHash, payloadHash,
       createdAt: now, updatedAt: now, deletedAt: null, ...(attachment && { attachment }),
+      ...(emailDelivery && { emailDelivery }),
     };
     try { await rows().insertOne(row); }
     catch (error) { if (duplicate(error) && await replay()) return; throw error; }
     await audit(req, "AGRITECH_SUBMITTED", "agritech", _id.toHexString(), undefined, { reference: row.referenceNumber }).catch(() => {
       log.warn({ event: "agritech_submission_audit_unavailable", enquiryId: _id });
     });
-    const delivery = await sendAgritechEnquiryEmails(row, config).catch(() => {
-      log.warn({ event: "agritech_mail_unavailable", enquiryId: _id });
-      return { visitorEmailSent: false, staffEmailSent: false };
-    });
-    await rows().updateOne({ _id }, { $set: { visitorEmailSent: delivery.visitorEmailSent === true, staffEmailSent: delivery.staffEmailSent === true } }).catch(() => {
-      log.warn({ event: "agritech_mail_status_unavailable", enquiryId: _id });
-    });
-    res.status(201).json({ success: true, data: publicReceipt({ ...row, visitorEmailSent: delivery.visitorEmailSent === true,
-      staffEmailSent: delivery.staffEmailSent === true }) });
+    res.status(201).json({ success: true, data: publicReceipt(row) });
   });
 
   router.get(path, ...auth.requirePermission("contact.read"), async (req, res) => {

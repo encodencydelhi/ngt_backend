@@ -1,5 +1,3 @@
-import { mail } from "../secure/mail.ts";
-import { log } from "../secure/log.ts";
 import { renderEventEmailHtml } from "../secure/emailLayout.ts";
 
 const TEMPLATE_META = {
@@ -100,7 +98,7 @@ export function buildVisitorAgritechEmail(enquiry) {
     "Event: 21–23 September 2027, Pragati Maidan, New Delhi",
     `Enquiry Type: ${meta.enquiryType} | Reference: ${ref}`,
     "",
-    `${meta.visitorLine} Your enquiry does not constitute confirmed registration, booking or participation. Please quote your reference when contacting us.`,
+    `${meta.visitorLine} Registration, bookings and participation require separate confirmation. Please quote your reference when contacting us.`,
     "",
     "Warm regards,",
     "Agritech Innovate India Team | Namo Gange Trust",
@@ -166,7 +164,7 @@ export function buildVisitorAgritechWhatsApp(enquiry) {
       `Namo Gange Namaskar, ${fullName} ji.`,
       `${meta.visitorIntro} 21–23 September 2027, Pragati Maidan, New Delhi.`,
       `Enquiry Type: ${meta.enquiryType} | Reference: ${ref}`,
-      `${meta.visitorLine} This acknowledges your enquiry only. It does not confirm booking or participation.`,
+      `${meta.visitorLine} Registration, bookings and participation require separate confirmation.`,
       "Namo Gange Trust | +91 96549 00525",
     ].join("\n"),
   };
@@ -186,19 +184,4 @@ export function buildStaffAgritechWhatsApp(enquiry) {
       "Review the enquiry in the authorised CRM and follow up as appropriate. No booking or participation is confirmed.",
     ].join("\n"),
   };
-}
-
-export async function sendAgritechEnquiryEmails(enquiry, config) {
-  const teamEmail = config.AGRITECH_TEAM_EMAIL ?? config.SMTP_USER ?? config.FORM_NOTIFY_EMAIL;
-  const visitorPayload = buildVisitorAgritechEmail(enquiry);
-  const staffPayload = buildStaffAgritechEmail(enquiry, config.ADMIN_ORIGIN);
-  const [visitorRes, staffRes] = await Promise.allSettled([
-    mail(config, enquiry.email, visitorPayload.subject, visitorPayload.text, { html: visitorPayload.html }),
-    teamEmail
-      ? mail(config, teamEmail, staffPayload.subject, staffPayload.text, { html: staffPayload.html })
-      : Promise.reject(new Error("Agritech team email is not configured")),
-  ]);
-  if (visitorRes.status === "rejected") log.warn({ event: "agritech_visitor_email_failed", enquiryId: enquiry._id });
-  if (staffRes.status === "rejected") log.warn({ event: "agritech_staff_email_failed", enquiryId: enquiry._id });
-  return { visitorEmailSent: visitorRes.status === "fulfilled", staffEmailSent: staffRes.status === "fulfilled" };
 }

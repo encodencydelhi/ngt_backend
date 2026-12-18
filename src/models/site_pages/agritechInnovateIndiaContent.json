@@ -10,7 +10,7 @@
     "organisers": "Organised by Namo Gange Trust",
     "image": "/event/agritech-innovate-india/hero-bg.webp",
     "imageAlt": "Agritech Innovate India 2027 exhibition showcase",
-    "caption": "Illustrative visual"
+    "caption": "A farm sensor, agricultural drone and tractor on display."
   },
   "platform": {
     "isActive": true,
@@ -30,8 +30,8 @@
     "spotlightHeading": "Innovation Meets Agriculture",
     "logoImage": "/event/agritech-innovate-india/agritech-approved-logo.webp",
     "image": "/event/bharat-organic-expo/spotlight.webp",
-    "imageAlt": "Illustrative agriculture exhibition image",
-    "caption": "Illustrative showcase of agricultural technology and sustainable solutions.",
+    "imageAlt": "An exhibitor shows a bag of organic millet to a visitor.",
+    "caption": "Organic grains, seeds and honey on display at an exhibition booth.",
     "items": [
       { "title": "EXHIBITION", "text": "Farm Technology" },
       { "title": "KNOWLEDGE", "text": "Expert Exchange" },
@@ -48,7 +48,7 @@
     "spotlightHeading": "A Meeting Place for Agri Innovation",
     "logoImage": "/event/agritech-innovate-india/agritech-approved-logo.webp",
     "image": "/event/agritech-innovate-india/spotlight-about.webp",
-    "imageAlt": "Illustrative agriculture exhibition image",
+    "imageAlt": "Visitors gather around a drone display beside crops and field maps.",
     "caption": "Agriculture, research and technology in one place.",
     "items": [
       { "title": "ORGANISED BY", "text": "Namo Gange Trust" },
@@ -64,13 +64,13 @@
         "title": "Our Mission",
         "text": "Bring farmers, startups, technology providers, researchers and institutions together to share solutions, demonstrate innovations and create meaningful industry connections.",
         "image": "/event/bharat-organic-expo/impact.webp",
-        "imageAlt": "Illustrative agriculture exhibition image"
+        "imageAlt": "A grower shows the roots of a seedling to two people in a field."
       },
       {
         "title": "Our Vision",
         "text": "A stronger agricultural ecosystem where accessible technology, research, sustainability and collaborative enterprise support productive farming and responsible resource use.",
         "image": "/event/bharat-organic-expo/join.webp",
-        "imageAlt": "Illustrative agriculture exhibition image"
+        "imageAlt": "A visitor receives a badge at an exhibition desk."
       }
     ]
   },
@@ -188,7 +188,7 @@
     "description": "Explore the value of an agricultural exhibition platform—from product discovery to partnerships.",
     "spotlightHeading": "Meet. Learn. Connect.",
     "image": "/event/agritech-innovate-india/spotlight-benefits.webp",
-    "caption": "Illustrative technology demonstration.",
+    "caption": "An exhibitor shows visitors a handheld soil probe and tablet.",
     "items": [
       { "title": "Compare technology first-hand", "text": "Meet exhibitors, ask questions and explore equipment, tools and farming solutions." },
       { "title": "Exchange practical knowledge", "text": "Meet agronomists, researchers and industry practitioners to discuss real needs." },
@@ -203,7 +203,7 @@
     "description": "A focus area supporting dialogue among agriculture, research and technology professionals.",
     "spotlightHeading": "From the Knowledge Forum",
     "image": "/event/bharat-organic-expo/panels.webp",
-    "caption": "Illustrative conference image.",
+    "caption": "A speaker addresses the audience during a panel discussion.",
     "items": [
       { "title": "Smart & Precision Agriculture", "text": "Data-enabled farming, automation, drones and digital tools." },
       { "title": "Sustainable Farming & Water", "text": "Soil health, efficient irrigation and low-impact farming practices." },
@@ -235,7 +235,7 @@
     "description": "A focus area for emerging agritech teams to introduce practical solutions.",
     "spotlightHeading": "Innovation Spotlight",
     "image": "/event/bharat-organic-expo/demos.webp",
-    "caption": "Illustrative startup technology demonstration.",
+    "caption": "Visitors examine a drip irrigation setup for seedlings.",
     "items": [
       { "title": "Digital Agriculture", "text": "Data, farm management and advisory tools." },
       { "title": "Farm Automation", "text": "Smart machinery, robotics and monitoring." },
@@ -291,7 +291,7 @@
     "monthYear": "SEPTEMBER 2027",
     "venue": "Pragati Maidan, New Delhi",
     "organisers": "Organised by Namo Gange Trust",
-    "note": "Submitting an enquiry does not confirm registration, booking or participation.",
+    "note": "Enquiry only. Registration, bookings and participation require separate confirmation.",
     "spotlightHeading": "Exhibition Experience",
     "image": "/event/bharat-organic-expo/venue.webp",
     "caption": "From Namo Gange’s IHWE gallery",
