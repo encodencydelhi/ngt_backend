@@ -281,7 +281,7 @@ export function createTgmyOps(config: Config, auth: ReturnType<typeof createAuth
         }, { upsert: true, returnDocument: "after" });
         break;
       } catch (error) {
-        if (!error || typeof error === "object" || !("code" in error) || error.code !== 11000) throw error;
+        if (!error || typeof error !== "object" || !("code" in error) || error.code !== 11000) throw error;
         const receiptDup = ("keyPattern" in error && Boolean((error.keyPattern as Record<string, unknown> | undefined)?.receiptNumber))
           || ("message" in error && String(error.message ?? "").includes("receiptNumber"));
         if (!receiptDup) return null;
