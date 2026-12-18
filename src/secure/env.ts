@@ -87,6 +87,9 @@ const schema = z.object({
   // When set, an unreachable scanner refuses the upload.
   CLAMAV_HOST: optional,
   CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
+  MONGO_SOCKET_TIMEOUT_MS: z.coerce.number().int().min(1000).max(300_000).default(30_000),
+  MONGO_MAX_POOL_SIZE: z.coerce.number().int().min(1).max(200).default(25),
+  ADMIN_NOTIFICATION_TTL_DAYS: z.coerce.number().int().min(30).max(3650).default(180),
   CLOUDINARY_NAME: optional,
   CLOUDINARY_API_KEY: optional,
   CLOUDINARY_API_SECRET: optional,

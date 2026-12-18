@@ -213,8 +213,12 @@ export async function start() {
   }
   if (config.NODE_ENV === "production" && !config.OPUS_API_KEY) log.warn({ event: "opus_whatsapp_not_configured" });
   if (config.NODE_ENV === "production" && !config.ADMIN_WHATSAPP_NUMBERS.length) log.warn({ event: "admin_whatsapp_numbers_not_set" });
-  await mongoose.connect(config.MONGO_URL, { serverSelectionTimeoutMS: 5000 });
-  await Promise.all([secureIndexes(), agritechIndexes(), editorialIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(), careerIndexes(), ipLimitIndexes(), ayushIndexes(), tgmyIndexes(), kathaIndexes(), festivalPaymentIndexes()]);
+  await mongoose.connect(config.MONGO_URL, {
+    serverSelectionTimeoutMS: 5000,
+    socketTimeoutMS: config.MONGO_SOCKET_TIMEOUT_MS,
+    maxPoolSize: config.MONGO_MAX_POOL_SIZE,
+  });
+  await Promise.all([secureIndexes(), agritechIndexes(), editorialIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(config.ADMIN_NOTIFICATION_TTL_DAYS), careerIndexes(), ipLimitIndexes(), ayushIndexes(), tgmyIndexes(), kathaIndexes(), festivalPaymentIndexes()]);
   if (config.BOE_NOTIFICATIONS_ENABLED) await boeDeliveryIndexes();
   if (config.IHEX_NOTIFICATIONS_ENABLED) await ihexDeliveryIndexes();
   if (config.PHWE_NOTIFICATIONS_ENABLED) await phweDeliveryIndexes();
