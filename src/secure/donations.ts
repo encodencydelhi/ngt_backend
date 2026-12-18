@@ -39,7 +39,7 @@ interface Donation {
   missionTitle: string; activityTitle: string; donorName: string; email: string; phone?: string; remark?: string;
   taxReceipt: boolean; protectedPan?: string; panMask?: string; protectedAddress?: string;
   orderId?: string; subscriptionId?: string; offline?: boolean; paymentMethod?: string; paymentReference?: string;
-  provisioning?: "starting" | "ready" | "unavailable"; status: "PENDING" | "CANCELLED";
+  provisioning?: "starting" | "ready" | "unavailable"; status: "PENDING" | "CANCELLED" | "EXPIRED";
   createdAt: Date; updatedAt: Date; version: number; deletedAt: Date | null; deletedBy?: ObjectId | null;
   updatedBy?: ObjectId; createdBy?: ObjectId; notes?: string;
 }
@@ -555,5 +555,70 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     await events().updateOne({ _id: id }, { $set: { processedAt: new Date() } });
     res.sendStatus(204);
   });
-  return { router, webhook };
+
+  // Reconciliation job: finds stale PENDING orders, queries Razorpay, and settles or expires them.
+  // Uses a MongoDB lock so only one instance runs at a time.
+  function startDonationReconciliation() {
+    if (!provider.configured) return () => {};
+    const lockId = "donation-reconciliation-lock";
+    const run = async () => {
+      const now = new Date();
+      const gotLock = await database().collection<{ _id: string; expiresAt?: Date }>("ngt_locks").findOneAndUpdate(
+        { _id: lockId, $or: [{ expiresAt: { $lt: now } }, { expiresAt: { $exists: false } }] },
+        { $set: { expiresAt: new Date(now.getTime() + 5 * 60_000) } },
+        { upsert: true, returnDocument: "after" }
+      );
+      if (!gotLock) return;
+      try {
+        const staleCutoff = new Date(now.getTime() - 24 * 60 * 60_000);
+        const staleDonations = await donations().find({
+          status: "PENDING",
+          createdAt: { $lt: staleCutoff },
+          deletedAt: null,
+          $or: [{ orderId: { $exists: true } }, { subscriptionId: { $exists: true } }],
+        }).toArray();
+        for (const record of staleDonations) {
+          let paymentFound = false;
+          if (record.orderId) {
+            const list = await provider.call("/orders/" + encodeURIComponent(record.orderId) + "/payments",
+              z.object({ items: z.array(paymentShape) })).catch(() => null);
+            const captured = list?.items.find((item: GatewayPayment) => item.status === "captured");
+            if (captured) {
+              paymentFound = true;
+              const mockReq = { res: { locals: {} } } as Request;
+              await capture(mockReq, record, captured).catch(() => {});
+            } else if (list?.items.length && list.items.every((item: GatewayPayment) => item.status === "failed")) {
+              paymentFound = true;
+            }
+          } else if (record.subscriptionId) {
+            const list = await provider.call("/subscriptions/" + encodeURIComponent(record.subscriptionId) + "/payments",
+              z.object({ items: z.array(paymentShape) })).catch(() => null);
+            const captured = list?.items.find((item: GatewayPayment) => item.status === "captured");
+            if (captured) {
+              paymentFound = true;
+              const mockReq = { res: { locals: {} } } as Request;
+              await capture(mockReq, record, captured).catch(() => {});
+            } else if (list?.items.length && list.items.every((item: GatewayPayment) => item.status === "failed")) {
+              paymentFound = true;
+            }
+          }
+          if (!paymentFound) {
+            await donations().updateOne(
+              { _id: record._id, status: "PENDING" },
+              { $set: { status: "EXPIRED", updatedAt: new Date() }, $inc: { version: 1 } }
+            );
+            await audit({ res: { locals: {} } } as Request, "DONATION_EXPIRED", "donation", record._id.toHexString());
+          }
+        }
+      } finally {
+        await database().collection<{ _id: string; expiresAt?: Date }>("ngt_locks").updateOne({ _id: lockId }, { $unset: { expiresAt: 1 } });
+      }
+    };
+    const timer = setInterval(run, 60 * 60_000);
+    timer.unref();
+    void run();
+    return () => clearInterval(timer);
+  }
+
+  return { router, webhook, startDonationReconciliation };
 }

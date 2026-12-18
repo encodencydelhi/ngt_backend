@@ -222,6 +222,7 @@ export async function start() {
   if (config.BDWE_NOTIFICATIONS_ENABLED) await bdweDeliveryIndexes();
   warmPosts();
   const stopMedia = startMediaFeedSchedule();
+  const stopDonationReconciliation = payments.startDonationReconciliation();
   const health = createHealth();
   const server = createApp(config, { health }).listen(config.PORT, config.HOST, () => log.info({ event: "server_ready", port: config.PORT }));
   server.once("close", startBoeNotifications(config));
@@ -231,7 +232,8 @@ export async function start() {
   server.once("close", startAviralGangaNotifications(config));
   server.once("close", startBdweNotifications(config));
   server.once("close", stopMedia);
-  registerShutdown({ server, markNotReady: health.markShuttingDown, stopTimers: [stopMedia], disconnect: () => mongoose.disconnect(), timeoutMs: config.SHUTDOWN_TIMEOUT_MS });
+  server.once("close", stopDonationReconciliation);
+  registerShutdown({ server, markNotReady: health.markShuttingDown, stopTimers: [stopMedia, stopDonationReconciliation], disconnect: () => mongoose.disconnect(), timeoutMs: config.SHUTDOWN_TIMEOUT_MS });
   return server;
 }
 
