@@ -125,9 +125,11 @@ const schema = z.object({
     if (value.CORS_ORIGINS.some(url => !url.startsWith("https://") || /localhost|127\.0\.0\.1|\[::1\]/i.test(url))) reject("CORS_ORIGINS", "Production requires HTTPS deployment origins");
     if (!value.SMTP_HOST || !value.SMTP_PORT || !value.SMTP_FROM || !value.SMTP_USER || !value.SMTP_PASS) reject("SMTP_HOST", "Configure SMTP");
     if (!value.PASSWORD_BREACH_URL) reject("PASSWORD_BREACH_URL", "Configure the HTTPS password breach prefix service");
-    if (!value.TURNSTILE_SECRET) reject("TURNSTILE_SECRET", "Configure Turnstile secret");
-    if (!value.CLAMAV_HOST) reject("CLAMAV_HOST", "Configure ClamAV host");
-    if (!value.CLOUDINARY_NAME || !value.CLOUDINARY_API_KEY || !value.CLOUDINARY_API_SECRET) reject("CLOUDINARY_NAME", "Configure Cloudinary credentials");
+    if (!value.TURNSTILE_SECRET) reject("TURNSTILE_SECRET", "TURNSTILE_SECRET is required in production to verify Cloudflare Turnstile bot-protection tokens");
+    if (!value.CLAMAV_HOST) reject("CLAMAV_HOST", "CLAMAV_HOST is required in production to virus-scan uploaded PDFs with clamd");
+    if (!value.CLOUDINARY_NAME) reject("CLOUDINARY_NAME", "CLOUDINARY_NAME is required in production to store and serve uploaded media");
+    if (!value.CLOUDINARY_API_KEY) reject("CLOUDINARY_API_KEY", "CLOUDINARY_API_KEY is required in production to authenticate Cloudinary media uploads");
+    if (!value.CLOUDINARY_API_SECRET) reject("CLOUDINARY_API_SECRET", "CLOUDINARY_API_SECRET is required in production to sign Cloudinary media uploads");
   }
 }).transform(value => ({ ...value, LOG_LEVEL: value.LOG_LEVEL ?? defaultLogLevel(value.NODE_ENV) }));
 
