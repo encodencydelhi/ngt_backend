@@ -314,7 +314,7 @@ test("donation configuration without keys records a pending pledge and does not 
 
 test("donations above 2,000 rupees require the donor PAN and keep it encrypted", async () => {
   const large = { missionSlug: "disaster-relief", activityId: "1-1", amount: 2001, frequency: "one-time", name: "Ravi Kumar",
-    email: "ravi@example.com", confirmed: true, remark: "Custom amount for the relief kits we discussed with the local volunteer team." };
+    email: "ravi@example.com", confirmed: true, privacyConsent: true, remark: "Custom amount for the relief kits we discussed with the local volunteer team." };
   const missing = await post("/donations/orders", { ...large, requestKey: randomBytes(32).toString("base64url") });
   assert.equal(missing.status, 400);
   assert.match((await missing.json()).message, /PAN is required/);
