@@ -52,6 +52,13 @@ const donations = () => database().collection<Donation>("ngt_donations");
 const payments = () => database().collection<Payment>("ngt_donation_payments");
 const plans = () => database().collection<{ _id: string; planId?: string }>("ngt_razorpay_monthly_plans");
 const events = () => database().collection<PaymentEvent>("ngt_payment_events");
+type ReceiptChannel = "donorEmail" | "teamEmail" | "donorWhatsApp" | "teamWhatsApp";
+interface ReceiptDelivery {
+  _id: ObjectId; donationId: ObjectId; paymentId: string; channel: ReceiptChannel;
+  state: "pending" | "sending" | "sent" | "dead_letter"; attempts: number; nextAt: Date;
+  sentAt?: Date; lastError?: string; createdAt: Date; updatedAt: Date;
+}
+const receiptDeliveries = () => database().collection<ReceiptDelivery>("ngt_donation_receipt_deliveries");
 const settings = () => database().collection<Settings & { _id: string; updatedAt: Date; updatedBy: ObjectId }>("ngt_donation_settings");
 const isDuplicate = (error: unknown) => Boolean(error && typeof error === "object" && "code" in error && error.code === 11000);
 
@@ -63,6 +70,8 @@ export async function donationIndexes() {
     payments().createIndex({ receipt: 1 }, { unique: true }),
     payments().createIndex({ donationId: 1 }, { unique: true, partialFilterExpression: { kind: "one-time" } }),
     payments().createIndex({ donationId: 1, capturedAt: -1 }),
+    receiptDeliveries().createIndex({ state: 1, nextAt: 1 }),
+    receiptDeliveries().createIndex({ donationId: 1, paymentId: 1, channel: 1 }, { unique: true }),
   ]);
 }
 
@@ -169,19 +178,60 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
 
   // Receipt to the donor, and a notification to the team for online payments. Never blocks payment handling.
   // The donor's email receipt always goes out; team alerts and the donor's WhatsApp follow Settings → Notifications.
+  const MAX_RECEIPT_ATTEMPTS = 5;
+  const RECEIPT_LEASE_MS = 5 * 60_000;
+  async function queueReceiptRetry(donationId: ObjectId, paymentId: string, channel: ReceiptChannel, error: string) {
+    const now = new Date();
+    await receiptDeliveries().updateOne(
+      { donationId, paymentId, channel },
+      {
+        $setOnInsert: { _id: new ObjectId(), donationId, paymentId, channel, state: "pending", attempts: 1, nextAt: new Date(now.getTime() + 60_000), createdAt: now },
+        $set: { lastError: error.slice(0, 300), updatedAt: now },
+      },
+      { upsert: true },
+    ).catch(() => {});
+  }
+  async function attemptReceiptChannel(record: Donation, payment: Payment, channel: ReceiptChannel, settings: SiteSettings): Promise<boolean> {
+    const data = letterData(record, payment);
+    if (channel === "donorEmail") {
+      await sendLetter(config, record.email, donationVisitorLetter(data));
+      return true;
+    }
+    if (channel === "teamEmail") {
+      if (!config.FORM_NOTIFY_EMAIL) return true;
+      await sendLetter(config, config.FORM_NOTIFY_EMAIL, donationTeamLetter(data, config.ADMIN_ORIGIN));
+      return true;
+    }
+    if (channel === "donorWhatsApp") {
+      if (!record.phone) return true;
+      return sendWhatsApp(config, record.phone, donationVisitorWhatsApp(data, contactPhone(settings, config)), "donation:donor");
+    }
+    await alertTeam(config, donationTeamWhatsApp(data, config.ADMIN_ORIGIN), "donation");
+    return true;
+  }
   function sendReceipts(record: Donation, payment: Payment, notifyTeam: boolean) {
     void siteSettings(config).then(settings => deliverReceipts(record, payment, notifyTeam, settings))
       .catch(() => log.warn({ event: "donation_notify_unavailable", donationId: record._id }));
   }
   function deliverReceipts(record: Donation, payment: Payment, notifyTeam: boolean, settings: SiteSettings) {
     const { teamEmail, teamWhatsApp, visitorWhatsApp } = settings.notifications;
-    const data = letterData(record, payment);
-    const jobs: Array<[string, Promise<unknown>]> = [["donor", sendLetter(config, record.email, donationVisitorLetter(data))]];
-    if (notifyTeam && teamEmail && config.FORM_NOTIFY_EMAIL) jobs.push(["team", sendLetter(config, config.FORM_NOTIFY_EMAIL, donationTeamLetter(data, config.ADMIN_ORIGIN))]);
-    for (const [audience, job] of jobs) job.catch(() => log.warn({ event: "donation_email_unavailable", audience, donationId: record._id }));
-    // WhatsApp only after a confirmed payment: the donor's thank-you and, for online payments, the team alert.
-    if (visitorWhatsApp && record.phone) void sendWhatsApp(config, record.phone, donationVisitorWhatsApp(data, contactPhone(settings, config)), "donation:donor");
-    if (notifyTeam && teamWhatsApp) alertTeam(config, donationTeamWhatsApp(data, config.ADMIN_ORIGIN), "donation");
+    const channels: ReceiptChannel[] = ["donorEmail"];
+    if (notifyTeam && teamEmail && config.FORM_NOTIFY_EMAIL) channels.push("teamEmail");
+    if (visitorWhatsApp && record.phone) channels.push("donorWhatsApp");
+    if (notifyTeam && teamWhatsApp) channels.push("teamWhatsApp");
+    for (const channel of channels) {
+      void attemptReceiptChannel(record, payment, channel, settings)
+        .then(ok => {
+          if (!ok) {
+            log.warn({ event: "donation_whatsapp_unavailable", channel, donationId: record._id });
+            if (config.NODE_ENV !== "test") return queueReceiptRetry(record._id, payment._id, channel, "WhatsApp delivery returned false");
+          }
+        })
+        .catch(err => {
+          log.warn({ event: "donation_receipt_unavailable", channel, donationId: record._id });
+          if (config.NODE_ENV !== "test") return queueReceiptRetry(record._id, payment._id, channel, err instanceof Error ? err.message : String(err));
+        });
+    }
   }
 
   async function stored(req: Request) {
@@ -744,5 +794,59 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     return () => clearInterval(timer);
   }
 
-  return { router, webhook, startDonationReconciliation };
+  function startDonationReceiptWorker() {
+    if (config.NODE_ENV === "test") return () => {};
+    let running = false;
+    const run = async () => {
+      if (running) return;
+      running = true;
+      try {
+        const now = new Date();
+        await receiptDeliveries().updateMany({ state: "sending", nextAt: { $lte: now } }, { $set: { state: "pending", updatedAt: now } });
+        for (let i = 0; i < 20; i++) {
+          const job = await receiptDeliveries().findOneAndUpdate(
+            { state: "pending", nextAt: { $lte: new Date() } },
+            { $set: { state: "sending", nextAt: new Date(Date.now() + RECEIPT_LEASE_MS), updatedAt: new Date() }, $inc: { attempts: 1 } },
+            { sort: { nextAt: 1 }, returnDocument: "after" },
+          );
+          if (!job) break;
+          const [record, payment, settings] = await Promise.all([
+            donations().findOne({ _id: job.donationId }),
+            payments().findOne({ _id: job.paymentId }),
+            siteSettings(config).catch(() => null),
+          ]);
+          if (!record || !payment || !settings) {
+            await receiptDeliveries().updateOne({ _id: job._id }, { $set: { state: "dead_letter", lastError: "Missing record, payment, or settings", updatedAt: new Date() } });
+            continue;
+          }
+          let ok = false;
+          let lastError = "";
+          try {
+            ok = await attemptReceiptChannel(record, payment, job.channel, settings);
+            if (!ok) lastError = "Delivery returned false";
+          } catch (err) {
+            lastError = err instanceof Error ? err.message : String(err);
+          }
+          if (ok) {
+            await receiptDeliveries().updateOne({ _id: job._id }, { $set: { state: "sent", sentAt: new Date(), updatedAt: new Date() } });
+          } else if (job.attempts >= MAX_RECEIPT_ATTEMPTS) {
+            await receiptDeliveries().updateOne({ _id: job._id }, { $set: { state: "dead_letter", lastError: lastError.slice(0, 300), updatedAt: new Date() } });
+            log.error({ event: "donation_receipt_dead_letter", donationId: job.donationId.toHexString(), channel: job.channel, attempts: job.attempts });
+          } else {
+            const backoffMs = Math.min(60 * 60_000, 60_000 * 2 ** (job.attempts - 1));
+            await receiptDeliveries().updateOne({ _id: job._id }, { $set: { state: "pending", nextAt: new Date(Date.now() + backoffMs), lastError: lastError.slice(0, 300), updatedAt: new Date() } });
+          }
+        }
+      } catch (err) {
+        log.warn({ event: "donation_receipt_worker_error", err: err instanceof Error ? err.message : String(err) });
+      } finally {
+        running = false;
+      }
+    };
+    const timer = setInterval(run, 30_000);
+    timer.unref();
+    return () => clearInterval(timer);
+  }
+
+  return { router, webhook, startDonationReconciliation, startDonationReceiptWorker };
 }

@@ -95,6 +95,7 @@ export function createApp(config, deps = {}) {
   // Donations own the account's single Razorpay webhook; the fees above settle their own orders through it
   const payments = createDonations(config, auth, [ayush.onPayment, tgmy.onPayment, festival.onPayment]);
   app.locals.startDonationReconciliation = payments.startDonationReconciliation;
+  app.locals.startDonationReceiptWorker = payments.startDonationReceiptWorker;
   const katha = createKathaOps(config, auth);
   const intake = createForms(config, auth);
   // Logs whether Cloudflare accepts TURNSTILE_SECRET (never the secret itself); does not delay start-up
@@ -230,9 +231,11 @@ export async function start() {
   const health = createHealth();
   const app = createApp(config, { health });
   const stopDonationReconciliation = app.locals.startDonationReconciliation();
+  const stopDonationReceiptWorker = app.locals.startDonationReceiptWorker();
   const stopTimers = [
     stopMedia,
     stopDonationReconciliation,
+    stopDonationReceiptWorker,
     startBoeNotifications(config),
     startIhexNotifications(config),
     startPhweNotifications(config),
