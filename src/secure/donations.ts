@@ -32,7 +32,7 @@ const settingsSchema = z.strictObject({ minimum: amount, maximum: amount, oneTim
 const donorSchema = z.strictObject({
   missionSlug: text(1, 100), activityId: z.string().regex(/^\d{1,3}-\d{1,3}$/), amount, frequency: z.enum(["one-time", "monthly"]),
   remark: text(0, 250).optional(), name, email, mobile: mobile.optional(), confirmed: z.literal(true),
-  privacyConsent: z.literal(true), whatsappOptIn: z.boolean().default(false),
+  privacyConsent: z.boolean().optional(), whatsappOptIn: z.boolean().default(false),
   taxReceipt: z.boolean().default(false), pan: pan.optional(), address: text(8, 250).optional(), requestKey: opaqueToken,
   turnstileToken: z.string().max(4096).optional(),
 });
@@ -162,6 +162,9 @@ export type RefundHandler = (req: Request | SystemAuditContext, refund: { id: st
 // The account has ONE Razorpay webhook (…/api/v1/payments/webhooks/razorpay; events order.paid, payment.captured,
 // subscription.charged, refund.processed). Donations are matched first; any other paid order goes to `handlers`.
 export function createDonations(config: Config, auth: ReturnType<typeof createAuth>, handlers: PaymentHandler[] = [], refundHandlers: RefundHandler[] = []) {
+  if (config.NODE_ENV === "production") {
+    log.info({ event: "donation_turnstile_config", enabled: Boolean(config.TURNSTILE_INVISIBLE_SECRET && config.TURNSTILE_VERIFY_URL) });
+  }
   const router = Router(), provider = gateway(config);
   const tokens = config.ACCESS_TOKEN_KEY;
   const defaultSettings: Settings = { minimum: config.DONATION_MIN_INR, maximum: config.DONATION_MAX_INR, oneTime: true, monthly: false, taxReceipt: false, offline: false, version: 0 };
@@ -356,9 +359,15 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     parse(empty, req.query);
     await limit(req, "donation-create-ip", ip(req), 10, 15 * minute);
     const input = parse(donorSchema, req.body);
+    if (config.CONSENT_REQUIRED && input.privacyConsent !== true) {
+      throw new HttpError(400, "Privacy consent is required");
+    }
     await limit(req, "donation-create-email", input.email, 5, 15 * minute);
     if (config.TURNSTILE_INVISIBLE_SECRET && config.TURNSTILE_VERIFY_URL) {
-      if (!input.turnstileToken) throw new HttpError(400, "Verification required");
+      if (!input.turnstileToken) {
+        log.warn({ event: "donation_turnstile_missing", ip: ip(req) });
+        throw new HttpError(400, "Verification required");
+      }
       const verifyBody = new URLSearchParams({ secret: config.TURNSTILE_INVISIBLE_SECRET, response: input.turnstileToken, remoteip: ip(req) });
       let verified = false;
       try {
@@ -391,7 +400,7 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
       missionSlug: mission.slug, activityId: input.activityId, missionTitle: mission.title, activityTitle: card.title,
       donorName: input.name, email: input.email, phone: input.mobile, remark: input.remark,
       taxReceipt: input.taxReceipt, ...(input.pan && panFields(config.DATA_ENCRYPTION_KEY, input.pan, id)),
-      privacyConsentAt: now, policyVersion: "2026-12", whatsappOptIn: input.whatsappOptIn,
+      ...(input.privacyConsent === true && { privacyConsentAt: now, policyVersion: "2026-12" }), whatsappOptIn: input.whatsappOptIn,
       ...(input.address && { protectedAddress: packSecret(input.address, config.DATA_ENCRYPTION_KEY, "address:" + id) }),
       status: "PENDING", provisioning: provider.configured ? "starting" : "unavailable", createdAt: now, updatedAt: now, version: 0, deletedAt: null,
     };

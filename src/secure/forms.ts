@@ -72,14 +72,14 @@ const kathaOptionalWords = (max: number) => optional(max).refine(hasLetter, "Ent
 export const kathaSupport = ["Volunteer Sewa", "Local Event Support", "Institutional Partnership", "Yajman Support"] as const;
 const schemas = {
   contact: z.discriminatedUnion("enquiryType", [
-    z.strictObject({ ...contactFields, enquiryType: z.enum(contactTopics), phone: mobile.optional(), consent: z.literal(true) }),
+    z.strictObject({ ...contactFields, enquiryType: z.enum(contactTopics), phone: mobile.optional(), consent: z.boolean().optional() }),
     z.strictObject({
       message: contactFields.message,
       enquiryType: z.enum(awardsContactTopics),
       name: text(2, 80).refine(intakeLettersOnlyName, "Use letters and spaces only").transform(capitalizeIntakeName),
       email: email.refine(intakeGmail, "Enter a valid @gmail.com address"),
       phone: mobile,
-      consent: z.literal(true),
+      consent: z.boolean().optional(),
     }),
   ]),
   csr: z.strictObject({
@@ -94,7 +94,7 @@ const schemas = {
   }),
   support: z.strictObject({ name, email, mobile, gender: z.enum(["Male", "Female", "Other"]), dob: z.iso.date(),
     supportType: z.literal("Individual"), fullAddress: text(5, 250), city: text(2, 100), state: text(2, 100),
-    prefferedContribution: z.enum(["Time", "Financial"]), message: text(2, 2000), emailProof: opaqueToken, mobileProof: opaqueToken, consent: z.literal(true) }),
+    prefferedContribution: z.enum(["Time", "Financial"]), message: text(2, 2000), emailProof: opaqueToken, mobileProof: opaqueToken, consent: z.boolean().optional() }),
   volunteer: z.strictObject({ firstName: name, lastName: name, email, mobile, language: optional(100), contactTime: optional(100),
     isAdult: z.literal(true), stateUt: text(2, 100), district: text(2, 120), city: text(2, 120), locality: text(2, 200), pinCode: pincode,
     preferredMission: optional(160), sewaInterests: z.array(text(1, 120)).min(1).max(30), availability: z.array(text(1, 80)).min(1).max(10),
@@ -107,7 +107,7 @@ const schemas = {
     volunteering: optional(100), networking: optional(100), interest: optional(100), monetarySupport: optional(100),
     referenceOneName: name.optional(), referenceOneMobile: mobile.optional(), referenceOneEmail: email.optional(),
     referenceTwoName: name.optional(), referenceTwoMobile: mobile.optional(), referenceTwoEmail: email.optional(),
-    consent: z.literal(true),
+    consent: z.boolean().optional(),
   }),
   // one form, three ways to join: an institution registers, a student joins, or a campus asks to start a chapter
   campus: z.discriminatedUnion("formType", [
@@ -927,6 +927,9 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       await limit(req, "form-ip-day:" + bucket, ip(req), 20, day);
     }
     const data = parseFields ? await parseFields(body.fields) : parse(schemas[kind] as z.ZodType<Record<string, unknown>>, body.fields);
+    if (config.CONSENT_REQUIRED && (kind === "contact" || kind === "support" || kind === "member") && data.consent !== true) {
+      throw new HttpError(400, "Privacy consent is required");
+    }
     await tgmyBeforeSave(kind, data);
     // CSR names its email field workEmail; every other form calls it email
     const given = data.email ?? data.workEmail;
@@ -965,7 +968,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       await forms().insertOne({ _id: id, kind, reference, name: String(data.name ?? data.contactName ?? data.participantName ?? data.fullName ?? data.contactPerson ?? data.facultyContact ?? (data.firstName + " " + data.lastName)),
         email: address, mobile: typeof phone === "string" ? phone : undefined, data: fields, status: "NEW", notes: "", version: 0,
         createdAt: now, updatedAt: now, deletedAt: null, ...(fileIds?.length && { fileIds }),
-        ...((kind === "contact" || kind === "support" || kind === "member") && { consentAt: now, policyVersion: "2026-12" }),
+        ...((kind === "contact" || kind === "support" || kind === "member") && data.consent === true && { consentAt: now, policyVersion: "2026-12" }),
         ...(encryptedScreenerPassword && { encryptedScreenerPassword }),
         ...(kind === "support" && { emailProofDigest: sha256(String(emailProof)), mobileProofDigest: sha256(String(mobileProof)) }) });
       await audit(req, "FORM_SUBMITTED", kind, id.toHexString(), undefined, { reference });
