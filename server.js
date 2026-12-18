@@ -10,6 +10,7 @@ import { createAdminOverview } from "./src/secure/adminOverview.ts";
 import { createEditorial, editorialIndexes } from "./src/secure/editorial.ts";
 import { createPublicContent } from "./src/secure/publicContent.ts";
 import { createHealth } from "./src/secure/health.ts";
+import { startRetentionPurgeJob } from "./src/secure/retentionPurge.ts";
 import { registerShutdown } from "./src/secure/shutdown.ts";
 import { loadConfig, trustedProxies } from "./src/secure/env.ts";
 import { createUploads } from "./src/secure/uploads.ts";
@@ -243,6 +244,7 @@ export async function start() {
     startAviralGangaNotifications(config),
     startBdweNotifications(config),
     startAgritechNotifications(config),
+    startRetentionPurgeJob(),
   ];
   const server = app.listen(config.PORT, config.HOST, () => log.info({ event: "server_ready", port: config.PORT }));
   registerShutdown({ server, markNotReady: health.markShuttingDown, stopTimers, disconnect: () => mongoose.disconnect(), timeoutMs: config.SHUTDOWN_TIMEOUT_MS });
