@@ -318,6 +318,8 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
   /* ======================= public ======================= */
 
   router.get("/careers/jobs", async (req, res) => {
+    parse(anyQuery, req.query);
+    await limit(req, "career-jobs-list", ip(req), 120, 15 * minute);
     const q = parse(z.strictObject({ search: z.string().max(80).optional(), department: z.string().max(100).optional(), location: z.string().max(160).optional(),
       type: z.string().max(40).optional(), _: z.string().max(20).optional() }), req.query);
     const filter: Filter<Job> = { status: "OPEN", deletedAt: null };
@@ -335,6 +337,7 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
 
   router.get("/careers/jobs/:slug", async (req, res) => {
     parse(anyQuery, req.query);
+    await limit(req, "career-job-detail", ip(req), 120, 15 * minute);
     const { slug } = parse(z.strictObject({ slug: z.string().regex(/^[a-z0-9-]{1,160}$/i) }), req.params);
     const job = await findJob(slug, true);
     await jobs().updateOne({ _id: job._id }, { $inc: { views: 1 } });
@@ -350,6 +353,8 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
   });
 
   router.get("/careers/options", async (req, res) => {
+    parse(anyQuery, req.query);
+    await limit(req, "career-options", ip(req), 120, 15 * minute);
     const { type } = parse(z.strictObject({ type: z.enum(CAREER_OPTION_TYPES).optional(), _: z.string().max(20).optional() }), req.query);
     const rows = await careerOptions().find({ isActive: true, deletedAt: null, ...(type ? { type } : {}) }).sort({ order: 1, createdAt: 1 }).toArray();
     const view = rows.map(r => ({ _id: r._id.toHexString(), type: r.type, label: r.label, order: r.order }));
@@ -359,6 +364,7 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
 
   router.get("/careers/result-messages", async (req, res) => {
     parse(anyQuery, req.query);
+    await limit(req, "career-result-messages", ip(req), 120, 15 * minute);
     const payload = await resultMessages();
     const messages: Record<string, unknown> = Object.fromEntries(RESULT_TYPES.map(t => [t, { active: payload[t].active, title: payload[t].title, subtitle: payload[t].subtitle, web: payload[t].web }]));
     res.json({ success: true, data: { ...messages, supportEmail: payload.supportEmail, supportPhone: payload.supportPhone } });

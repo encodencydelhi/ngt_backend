@@ -245,6 +245,7 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
 
   router.get("/donations/config", async (req, res) => {
     parse(empty, req.query);
+    await limit(req, "donation-config", ip(req), 60, 15 * minute);
     const { minimum, maximum, oneTime, monthly, taxReceipt } = await policy();
     res.json({ minimum, maximum, oneTime, monthly, taxReceipt, onlineAvailable: provider.configured });
   });
