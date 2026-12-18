@@ -20,7 +20,7 @@ import { renderEmail } from "../emailLayout.ts";
 import { pushNotification } from "../notifications.ts";
 import { ip, limit } from "../rate.ts";
 import { HttpError, parse } from "../http.ts";
-import { audit, database, type Staff } from "../store.ts";
+import { audit, auditAny, database, type Staff, type SystemAuditContext } from "../store.ts";
 import { sendLetter } from "../mail.ts";
 import { alertTeam, sendWhatsApp } from "../whatsapp.ts";
 import { siteSettings } from "../siteSettings.ts";
@@ -631,5 +631,19 @@ export function createTgmyOps(config: Config, auth: ReturnType<typeof createAuth
     res.status(202).json({ queued });
   });
 
-  return { router, onPayment };
+  async function onRefund(ctx: Request | SystemAuditContext, refund: { id: string; payment_id: string; amount?: number }) {
+    const record = await payments().findOne({ $or: [{ gatewayPaymentId: refund.payment_id }, { transactionRef: refund.payment_id }] });
+    if (!record) return false;
+    const refundInfo = { amountPaise: refund.amount ?? record.amountPaise, reference: refund.id, at: new Date(), byName: "Razorpay Webhook" };
+    const changed = await payments().updateOne(
+      { _id: record._id, status: "VERIFIED" },
+      { $set: { status: "REFUNDED", refund: refundInfo, updatedAt: new Date() } }
+    );
+    if (changed.modifiedCount) {
+      await auditAny(ctx, "TGMY_REFUNDED", "tgmy", record.applicationId.toHexString(), undefined, { paymentId: refund.payment_id, refundId: refund.id });
+    }
+    return true;
+  }
+
+  return { router, onPayment, onRefund };
 }

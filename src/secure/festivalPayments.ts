@@ -23,7 +23,7 @@ import { sendLetter } from "./mail.ts";
 import { pushNotification } from "./notifications.ts";
 import { ip, limit } from "./rate.ts";
 import { siteSettings } from "./siteSettings.ts";
-import { audit, database } from "./store.ts";
+import { audit, auditAny, database, type SystemAuditContext } from "./store.ts";
 import { alertTeam, sendWhatsApp } from "./whatsapp.ts";
 
 type Row = {
@@ -259,5 +259,13 @@ export function createFestivalPayments(config: Config) {
     res.json({ ...await filmRegistrationState(), onlinePayment: gateway.configured });
   });
 
-  return { router, onPayment };
+  async function onRefund(ctx: Request | SystemAuditContext, refund: { id: string; payment_id: string }) {
+    const record = await payments().findOne({ $or: [{ gatewayPaymentId: refund.payment_id }, { transactionRef: refund.payment_id }] });
+    if (!record) return false;
+    await payments().updateOne({ _id: record._id, refundedAt: { $exists: false } }, { $set: { refundedAt: new Date(), refundReference: refund.id, updatedAt: new Date() } });
+    await auditAny(ctx, "FILM_REGISTRATION_REFUNDED", "contact", record.applicationId.toHexString(), undefined, { paymentId: refund.payment_id, refundId: refund.id });
+    return true;
+  }
+
+  return { router, onPayment, onRefund };
 }

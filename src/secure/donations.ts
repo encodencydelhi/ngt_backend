@@ -9,7 +9,7 @@ import type { createAuth } from "./auth.ts";
 import { compareSecret, packSecret, readableReference, sha256, unpackSecret } from "./crypto.ts";
 import { HttpError, parse } from "./http.ts";
 import { ip, limit } from "./rate.ts";
-import { audit, auditSystem, database, live, type SystemAuditContext } from "./store.ts";
+import { audit, auditAny, auditSystem, database, live, type SystemAuditContext } from "./store.ts";
 import { email, mobile, name, objectId, opaqueToken, pan, pagination, text } from "./validation.ts";
 import { sendLetter } from "./mail.ts";
 import { alertTeam, sendWhatsApp } from "./whatsapp.ts";
@@ -51,7 +51,12 @@ interface Payment {
   _id: string; donationId: ObjectId; amountPaise: number; currency: "INR"; capturedAt: Date; receipt: string;
   kind: "one-time" | "monthly" | "offline"; refundedAt?: Date; refundRequestedAt?: Date;
 }
-interface PaymentEvent { _id: string; digest: string; event: string; processedAt?: Date; createdAt: Date; }
+interface PaymentEvent {
+  _id: string; digest: string; event: string; payload?: unknown;
+  state?: "received" | "processing" | "processed" | "failed" | "dead_letter";
+  attempts?: number; nextRetryAt?: Date; processedAt?: Date; failedAt?: Date;
+  lastError?: string; createdAt: Date; updatedAt?: Date;
+}
 const donations = () => database().collection<Donation>("ngt_donations");
 const payments = () => database().collection<Payment>("ngt_donation_payments");
 const plans = () => database().collection<{ _id: string; planId?: string }>("ngt_razorpay_monthly_plans");
@@ -76,6 +81,8 @@ export async function donationIndexes() {
     payments().createIndex({ donationId: 1, capturedAt: -1 }),
     receiptDeliveries().createIndex({ state: 1, nextAt: 1 }),
     receiptDeliveries().createIndex({ donationId: 1, paymentId: 1, channel: 1 }, { unique: true }),
+    events().createIndex({ state: 1, nextRetryAt: 1 }),
+    events().createIndex({ state: 1, createdAt: 1 }),
   ]);
 }
 
@@ -147,11 +154,13 @@ function view(record: Donation, payment?: Payment | null) {
 }
 
 /** Settles a paid Razorpay order that belongs to another fee (Ayush Mitra, TGMY, film festival); false when it is not theirs */
-export type PaymentHandler = (req: Request, payment: { id: string; order_id: string }) => Promise<boolean>;
+export type PaymentHandler = (req: Request | SystemAuditContext, payment: { id: string; order_id: string }) => Promise<boolean>;
+/** Marks a refunded Razorpay payment that belongs to another fee (Ayush Mitra, TGMY, film festival); false when it is not theirs */
+export type RefundHandler = (req: Request | SystemAuditContext, refund: { id: string; payment_id: string; amount?: number }) => Promise<boolean>;
 
 // The account has ONE Razorpay webhook (…/api/v1/payments/webhooks/razorpay; events order.paid, payment.captured,
 // subscription.charged, refund.processed). Donations are matched first; any other paid order goes to `handlers`.
-export function createDonations(config: Config, auth: ReturnType<typeof createAuth>, handlers: PaymentHandler[] = []) {
+export function createDonations(config: Config, auth: ReturnType<typeof createAuth>, handlers: PaymentHandler[] = [], refundHandlers: RefundHandler[] = []) {
   const router = Router(), provider = gateway(config);
   const tokens = config.ACCESS_TOKEN_KEY;
   const defaultSettings: Settings = { minimum: config.DONATION_MIN_INR, maximum: config.DONATION_MAX_INR, oneTime: true, monthly: false, taxReceipt: false, offline: false, version: 0 };
@@ -632,6 +641,89 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     res.status(saved === record ? 201 : 200).json(view(saved, paid));
   });
 
+  const webhookPayloadSchema = z.object({
+    event: z.string().max(80), payload: z.object({
+      payment: z.object({ entity: z.object({ id: payId, order_id: z.string().nullable().optional() }) }).optional(),
+      refund: z.object({ entity: z.object({ id: z.string().optional(), payment_id: payId, amount: z.number().int().optional() }) }).optional(),
+      subscription: z.object({ entity: idShape }).optional()
+    }),
+  });
+  type WebhookPayload = z.infer<typeof webhookPayloadSchema>;
+
+  async function dispatchWebhookEvent(ctx: Request | SystemAuditContext, event: WebhookPayload) {
+    // payment.captured, order.paid, subscription.charged
+    if (["order.paid", "payment.captured", "subscription.charged"].includes(event.event) && event.payload.payment) {
+      const payment = event.payload.payment.entity;
+      const subscription = event.payload.subscription?.entity.id;
+      const record = subscription ? await donations().findOne({ subscriptionId: subscription })
+        : payment.order_id ? await donations().findOne({ orderId: payment.order_id }) : null;
+      if (record) {
+        try {
+          const details = await provider.call("/payments/" + payment.id, paymentShape);
+          if (!await capture(ctx, record, details)) {
+            await auditAny(ctx, "DONATION_WEBHOOK_MISMATCH", "donation", record._id.toHexString());
+          }
+        } catch (error) {
+          if (!(error instanceof HttpError) || ![400, 409].includes(error.status)) throw error;
+          await auditAny(ctx, "DONATION_WEBHOOK_MISMATCH", "donation", record._id.toHexString());
+        }
+      } else if (subscription) {
+        log.warn({ event: "donation_webhook_subscription_missing", subscriptionId: subscription });
+      } else if (payment.order_id) {
+        // Route to other modules' onPayment handlers (Ayush, TGMY, Festival)
+        const order = { id: payment.id, order_id: payment.order_id };
+        for (const handle of handlers) {
+          try { if (await handle(ctx, order)) break; } catch (err) { log.error({ event: "webhook_handler_error", handler: handle.name, err: err instanceof Error ? err.message : String(err) }); }
+        }
+      }
+    }
+    // payment.failed - mark donation as failed/expired if all payments failed
+    else if (event.event === "payment.failed" && event.payload.payment) {
+      const payment = event.payload.payment.entity;
+      const orderId = payment.order_id ?? "";
+      const record = orderId ? await donations().findOne({ orderId }) : null;
+      if (record) {
+        const list = await provider.call("/orders/" + encodeURIComponent(orderId) + "/payments",
+          z.object({ items: z.array(paymentShape) }));
+        const allFailed = list?.items.length && list.items.every((item: GatewayPayment) => item.status === "failed");
+        if (allFailed) {
+          await donations().updateOne({ _id: record._id, status: "PENDING" }, { $set: { status: "EXPIRED", updatedAt: new Date() }, $inc: { version: 1 } });
+          await auditAny(ctx, "DONATION_EXPIRED", "donation", record._id.toHexString());
+        }
+      }
+    }
+    // payment.authorized - payment authorized but not yet captured, leave PENDING
+    else if (event.event === "payment.authorized" && event.payload.payment) {
+      log.info({ event: "webhook_payment_authorized", paymentId: event.payload.payment.entity.id });
+    }
+    // refund.processed - route to correct module (donations, Ayush, TGMY, festival)
+    else if (event.event === "refund.processed" && event.payload.refund) {
+      const refundEntity = event.payload.refund.entity;
+      const paymentId = refundEntity.payment_id;
+      const tracked = await payments().findOne({ _id: paymentId });
+      if (tracked) {
+        const result = await provider.call("/payments/" + paymentId, paymentShape);
+        if (result.amount_refunded === tracked.amountPaise) {
+          const changed = await payments().updateOne({ _id: paymentId, refundedAt: { $exists: false } }, { $set: { refundedAt: new Date() } });
+          if (changed.modifiedCount) await auditAny(ctx, "DONATION_REFUNDED", "donation", tracked.donationId.toHexString());
+        }
+      } else {
+        let matched = false;
+        const refundPayload = { id: refundEntity.id ?? ("rfnd_" + paymentId), payment_id: paymentId, amount: refundEntity.amount };
+        for (const handleRefund of refundHandlers) {
+          try {
+            if (await handleRefund(ctx, refundPayload)) { matched = true; break; }
+          } catch (err) {
+            log.error({ event: "webhook_refund_handler_error", handler: handleRefund.name, err: err instanceof Error ? err.message : String(err) });
+          }
+        }
+        if (!matched) {
+          log.warn({ event: "webhook_refund_unknown_payment", paymentId });
+        }
+      }
+    }
+  }
+
   const webhook = Router();
   webhook.post("/", express.raw({ type: "application/json", limit: "100kb" }), async (req, res) => {
     const signature = req.get("X-Razorpay-Signature");
@@ -640,112 +732,40 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     }
     parse(empty, req.query);
     const id = parse(z.string().regex(/^[\w-]{1,150}$/), req.get("X-Razorpay-Event-Id"));
-    let event: { event: string; payload: { payment?: { entity: { id: string; order_id?: string | null | undefined } }; refund?: { entity: { payment_id: string } }; subscription?: { entity: { id: string } } } };
+    let event: WebhookPayload;
     try {
-      event = parse(z.object({
-        event: z.string().max(80), payload: z.object({
-          payment: z.object({ entity: z.object({ id: payId, order_id: z.string().nullable().optional() }) }).optional(),
-          refund: z.object({ entity: z.object({ payment_id: payId }) }).optional(),
-          subscription: z.object({ entity: idShape }).optional()
-        }),
-      }), JSON.parse(req.body.toString("utf8")));
+      event = parse(webhookPayloadSchema, JSON.parse(req.body.toString("utf8")));
     } catch {
       throw new HttpError(400, "Invalid JSON payload");
     }
     const digest = sha256(req.body.toString("base64"));
-    let previous: { processedAt?: Date; digest: string } | null = null;
-    try { await events().insertOne({ _id: id, digest, event: event.event, createdAt: new Date() }); }
-    catch (error) {
+    const now = new Date();
+    let previous: PaymentEvent | null = null;
+    try {
+      await events().insertOne({ _id: id, digest, event: event.event, payload: event.payload, state: "received", attempts: 0, createdAt: now, updatedAt: now });
+    } catch (error) {
       if (!isDuplicate(error)) throw error;
       previous = await events().findOne({ _id: id });
       if (previous?.digest !== digest) throw new HttpError(409, "Webhook identity conflict");
     }
     // Respond quickly after persist/dedup
-    if (previous?.processedAt) { res.sendStatus(204); return; }
+    if (previous?.state === "processed" || previous?.processedAt) { res.sendStatus(204); return; }
 
-    // Process durably with retry (fire-and-forget with logging)
+    // Process durably: failure sets failed state for retry worker instead of marking processed
     const processEvent = async () => {
       try {
-        // payment.captured, order.paid, subscription.charged
-        if (["order.paid", "payment.captured", "subscription.charged"].includes(event.event) && event.payload.payment) {
-          const payment = event.payload.payment.entity;
-          const subscription = event.payload.subscription?.entity.id;
-          const record = subscription ? await donations().findOne({ subscriptionId: subscription })
-            : payment.order_id ? await donations().findOne({ orderId: payment.order_id }) : null;
-          if (record) {
-            try {
-              const details = await provider.call("/payments/" + payment.id, paymentShape);
-              if (!await capture(req, record, details)) {
-                await audit(req, "DONATION_WEBHOOK_MISMATCH", "donation", record._id.toHexString());
-              }
-            } catch (error) {
-              if (!(error instanceof HttpError) || ![400, 409].includes(error.status)) throw error;
-              await audit(req, "DONATION_WEBHOOK_MISMATCH", "donation", record._id.toHexString());
-            }
+        await dispatchWebhookEvent(req, event);
+        await events().updateOne({ _id: id }, { $set: { state: "processed", processedAt: new Date(), updatedAt: new Date() } });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        await events().updateOne(
+          { _id: id },
+          {
+            $set: { state: "failed", failedAt: new Date(), nextRetryAt: new Date(Date.now() + 60_000), lastError: message.slice(0, 300), updatedAt: new Date() },
+            $inc: { attempts: 1 },
           }
-          else if (subscription) {
-            log.warn({ event: "donation_webhook_subscription_missing", subscriptionId: subscription });
-          }
-          else if (payment.order_id) {
-            // Route to other modules' onPayment handlers (Ayush, TGMY, Festival)
-            const order = { id: payment.id, order_id: payment.order_id };
-            for (const handle of handlers) {
-              try { if (await handle(req, order)) break; } catch (err) { log.error({ event: "webhook_handler_error", handler: handle.name, err: err instanceof Error ? err.message : String(err) }); }
-            }
-          }
-        }
-        // payment.failed - mark donation as failed/expired if all payments failed
-        else if (event.event === "payment.failed" && event.payload.payment) {
-          const payment = event.payload.payment.entity;
-          const orderId = payment.order_id ?? "";
-          const record = orderId ? await donations().findOne({ orderId }) : null;
-          if (record) {
-            try {
-              const list = await provider.call("/orders/" + encodeURIComponent(orderId) + "/payments",
-                z.object({ items: z.array(paymentShape) }));
-              const allFailed = list?.items.length && list.items.every((item: GatewayPayment) => item.status === "failed");
-              if (allFailed) {
-                await donations().updateOne({ _id: record._id, status: "PENDING" }, { $set: { status: "EXPIRED", updatedAt: new Date() }, $inc: { version: 1 } });
-                await audit(req, "DONATION_EXPIRED", "donation", record._id.toHexString());
-              }
-            } catch (err) {
-              log.error({ event: "webhook_payment_failed_check_error", donationId: record._id.toHexString(), err: err instanceof Error ? err.message : String(err) });
-            }
-          }
-        }
-        // payment.authorized - payment authorized but not yet captured, leave PENDING
-        else if (event.event === "payment.authorized" && event.payload.payment) {
-          // No action needed, reconciliation job will handle if it expires
-          log.info({ event: "webhook_payment_authorized", paymentId: event.payload.payment.entity.id });
-        }
-        // refund.processed - route to correct module
-        else if (event.event === "refund.processed" && event.payload.refund) {
-          const paymentId = event.payload.refund.entity.payment_id;
-          const tracked = await payments().findOne({ _id: paymentId });
-          if (tracked) {
-            try {
-              const result = await provider.call("/payments/" + paymentId, paymentShape);
-              if (result.amount_refunded === tracked.amountPaise) {
-                const changed = await payments().updateOne({ _id: paymentId, refundedAt: { $exists: false } }, { $set: { refundedAt: new Date() } });
-                if (changed.modifiedCount) await audit(req, "DONATION_REFUNDED", "donation", tracked.donationId.toHexString());
-              }
-            } catch (err) {
-              log.error({ event: "webhook_refund_donation_error", paymentId, err: err instanceof Error ? err.message : String(err) });
-            }
-          } else {
-            // Check other modules' payments
-            for (const handle of handlers) {
-              try {
-                // Each handler could expose a refund handler or we check their payment collections
-                log.info({ event: "webhook_refund_non_donation", paymentId });
-              } catch (err) {
-                log.error({ event: "webhook_refund_handler_error", handler: handle.name, err: err instanceof Error ? err.message : String(err) });
-              }
-            }
-          }
-        }
-      } finally {
-        await events().updateOne({ _id: id }, { $set: { processedAt: new Date() } });
+        ).catch(() => { });
+        log.error({ event: "webhook_processing_failed", eventId: id, err: message });
       }
     };
     // In test mode, process synchronously BEFORE sending response for test compatibility
@@ -754,7 +774,7 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
       res.sendStatus(204);
     } else {
       res.sendStatus(204);
-      processEvent().catch(err => log.error({ event: "webhook_processing_failed", eventId: id, err: err instanceof Error ? err.message : String(err) }));
+      void processEvent();
     }
   });
 
@@ -928,5 +948,62 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     return () => clearInterval(timer);
   }
 
-  return { router, webhook, startDonationReconciliation, reconcilePendingDonations, startDonationReceiptWorker };
+  const MAX_WEBHOOK_ATTEMPTS = 5;
+  async function reprocessPendingWebhooks(staleReceivedMs = 2 * 60_000) {
+    const systemCtx: SystemAuditContext = { systemActor: "System (WebhookRetry)", ip: "system" };
+    const now = new Date();
+    const staleCutoff = new Date(now.getTime() - staleReceivedMs);
+    const leaseCutoff = new Date(now.getTime() - 5 * 60_000);
+    for (let i = 0; i < 20; i++) {
+      const job = await events().findOneAndUpdate(
+        {
+          processedAt: { $exists: false },
+          $or: [
+            { state: "failed", nextRetryAt: { $lte: now } },
+            { state: "received", createdAt: { $lte: staleCutoff } },
+            { state: "processing", updatedAt: { $lte: leaseCutoff } },
+          ],
+        },
+        { $set: { state: "processing", updatedAt: new Date() }, $inc: { attempts: 1 } },
+        { sort: { createdAt: 1 }, returnDocument: "after" }
+      );
+      if (!job) break;
+      const parsed = webhookPayloadSchema.safeParse({ event: job.event, payload: job.payload });
+      if (!parsed.success) {
+        await events().updateOne({ _id: job._id }, { $set: { state: "dead_letter", lastError: "Unparseable stored payload", updatedAt: new Date() } });
+        continue;
+      }
+      try {
+        await dispatchWebhookEvent(systemCtx, parsed.data);
+        await events().updateOne({ _id: job._id }, { $set: { state: "processed", processedAt: new Date(), updatedAt: new Date() } });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        const attempts = job.attempts ?? 1;
+        if (attempts >= MAX_WEBHOOK_ATTEMPTS) {
+          await events().updateOne({ _id: job._id }, { $set: { state: "dead_letter", lastError: message.slice(0, 300), updatedAt: new Date() } });
+          log.error({ event: "webhook_dead_letter", eventId: job._id, attempts, err: message });
+        } else {
+          const backoffMs = Math.min(60 * 60_000, 60_000 * 2 ** (attempts - 1));
+          await events().updateOne({ _id: job._id }, { $set: { state: "failed", failedAt: new Date(), nextRetryAt: new Date(Date.now() + backoffMs), lastError: message.slice(0, 300), updatedAt: new Date() } });
+        }
+      }
+    }
+  }
+
+  function startWebhookRetryWorker() {
+    if (config.NODE_ENV === "test") return () => { };
+    let running = false;
+    const run = async () => {
+      if (running) return;
+      running = true;
+      try { await reprocessPendingWebhooks(); }
+      catch (err) { log.warn({ event: "webhook_retry_worker_error", err: err instanceof Error ? err.message : String(err) }); }
+      finally { running = false; }
+    };
+    const timer = setInterval(() => { void run(); }, 30_000);
+    timer.unref();
+    return () => clearInterval(timer);
+  }
+
+  return { router, webhook, startDonationReconciliation, reconcilePendingDonations, startDonationReceiptWorker, startWebhookRetryWorker, reprocessPendingWebhooks };
 }

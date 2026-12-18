@@ -119,6 +119,11 @@ export async function auditSystem(ctx: SystemAuditContext, action: string, entit
   });
 }
 
+export async function auditAny(ctx: Request | SystemAuditContext, action: string, entityType: string, entityId?: string, before?: unknown, after?: unknown) {
+  if ("systemActor" in ctx) return auditSystem(ctx, action, entityType, entityId, before, after);
+  return audit(ctx, action, entityType, entityId, before, after);
+}
+
 export async function audit(req: Request, action: string, entityType: string, entityId?: string, before?: unknown, after?: unknown) {
   const actor = req.res?.locals.actor as Staff | undefined;
   await audits().insertOne({

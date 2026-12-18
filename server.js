@@ -95,9 +95,10 @@ export function createApp(config, deps = {}) {
   // Arogya Film Festival 2027: the filmmaker registration fee (own orders and receipts; paid through the common Razorpay webhook)
   const festival = createFestivalPayments(config);
   // Donations own the account's single Razorpay webhook; the fees above settle their own orders through it
-  const payments = createDonations(config, auth, [ayush.onPayment, tgmy.onPayment, festival.onPayment]);
+  const payments = createDonations(config, auth, [ayush.onPayment, tgmy.onPayment, festival.onPayment], [ayush.onRefund, tgmy.onRefund, festival.onRefund]);
   app.locals.startDonationReconciliation = payments.startDonationReconciliation;
   app.locals.startDonationReceiptWorker = payments.startDonationReceiptWorker;
+  app.locals.startWebhookRetryWorker = payments.startWebhookRetryWorker;
   const katha = createKathaOps(config, auth);
   const intake = createForms(config, auth);
   // Logs whether Cloudflare accepts TURNSTILE_SECRET (never the secret itself); does not delay start-up
@@ -237,10 +238,12 @@ export async function start() {
   const app = createApp(config, { health });
   const stopDonationReconciliation = app.locals.startDonationReconciliation();
   const stopDonationReceiptWorker = app.locals.startDonationReceiptWorker();
+  const stopWebhookRetryWorker = app.locals.startWebhookRetryWorker();
   const stopTimers = [
     stopMedia,
     stopDonationReconciliation,
     stopDonationReceiptWorker,
+    stopWebhookRetryWorker,
     startBoeNotifications(config),
     startIhexNotifications(config),
     startPhweNotifications(config),
