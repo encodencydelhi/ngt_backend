@@ -93,6 +93,9 @@ const schema = z.object({
   CLOUDINARY_NAME: optional,
   CLOUDINARY_API_KEY: optional,
   CLOUDINARY_API_SECRET: optional,
+  MESSAGING_WEBHOOK_SECRET: optional,
+  MESSAGING_WEBHOOK_VERIFY_TOKEN: optional,
+  EMAIL_BOUNCE_WEBHOOK_SECRET: optional,
 }).superRefine((value, ctx) => {
   function reject(path: string, message: string) {
     ctx.addIssue({ code: "custom", path: [path], message });

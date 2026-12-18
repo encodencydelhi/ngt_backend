@@ -10,6 +10,7 @@ import { createAdminOverview } from "./src/secure/adminOverview.ts";
 import { createEditorial, editorialIndexes } from "./src/secure/editorial.ts";
 import { createPublicContent } from "./src/secure/publicContent.ts";
 import { createHealth } from "./src/secure/health.ts";
+import { createDeliveryWebhooks, deliveryWebhookIndexes } from "./src/secure/deliveryWebhooks.ts";
 import { startRetentionPurgeJob } from "./src/secure/retentionPurge.ts";
 import { registerShutdown } from "./src/secure/shutdown.ts";
 import { loadConfig, trustedProxies } from "./src/secure/env.ts";
@@ -125,6 +126,8 @@ export function createApp(config, deps = {}) {
   }));
   // One Razorpay webhook for every payment: donations, Ayush Mitra, TGMY and the film festival fee
   app.use("/api/v1/payments/webhooks/razorpay", payments.webhook);
+  const deliveryWebhooks = createDeliveryWebhooks(config);
+  app.use("/api/v1", deliveryWebhooks.webhookRouter);
   app.use("/api/v1", async (req, _res, next) => {
     if (!await auth.loadIdentity(req, req.res)) await limit(req, "global", ip(req), 300, 15 * 60_000);
     next();
@@ -139,6 +142,7 @@ export function createApp(config, deps = {}) {
   // Media & Press: website feed, visitor counts and Admin → Media Feed (media.* permissions)
   app.use("/api/v1", createMedia(config, auth).router);
   app.use("/api/v1", createNotifications(auth).router);
+  app.use("/api/v1", deliveryWebhooks.unsubRouter);
   app.use("/api/v1", createEventTemplateRoutes(auth));
   // Ayush Mitra: provider assignment, registration payment and activation (Admin → Ayush Mitra Requests / Providers)
   app.use("/api/v1", ayush.router);
@@ -220,7 +224,7 @@ export async function start() {
     socketTimeoutMS: config.MONGO_SOCKET_TIMEOUT_MS,
     maxPoolSize: config.MONGO_MAX_POOL_SIZE,
   });
-  await Promise.all([secureIndexes(), agritechIndexes(), editorialIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(config.ADMIN_NOTIFICATION_TTL_DAYS), careerIndexes(), ipLimitIndexes(), ayushIndexes(), tgmyIndexes(), kathaIndexes(), festivalPaymentIndexes()]);
+  await Promise.all([secureIndexes(), agritechIndexes(), editorialIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(config.ADMIN_NOTIFICATION_TTL_DAYS), careerIndexes(), ipLimitIndexes(), ayushIndexes(), tgmyIndexes(), kathaIndexes(), festivalPaymentIndexes(), deliveryWebhookIndexes()]);
   if (config.BOE_NOTIFICATIONS_ENABLED) await boeDeliveryIndexes();
   if (config.IHEX_NOTIFICATIONS_ENABLED) await ihexDeliveryIndexes();
   if (config.PHWE_NOTIFICATIONS_ENABLED) await phweDeliveryIndexes();
