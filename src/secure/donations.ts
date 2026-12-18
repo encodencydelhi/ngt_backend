@@ -24,12 +24,15 @@ const minute = 60_000;
 const amount = z.number().int().min(1).max(999999999);
 /** A payment above this many rupees must carry the donor's PAN (online and offline). */
 export const DONATION_PAN_LIMIT = 2000;
-const panFields = (key: string, value: string, id: ObjectId) => ({ protectedPan: packSecret(value, key, "pan:" + id),
-  panMask: value.slice(0, 5) + "****" + value.slice(-1) });
+const panFields = (key: string, value: string, id: ObjectId) => ({
+  protectedPan: packSecret(value, key, "pan:" + id),
+  panMask: value.slice(0, 5) + "****" + value.slice(-1)
+});
 const settingsSchema = z.strictObject({ minimum: amount, maximum: amount, oneTime: z.boolean(), monthly: z.boolean(), taxReceipt: z.boolean(), offline: z.boolean(), version: z.number().int().min(0) });
 const donorSchema = z.strictObject({
   missionSlug: text(1, 100), activityId: z.string().regex(/^\d{1,3}-\d{1,3}$/), amount, frequency: z.enum(["one-time", "monthly"]),
   remark: text(0, 250).optional(), name, email, mobile: mobile.optional(), confirmed: z.literal(true),
+  privacyConsent: z.literal(true), whatsappOptIn: z.boolean().default(false),
   taxReceipt: z.boolean().default(false), pan: pan.optional(), address: text(8, 250).optional(), requestKey: opaqueToken,
 });
 type Settings = z.infer<typeof settingsSchema>;
@@ -38,6 +41,7 @@ interface Donation {
   amountPaise: number; frequency: "one-time" | "monthly"; missionSlug: string; activityId: string;
   missionTitle: string; activityTitle: string; donorName: string; email: string; phone?: string; remark?: string;
   taxReceipt: boolean; protectedPan?: string; panMask?: string; protectedAddress?: string;
+  privacyConsentAt?: Date; policyVersion?: string; whatsappOptIn?: boolean;
   orderId?: string; subscriptionId?: string; offline?: boolean; paymentMethod?: string; paymentReference?: string;
   provisioning?: "starting" | "ready" | "unavailable"; status: "PENDING" | "CANCELLED" | "EXPIRED";
   createdAt: Date; updatedAt: Date; version: number; deletedAt: Date | null; deletedBy?: ObjectId | null;
@@ -75,8 +79,10 @@ export async function donationIndexes() {
   ]);
 }
 
-const paymentShape = z.object({ id: z.string(), order_id: z.string().nullable().optional(), invoice_id: z.string().nullable().optional(),
-  amount: z.number().int(), currency: z.string(), status: z.string(), created_at: z.number().int(), amount_refunded: z.number().int().optional() });
+const paymentShape = z.object({
+  id: z.string(), order_id: z.string().nullable().optional(), invoice_id: z.string().nullable().optional(),
+  amount: z.number().int(), currency: z.string(), status: z.string(), created_at: z.number().int(), amount_refunded: z.number().int().optional()
+});
 type GatewayPayment = z.infer<typeof paymentShape>;
 const idShape = z.object({ id: z.string() });
 const hexSig = z.string().regex(/^[\da-f]{64}$/i);
@@ -92,8 +98,10 @@ function gateway(config: Config) {
     try {
       const reply = await fetch(config.RAZORPAY_API_ORIGIN + "/v1" + endpoint, {
         method: payload ? "POST" : "GET", redirect: "error", signal: AbortSignal.timeout(10_000),
-        headers: { Authorization: "Basic " + Buffer.from(config.RAZORPAY_KEY_ID + ":" + config.RAZORPAY_KEY_SECRET).toString("base64"),
-          "Content-Type": "application/json" }, body: payload ? JSON.stringify(payload) : undefined,
+        headers: {
+          Authorization: "Basic " + Buffer.from(config.RAZORPAY_KEY_ID + ":" + config.RAZORPAY_KEY_SECRET).toString("base64"),
+          "Content-Type": "application/json"
+        }, body: payload ? JSON.stringify(payload) : undefined,
       });
       if (!reply.ok) throw new Error("Payment provider error");
       return schema.parse(await reply.json());
@@ -114,11 +122,13 @@ function activityDesc(record: Donation) {
 }
 
 function letterData(record: Donation, payment: Payment): DonationLetterData {
-  return { donorName: record.donorName, email: record.email, phone: record.phone, amountPaise: payment.amountPaise, receipt: payment.receipt,
+  return {
+    donorName: record.donorName, email: record.email, phone: record.phone, amountPaise: payment.amountPaise, receipt: payment.receipt,
     paidAt: payment.capturedAt, missionTitle: record.missionTitle, activityTitle: record.activityTitle, activityDesc: activityDesc(record),
     frequency: record.frequency, method: record.offline ? methods[record.paymentMethod ?? "other"] ?? "Other" : "Online (Razorpay)",
     paymentId: payment.kind === "offline" ? record.paymentReference : payment._id, panMask: record.panMask, taxReceipt: record.taxReceipt,
-    donationId: record._id.toHexString() };
+    donationId: record._id.toHexString()
+  };
 }
 
 /** Downloadable receipt in the same design as the emailed receipt. */
@@ -127,11 +137,13 @@ function receiptHtml(record: Donation, payment: Payment) {
 }
 
 function view(record: Donation, payment?: Payment | null) {
-  return { _id: record._id, receiptNumber: payment?.receipt, sewaTitle: record.activityTitle, sewaId: record.activityId, frequency: record.frequency,
+  return {
+    _id: record._id, receiptNumber: payment?.receipt, sewaTitle: record.activityTitle, sewaId: record.activityId, frequency: record.frequency,
     amount: record.amountPaise / 100, fullName: record.donorName, phone: record.phone ?? "", email: record.email, pan: record.panMask,
     keepPrivate: true, paymentMethod: record.offline ? record.paymentMethod : "other", notes: record.notes,
     status: payment?.refundedAt ? "refunded" : payment ? "completed" : record.status === "CANCELLED" ? "cancelled" : "pending",
-    paidAt: payment?.capturedAt, createdAt: record.createdAt, updatedAt: record.updatedAt, deletedAt: record.deletedAt, version: record.version };
+    paidAt: payment?.capturedAt, createdAt: record.createdAt, updatedAt: record.updatedAt, deletedAt: record.deletedAt, version: record.version
+  };
 }
 
 /** Settles a paid Razorpay order that belongs to another fee (Ayush Mitra, TGMY, film festival); false when it is not theirs */
@@ -153,8 +165,10 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
       if (saved?.planId) return saved.planId;
       throw new HttpError(503, "Monthly plan reconciliation pending");
     }
-    const plan = await provider.call("/plans", idShape, { period: "monthly", interval: 1,
-      item: { name: "NGT monthly donation", amount: amountPaise, currency: "INR" } });
+    const plan = await provider.call("/plans", idShape, {
+      period: "monthly", interval: 1,
+      item: { name: "NGT monthly donation", amount: amountPaise, currency: "INR" }
+    });
     await plans().updateOne({ _id: id }, { $set: { planId: plan.id } });
     return plan.id;
   }
@@ -162,8 +176,10 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
   async function policy() {
     const saved = await settings().findOne({ _id: "donations" });
     if (!saved) return defaultSettings;
-    return { minimum: Math.max(saved.minimum, config.DONATION_MIN_INR), maximum: Math.min(saved.maximum, config.DONATION_MAX_INR),
-      oneTime: saved.oneTime, monthly: saved.monthly, taxReceipt: saved.taxReceipt, offline: saved.offline, version: saved.version };
+    return {
+      minimum: Math.max(saved.minimum, config.DONATION_MIN_INR), maximum: Math.min(saved.maximum, config.DONATION_MAX_INR),
+      oneTime: saved.oneTime, monthly: saved.monthly, taxReceipt: saved.taxReceipt, offline: saved.offline, version: saved.version
+    };
   }
 
   function activity(slug: string, activityId: string) {
@@ -189,7 +205,7 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
         $set: { lastError: error.slice(0, 300), updatedAt: now },
       },
       { upsert: true },
-    ).catch(() => {});
+    ).catch(() => { });
   }
   async function attemptReceiptChannel(record: Donation, payment: Payment, channel: ReceiptChannel, settings: SiteSettings): Promise<boolean> {
     const data = letterData(record, payment);
@@ -217,7 +233,7 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     const { teamEmail, teamWhatsApp, visitorWhatsApp } = settings.notifications;
     const channels: ReceiptChannel[] = ["donorEmail"];
     if (notifyTeam && teamEmail && config.FORM_NOTIFY_EMAIL) channels.push("teamEmail");
-    if (visitorWhatsApp && record.phone) channels.push("donorWhatsApp");
+    if (visitorWhatsApp && record.phone && record.whatsappOptIn) channels.push("donorWhatsApp");
     if (notifyTeam && teamWhatsApp) channels.push("teamWhatsApp");
     for (const channel of channels) {
       void attemptReceiptChannel(record, payment, channel, settings)
@@ -247,15 +263,21 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
   async function withLatest(filter: Record<string, unknown>, page: number, size: number) {
     const rows = await donations().aggregate<Donation & { latestPayment: Payment[] }>([
       { $match: filter }, { $sort: { createdAt: -1 } }, { $skip: (page - 1) * size }, { $limit: size },
-      { $lookup: { from: payments().collectionName, localField: "_id", foreignField: "donationId", as: "latestPayment",
-        pipeline: [{ $sort: { capturedAt: -1 } }, { $limit: 1 }] } },
+      {
+        $lookup: {
+          from: payments().collectionName, localField: "_id", foreignField: "donationId", as: "latestPayment",
+          pipeline: [{ $sort: { capturedAt: -1 } }, { $limit: 1 }]
+        }
+      },
     ]).toArray();
     return rows.map(({ latestPayment, ...record }) => view(record as Donation, latestPayment[0] ?? null));
   }
   async function customerState(record: Donation) {
     const paid = await latest(record);
-    return { status: paid?.refundedAt ? "REFUNDED" : paid ? "SUCCESS" : record.status, reference: paid?.receipt,
-      amount: record.amountPaise / 100, onlineAvailable: provider.configured && record.provisioning === "ready" };
+    return {
+      status: paid?.refundedAt ? "REFUNDED" : paid ? "SUCCESS" : record.status, reference: paid?.receipt,
+      amount: record.amountPaise / 100, onlineAvailable: provider.configured && record.provisioning === "ready"
+    };
   }
 
   async function capture(req: Request, record: Donation, payment: GatewayPayment) {
@@ -269,8 +291,10 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
       if (invoice.subscription_id !== record.subscriptionId || invoice.payment_id !== payment.id || invoice.amount_paid !== record.amountPaise || invoice.currency !== "INR") throw new HttpError(400, "Payment does not match subscription");
     }
     const baseReceipt = readableReference("DON", payment.id, new Date(payment.created_at * 1000));
-    let result: Payment = { _id: payment.id, donationId: record._id, amountPaise: payment.amount, currency: "INR",
-      capturedAt: new Date(payment.created_at * 1000), receipt: baseReceipt, kind: record.frequency };
+    let result: Payment = {
+      _id: payment.id, donationId: record._id, amountPaise: payment.amount, currency: "INR",
+      capturedAt: new Date(payment.created_at * 1000), receipt: baseReceipt, kind: record.frequency
+    };
     for (let attempt = 0; ; attempt++) {
       try {
         await payments().insertOne(result);
@@ -291,9 +315,11 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     }
     await audit(req, "DONATION_PAYMENT_CONFIRMED", "donation", record._id.toHexString(), undefined, { amountPaise: payment.amount, receipt: result.receipt });
     sendReceipts(record, result, true);
-    void pushNotification({ type: "DONATION", title: "New donation received", team: "Accounts",
+    void pushNotification({
+      type: "DONATION", title: "New donation received", team: "Accounts",
       message: [record.donorName, formatInr(result.amountPaise) + (record.frequency === "monthly" ? " monthly" : ""), record.activityTitle, result.receipt].filter(Boolean).join(" · "),
-      link: "/donations?open=" + record._id.toHexString(), permission: "donation.read", entity: { collection: "donations", id: record._id } });
+      link: "/donations?open=" + record._id.toHexString(), permission: "donation.read", entity: { collection: "donations", id: record._id }
+    });
     return true;
   }
 
@@ -338,6 +364,7 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
       missionSlug: mission.slug, activityId: input.activityId, missionTitle: mission.title, activityTitle: card.title,
       donorName: input.name, email: input.email, phone: input.mobile, remark: input.remark,
       taxReceipt: input.taxReceipt, ...(input.pan && panFields(config.DATA_ENCRYPTION_KEY, input.pan, id)),
+      privacyConsentAt: now, policyVersion: "2026-12", whatsappOptIn: input.whatsappOptIn,
       ...(input.address && { protectedAddress: packSecret(input.address, config.DATA_ENCRYPTION_KEY, "address:" + id) }),
       status: "PENDING", provisioning: provider.configured ? "starting" : "unavailable", createdAt: now, updatedAt: now, version: 0, deletedAt: null,
     };
@@ -362,18 +389,26 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
           current.orderId = order.id;
         } else {
           const planId = await monthlyPlan(current.amountPaise);
-          current.subscriptionId = (await provider.call("/subscriptions", idShape, { plan_id: planId, total_count: config.RAZORPAY_MONTHLY_COUNT,
-            customer_notify: 1, notes: { donation_id: current._id.toHexString() } })).id;
+          current.subscriptionId = (await provider.call("/subscriptions", idShape, {
+            plan_id: planId, total_count: config.RAZORPAY_MONTHLY_COUNT,
+            customer_notify: 1, notes: { donation_id: current._id.toHexString() }
+          })).id;
         }
         current.provisioning = "ready";
-        await donations().updateOne({ _id: current._id }, { $set: { provisioning: "ready", ...(current.orderId && { orderId: current.orderId }),
-          ...(current.subscriptionId && { subscriptionId: current.subscriptionId }), updatedAt: new Date() }, $inc: { version: 1 } });
+        await donations().updateOne({ _id: current._id }, {
+          $set: {
+            provisioning: "ready", ...(current.orderId && { orderId: current.orderId }),
+            ...(current.subscriptionId && { subscriptionId: current.subscriptionId }), updatedAt: new Date()
+          }, $inc: { version: 1 }
+        });
       } catch {
         log.warn({ event: "donation_gateway_link_pending", donationId: current._id });
       }
     }
-    res.status(current === record ? 201 : 200).json({ id: current._id, accessToken, ...await customerState(current),
-      ...(current.provisioning === "ready" && { checkout: { key: config.RAZORPAY_KEY_ID, orderId: current.orderId, subscriptionId: current.subscriptionId, amountPaise: current.amountPaise } }) });
+    res.status(current === record ? 201 : 200).json({
+      id: current._id, accessToken, ...await customerState(current),
+      ...(current.provisioning === "ready" && { checkout: { key: config.RAZORPAY_KEY_ID, orderId: current.orderId, subscriptionId: current.subscriptionId, amountPaise: current.amountPaise } })
+    });
   });
 
   router.post("/donations/orders/:id/verify", async (req, res) => {
@@ -428,12 +463,16 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     res.json(await policy());
   });
 
-  const query = z.strictObject({ ...pagination, archived: z.enum(["true", "false"]).default("false"),
-    frequency: z.enum(["monthly", "one-time"]).optional(), mission: text(1, 100).optional() });
+  const query = z.strictObject({
+    ...pagination, archived: z.enum(["true", "false"]).default("false"),
+    frequency: z.enum(["monthly", "one-time"]).optional(), mission: text(1, 100).optional()
+  });
   router.get("/donations/admin", ...permit("donation.read"), async (req, res) => {
     const input = parse(query, req.query);
-    const filter = { deletedAt: input.archived === "true" ? { $type: "date" as const } : null,
-      ...(input.frequency && { frequency: input.frequency }), ...(input.mission && { missionSlug: input.mission }) };
+    const filter = {
+      deletedAt: input.archived === "true" ? { $type: "date" as const } : null,
+      ...(input.frequency && { frequency: input.frequency }), ...(input.mission && { missionSlug: input.mission })
+    };
     const showHistoric = input.page === 1 && input.archived === "false" && !input.frequency && !input.mission;
     // every read at once: on a slow database the page costs one round trip, not five in a row
     const [list, total, pending, [paidTotals], historic] = await Promise.all([
@@ -441,8 +480,12 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
       donations().countDocuments(filter),
       donations().aggregate<{ count: number }>([
         { $match: { ...filter, status: "PENDING" } },
-        { $lookup: { from: payments().collectionName, localField: "_id", foreignField: "donationId", as: "payments",
-          pipeline: [{ $limit: 1 }, { $project: { _id: 1 } }] } },
+        {
+          $lookup: {
+            from: payments().collectionName, localField: "_id", foreignField: "donationId", as: "payments",
+            pipeline: [{ $limit: 1 }, { $project: { _id: 1 } }]
+          }
+        },
         { $match: { "payments.0": { $exists: false } } }, { $count: "count" },
       ]).toArray(),
       payments().aggregate<{ amount: number; count: number }>([{ $match: { refundedAt: { $exists: false } } }, { $group: { _id: null, amount: { $sum: "$amountPaise" }, count: { $sum: 1 } } }]).toArray(),
@@ -450,17 +493,23 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
         ? database().collection("donations").find({}, { projection: { name: 1, email: 1, phone: 1, donationPackage: 1, amount: 1, createdAt: 1 } })
           .sort({ createdAt: -1 }).limit(25).toArray() : Promise.resolve([]),
     ]);
-    res.json({ donations: [...list, ...historic.map(item => ({ _id: "legacy:" + item._id, fullName: item.name, email: item.email, phone: item.phone,
-      sewaTitle: item.donationPackage, amount: item.amount, createdAt: item.createdAt, frequency: "one-time", status: "legacy", keepPrivate: true, paymentMethod: "other" }))],
+    res.json({
+      donations: [...list, ...historic.map(item => ({
+        _id: "legacy:" + item._id, fullName: item.name, email: item.email, phone: item.phone,
+        sewaTitle: item.donationPackage, amount: item.amount, createdAt: item.createdAt, frequency: "one-time", status: "legacy", keepPrivate: true, paymentMethod: "other"
+      }))],
       total, page: input.page, limit: input.limit, totalPages: Math.max(1, Math.ceil(total / input.limit)), stats: {
         totalAmount: (paidTotals?.amount ?? 0) / 100, completedAmount: (paidTotals?.amount ?? 0) / 100,
         pendingCount: pending[0]?.count ?? 0, completedCount: paidTotals?.count ?? 0, totalCount: total,
-      } });
+      }
+    });
   });
   router.get("/donations/admin/export", ...permit("donation.export", "exportData"), async (req, res) => {
     const input = parse(query, req.query);
-    const data = await withLatest({ ...(input.archived === "true" ? { deletedAt: { $type: "date" } } : live),
-      ...(input.frequency && { frequency: input.frequency }), ...(input.mission && { missionSlug: input.mission }) }, input.page, input.limit);
+    const data = await withLatest({
+      ...(input.archived === "true" ? { deletedAt: { $type: "date" } } : live),
+      ...(input.frequency && { frequency: input.frequency }), ...(input.mission && { missionSlug: input.mission })
+    }, input.page, input.limit);
     await audit(req, "DONATION_EXPORTED", "donation", undefined, undefined, { count: data.length });
     res.attachment("donations.csv").type("text/csv").send(["Reference,Name,Email,Activity,INR,Status",
       ...data.map(item => [item.receiptNumber, item.fullName, item.email, item.sewaTitle, item.amount, item.status].map(csv).join(","))].join("\r\n"));
@@ -493,17 +542,23 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
   });
   const write = (operation: "update" | "archive" | "restore") => async (req: Request, res: NonNullable<Request["res"]>) => {
     parse(empty, req.query);
-    const input = parse(z.strictObject({ version: z.number().int().min(0), reason: text(3, 500),
-      ...(operation === "update" ? { notes: text(0, 2000).optional(), status: z.enum(["pending", "cancelled"]).optional() } : {}) }), req.body);
+    const input = parse(z.strictObject({
+      version: z.number().int().min(0), reason: text(3, 500),
+      ...(operation === "update" ? { notes: text(0, 2000).optional(), status: z.enum(["pending", "cancelled"]).optional() } : {})
+    }), req.body);
     const record = await adminRecord(req, operation === "restore");
     const paid = await latest(record);
     if (input.status === "cancelled" && record.subscriptionId) throw new HttpError(409, "Cancel the subscription in Razorpay before closing this record");
     if (paid && input.status !== undefined) throw new HttpError(409, "Use the controlled refund process for confirmed payments");
     const changed = await donations().findOneAndUpdate({ _id: record._id, version: input.version, deletedAt: record.deletedAt },
-      { $set: { updatedAt: new Date(), updatedBy: res.locals.actor._id, ...(typeof input.notes === "string" && { notes: input.notes }),
-        ...(input.status === "cancelled" && { status: "CANCELLED" }), ...(input.status === "pending" && { status: "PENDING" }),
-        ...(operation === "archive" && { deletedAt: new Date(), deletedBy: res.locals.actor._id }), ...(operation === "restore" && { deletedAt: null, deletedBy: null }) },
-        $inc: { version: 1 } }, { returnDocument: "after" });
+      {
+        $set: {
+          updatedAt: new Date(), updatedBy: res.locals.actor._id, ...(typeof input.notes === "string" && { notes: input.notes }),
+          ...(input.status === "cancelled" && { status: "CANCELLED" }), ...(input.status === "pending" && { status: "PENDING" }),
+          ...(operation === "archive" && { deletedAt: new Date(), deletedBy: res.locals.actor._id }), ...(operation === "restore" && { deletedAt: null, deletedBy: null })
+        },
+        $inc: { version: 1 }
+      }, { returnDocument: "after" });
     if (!changed) throw new HttpError(409, "Donation changed. Reload before saving.");
     const before = view(record, paid), after = view(changed, paid);
     await audit(req, "DONATION_" + operation.toUpperCase(), "donation", record._id.toHexString(),
@@ -538,17 +593,21 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
   });
   router.post("/donations/admin/offline", ...permit("donation.create", "offlineDonation"), async (req, res) => {
     parse(empty, req.query);
-    const input = parse(z.strictObject({ sewaTitle: text(2, 100), amount, fullName: name, email, phone: mobile, pan: pan.optional(),
-      paymentMethod: z.enum(["cash", "cheque", "bank_transfer", "upi", "card", "other"]), transactionId: text(2, 100), notes: text(0, 2000).optional() }), req.body);
+    const input = parse(z.strictObject({
+      sewaTitle: text(2, 100), amount, fullName: name, email, phone: mobile, pan: pan.optional(),
+      paymentMethod: z.enum(["cash", "cheque", "bank_transfer", "upi", "card", "other"]), transactionId: text(2, 100), notes: text(0, 2000).optional()
+    }), req.body);
     if (input.amount > DONATION_PAN_LIMIT && !input.pan) throw new HttpError(400, "PAN is required for donations above \u20B92,000");
     const rules = await policy();
     if (!rules.offline) throw new HttpError(403, "Offline donation entry is disabled");
     if (input.amount < rules.minimum || input.amount > rules.maximum) throw new HttpError(400, "Donation is outside the configured amount limits");
     const now = new Date(), id = new ObjectId(), key = "offline-" + sha256(input.paymentMethod + ":" + input.transactionId);
-    const record: Donation = { _id: id, requestHash: key, accessDigest: "", payloadDigest: "", amountPaise: input.amount * 100, frequency: "one-time",
+    const record: Donation = {
+      _id: id, requestHash: key, accessDigest: "", payloadDigest: "", amountPaise: input.amount * 100, frequency: "one-time",
       missionSlug: "offline", activityId: "offline", missionTitle: input.sewaTitle, activityTitle: input.sewaTitle, donorName: input.fullName,
       phone: input.phone, email: input.email, taxReceipt: false, ...(input.pan && panFields(config.DATA_ENCRYPTION_KEY, input.pan, id)), offline: true, paymentMethod: input.paymentMethod, paymentReference: input.transactionId,
-      status: "PENDING", version: 0, deletedAt: null, createdAt: now, updatedAt: now, createdBy: res.locals.actor._id, updatedBy: res.locals.actor._id, notes: input.notes };
+      status: "PENDING", version: 0, deletedAt: null, createdAt: now, updatedAt: now, createdBy: res.locals.actor._id, updatedBy: res.locals.actor._id, notes: input.notes
+    };
     let saved = record;
     try { await donations().insertOne(record); }
     catch (error) {
@@ -557,8 +616,10 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
       if (!prior || prior.amountPaise !== record.amountPaise || prior.email !== record.email) throw new HttpError(409, "Payment reference already recorded");
       saved = prior;
     }
-    const paid: Payment = { _id: key, donationId: saved._id, amountPaise: saved.amountPaise, currency: "INR", kind: "offline",
-      capturedAt: saved.createdAt, receipt: readableReference("DON", key, saved.createdAt) };
+    const paid: Payment = {
+      _id: key, donationId: saved._id, amountPaise: saved.amountPaise, currency: "INR", kind: "offline",
+      capturedAt: saved.createdAt, receipt: readableReference("DON", key, saved.createdAt)
+    };
     try {
       await payments().insertOne(paid);
       await audit(req, "DONATION_OFFLINE_RECORDED", "donation", saved._id.toHexString(), undefined, { receipt: paid.receipt, amountPaise: paid.amountPaise });
@@ -577,10 +638,12 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     const id = parse(z.string().regex(/^[\w-]{1,150}$/), req.get("X-Razorpay-Event-Id"));
     let event: { event: string; payload: { payment?: { entity: { id: string; order_id?: string | null | undefined } }; refund?: { entity: { payment_id: string } }; subscription?: { entity: { id: string } } } };
     try {
-      event = parse(z.object({ event: z.string().max(80), payload: z.object({
-        payment: z.object({ entity: z.object({ id: payId, order_id: z.string().nullable().optional() }) }).optional(),
-        refund: z.object({ entity: z.object({ payment_id: payId }) }).optional(),
-        subscription: z.object({ entity: idShape }).optional() }),
+      event = parse(z.object({
+        event: z.string().max(80), payload: z.object({
+          payment: z.object({ entity: z.object({ id: payId, order_id: z.string().nullable().optional() }) }).optional(),
+          refund: z.object({ entity: z.object({ payment_id: payId }) }).optional(),
+          subscription: z.object({ entity: idShape }).optional()
+        }),
       }), JSON.parse(req.body.toString("utf8")));
     } catch {
       throw new HttpError(400, "Invalid JSON payload");
@@ -694,7 +757,7 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
   // Reconciliation job: finds stale PENDING orders, queries Razorpay, and settles or expires them.
   // Uses a MongoDB lock with unique owner token so only one instance runs at a time.
   function startDonationReconciliation() {
-    if (!provider.configured) return () => {};
+    if (!provider.configured) return () => { };
     const lockId = "donation-reconciliation-lock";
     const owner = randomUUID();
     const run = async () => {
@@ -795,7 +858,7 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
   }
 
   function startDonationReceiptWorker() {
-    if (config.NODE_ENV === "test") return () => {};
+    if (config.NODE_ENV === "test") return () => { };
     let running = false;
     const run = async () => {
       if (running) return;

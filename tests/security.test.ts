@@ -116,7 +116,7 @@ test("all six forms persist into admin, support needs both OTP proofs and privat
   adminToken = (await login.json()).accessToken;
 
   assert.equal((await fetch(base + "/forms/admin/contact")).status, 401);
-  const contactFields = { name: "Aditi Sharma", email: "aditi@example.com", enquiryType: "General Enquiry", message: "Please share contact details" };
+  const contactFields = { name: "Aditi Sharma", email: "aditi@example.com", enquiryType: "General Enquiry", message: "Please share contact details", consent: true };
   const ticket = async (kind: string) => {
     const response = await fetch(base + "/forms/" + kind + "/ticket", { headers: { Origin: admin } });
     assert.equal(response.status, 200);
@@ -141,7 +141,7 @@ test("all six forms persist into admin, support needs both OTP proofs and privat
 
   const support = { name: "Kiran Nair", email: "kiran@example.com", mobile: "9123456788", gender: "Female", dob: "2000-01-01",
     supportType: "Individual", fullAddress: "Example address", city: "Delhi", state: "Delhi",
-    prefferedContribution: "Time", message: "I can volunteer on weekends" };
+    prefferedContribution: "Time", message: "I can volunteer on weekends", consent: true };
   assert.equal((await post("/support/create", { guard: guard("support"), fields: support })).status, 400);
   const { sha256, randomToken } = await import("../src/secure/crypto.ts");
   const proofs = [randomToken(), randomToken()];
@@ -175,7 +175,7 @@ test("all six forms persist into admin, support needs both OTP proofs and privat
 
   const sharp = (await import("sharp")).default;
   const image = await sharp({ create: { width: 8, height: 8, channels: 3, background: "red" } }).png().toBuffer();
-  const fields = { firstName: "Meena", lastName: "Nair", email: "meena@example.com", mobile: "9123456786", address: "Example housing", pinCode: "110001", membership: "1year" };
+  const fields = { firstName: "Meena", lastName: "Nair", email: "meena@example.com", mobile: "9123456786", address: "Example housing", pinCode: "110001", membership: "1year", consent: true };
   function memberForm(file: Blob) {
     const form = new FormData();
     form.set("fields", JSON.stringify(fields));
@@ -299,7 +299,7 @@ test("admin bell: every submission raises an alert for staff who can read it; re
 test("donation configuration without keys records a pending pledge and does not issue a receipt", async () => {
   const idempotency = randomBytes(32).toString("base64url");
   const donor = { missionSlug: "disaster-relief", activityId: "1-1", amount: 500,
-    frequency: "one-time", name: "Anita Singh", email: "anita@example.com", confirmed: true, requestKey: idempotency };
+    frequency: "one-time", name: "Anita Singh", email: "anita@example.com", confirmed: true, privacyConsent: true, requestKey: idempotency };
   const create = await post("/donations/orders", donor);
   assert.equal(create.status, 201);
   const saved = await create.json();
@@ -437,7 +437,7 @@ test("Razorpay stub checks amount, stored order, replay, duplicate and concurren
   try {
     const newOrder = async (index: number) => {
       const result = await post("/donations/orders", { missionSlug: "disaster-relief", activityId: "1-1", amount: 500, frequency: "one-time",
-        name: "Test Donor", email: "payment" + index + "@example.com", confirmed: true, requestKey: randomBytes(32).toString("base64url") });
+        name: "Test Donor", email: "payment" + index + "@example.com", confirmed: true, privacyConsent: true, requestKey: randomBytes(32).toString("base64url") });
       assert.equal(result.status, 201);
       return result.json();
     };
@@ -487,13 +487,13 @@ test("Razorpay stub checks amount, stored order, replay, duplicate and concurren
       _id: "donations", minimum: 1, maximum: 1000000, version: 0, oneTime: true, monthly: true, taxReceipt: true, offline: false,
     }, { upsert: true });
     const setup = await post("/donations/orders", { missionSlug: "disaster-relief", activityId: "1-1", amount: 500, frequency: "monthly",
-      name: "Test Monthly", email: "monthly@example.com", confirmed: true, taxReceipt: true, pan: "ABCDE1234F", address: "Example postal address",
+      name: "Test Monthly", email: "monthly@example.com", confirmed: true, privacyConsent: true, taxReceipt: true, pan: "ABCDE1234F", address: "Example postal address",
       requestKey: randomBytes(32).toString("base64url") });
     assert.equal(setup.status, 201);
     const monthly = await setup.json();
     assert.equal(monthly.checkout.subscriptionId, "sub_audit");
     const second = await post("/donations/orders", { missionSlug: "disaster-relief", activityId: "1-1", amount: 500, frequency: "monthly",
-      name: "Recurring Donor", email: "recurring@example.com", confirmed: true, requestKey: randomBytes(32).toString("base64url") });
+      name: "Recurring Donor", email: "recurring@example.com", confirmed: true, privacyConsent: true, requestKey: randomBytes(32).toString("base64url") });
     assert.equal((await second.json()).checkout.subscriptionId, "sub_audit2");
     assert.equal(plansCreated, 1);
     assert.equal(monthly.status, "PENDING");
