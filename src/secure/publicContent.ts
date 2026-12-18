@@ -5,6 +5,7 @@ import { parse } from "./http.ts";
 import { ip, limit as rateLimit } from "./rate.ts";
 import { database } from "./store.ts";
 import { sanitizeRichHtml } from "./richHtml.ts";
+import donationCatalog from "./donation-catalog.json" with { type: "json" };
 
 const pageQuery = z.strictObject({
   page: z.coerce.number().int().min(1).max(1000).optional(),
@@ -124,5 +125,31 @@ export function createPublicContent() {
       res.json({ success: true, [read.key]: data });
     });
   }
+  router.get("/public/sitemap-entries", async (req, res) => {
+    await rateLimit(req, "public-content:/public/sitemap-entries", ip(req), 120, 15 * 60_000);
+    const activeFilter = { deletedAt: null, $or: [{ status: { $in: ["Active", "active"] } }, { status: { $exists: false } }] };
+    const [blogs, initiatives, objectives, gallery, hiddenPages] = await Promise.all([
+      database().collection<{ slug?: string; updatedAt?: Date }>("blogs").find(activeFilter, { projection: { slug: 1, updatedAt: 1 } }).toArray(),
+      database().collection<{ _id: ObjectId; slug?: string; updatedAt?: Date }>("initiatives").find(activeFilter, { projection: { slug: 1, updatedAt: 1 } }).toArray(),
+      database().collection<{ _id: ObjectId; slug?: string; updatedAt?: Date }>("objectives").find(activeFilter, { projection: { slug: 1, updatedAt: 1 } }).toArray(),
+      database().collection<{ _id: ObjectId; slug?: string; updatedAt?: Date }>("galleryimages").find(activeFilter, { projection: { slug: 1, updatedAt: 1 } }).toArray(),
+      database().collection<{ key: string }>("ngt_site_pages").find(
+        { $or: [{ "publish.status": "Draft" }, { "publish.visibility": "Private" }] },
+        { projection: { key: 1 } },
+      ).toArray(),
+    ]);
+    const hidden = new Set(hiddenPages.map(p => p.key));
+    const entries: Array<{ path: string; updatedAt?: string }> = [];
+    const push = (path: string, updatedAt?: Date) => {
+      entries.push({ path, ...(updatedAt instanceof Date && { updatedAt: updatedAt.toISOString() }) });
+    };
+    for (const item of blogs) if (item.slug) push(`/communication/blog/${item.slug}`, item.updatedAt);
+    for (const item of initiatives) if (item.slug && !hidden.has("ini" + String(item._id))) push(`/initiatives/${item.slug}`, item.updatedAt);
+    for (const item of objectives) if (item.slug && !hidden.has("obj" + String(item._id))) push(`/objectives/${item.slug}`, item.updatedAt);
+    for (const item of gallery) if (item.slug && !hidden.has("alb" + String(item._id))) push(`/gallery/photos/${item.slug}`, item.updatedAt);
+    for (const item of donationCatalog) if (item.status === "Active" && item.slug) push(`/donate/${item.slug}`);
+    res.json({ success: true, entries });
+  });
+
   return router;
 }
