@@ -7,6 +7,7 @@ import { log } from "./log.ts";
 //  • A paid registration becomes the filmmaker's active registration (email + reference), which the Film Submission form
 //    requires. The filmmaker gets AFF-06 with the receipt; the festival desk gets an alert without contact details.
 // Registration and film submission stay separate steps; paying never implies selection.
+import { randomUUID } from "node:crypto";
 import { Router, type Request } from "express";
 import { ObjectId } from "mongodb";
 import { z } from "zod";
@@ -83,17 +84,25 @@ export function createFestivalPayments(config: Config) {
   /** Marks the fee paid, once, and activates the filmmaker's registration. Messages never fail the payment. */
   async function settle(req: Request, row: Row, input: { amountPaise: number; method: string; transactionRef: string; paidOn: string; gatewayPaymentId: string }) {
     const now = new Date();
-    const receiptNumber = readableReference("AFR", row._id.toHexString() + ":receipt");
-    let payment: Payment | null;
-    try {
-      payment = await payments().findOneAndUpdate({ applicationId: row._id, status: "PENDING" }, {
-        $set: { status: "VERIFIED", amountPaise: input.amountPaise, method: input.method, transactionRef: input.transactionRef, paidOn: input.paidOn,
-          receiptNumber, verifiedAt: now, gatewayPaymentId: input.gatewayPaymentId, updatedAt: now },
-        $setOnInsert: { _id: new ObjectId(), applicationId: row._id, applicationReference: row.reference, createdAt: now },
-      }, { upsert: true, returnDocument: "after" });
-    } catch (error) {
-      if (error && typeof error === "object" && "code" in error && error.code === 11000) return;
-      throw error;
+    const baseReceipt = readableReference("AFR", row._id.toHexString() + ":receipt");
+    let receiptNumber = baseReceipt;
+    let payment: Payment | null = null;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        payment = await payments().findOneAndUpdate({ applicationId: row._id, status: "PENDING" }, {
+          $set: { status: "VERIFIED", amountPaise: input.amountPaise, method: input.method, transactionRef: input.transactionRef, paidOn: input.paidOn,
+            receiptNumber, verifiedAt: now, gatewayPaymentId: input.gatewayPaymentId, updatedAt: now },
+          $setOnInsert: { _id: new ObjectId(), applicationId: row._id, applicationReference: row.reference, createdAt: now },
+        }, { upsert: true, returnDocument: "after" });
+        break;
+      } catch (error) {
+        if (!error || typeof error !== "object" || !("code" in error) || error.code !== 11000) throw error;
+        const receiptDup = ("keyPattern" in error && Boolean((error.keyPattern as Record<string, unknown> | undefined)?.receiptNumber))
+          || ("message" in error && String(error.message ?? "").includes("receiptNumber"));
+        if (!receiptDup) return;
+        if (attempt >= 3) throw error;
+        receiptNumber = `${baseReceipt}-${randomUUID().slice(0, 4).toUpperCase()}`;
+      }
     }
     if (!payment) return;
     const amount = formatInr(payment.amountPaise);

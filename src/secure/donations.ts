@@ -218,14 +218,26 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
         z.object({ subscription_id: z.string(), payment_id: z.string(), amount_paid: z.number(), currency: z.string() }));
       if (invoice.subscription_id !== record.subscriptionId || invoice.payment_id !== payment.id || invoice.amount_paid !== record.amountPaise || invoice.currency !== "INR") throw new HttpError(400, "Payment does not match subscription");
     }
-    const result: Payment = { _id: payment.id, donationId: record._id, amountPaise: payment.amount, currency: "INR",
-      capturedAt: new Date(payment.created_at * 1000), receipt: readableReference("DON", payment.id, new Date(payment.created_at * 1000)), kind: record.frequency };
-    try { await payments().insertOne(result); }
-    catch (error) {
-      if (!isDuplicate(error)) throw error;
-      const prior = await payments().findOne({ _id: payment.id });
-      if (!prior?.donationId.equals(record._id)) throw new HttpError(409, "Donation already has a confirmed payment");
-      return true;
+    const baseReceipt = readableReference("DON", payment.id, new Date(payment.created_at * 1000));
+    let result: Payment = { _id: payment.id, donationId: record._id, amountPaise: payment.amount, currency: "INR",
+      capturedAt: new Date(payment.created_at * 1000), receipt: baseReceipt, kind: record.frequency };
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await payments().insertOne(result);
+        break;
+      } catch (error) {
+        if (!isDuplicate(error)) throw error;
+        const prior = await payments().findOne({ _id: payment.id });
+        if (prior) {
+          if (!prior.donationId.equals(record._id)) throw new HttpError(409, "Donation already has a confirmed payment");
+          return true;
+        }
+        if (record.frequency === "one-time" && await payments().findOne({ donationId: record._id })) {
+          throw new HttpError(409, "Donation already has a confirmed payment");
+        }
+        if (attempt >= 3) throw error;
+        result = { ...result, receipt: `${baseReceipt}-${randomUUID().slice(0, 4).toUpperCase()}` };
+      }
     }
     await audit(req, "DONATION_PAYMENT_CONFIRMED", "donation", record._id.toHexString(), undefined, { amountPaise: payment.amount, receipt: result.receipt });
     sendReceipts(record, result, true);

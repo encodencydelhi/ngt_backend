@@ -6,6 +6,7 @@
 //    one per application, verified once with one receipt), and is activated by Registration only after that.
 // Every step is version-checked, audited and added to the record's history, so one reference can be traced from the
 // form to the provider follow-up. Permissions: ayush.* (Booking), ayushProvider.* (Registration), ayushFinance.*.
+import { randomUUID } from "node:crypto";
 import { Router, type Request } from "express";
 import { ObjectId } from "mongodb";
 import { z } from "zod";
@@ -298,18 +299,26 @@ export function createAyushOps(config: Config, auth: ReturnType<typeof createAut
    */
   async function settle(req: Request, row: Row, input: { amountPaise: number; method: string; transactionRef: string; paidOn: string; gatewayPaymentId?: string }) {
     const now = new Date(), actor = actorOf(req);
-    const receiptNumber = readableReference("AMR", row._id.toHexString() + ":receipt");
-    let payment: Payment | null;
-    try {
-      payment = await payments().findOneAndUpdate({ applicationId: row._id, status: { $ne: "VERIFIED" } }, {
-        $set: { status: "VERIFIED", amountPaise: input.amountPaise, method: input.method, transactionRef: input.transactionRef, paidOn: input.paidOn,
-          receiptNumber, verifiedAt: now, ...(actor.by && { verifiedBy: actor.by }), verifiedByName: actor.byName, updatedAt: now,
-          ...(input.gatewayPaymentId && { gatewayPaymentId: input.gatewayPaymentId }) },
-        $setOnInsert: { _id: new ObjectId(), applicationId: row._id, applicationReference: row.reference, createdAt: now },
-      }, { upsert: true, returnDocument: "after" });
-    } catch (error) {
-      if (error && typeof error === "object" && "code" in error && error.code === 11000) return null;
-      throw error;
+    const baseReceipt = readableReference("AMR", row._id.toHexString() + ":receipt");
+    let receiptNumber = baseReceipt;
+    let payment: Payment | null = null;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        payment = await payments().findOneAndUpdate({ applicationId: row._id, status: { $ne: "VERIFIED" } }, {
+          $set: { status: "VERIFIED", amountPaise: input.amountPaise, method: input.method, transactionRef: input.transactionRef, paidOn: input.paidOn,
+            receiptNumber, verifiedAt: now, ...(actor.by && { verifiedBy: actor.by }), verifiedByName: actor.byName, updatedAt: now,
+            ...(input.gatewayPaymentId && { gatewayPaymentId: input.gatewayPaymentId }) },
+          $setOnInsert: { _id: new ObjectId(), applicationId: row._id, applicationReference: row.reference, createdAt: now },
+        }, { upsert: true, returnDocument: "after" });
+        break;
+      } catch (error) {
+        if (!error || typeof error !== "object" || !("code" in error) || error.code !== 11000) throw error;
+        const receiptDup = ("keyPattern" in error && Boolean((error.keyPattern as Record<string, unknown> | undefined)?.receiptNumber))
+          || ("message" in error && String(error.message ?? "").includes("receiptNumber"));
+        if (!receiptDup) return null;
+        if (attempt >= 3) throw error;
+        receiptNumber = `${baseReceipt}-${randomUUID().slice(0, 4).toUpperCase()}`;
+      }
     }
     if (!payment) return null;
     const updated = await advance(req, row, undefined, {
