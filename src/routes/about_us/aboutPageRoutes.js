@@ -16,17 +16,17 @@ export function createAboutPageRoutes(auth) {
   });
   router.put(
     "/section/:sectionKey",
-    ...auth.requirePermission("settings.update"),
+    ...auth.requirePermission("content.update"),
     updateAboutSection,
   );
   router.put(
     "/publish",
-    ...auth.requirePermission("settings.update"),
+    ...auth.requirePermission("content.manage"),
     updateAboutPublish,
   );
   router.post(
     "/upload-image",
-    ...auth.requirePermission("settings.update"),
+    ...auth.requirePermission("content.update"),
     upload.single("image"),
     validateImageUpload,
     uploadAboutImage,

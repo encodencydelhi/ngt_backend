@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { dirname, join, posix, relative } from "node:path";
 
 const root = join(import.meta.dirname, "..");
 // Windows checkouts may use CRLF; compare with LF everywhere
@@ -17,6 +17,16 @@ const sources = [
     .map(entry => relative(root, join(entry.parentPath, entry.name)).replaceAll("\\", "/")),
 ].map(file => ({ file, lines: read(file).split("\n") }));
 
+function mountedSources(entry: string, seen = new Set<string>()) {
+  if (seen.has(entry)) return seen;
+  seen.add(entry);
+  const imports = /(?:^|\n)[ \t]*(?:import|export)\s[^;]*?from\s+["'](\.{1,2}\/[^"']+\.(?:js|ts|mjs|cjs))["']|\b(?:require|import)\(\s*["'](\.{1,2}\/[^"']+\.(?:js|ts|mjs|cjs))["']\s*\)/g;
+  for (const match of read(entry).matchAll(imports)) {
+    mountedSources(posix.join(dirname(entry).replaceAll("\\", "/"), match[1] ?? match[2]), seen);
+  }
+  return seen;
+}
+
 function offenders(pattern: RegExp) {
   return sources.flatMap(({ file, lines }) => lines.flatMap((line, index) => (pattern.test(line) ? [`${file}:${index + 1}  ${line.trim()}`] : [])));
 }
@@ -28,7 +38,18 @@ function block(start: RegExp) {
 }
 
 test("records are archived with deletedAt, never hard-deleted", () => {
-  const found = offenders(/\.(deleteOne|deleteMany|findOneAndDelete|findByIdAndDelete|findOneAndRemove|remove|drop|dropCollection|dropDatabase)\s*\(/);
+  const methods = "deleteOne|deleteMany|findOneAndDelete|findByIdAndDelete|findOneAndRemove|findByIdAndRemove|remove|drop|dropCollection|dropDatabase";
+  const hardDelete = new RegExp(String.raw`(?:\.\s*(${methods})|\[\s*["'](${methods})["']\s*\])\s*\(`, "g");
+  const found: string[] = [];
+  for (const file of new Set([...mountedSources("server.js"), ...sources.map(source => source.file)])) {
+    const source = read(file).replace(/^[ \t]*\/\/[^\n]*/gm, "");
+    for (const match of source.matchAll(hardDelete)) {
+      const line = source.slice(0, match.index).split("\n");
+      if (file === "src/models/site_pages/detailPageDefaults.js" && (match[1] ?? match[2]) === "remove"
+        && /^\s*\$\("[^"]+"\)$/.test(line.at(-1) ?? "")) continue;
+      found.push(file + ":" + line.length + " " + match[0].trim());
+    }
+  }
   assert.deepEqual(found, [], "Hard delete found. Set deletedAt/deletedBy instead (AGENTS.md → Data rules).");
 });
 
@@ -44,7 +65,7 @@ test("server.js imports no new legacy JavaScript", () => {
   const legacy = [...server.matchAll(/from "\.\/src\/(?:routes|controllers|models|middlewares|utils|config)\/([^"]+)"/g)].map(match => match[1]).sort();
   assert.deepEqual(
     legacy,
-    ["about_us/aboutPageRoutes.js", "agritech/agritechEnquiryRoutes.js", "seo/seo.routes.js", "seo/seoCode.routes.js", "site_pages/sitePageRoutes.js"],
+    ["about_us/aboutPageRoutes.js", "seo/seo.routes.js", "seo/seoCode.routes.js", "site_pages/sitePageRoutes.js"],
     "New routes are TypeScript routers in src/secure, mounted before the gate (AGENTS.md → Adding an API route).",
   );
 });

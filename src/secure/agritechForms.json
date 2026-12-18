@@ -1,0 +1,1091 @@
+[
+  {
+    "key": "exhibitor",
+    "name": "Exhibitor Interest",
+    "fields": [
+      {
+        "key": "full_name",
+        "required": true,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "email_address",
+        "required": true,
+        "type": "email",
+        "options": []
+      },
+      {
+        "key": "mobile_number",
+        "required": true,
+        "type": "tel",
+        "options": []
+      },
+      {
+        "key": "organisation_brand",
+        "required": true,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "exhibition_sector",
+        "required": true,
+        "type": "select",
+        "options": [
+          "Farm Machinery & Mechanisation",
+          "Precision Agriculture & Drones",
+          "Irrigation & Water Management",
+          "Seeds, Soil & Crop Inputs",
+          "Horticulture & Protected Cultivation",
+          "Post-Harvest & Food Processing",
+          "Renewable Energy & Sustainability",
+          "Agri-Startups & Digital Technology",
+          "Medicinal Plants & Natural Farming",
+          "Research, Education & Institutions",
+          "Other"
+        ]
+      },
+      {
+        "key": "country",
+        "required": true,
+        "type": "select",
+        "options": [
+          "India",
+          "Bangladesh",
+          "Nepal",
+          "Sri Lanka",
+          "Bhutan",
+          "Pakistan",
+          "Maldives",
+          "United Arab Emirates",
+          "United Kingdom",
+          "United States",
+          "Australia",
+          "Canada",
+          "China",
+          "France",
+          "Germany",
+          "Japan",
+          "Kenya",
+          "Malaysia",
+          "Singapore",
+          "South Africa",
+          "Other"
+        ]
+      },
+      {
+        "key": "preferred_stall_area",
+        "required": false,
+        "type": "select",
+        "options": [
+          "Up to 9 sq m",
+          "10–18 sq m",
+          "19–36 sq m",
+          "More than 36 sq m",
+          "Not decided"
+        ]
+      },
+      {
+        "key": "stall_type",
+        "required": false,
+        "type": "select",
+        "options": [
+          "Shell scheme",
+          "Raw space",
+          "Not decided",
+          "Other"
+        ]
+      },
+      {
+        "key": "website",
+        "required": false,
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "exhibition_requirements",
+        "required": false,
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "consent",
+        "required": true,
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "whatsapp_opt_in",
+        "required": false,
+        "type": "checkbox",
+        "options": []
+      }
+    ],
+    "team": "Exhibitor Relations",
+    "template": "AGRI-01"
+  },
+  {
+    "key": "visitor",
+    "name": "Visitor Interest",
+    "fields": [
+      {
+        "key": "full_name",
+        "required": true,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "email_address",
+        "required": true,
+        "type": "email",
+        "options": []
+      },
+      {
+        "key": "mobile_number",
+        "required": true,
+        "type": "tel",
+        "options": []
+      },
+      {
+        "key": "city",
+        "required": true,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "state_ut",
+        "required": true,
+        "type": "select",
+        "options": [
+          "Andaman & Nicobar Islands",
+          "Andhra Pradesh",
+          "Arunachal Pradesh",
+          "Assam",
+          "Bihar",
+          "Chandigarh",
+          "Chhattisgarh",
+          "Dadra & Nagar Haveli and Daman & Diu",
+          "Delhi",
+          "Goa",
+          "Gujarat",
+          "Haryana",
+          "Himachal Pradesh",
+          "Jammu & Kashmir",
+          "Jharkhand",
+          "Karnataka",
+          "Kerala",
+          "Ladakh",
+          "Lakshadweep",
+          "Madhya Pradesh",
+          "Maharashtra",
+          "Manipur",
+          "Meghalaya",
+          "Mizoram",
+          "Nagaland",
+          "Odisha",
+          "Puducherry",
+          "Punjab",
+          "Rajasthan",
+          "Sikkim",
+          "Tamil Nadu",
+          "Telangana",
+          "Tripura",
+          "Uttar Pradesh",
+          "Uttarakhand",
+          "West Bengal",
+          "Outside India"
+        ]
+      },
+      {
+        "key": "country",
+        "required": true,
+        "type": "select",
+        "options": [
+          "India",
+          "Bangladesh",
+          "Nepal",
+          "Sri Lanka",
+          "Bhutan",
+          "Pakistan",
+          "Maldives",
+          "United Arab Emirates",
+          "United Kingdom",
+          "United States",
+          "Australia",
+          "Canada",
+          "China",
+          "France",
+          "Germany",
+          "Japan",
+          "Kenya",
+          "Malaysia",
+          "Singapore",
+          "South Africa",
+          "Other"
+        ]
+      },
+      {
+        "key": "profession",
+        "required": false,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "area_of_interest",
+        "required": false,
+        "type": "select",
+        "options": [
+          "Farm Machinery & Mechanisation",
+          "Precision Agriculture & Drones",
+          "Irrigation & Water Management",
+          "Seeds, Soil & Crop Inputs",
+          "Horticulture & Protected Cultivation",
+          "Post-Harvest & Food Processing",
+          "Renewable Energy & Sustainability",
+          "Agri-Startups & Digital Technology",
+          "Medicinal Plants & Natural Farming",
+          "Research, Education & Institutions",
+          "Other"
+        ]
+      },
+      {
+        "key": "purpose_of_interest",
+        "required": false,
+        "type": "select",
+        "options": [
+          "Product discovery",
+          "Business networking",
+          "Knowledge sessions",
+          "Research",
+          "Other"
+        ]
+      },
+      {
+        "key": "additional_details",
+        "required": false,
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "consent",
+        "required": true,
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "whatsapp_opt_in",
+        "required": false,
+        "type": "checkbox",
+        "options": []
+      }
+    ],
+    "team": "Visitor Relations",
+    "template": "AGRI-02"
+  },
+  {
+    "key": "partnership",
+    "name": "Partnership & Sponsorship",
+    "fields": [
+      {
+        "key": "full_name",
+        "required": true,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "email_address",
+        "required": true,
+        "type": "email",
+        "options": []
+      },
+      {
+        "key": "mobile_number",
+        "required": true,
+        "type": "tel",
+        "options": []
+      },
+      {
+        "key": "organisation",
+        "required": true,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "designation",
+        "required": false,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "country",
+        "required": true,
+        "type": "select",
+        "options": [
+          "India",
+          "Bangladesh",
+          "Nepal",
+          "Sri Lanka",
+          "Bhutan",
+          "Pakistan",
+          "Maldives",
+          "United Arab Emirates",
+          "United Kingdom",
+          "United States",
+          "Australia",
+          "Canada",
+          "China",
+          "France",
+          "Germany",
+          "Japan",
+          "Kenya",
+          "Malaysia",
+          "Singapore",
+          "South Africa",
+          "Other"
+        ]
+      },
+      {
+        "key": "enquiry_type",
+        "required": true,
+        "type": "select",
+        "options": [
+          "Sponsorship",
+          "Institutional partnership",
+          "Trade participation",
+          "Visitor or exhibitor information",
+          "General",
+          "Other"
+        ]
+      },
+      {
+        "key": "area_of_interest",
+        "required": false,
+        "type": "select",
+        "options": [
+          "Farm Machinery & Mechanisation",
+          "Precision Agriculture & Drones",
+          "Irrigation & Water Management",
+          "Seeds, Soil & Crop Inputs",
+          "Horticulture & Protected Cultivation",
+          "Post-Harvest & Food Processing",
+          "Renewable Energy & Sustainability",
+          "Agri-Startups & Digital Technology",
+          "Medicinal Plants & Natural Farming",
+          "Research, Education & Institutions",
+          "Other"
+        ]
+      },
+      {
+        "key": "website",
+        "required": false,
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "proposed_collaboration",
+        "required": false,
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "consent",
+        "required": true,
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "whatsapp_opt_in",
+        "required": false,
+        "type": "checkbox",
+        "options": []
+      }
+    ],
+    "team": "Partnerships & Sponsorship",
+    "template": "AGRI-03"
+  },
+  {
+    "key": "buyer-seller",
+    "name": "Buyer–Seller Meet",
+    "fields": [
+      {
+        "key": "full_name",
+        "required": true,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "email_address",
+        "required": true,
+        "type": "email",
+        "options": []
+      },
+      {
+        "key": "mobile_number",
+        "required": true,
+        "type": "tel",
+        "options": []
+      },
+      {
+        "key": "company_institution",
+        "required": true,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "designation",
+        "required": false,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "country",
+        "required": true,
+        "type": "select",
+        "options": [
+          "India",
+          "Bangladesh",
+          "Nepal",
+          "Sri Lanka",
+          "Bhutan",
+          "Pakistan",
+          "Maldives",
+          "United Arab Emirates",
+          "United Kingdom",
+          "United States",
+          "Australia",
+          "Canada",
+          "China",
+          "France",
+          "Germany",
+          "Japan",
+          "Kenya",
+          "Malaysia",
+          "Singapore",
+          "South Africa",
+          "Other"
+        ]
+      },
+      {
+        "key": "participation_type",
+        "required": true,
+        "type": "select",
+        "options": [
+          "Buyer",
+          "Seller",
+          "Both"
+        ]
+      },
+      {
+        "key": "sector_of_interest",
+        "required": true,
+        "type": "select",
+        "options": [
+          "Farm Machinery & Mechanisation",
+          "Precision Agriculture & Drones",
+          "Irrigation & Water Management",
+          "Seeds, Soil & Crop Inputs",
+          "Horticulture & Protected Cultivation",
+          "Post-Harvest & Food Processing",
+          "Renewable Energy & Sustainability",
+          "Agri-Startups & Digital Technology",
+          "Medicinal Plants & Natural Farming",
+          "Research, Education & Institutions",
+          "Other"
+        ]
+      },
+      {
+        "key": "preferred_contact_method",
+        "required": false,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "meeting_requirements",
+        "required": false,
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "consent",
+        "required": true,
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "whatsapp_opt_in",
+        "required": false,
+        "type": "checkbox",
+        "options": []
+      }
+    ],
+    "team": "Business Networking",
+    "template": "AGRI-04"
+  },
+  {
+    "key": "group",
+    "name": "Group Interest",
+    "fields": [
+      {
+        "key": "coordinator_name",
+        "required": true,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "email_address",
+        "required": true,
+        "type": "email",
+        "options": []
+      },
+      {
+        "key": "mobile_number",
+        "required": true,
+        "type": "tel",
+        "options": []
+      },
+      {
+        "key": "institution_group",
+        "required": true,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "city",
+        "required": true,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "country",
+        "required": true,
+        "type": "select",
+        "options": [
+          "India",
+          "Bangladesh",
+          "Nepal",
+          "Sri Lanka",
+          "Bhutan",
+          "Pakistan",
+          "Maldives",
+          "United Arab Emirates",
+          "United Kingdom",
+          "United States",
+          "Australia",
+          "Canada",
+          "China",
+          "France",
+          "Germany",
+          "Japan",
+          "Kenya",
+          "Malaysia",
+          "Singapore",
+          "South Africa",
+          "Other"
+        ]
+      },
+      {
+        "key": "group_type",
+        "required": true,
+        "type": "select",
+        "options": [
+          "FPO / farmer group",
+          "Academic institution",
+          "Corporate delegation",
+          "Trade association",
+          "Other"
+        ]
+      },
+      {
+        "key": "expected_group_size",
+        "required": true,
+        "type": "number",
+        "options": []
+      },
+      {
+        "key": "group_focus",
+        "required": false,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "group_interest_details",
+        "required": false,
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "consent",
+        "required": true,
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "whatsapp_opt_in",
+        "required": false,
+        "type": "checkbox",
+        "options": []
+      }
+    ],
+    "team": "Group Coordination",
+    "template": "AGRI-05"
+  },
+  {
+    "key": "general",
+    "name": "General Enquiry",
+    "fields": [
+      {
+        "key": "full_name",
+        "required": true,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "email_address",
+        "required": true,
+        "type": "email",
+        "options": []
+      },
+      {
+        "key": "mobile_number",
+        "required": true,
+        "type": "tel",
+        "options": []
+      },
+      {
+        "key": "organisation",
+        "required": false,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "city",
+        "required": false,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "country",
+        "required": true,
+        "type": "select",
+        "options": [
+          "India",
+          "Bangladesh",
+          "Nepal",
+          "Sri Lanka",
+          "Bhutan",
+          "Pakistan",
+          "Maldives",
+          "United Arab Emirates",
+          "United Kingdom",
+          "United States",
+          "Australia",
+          "Canada",
+          "China",
+          "France",
+          "Germany",
+          "Japan",
+          "Kenya",
+          "Malaysia",
+          "Singapore",
+          "South Africa",
+          "Other"
+        ]
+      },
+      {
+        "key": "subject",
+        "required": true,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "enquiry_type",
+        "required": true,
+        "type": "select",
+        "options": [
+          "Sponsorship",
+          "Institutional partnership",
+          "Trade participation",
+          "Visitor or exhibitor information",
+          "General",
+          "Other"
+        ]
+      },
+      {
+        "key": "existing_reference",
+        "required": false,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "message",
+        "required": true,
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "consent",
+        "required": true,
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "whatsapp_opt_in",
+        "required": false,
+        "type": "checkbox",
+        "options": []
+      }
+    ],
+    "team": "Event Enquiries",
+    "template": "AGRI-06"
+  },
+  {
+    "key": "knowledge",
+    "name": "Knowledge Interest",
+    "fields": [
+      {
+        "key": "full_name",
+        "required": true,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "email_address",
+        "required": true,
+        "type": "email",
+        "options": []
+      },
+      {
+        "key": "mobile_number",
+        "required": true,
+        "type": "tel",
+        "options": []
+      },
+      {
+        "key": "institution_company",
+        "required": false,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "designation",
+        "required": false,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "country",
+        "required": true,
+        "type": "select",
+        "options": [
+          "India",
+          "Bangladesh",
+          "Nepal",
+          "Sri Lanka",
+          "Bhutan",
+          "Pakistan",
+          "Maldives",
+          "United Arab Emirates",
+          "United Kingdom",
+          "United States",
+          "Australia",
+          "Canada",
+          "China",
+          "France",
+          "Germany",
+          "Japan",
+          "Kenya",
+          "Malaysia",
+          "Singapore",
+          "South Africa",
+          "Other"
+        ]
+      },
+      {
+        "key": "delegate_category",
+        "required": true,
+        "type": "select",
+        "options": [
+          "Farmer",
+          "Industry professional",
+          "Researcher / academic",
+          "Student",
+          "Institution",
+          "Other"
+        ]
+      },
+      {
+        "key": "discipline",
+        "required": false,
+        "type": "select",
+        "options": [
+          "Agronomy",
+          "Horticulture",
+          "Engineering / technology",
+          "Agribusiness",
+          "Sustainability",
+          "Other"
+        ]
+      },
+      {
+        "key": "session_interest",
+        "required": false,
+        "type": "select",
+        "options": [
+          "Smart & precision agriculture",
+          "Sustainable farming & water",
+          "Agribusiness & innovation",
+          "Other"
+        ]
+      },
+      {
+        "key": "additional_details",
+        "required": false,
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "consent",
+        "required": true,
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "whatsapp_opt_in",
+        "required": false,
+        "type": "checkbox",
+        "options": []
+      }
+    ],
+    "team": "Knowledge Programme",
+    "template": "AGRI-07"
+  },
+  {
+    "key": "speaker",
+    "name": "Speaker Enquiry",
+    "fields": [
+      {
+        "key": "full_name",
+        "required": true,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "email_address",
+        "required": true,
+        "type": "email",
+        "options": []
+      },
+      {
+        "key": "mobile_number",
+        "required": true,
+        "type": "tel",
+        "options": []
+      },
+      {
+        "key": "organisation_institution",
+        "required": true,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "designation",
+        "required": false,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "country",
+        "required": true,
+        "type": "select",
+        "options": [
+          "India",
+          "Bangladesh",
+          "Nepal",
+          "Sri Lanka",
+          "Bhutan",
+          "Pakistan",
+          "Maldives",
+          "United Arab Emirates",
+          "United Kingdom",
+          "United States",
+          "Australia",
+          "Canada",
+          "China",
+          "France",
+          "Germany",
+          "Japan",
+          "Kenya",
+          "Malaysia",
+          "Singapore",
+          "South Africa",
+          "Other"
+        ]
+      },
+      {
+        "key": "proposed_session_topic",
+        "required": true,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "expertise_area",
+        "required": true,
+        "type": "select",
+        "options": [
+          "Smart agriculture",
+          "Sustainable farming",
+          "Agribusiness",
+          "Research & education",
+          "Other"
+        ]
+      },
+      {
+        "key": "profile_supporting_file",
+        "required": false,
+        "type": "file",
+        "options": []
+      },
+      {
+        "key": "proposed_session_summary",
+        "required": true,
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "consent",
+        "required": true,
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "whatsapp_opt_in",
+        "required": false,
+        "type": "checkbox",
+        "options": []
+      }
+    ],
+    "team": "Speaker Coordination",
+    "template": "AGRI-08"
+  },
+  {
+    "key": "startup",
+    "name": "Startup Interest",
+    "fields": [
+      {
+        "key": "founder_contact_name",
+        "required": true,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "email_address",
+        "required": true,
+        "type": "email",
+        "options": []
+      },
+      {
+        "key": "mobile_number",
+        "required": true,
+        "type": "tel",
+        "options": []
+      },
+      {
+        "key": "startup_organisation",
+        "required": true,
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "innovation_category",
+        "required": true,
+        "type": "select",
+        "options": [
+          "Farm Machinery & Mechanisation",
+          "Precision Agriculture & Drones",
+          "Irrigation & Water Management",
+          "Seeds, Soil & Crop Inputs",
+          "Horticulture & Protected Cultivation",
+          "Post-Harvest & Food Processing",
+          "Renewable Energy & Sustainability",
+          "Agri-Startups & Digital Technology",
+          "Medicinal Plants & Natural Farming",
+          "Research, Education & Institutions",
+          "Other"
+        ]
+      },
+      {
+        "key": "country",
+        "required": true,
+        "type": "select",
+        "options": [
+          "India",
+          "Bangladesh",
+          "Nepal",
+          "Sri Lanka",
+          "Bhutan",
+          "Pakistan",
+          "Maldives",
+          "United Arab Emirates",
+          "United Kingdom",
+          "United States",
+          "Australia",
+          "Canada",
+          "China",
+          "France",
+          "Germany",
+          "Japan",
+          "Kenya",
+          "Malaysia",
+          "Singapore",
+          "South Africa",
+          "Other"
+        ]
+      },
+      {
+        "key": "stage_of_development",
+        "required": true,
+        "type": "select",
+        "options": [
+          "Idea",
+          "Prototype",
+          "Pilot",
+          "Commercial",
+          "Scaling",
+          "Other"
+        ]
+      },
+      {
+        "key": "website_profile",
+        "required": false,
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "presentation_brochure",
+        "required": false,
+        "type": "file",
+        "options": []
+      },
+      {
+        "key": "innovation_summary",
+        "required": true,
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "consent",
+        "required": true,
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "whatsapp_opt_in",
+        "required": false,
+        "type": "checkbox",
+        "options": []
+      }
+    ],
+    "team": "Startup Showcase",
+    "template": "AGRI-09"
+  }
+]

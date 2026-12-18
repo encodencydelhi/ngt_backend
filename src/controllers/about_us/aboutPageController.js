@@ -102,7 +102,7 @@ function cleanAboutRichText(sectionKey, section) {
 export const getAboutPage = async (req, res, next) => {
   try {
     const page = await AboutPage.findOne() ?? new AboutPage(defaultAbout());
-    const editor = res.locals.permissions?.includes("settings.update");
+    const editor = res.locals.permissions?.includes("content.read");
     if (!editor && (page.status === "Inactive" || page.publish?.status === "Draft" || page.publish?.visibility === "Private")) {
       return res.json({ success: true, data: { status: "Inactive", publish: { status: "Draft", visibility: page.publish?.visibility } } });
     }

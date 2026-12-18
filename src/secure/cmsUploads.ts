@@ -19,23 +19,23 @@ const mb = 1024 * 1024;
 type Kind = "image" | "pdf" | "video";
 const maxBytes: Record<Kind, number> = { image: 5 * mb, pdf: 10 * mb, video: 50 * mb };
 const rule = (permission: Permission, ...kinds: Kind[]) => ({ permission, kinds });
-const cmsImage = rule("settings.update", "image");
-const cmsPdf = rule("settings.update", "pdf");
+const cmsImage = rule("content.update", "image");
+const cmsPdf = rule("content.update", "pdf");
 const folders = {
   "namo-gange/avatars": rule("staff.update", "image"),
   "namo-gange/chatbot": rule("chatbot.update", "image"),
   "namo-gange/system-services": rule("system.update", "image", "pdf"),
-  "namo-gange/email-templates": cmsImage,
+  "namo-gange/email-templates": rule("settings.update", "image"),
   "namo-gange/brochures": cmsPdf,
   "namo-gange/blog-reports": cmsPdf,
   "namo-gange/downloads": cmsPdf,
-  "namo-gange/videos": rule("settings.update", "video"),
+  "namo-gange/videos": rule("content.update", "video"),
   "namo-gange/testimonials": cmsImage,
   "namo-gange/exhibitor-testimonials": cmsImage,
   "namo-gange/partners": cmsImage,
   "namo-gange/content": cmsImage,
   "namo-gange/pages": cmsImage,
-  "namo-gange/seo": cmsImage,
+  "namo-gange/seo": rule("seo.update", "image"),
   "namo-gange/advisory": cmsImage,
   "namo-gange/blogs": cmsImage,
   "namo-gange/blog-categories": cmsImage,

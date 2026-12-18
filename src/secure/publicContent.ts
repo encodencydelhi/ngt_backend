@@ -91,6 +91,7 @@ export function createPublicContent() {
       parse(read.key === "gallery" ? galleryQuery : empty, req.query);
       const filter = read.path === "/social-media/get" ? {} : {
         deletedAt: null,
+        ...(read.path === "/faq" && { visibility: { $in: [null, "Public"] } }),
         $or: [{ status: { $in: ["Active", "active"] } }, { status: { $exists: false } }],
       };
       const items = await database().collection<Record<string, unknown>>(read.collection).find(filter, { projection }).sort({ createdAt: -1 }).limit(limit).toArray();
@@ -105,7 +106,7 @@ export function createPublicContent() {
           if (item[field] === undefined) item[field] = value;
         }
         if (read.images) item[read.images] = publicImages(item[read.images]);
-        for (const field of ["description", "desc", "page_description"]) {
+        for (const field of ["description", "desc", "page_description", "answer"]) {
           const value = item[field];
           if (typeof value === "string" && value.includes("<")) item[field] = sanitizeRichHtml(value);
         }

@@ -6,6 +6,8 @@ import { z } from "zod";
 import mongoose from "mongoose";
 import { pathToFileURL } from "node:url";
 import { createCmsUploads } from "./src/secure/cmsUploads.ts";
+import { createAdminOverview } from "./src/secure/adminOverview.ts";
+import { createEditorial, editorialIndexes } from "./src/secure/editorial.ts";
 import { createPublicContent } from "./src/secure/publicContent.ts";
 import { createHealth } from "./src/secure/health.ts";
 import { registerShutdown } from "./src/secure/shutdown.ts";
@@ -45,7 +47,7 @@ import { createSeoRoutes } from "./src/routes/seo/seo.routes.js";
 import { createAboutPageRoutes } from "./src/routes/about_us/aboutPageRoutes.js";
 import { createSitePageRoutes } from "./src/routes/site_pages/sitePageRoutes.js";
 import { createSeoCodeRoutes } from "./src/routes/seo/seoCode.routes.js";
-import { createAgritechEnquiryRoutes } from "./src/routes/agritech/agritechEnquiryRoutes.js";
+import { agritechIndexes, createAgritech } from "./src/secure/agritech.ts";
 
 // Exact public reads retained for the existing website. Other legacy mutations stay closed
 const publicReads = new Set(["/seo", "/about-page"]);
@@ -147,10 +149,12 @@ export function createApp(config, deps = {}) {
   // IHWE 2027: the nine Expo, conference and awards forms (multipart; abstract and award files)
   app.use("/api/v1", createIhweIntake(config, intake));
   app.use("/api/v1", intake.router);
-  app.use("/api/v1/agritech-enquiries", createAgritechEnquiryRoutes(intake, auth, config));
+  app.use("/api/v1", createAgritech(config, auth, intake));
   // PIN code → city for the public forms (Ayush Mitra "City or PIN code")
   app.use("/api/v1", createPincode());
   app.use("/api/v1", createPublicContent());
+  app.use("/api/v1", createEditorial(auth));
+  app.use("/api/v1", createAdminOverview(auth));
 
   app.use("/api/v1", (req, res, next) => {
     const p = req.path.length > 1 ? req.path.replace(/\/+$/, "") : req.path;
@@ -209,7 +213,7 @@ export async function start() {
   if (config.NODE_ENV === "production" && !config.OPUS_API_KEY) log.warn({ event: "opus_whatsapp_not_configured" });
   if (config.NODE_ENV === "production" && !config.ADMIN_WHATSAPP_NUMBERS.length) log.warn({ event: "admin_whatsapp_numbers_not_set" });
   await mongoose.connect(config.MONGO_URL, { serverSelectionTimeoutMS: 5000 });
-  await Promise.all([secureIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(), careerIndexes(), ipLimitIndexes(), ayushIndexes(), tgmyIndexes(), kathaIndexes(), festivalPaymentIndexes()]);
+  await Promise.all([secureIndexes(), agritechIndexes(), editorialIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(), careerIndexes(), ipLimitIndexes(), ayushIndexes(), tgmyIndexes(), kathaIndexes(), festivalPaymentIndexes()]);
   if (config.BOE_NOTIFICATIONS_ENABLED) await boeDeliveryIndexes();
   if (config.IHEX_NOTIFICATIONS_ENABLED) await ihexDeliveryIndexes();
   if (config.PHWE_NOTIFICATIONS_ENABLED) await phweDeliveryIndexes();

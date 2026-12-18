@@ -5,7 +5,7 @@ import AboutPage from "../../models/about_us/aboutPageModel.js";
 import { SITE_PAGE_DEFAULTS } from "../../models/site_pages/sitePageDefaults.js";
 
 /**
- * POST /api/v1/seo/generate (settings.update)
+ * POST /api/v1/seo/generate (seo.update)
  *
  * Writes a page's SEO from its own CMS content: meta title, description, keywords, H1, canonical,
  * Open Graph tags and JSON-LD. OpenAI writes the wording when OPENAI_API_KEY is set; without it, or when

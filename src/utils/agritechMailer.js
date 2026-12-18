@@ -135,7 +135,6 @@ export function buildStaffAgritechEmail(enquiry, adminOrigin) {
     "",
     `Enquiry Type: ${meta.enquiryType} | Reference: ${ref}`,
     `Assigned queue: ${queue}`,
-    `Contact: ${enquiry.contactName} (${enquiry.email}${enquiry.mobile ? `, ${enquiry.mobile}` : ""})`,
     "",
     `Action: ${meta.staffAction}`,
     `CRM Record: ${crmRecordUrl.href}`,
@@ -190,14 +189,13 @@ export function buildStaffAgritechWhatsApp(enquiry) {
 }
 
 export async function sendAgritechEnquiryEmails(enquiry, config) {
-  const teamEmail = process.env.AGRITECH_TEAM_EMAIL || config?.SMTP_USER || process.env.SMTP_USER || "info@namogange.org";
-
+  const teamEmail = config.AGRITECH_TEAM_EMAIL ?? config.SMTP_USER ?? config.FORM_NOTIFY_EMAIL;
   const visitorPayload = buildVisitorAgritechEmail(enquiry);
   const staffPayload = buildStaffAgritechEmail(enquiry, config.ADMIN_ORIGIN);
   const [visitorRes, staffRes] = await Promise.allSettled([
     mail(config, enquiry.email, visitorPayload.subject, visitorPayload.text, { html: visitorPayload.html }),
     teamEmail
-      ? mail(config, teamEmail, staffPayload.subject, staffPayload.text, { html: staffPayload.html, replyTo: enquiry.email })
+      ? mail(config, teamEmail, staffPayload.subject, staffPayload.text, { html: staffPayload.html })
       : Promise.reject(new Error("Agritech team email is not configured")),
   ]);
   if (visitorRes.status === "rejected") log.warn({ event: "agritech_visitor_email_failed", enquiryId: enquiry._id });
