@@ -94,6 +94,7 @@ export function createApp(config, deps = {}) {
   const festival = createFestivalPayments(config);
   // Donations own the account's single Razorpay webhook; the fees above settle their own orders through it
   const payments = createDonations(config, auth, [ayush.onPayment, tgmy.onPayment, festival.onPayment]);
+  app.locals.startDonationReconciliation = payments.startDonationReconciliation;
   const katha = createKathaOps(config, auth);
   const intake = createForms(config, auth);
   // Logs whether Cloudflare accepts TURNSTILE_SECRET (never the secret itself); does not delay start-up
@@ -222,18 +223,21 @@ export async function start() {
   if (config.BDWE_NOTIFICATIONS_ENABLED) await bdweDeliveryIndexes();
   warmPosts();
   const stopMedia = startMediaFeedSchedule();
-  const stopDonationReconciliation = payments.startDonationReconciliation();
   const health = createHealth();
-  const server = createApp(config, { health }).listen(config.PORT, config.HOST, () => log.info({ event: "server_ready", port: config.PORT }));
-  server.once("close", startBoeNotifications(config));
-  server.once("close", startIhexNotifications(config));
-  server.once("close", startPhweNotifications(config));
-  server.once("close", startMbmaNotifications(config));
-  server.once("close", startAviralGangaNotifications(config));
-  server.once("close", startBdweNotifications(config));
-  server.once("close", stopMedia);
-  server.once("close", stopDonationReconciliation);
-  registerShutdown({ server, markNotReady: health.markShuttingDown, stopTimers: [stopMedia, stopDonationReconciliation], disconnect: () => mongoose.disconnect(), timeoutMs: config.SHUTDOWN_TIMEOUT_MS });
+  const app = createApp(config, { health });
+  const stopDonationReconciliation = app.locals.startDonationReconciliation();
+  const stopTimers = [
+    stopMedia,
+    stopDonationReconciliation,
+    startBoeNotifications(config),
+    startIhexNotifications(config),
+    startPhweNotifications(config),
+    startMbmaNotifications(config),
+    startAviralGangaNotifications(config),
+    startBdweNotifications(config),
+  ];
+  const server = app.listen(config.PORT, config.HOST, () => log.info({ event: "server_ready", port: config.PORT }));
+  registerShutdown({ server, markNotReady: health.markShuttingDown, stopTimers, disconnect: () => mongoose.disconnect(), timeoutMs: config.SHUTDOWN_TIMEOUT_MS });
   return server;
 }
 
