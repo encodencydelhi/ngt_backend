@@ -974,6 +974,11 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
   async function reprocessPendingWebhooks(staleReceivedMs = 2 * 60_000) {
     const systemCtx: SystemAuditContext = { systemActor: "System (WebhookRetry)", ip: "system" };
     const now = new Date();
+    const payloadCutoff = new Date(now.getTime() - config.WEBHOOK_PAYLOAD_RETENTION_DAYS * 24 * 60 * 60_000);
+    await events().updateMany(
+      { state: "processed", processedAt: { $lt: payloadCutoff }, payload: { $exists: true } },
+      { $unset: { payload: "" } }
+    ).catch(() => { });
     const staleCutoff = new Date(now.getTime() - staleReceivedMs);
     const leaseCutoff = new Date(now.getTime() - 5 * 60_000);
     for (let i = 0; i < 20; i++) {

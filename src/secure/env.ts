@@ -94,6 +94,7 @@ const schema = z.object({
   MONGO_SOCKET_TIMEOUT_MS: z.coerce.number().int().min(1000).max(300_000).default(30_000),
   MONGO_MAX_POOL_SIZE: z.coerce.number().int().min(1).max(200).default(25),
   ADMIN_NOTIFICATION_TTL_DAYS: z.coerce.number().int().min(30).max(3650).default(180),
+  WEBHOOK_PAYLOAD_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(90),
   CLOUDINARY_NAME: optional,
   CLOUDINARY_API_KEY: optional,
   CLOUDINARY_API_SECRET: optional,
