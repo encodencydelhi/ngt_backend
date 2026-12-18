@@ -47,7 +47,7 @@ import { createSeoRoutes } from "./src/routes/seo/seo.routes.js";
 import { createAboutPageRoutes } from "./src/routes/about_us/aboutPageRoutes.js";
 import { createSitePageRoutes } from "./src/routes/site_pages/sitePageRoutes.js";
 import { createSeoCodeRoutes } from "./src/routes/seo/seoCode.routes.js";
-import { agritechIndexes, createAgritech } from "./src/secure/agritech.ts";
+import { agritechIndexes, createAgritech, startAgritechNotifications } from "./src/secure/agritech.ts";
 
 // Exact public reads retained for the existing website. Other legacy mutations stay closed
 const publicReads = new Set(["/seo", "/about-page"]);
@@ -230,8 +230,10 @@ export async function start() {
   server.once("close", startMbmaNotifications(config));
   server.once("close", startAviralGangaNotifications(config));
   server.once("close", startBdweNotifications(config));
+  const stopAgritech = startAgritechNotifications(config);
+  server.once("close", stopAgritech);
   server.once("close", stopMedia);
-  registerShutdown({ server, markNotReady: health.markShuttingDown, stopTimers: [stopMedia], disconnect: () => mongoose.disconnect(), timeoutMs: config.SHUTDOWN_TIMEOUT_MS });
+  registerShutdown({ server, markNotReady: health.markShuttingDown, stopTimers: [stopMedia, stopAgritech], disconnect: () => mongoose.disconnect(), timeoutMs: config.SHUTDOWN_TIMEOUT_MS });
   return server;
 }
 

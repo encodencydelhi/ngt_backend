@@ -16,7 +16,7 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 import { loadConfig } from "../src/secure/env.ts";
 import { hashPassword, newTotp, packSecret } from "../src/secure/crypto.ts";
 import { createForms, formIndexes } from "../src/secure/forms.ts";
-import { agritechIndexes } from "../src/secure/agritech.ts";
+import { agritechIndexes, processAgritechEmail } from "../src/secure/agritech.ts";
 import { editorialIndexes } from "../src/secure/editorial.ts";
 import { fetchMediaLink } from "../src/secure/media/links.ts";
 import agriForms from "../src/secure/agritechForms.json" with { type: "json" };
@@ -640,6 +640,47 @@ test("Agritech saves distinct concurrent references, validates statuses and pres
   for (const action of ["AGRITECH_STATUS_UPDATED", "AGRITECH_ARCHIVED", "AGRITECH_RESTORED"]) {
     assert.ok(trail.some(row => row.action === action), action);
   }
+});
+
+test("Agritech returns a receipt before email and claims each pending delivery once", async (t) => {
+  const smtp = { ...config, SMTP_HOST: "smtp.example.test", SMTP_FROM: "forms@example.test",
+    AGRITECH_TEAM_EMAIL: "agritech@example.test" };
+  const instance = await new Promise<typeof server>(resolve => {
+    const running = createApp(smtp).listen(0, "127.0.0.1", () => resolve(running));
+  });
+  t.after(() => instance.close());
+  const sent: string[] = [];
+  const transport = nodemailer.createTransport({ streamTransport: true });
+  t.mock.method(transport, "sendMail", async (message: { to: string }) => {
+    await setTimeout(70);
+    sent.push(message.to);
+  });
+  t.mock.method(nodemailer, "createTransport", () => transport);
+  const base = "http://127.0.0.1:" + instance.address().port + "/api/v1";
+  const ticketRequest = await fetch(base + "/forms/contact/ticket", { headers: { Origin: origin } });
+  assert.equal(ticketRequest.status, 200);
+  const { formTicket } = await ticketRequest.json();
+  await setTimeout(3100);
+  const response = await fetch(base + "/agritech-enquiries/create", {
+    method: "POST", headers: { Origin: origin, "X-Form-Ticket": formTicket, "Content-Type": "application/json" },
+    body: JSON.stringify({ formKey: "general", consent: true, fields: {
+      full_name: "Asha Rao", email_address: "visitor@example.test", mobile_number: "+91 9876543210",
+      country: "India", subject: "Delivery fixture", enquiry_type: "General", message: "Checking the acknowledgement.",
+    } }),
+  });
+  assert.equal(response.status, 201, await response.clone().text());
+  const { data } = await response.json();
+  assert.ok(data.referenceNumber);
+  assert.deepEqual(sent, []);
+  const enquiries = mongoose.connection.db!.collection("agritechenquiries");
+  const filter = { referenceNumber: data.referenceNumber };
+  assert.equal((await enquiries.findOne(filter))?.emailDelivery.visitor.state, "pending");
+
+  await Promise.all([processAgritechEmail(smtp), processAgritechEmail(smtp)]);
+  const saved = await enquiries.findOne(filter);
+  assert.equal(saved?.visitorEmailSent, true);
+  assert.equal(saved?.staffEmailSent, true);
+  assert.deepEqual(sent.sort(), ["agritech@example.test", "visitor@example.test"]);
 });
 
 test("blog and FAQ changes survive reload and publish only public content", async () => {
