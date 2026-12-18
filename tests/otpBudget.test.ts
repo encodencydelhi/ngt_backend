@@ -31,7 +31,7 @@ before(async () => {
     ACCESS_TOKEN_KEY: key(),
     DATA_ENCRYPTION_KEY: key(),
     OTP_DAILY_EMAIL_CAP: "2",
-    OTP_DAILY_MOBILE_CAP: "1",
+    OTP_DAILY_MOBILE_CAP: "5",
     OTP_MOBILE_ALLOWED_COUNTRY_CODES: "+91",
   });
   await mongoose.connect(mongo.getUri());
@@ -64,14 +64,18 @@ test("OTP daily cap enforces limit with 429 and country code check rejects non-I
     const capped = await post("/otp/send-email-otp", { email: "cap3@example.com" });
     assert.equal(capped.status, 429);
 
-    // Mobile daily cap = 1
+    // Mobile accepts 10-digit, 91xxxxxxxxxx, and +91xxxxxxxxxx; cap = 5 (80% warning at 4)
     assert.equal((await post("/otp/send-mobile-otp", { mobile: "9876543210" })).status, 200);
-    const mobileCapped = await post("/otp/send-mobile-otp", { mobile: "9876543211" });
+    assert.equal((await post("/otp/send-mobile-otp", { mobile: "919876543211" })).status, 200);
+    assert.equal((await post("/otp/send-mobile-otp", { mobile: "+919876543212" })).status, 200);
+    assert.equal((await post("/otp/send-mobile-otp", { mobile: "9876543213" })).status, 200);
+    assert.equal((await post("/otp/send-mobile-otp", { mobile: "9876543214" })).status, 200);
+    const mobileCapped = await post("/otp/send-mobile-otp", { mobile: "9876543215" });
     assert.equal(mobileCapped.status, 429);
 
-    // Non-allowed country code (even before cap or with fresh config)
-    const badCountry = await post("/otp/send-mobile-otp", { mobile: "+14155552671" });
-    assert.equal(badCountry.status, 400);
+    // Non-allowed country codes / invalid formats rejected
+    assert.equal((await post("/otp/send-mobile-otp", { mobile: "+14155552671" })).status, 400);
+    assert.equal((await post("/otp/send-mobile-otp", { mobile: "0123456789" })).status, 400);
 
     // Verify budget collection recorded today's counts
     const today = new Date().toISOString().slice(0, 10);

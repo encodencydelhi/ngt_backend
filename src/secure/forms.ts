@@ -9,7 +9,7 @@ import { compareSecret, packSecret, randomToken, readableReference, sha256, unpa
 import { hmac } from "./donations.ts";
 import { HttpError, parse } from "./http.ts";
 import { capitalizeIntakeName, intakeGmail, intakeLettersOnlyName } from "./formRules.ts";
-import { name, email, mobile, objectId, opaqueToken, pagination, pincode, text, totp, isWorldPhone, worldPhone } from "./validation.ts";
+import { name, normalize, email, mobile, objectId, opaqueToken, pagination, pincode, text, totp, isWorldPhone, worldPhone } from "./validation.ts";
 import { ip, limit } from "./rate.ts";
 import { audit, database } from "./store.ts";
 import { mail, sendLetter } from "./mail.ts";
@@ -690,7 +690,15 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     respond(row, true);
   });
 
-  const otpGuardBody = z.strictObject({ guard: bot.optional(), email: email.optional(), mobile: mobile.optional(), formKind: kindSchema.optional() });
+  const otpMobile = z.string().max(32).transform(v => {
+    const clean = normalize(v).replace(/[\s-]/g, "");
+    if (/^\+91[6-9]\d{9}$/.test(clean)) return clean;
+    if (/^91[6-9]\d{9}$/.test(clean)) return "+" + clean;
+    if (/^[6-9]\d{9}$/.test(clean)) return "+91" + clean;
+    if (/^\+[1-9]\d{7,14}$/.test(clean)) return clean;
+    return "";
+  }).refine(v => v.length > 0, "Invalid mobile number");
+  const otpGuardBody = z.strictObject({ guard: bot.optional(), email: email.optional(), mobile: otpMobile.optional(), formKind: kindSchema.optional() });
 
   async function issueOtp(req: Request, kind: "email" | "mobile"): Promise<boolean> {
     parse(empty, req.query);
@@ -716,11 +724,14 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     const otpCap = kind === "email" ? config.OTP_DAILY_EMAIL_CAP : config.OTP_DAILY_MOBILE_CAP;
     const today = new Date().toISOString().slice(0, 10);
     try {
-      await database().collection<{ _id: string; date: string; kind: string; count: number }>("ngt_otp_budget").findOneAndUpdate(
+      const budget = await database().collection<{ _id: string; date: string; kind: string; count: number }>("ngt_otp_budget").findOneAndUpdate(
         { _id: `${today}:${kind}`, count: { $lt: otpCap } },
         { $inc: { count: 1 }, $setOnInsert: { date: today, kind } },
-        { upsert: true }
+        { upsert: true, returnDocument: "after" }
       );
+      if (budget && budget.count >= Math.ceil(otpCap * 0.8)) {
+        log.warn({ event: "otp_daily_cap_warning", kind, count: budget.count, cap: otpCap, date: today });
+      }
     } catch (error) {
       if (duplicate(error)) {
         log.error({ event: "otp_daily_cap_exceeded", kind, cap: otpCap, date: today });
@@ -760,7 +771,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     parse(empty, req.query);
     origin(req);
     await limit(req, "public-otp-verify-ip", ip(req), 30, 15 * minute);
-    const data = parse(z.union([z.strictObject({ email, otp: totp }), z.strictObject({ mobile, otp: totp })]), req.body);
+    const data = parse(z.union([z.strictObject({ email, otp: totp }), z.strictObject({ mobile: otpMobile, otp: totp })]), req.body);
     const id = hmac(key, "otp:" + ("email" in data ? data.email : data.mobile));
     const now = new Date();
     const row = await otp().findOneAndUpdate({ _id: id, expiresAt: { $gt: now }, verifiedAt: { $exists: false },
