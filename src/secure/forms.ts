@@ -36,6 +36,7 @@ import { initialMbmaDelivery, type MbmaDelivery } from "./mbmaNotifications.ts";
 import { ngtFarmsConsent, ngtFarmsConsentVersion, ngtFarmsInbox, ngtFarmsPath, ngtFarmsReference, ngtFarmsTopic, parseNgtFarmsSubmission } from "./ngtFarmsIntake.ts";
 import { initialNgtFarmsDelivery, type NgtFarmsDelivery } from "./ngtFarmsNotifications.ts";
 import { icaConsent, icaInbox, icaTopic, parseIcaSubmission } from "./icaIntake.ts";
+import { initialIcaDelivery, type IcaDelivery } from "./icaNotifications.ts";
 import { aviralGangaConsent, aviralGangaConsentVersion, aviralGangaInbox, aviralGangaTopic, parseAviralGangaSubmission } from "./aviralGangaIntake.ts";
 import { dispatchAviralGangaNotifications, initialAgDelivery, type AgDelivery } from "./aviralGangaNotifications.ts";
 import { bdweConsent, bdweConsentVersion, bdweDisplayName, bdweFileAllowed, bdweInbox, bdweMultipart, bdweReference, bdweTopic, bdweWhatsAppConsent, parseBdweSubmission } from "./bdweIntake.ts";
@@ -194,6 +195,7 @@ type FormRow = {
   ngtfRequest?: string; ngtfPayload?: string;
   ngtfDelivery?: NgtFarmsDelivery;
   icaRequest?: string; icaPayload?: string;
+  icaDelivery?: IcaDelivery;
   agRequest?: string; agPayload?: string;
   agDelivery?: AgDelivery;
   bdweRequest?: string; bdwePayload?: string;
@@ -501,6 +503,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     await limit(req, "ica:ip:day", ip(req), 40, day);
     await captcha(req, "contact", body.guard.turnstileToken);
 
+    const settings = await siteSettings(config);
     const _id = new ObjectId(), now = new Date();
     const reference = readableReference("ICA-" + definition.prefix, _id.toHexString(), now);
     const row: FormRow = {
@@ -509,6 +512,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
         ...fields, form, requestType: definition.title, enquiryType: icaTopic,
         consentAt: now.toISOString(), consentVersion: "ica-v1", consentWording: icaConsent,
       },
+      icaDelivery: initialIcaDelivery(config, settings.notifications, { email: email ?? "", data }, now),
       status: "NEW", notes: "", version: 0, createdAt: now, updatedAt: now, deletedAt: null,
     };
     try { await forms().insertOne(row); }
