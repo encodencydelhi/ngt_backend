@@ -132,6 +132,7 @@ const settingsSchema = z.strictObject({
 });
 
 const listQuery = z.strictObject({
+  id: z.string().regex(/^[a-f0-9]{24}$/i).optional(),
   status: z.enum(["published", "review", "hidden", ""]).optional(),
   kind: z.enum(["social", "news", ""]).optional(),
   section: z.enum([...MEDIA_SECTIONS, ""]).optional(),
