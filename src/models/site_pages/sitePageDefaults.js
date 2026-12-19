@@ -33,6 +33,7 @@ import { SHRIMAD_BHAGWAT_KATHA_PAGE_DEFAULT, SHRIMAD_BHAGWAT_KATHA_PAGE_KEY } fr
 import { AYUSH_MITRA_PAGE_DEFAULTS, AYUSH_MITRA_PAGE_KEY } from "./sitePageDefaultsAyushMitra.js";
 import { MERI_BETI_MERA_ABHIMAN_PAGE_DEFAULT, MERI_BETI_MERA_ABHIMAN_PAGE_KEY } from "./sitePageDefaultsMeriBetiMeraAbhiman.js";
 import { NGT_FARMS_PAGE_DEFAULT, NGT_FARMS_PAGE_KEY } from "./sitePageDefaultsNgtFarms.js";
+import { MOKSHA_SEWA_PAGE_DEFAULT, MOKSHA_SEWA_PAGE_KEY } from "./sitePageDefaultsMokshaSewa.js";
 import {
   DONATE_MISSION_PAGE_DEFAULTS,
   DONATE_MISSION_PAGE_KEYS,
@@ -70,7 +71,7 @@ export const PUBLISH_PROTECTED_SITE_PAGE_KEYS = new Set([
   ANN_SEWA_PAGE_KEY,
 ]);
 
-export const SITE_PAGE_KEYS = ["contactUs", CONTACT_US_FOOTER_PAGE_KEY, "csr", "support", "volunteer", "membership", "studentCampus", "services", "missions", AYUSH_MITRA_PAGE_KEY, MERI_BETI_MERA_ABHIMAN_PAGE_KEY, NGT_FARMS_PAGE_KEY, "events", "eventLanding", ...PUBLISH_PROTECTED_SITE_PAGE_KEYS, "preBooking", "pastEvents", "donate", ...DONATE_MISSION_PAGE_KEYS, "media", "photos", "tvVideo", "onlineNews", "newsletter", "resources", "blogDetail", "career", "siteLayout", "home", ...Object.keys(SCREEN_COPY_DEFAULTS)];
+export const SITE_PAGE_KEYS = ["contactUs", CONTACT_US_FOOTER_PAGE_KEY, "csr", "support", "volunteer", "membership", "studentCampus", "services", "missions", AYUSH_MITRA_PAGE_KEY, MERI_BETI_MERA_ABHIMAN_PAGE_KEY, NGT_FARMS_PAGE_KEY, MOKSHA_SEWA_PAGE_KEY, "events", "eventLanding", ...PUBLISH_PROTECTED_SITE_PAGE_KEYS, "preBooking", "pastEvents", "donate", ...DONATE_MISSION_PAGE_KEYS, "media", "photos", "tvVideo", "onlineNews", "newsletter", "resources", "blogDetail", "career", "siteLayout", "home", ...Object.keys(SCREEN_COPY_DEFAULTS)];
 
 export const SITE_PAGE_DEFAULTS = {
   ...EXTRA_SITE_PAGE_DEFAULTS,
@@ -96,6 +97,7 @@ export const SITE_PAGE_DEFAULTS = {
   ...AYUSH_MITRA_PAGE_DEFAULTS,
   [MERI_BETI_MERA_ABHIMAN_PAGE_KEY]: MERI_BETI_MERA_ABHIMAN_PAGE_DEFAULT,
   [NGT_FARMS_PAGE_KEY]: NGT_FARMS_PAGE_DEFAULT,
+  [MOKSHA_SEWA_PAGE_KEY]: MOKSHA_SEWA_PAGE_DEFAULT,
   contactUs: {
     title: "Contact Us",
     path: "/contact",
