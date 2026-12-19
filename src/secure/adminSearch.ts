@@ -25,9 +25,9 @@ export type AdminSearchRecord = {
   id: string; category: Category; module: string; title: string; detail: string; reference: string;
   contact: string; status: string; href: string; createdAt?: string;
 };
-const body = z.strictObject({ query: text(3, 120).refine(value => (value.match(/[\p{L}\p{N}]/gu) ?? []).length >= 3), category: z.enum(["all", ...categories]).default("all") });
+const body = z.strictObject({ query: text(3, 120).refine(value => (value.match(/[\p{L}\p{N}]/gu) ?? []).length >= 3), category: z.enum(["all", ...categories]).default("all"), cursor: z.record(z.string().regex(/^[a-z0-9_]{1,64}$/), z.number().int().min(0).max(100000)).optional() });
 const empty = z.strictObject({});
-const LIMIT = 40;
+const LIMIT = 60;
 const TIMEOUT = 2500;
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const str = (value: unknown) => typeof value === "string" ? value.trim().slice(0, 180) : typeof value === "number" && Number.isFinite(value) ? String(value) : "";
@@ -90,27 +90,27 @@ function matchFields(query: string, fields: Fields): Filter<Row> | null {
   return isId(query) ? { $or: [{ _id: new ObjectId(query) }, matched] } : matched;
 }
 
-async function findRows(collection: string, query: string, fields: Fields, projection: Record<string, 1>, count: number, extra: Filter<Row> = live) {
+async function findRows(collection: string, query: string, fields: Fields, projection: Record<string, 1>, count: number, extra: Filter<Row> = live, offset = 0) {
   const filter = matchFields(query, fields);
   if (!filter) return [];
   return database().collection<Row>(collection).find({ $and: [extra, filter] }, { projection, maxTimeMS: TIMEOUT })
-    .sort({ createdAt: -1, _id: -1 }).limit(count).toArray();
+    .sort({ createdAt: -1, _id: -1 }).skip(offset).limit(count).toArray();
 }
 
-type Source = { category: Category; permissions: Permission[]; run: (query: string, count: number) => Promise<AdminSearchRecord[]> };
+type Source = { id: string; category: Category; permissions: Permission[]; run: (query: string, count: number, offset: number) => Promise<AdminSearchRecord[]> };
 function source(category: Category, permission: Permission, collection: string, fields: Fields, projection: Record<string, 1>, view: (row: Row) => AdminSearchRecord): Source {
-  return { category, permissions: [permission], run: async (query, count) => (await findRows(collection, query, fields, projection, count)).map(view) };
+  return { id: collection, category, permissions: [permission], run: async (query, count, offset) => (await findRows(collection, query, fields, projection, count, live, offset)).map(view) };
 }
 
 function formsSource(permissions: Permission[]): Source | null {
   const kinds = Object.entries(FORMS).filter(([, entry]) => permissions.includes(entry[0])).map(([kind]) => kind);
   if (!kinds.length) return null;
-  return { category: "forms", permissions: kinds.map(kind => FORMS[kind][0]), run: async (query, count) => {
+  return { id: "ngt_public_intake", category: "forms", permissions: kinds.map(kind => FORMS[kind][0]), run: async (query, count, offset) => {
     const rows = await findRows("ngt_public_intake", query, {
       text: ["name", "reference", "kind", "status", "data.enquiryType", "data.organisationName", "data.organizationName", "data.institutionName", "data.companyName", "data.farmerName", "data.city", "data.district", "data.state", "data.location", "data.formId", "data.formKey", "data.requestType", "data.service", "data.supportType", "data.preferredMission", "data.project", "data.title", "data.filmTitle", "data.pinCode", "data.message", "data.brief", "data.details", "data.schoolName", "data.department", "data.designation", "data.profession", "data.address", "notes", "ayush.providerReference", "tgmy.videoReference"],
       email: ["email", "data.email", "data.workEmail"], phone: ["mobile", "data.mobile", "data.phone", "data.contactNumber", "data.whatsappNumber"],
     }, { kind: 1, name: 1, reference: 1, email: 1, mobile: 1, status: 1, createdAt: 1, "data.enquiryType": 1, "data.organisationName": 1,
-      "data.institutionName": 1, "data.companyName": 1, "data.city": 1, "data.formId": 1, "data.requestType": 1, "data.service": 1, "data.supportType": 1 }, count, { ...live, kind: { $in: kinds } });
+      "data.institutionName": 1, "data.companyName": 1, "data.city": 1, "data.formId": 1, "data.requestType": 1, "data.service": 1, "data.supportType": 1 }, count, { ...live, kind: { $in: kinds } }, offset);
     return rows.map(row => {
       const data = obj(row.data), [, label, defaultPath] = FORMS[str(row.kind)];
       const topic = str(data.enquiryType), special = row.kind === "contact" ? CONTACT_TOPICS.get(topic) : undefined;
@@ -152,13 +152,13 @@ const SOURCES: Source[] = [
 ];
 
 // The receipt/payment id belongs to a donation. Always join back to a live donation before exposing it.
-const paymentSource: Source = { category: "donations", permissions: ["donation.read"], run: async (query, count) => {
+const paymentSource: Source = { id: "ngt_donation_payments", category: "donations", permissions: ["donation.read"], run: async (query, count, offset) => {
   const filter = matchFields(query, { text: ["receipt", "_id", "kind"], amount: "amountPaise" });
   if (!filter) return [];
   const rows = await database().collection<Row>("ngt_donation_payments").aggregate<Row & { donation: Row }>([
-    { $match: filter }, { $sort: { capturedAt: -1 } }, { $limit: count * 2 },
+    { $match: filter }, { $sort: { capturedAt: -1, _id: -1 } },
     { $lookup: { from: "ngt_donations", localField: "donationId", foreignField: "_id", as: "donation", pipeline: [{ $match: live }, { $project: { donorName: 1, missionTitle: 1, email: 1, phone: 1 } }] } },
-    { $unwind: "$donation" }, { $limit: count }, { $project: { receipt: 1, amountPaise: 1, refundedAt: 1, capturedAt: 1, donation: 1 } },
+    { $unwind: "$donation" }, { $skip: offset }, { $limit: count }, { $project: { receipt: 1, amountPaise: 1, refundedAt: 1, capturedAt: 1, donation: 1 } },
   ], { maxTimeMS: TIMEOUT }).toArray();
   return rows.map(row => ({ ...record({ ...row, _id: row.donation._id, createdAt: row.capturedAt }, "donations", "Payment receipts", row.donation.donorName,
     direct("/donations", idOf(row.donation)), { reference: row.receipt, detail: join(typeof row.amountPaise === "number" ? `₹${row.amountPaise / 100}` : "", row.donation.missionTitle),
@@ -166,13 +166,13 @@ const paymentSource: Source = { category: "donations", permissions: ["donation.r
 } };
 
 function feeSource(collection: string, permission: Permission, kind: string, module: string, path: string, topic?: string): Source {
-  return { category: "forms", permissions: [permission], run: async (query, count) => {
+  return { id: collection, category: "forms", permissions: [permission], run: async (query, count, offset) => {
     const filter = matchFields(query, { text: ["applicationReference", "transactionRef", "receiptNumber", "orderId", "gatewayPaymentId", "status"], amount: "amountPaise" });
     if (!filter) return [];
     const rows = await database().collection<Row>(collection).aggregate<Row & { form: Row }>([
-      { $match: filter }, { $sort: { createdAt: -1 } }, { $limit: count * 2 },
+      { $match: filter }, { $sort: { createdAt: -1, _id: -1 } },
       { $lookup: { from: "ngt_public_intake", localField: "applicationId", foreignField: "_id", as: "form", pipeline: [{ $match: { ...live, kind, ...(topic && { "data.enquiryType": topic }) } }, { $project: { name: 1, email: 1, mobile: 1, reference: 1 } }] } },
-      { $unwind: "$form" }, { $limit: count }, { $project: { form: 1, receiptNumber: 1, applicationReference: 1, amountPaise: 1, status: 1, createdAt: 1 } },
+      { $unwind: "$form" }, { $skip: offset }, { $limit: count }, { $project: { form: 1, receiptNumber: 1, applicationReference: 1, amountPaise: 1, status: 1, createdAt: 1 } },
     ], { maxTimeMS: TIMEOUT }).toArray();
     return rows.map(row => record(row, "forms", module, row.form.name, direct(path, idOf(row.form)), { reference: row.receiptNumber ?? row.applicationReference, detail: join(row.form.reference, typeof row.amountPaise === "number" ? `₹${row.amountPaise / 100}` : ""), email: row.form.email, phone: row.form.mobile, status: row.status }));
   } };
@@ -183,40 +183,42 @@ const FEE_SOURCES = [
   feeSource("ngt_film_festival_payments", "contact.read", "contact", "Film Festival payments", "/film-festival-submissions", festivalTopic),
 ];
 
-const careerSource: Source = { category: "careers", permissions: ["career.read"], run: async (query, count) => {
-  const people = await findRows("ngt_career_candidates", query, { text: ["name", "location", "currentCompany", "currentDesignation", "skills", "educationDetails.institute"],
-    email: ["email"], phone: ["phone", "phones", "verifiedPhone"] }, { name: 1, email: 1, phone: 1, verifiedPhone: 1, currentCompany: 1, location: 1 }, count * 2);
-  const ids = people.map(row => row._id);
-  const directFilter = matchFields(query, { text: ["applicationId", "status", "hrStatus", "candidateSnapshot.name", "candidateSnapshot.currentCompany", "candidateSnapshot.location"],
-    email: ["candidateSnapshot.email"], phone: ["candidateSnapshot.phone", "candidateSnapshot.verifiedPhone", "candidateSnapshot.phones"] });
-  const matches = [...(directFilter ? [directFilter] : []), ...(ids.length ? [{ candidateId: { $in: ids } }] : [])];
-  if (!matches.length) return [];
-  const apps = await database().collection<Row>("ngt_career_applications").find({ ...live, $or: matches }, { projection: {
-    applicationId: 1, candidateId: 1, jobId: 1, status: 1, hrStatus: 1, createdAt: 1, "candidateSnapshot.name": 1, "candidateSnapshot.email": 1, "candidateSnapshot.phone": 1,
-  }, maxTimeMS: TIMEOUT }).sort({ createdAt: -1 }).limit(count * 2).toArray();
-  const linkedIds = apps.flatMap(row => row.candidateId instanceof ObjectId ? [row.candidateId] : []);
-  const completed = ids.length ? await database().collection<Row>("ngt_career_analyses").find({ candidateId: { $in: ids }, status: "COMPLETED" },
-    { projection: { candidateId: 1, jobId: 1, createdAt: 1 }, maxTimeMS: TIMEOUT }).sort({ createdAt: -1 }).limit(count * 2).toArray() : [];
-  const [appPeople, jobRows] = await Promise.all([
-    database().collection<Row>("ngt_career_candidates").find({ ...live, _id: { $in: linkedIds } }, { projection: { name: 1, email: 1, phone: 1, verifiedPhone: 1, currentCompany: 1 }, maxTimeMS: TIMEOUT }).toArray(),
-    database().collection<Row>("ngt_career_jobs").find({ _id: { $in: [...apps, ...completed].flatMap(row => row.jobId instanceof ObjectId ? [row.jobId] : []) } }, { projection: { title: 1 }, maxTimeMS: TIMEOUT }).toArray(),
-  ]);
-  const personById = new Map([...people, ...appPeople].map(row => [idOf(row), row]));
-  const jobById = new Map(jobRows.map(row => [idOf(row), row]));
-  const seen = new Set<string>();
-  return [...apps, ...completed].flatMap(row => {
-    const key = `${String(row.candidateId)}:${String(row.jobId)}`;
-    if (seen.has(key)) return [];
-    seen.add(key);
-    const candidate = personById.get(String(row.candidateId));
-    // Archived candidates and raw, unreviewed CV uploads are not part of the searchable board.
-    if (!candidate) return [];
-    const ref = str(row.applicationId) || idOf(row);
-    return [record(row, "careers", row.applicationId ? "Career applications" : "Candidate CVs", candidate.name, direct("/applications-ai-response", ref), {
-      reference: ref, detail: join(jobById.get(String(row.jobId))?.title, candidate.currentCompany), email: candidate.email, phone: candidate.verifiedPhone ?? candidate.phone, status: row.status ?? "CV_UPLOADED",
-    })];
-  }).slice(0, count);
-} };
+function careerSource(cv: boolean): Source {
+  return { id: cv ? "ngt_career_analyses" : "ngt_career_applications", category: "careers", permissions: ["career.read"], run: async (query, count, offset) => {
+    const fields: Fields = {
+      text: ["applicationId", "status", "hrStatus", "candidate.name", "candidate.location", "candidate.currentCompany", "candidate.currentDesignation", "candidate.skills", "job.title", "job.jobCode"],
+      email: ["candidate.email"], phone: ["candidate.phone", "candidate.phones", "candidate.verifiedPhone"],
+    };
+    const matched = matchFields(query, fields);
+    if (!matched) return [];
+    const rows = await database().collection<Row>(cv ? "ngt_career_analyses" : "ngt_career_applications").aggregate<Row & { candidate: Row; job?: Row }>([
+      { $match: cv ? { status: "COMPLETED" } : live },
+      { $lookup: { from: "ngt_career_candidates", localField: "candidateId", foreignField: "_id", as: "candidate", pipeline: [
+        { $match: live }, { $project: { name: 1, email: 1, phone: 1, phones: 1, verifiedPhone: 1, currentCompany: 1, currentDesignation: 1, location: 1, skills: 1 } },
+      ] } }, { $unwind: "$candidate" },
+      { $lookup: { from: "ngt_career_jobs", localField: "jobId", foreignField: "_id", as: "job", pipeline: [{ $project: { title: 1, jobCode: 1 } }] } },
+      { $unwind: { path: "$job", preserveNullAndEmptyArrays: true } },
+      { $match: isId(query) ? { $or: [matched, { candidateId: new ObjectId(query) }] } : matched },
+      ...(cv ? [
+        { $lookup: { from: "ngt_career_applications", let: { candidate: "$candidateId", job: "$jobId" }, as: "applied", pipeline: [
+          { $match: { ...live, $expr: { $and: [{ $eq: ["$candidateId", "$$candidate"] }, { $eq: ["$jobId", "$$job"] }] } } }, { $limit: 1 }, { $project: { _id: 1 } },
+        ] } }, { $match: { "applied.0": { $exists: false } } },
+        // The board displays the latest completed CV for each candidate and job.
+        { $sort: { createdAt: -1, _id: -1 } }, { $group: { _id: { candidate: "$candidateId", job: "$jobId" }, result: { $first: "$$ROOT" } } }, { $replaceRoot: { newRoot: "$result" } },
+      ] : []),
+      { $sort: { createdAt: -1, _id: -1 } }, { $skip: offset }, { $limit: count },
+      { $project: { applicationId: 1, candidate: 1, job: 1, status: 1, createdAt: 1 } },
+    ], { maxTimeMS: TIMEOUT }).toArray();
+    return rows.map(row => {
+      const ref = str(row.applicationId) || idOf(row);
+      return record(row, "careers", cv ? "Candidate CVs" : "Career applications", row.candidate.name, direct("/applications-ai-response", ref), {
+        reference: ref, detail: join(row.job?.title, row.candidate.currentCompany), email: row.candidate.email,
+        phone: row.candidate.verifiedPhone ?? row.candidate.phone, status: cv ? "CV_UPLOADED" : row.status,
+      });
+    });
+  } };
+}
+const CAREER_SOURCES = [careerSource(false), careerSource(true)];
 
 export async function adminSearchIndexes() {
   const indexed = [
@@ -232,25 +234,36 @@ export function createAdminSearch(auth: ReturnType<typeof createAuth>) {
   // This endpoint spans existing modules; the actor's current read permissions are checked for every source.
   router.post("/admin/search", auth.authenticate, async (req, res) => {
     parse(empty, req.query);
-    const { query, category } = parse(body, req.body);
+    const { query, category, cursor } = parse(body, req.body);
     const permissions = res.locals.permissions as Permission[];
     const intake = formsSource(permissions);
-    const sources = [...(intake ? [intake] : []), ...SOURCES, ...FEE_SOURCES, paymentSource, careerSource]
+    const sources = [...(intake ? [intake] : []), ...SOURCES, ...FEE_SOURCES, paymentSource, ...CAREER_SOURCES]
       .filter(source => source.permissions.every(permission => permissions.includes(permission)) && (category === "all" || source.category === category));
     if (!sources.length) throw new HttpError(403, "No searchable records are available for this role");
     for (const source of sources) for (const permission of source.permissions) auth.checkPermission(res, permission);
     await limit(req, "admin-global-search", res.locals.actor._id.toHexString(), 50, 60_000);
-    const perSource = category === "all" ? 9 : 25;
-    const settled = await Promise.allSettled(sources.map(source => source.run(query, perSource)));
-    const complete = settled.filter((result): result is PromiseFulfilledResult<AdminSearchRecord[]> => result.status === "fulfilled");
-    if (!complete.length) throw new HttpError(503, "Record search is temporarily unavailable");
-    const rows = complete.flatMap(result => result.value);
+    // Each source owns its cursor. A slow source can retry the same offset without skipping records from it.
+    const pending = cursor ? sources.filter(source => Object.hasOwn(cursor, source.id)) : sources;
+    const perSource = Math.max(1, Math.min(category === "all" ? 12 : 25, Math.floor(LIMIT / Math.max(1, pending.length))));
+    const settled = await Promise.allSettled(pending.map(source => source.run(query, perSource + 1, cursor?.[source.id] ?? 0)));
+    const next: Record<string, number> = {};
+    const rows: AdminSearchRecord[] = [];
+    let failed = 0;
+    for (const [index, result] of settled.entries()) {
+      const id = pending[index].id;
+      const offset = cursor?.[id] ?? 0;
+      if (result.status === "rejected") { failed++; next[id] = offset; continue; }
+      rows.push(...result.value.slice(0, perSource));
+      if (result.value.length > perSource && offset + perSource <= 100000) next[id] = offset + perSource;
+    }
+    if (pending.length && failed === pending.length) throw new HttpError(503, "Record search is temporarily unavailable");
     const exact = (row: AdminSearchRecord) => Number(row.reference.toLowerCase() === query.toLowerCase()) * 3 + Number(row.title.toLowerCase() === query.toLowerCase());
-    const results = rows.sort((a, b) => exact(b) - exact(a) || (b.createdAt ?? "").localeCompare(a.createdAt ?? "")).slice(0, LIMIT);
-    const limited = rows.length > LIMIT || complete.some(result => result.value.length >= perSource);
+    const results = rows.sort((a, b) => exact(b) - exact(a) || (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
+    const nextCursor = Object.keys(next).length ? next : null;
+    const partial = failed > 0;
     // Queries can be names, phone numbers and email addresses. The audit contains only category and result counts.
-    await audit(req, "ADMIN_GLOBAL_SEARCH", "admin_search", undefined, undefined, { category, resultCount: results.length, partial: complete.length !== settled.length });
-    res.json({ results, limited, partial: complete.length !== settled.length });
+    await audit(req, "ADMIN_GLOBAL_SEARCH", "admin_search", undefined, undefined, { category, resultCount: results.length, partial });
+    res.json({ results, cursor: nextCursor, limited: Boolean(nextCursor), partial });
   });
   return router;
 }

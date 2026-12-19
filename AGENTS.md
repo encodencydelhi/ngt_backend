@@ -5,6 +5,13 @@ Read this whole file before you change anything in this repo, whether you are an
 - If a task needs something these rules forbid, do not do it and do not work around the rule. Say which rule blocks it.
 - If you are unsure whether something is safe, treat it as unsafe.
 
+## Global admin search
+
+- Every new admin page, module, form, submission type, event, mission or other staff-readable record must be integrated with global header search as part of the same feature. Update the searchable navigation, aliases, record source, and the link that opens the correct page or record. Reuse `ngt_admin/components/layout/navigationSearch.ts`, `ngt_admin/components/layout/TopbarSearch.tsx`, and `ngt_backend/src/secure/adminSearch.ts` as the existing integration points.
+- For a new form or record collection, add its explicit searchable fields (reference/ID, name, email, mobile, organisation, relevant business fields), source/category and required read permission to the backend search. Use the existing authenticated `POST /api/v1/admin/search` and include the record in the bounded source pagination. A developer adding a form must also add its admin search integration in the same change across the applicable repos.
+- Enforce the same record-level and module permissions as the existing admin detail/list endpoint. Exclude archived or otherwise inaccessible data, encrypted PAN/ID values, payment or receipt access tokens, secrets, passwords, OTPs, and internal-only fields. Return only an allowlisted, minimal preview. Keep names, emails, phones, and record search terms out of URLs, logs, audit payloads, and browser storage. Use opaque record IDs or non-sensitive references for detail links.
+- Verify that the new page and record can be located by relevant keywords and common identifiers, that the result opens the correct record on desktop and mobile, that pagination works, and that a staff member without read permission cannot find it. Add or update the corresponding search regression tests. For a feature with no searchable page or record, record why global search does not apply in the PR.
+
 ## Before you call a task done
 
 - [ ] Assess SEO impact on every change. For any change affecting public pages, CMS content, SEO settings, APIs serving the website, routing, assets or deployment, follow the [mandatory SEO checklist](#mandatory-seo-checklist) below. Record the reason in the PR if the change has no SEO impact.
