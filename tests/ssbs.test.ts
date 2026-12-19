@@ -7,12 +7,12 @@ import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { ssbsConsent, ssbsDefinitions, ssbsForms, ssbsTopic, ssbsWhatsAppConsent, type SsbsForm } from "../src/secure/ssbsIntake.ts";
 import { buildSsbsMessage, fillSsbsTemplate, initialSsbsDelivery } from "../src/secure/ssbsNotifications.ts";
-import { ssbsPhone, ssbsTextProblem, ssbsToday } from "../src/secure/ssbsRules.ts";
+import { SSBS_PAN_LIMIT, ssbsNeedsPan, ssbsPan, ssbsPanMask, ssbsPhone, ssbsTextProblem, ssbsToday } from "../src/secure/ssbsRules.ts";
 import copy from "../src/secure/ssbsMessageCopy.json" with { type: "json" };
 import { loadConfig } from "../src/secure/env.ts";
 import { formIndexes } from "../src/secure/forms.ts";
 import { hmac } from "../src/secure/donations.ts";
-import { newTotp, packSecret, randomToken } from "../src/secure/crypto.ts";
+import { newTotp, packSecret, randomToken, unpackSecret } from "../src/secure/crypto.ts";
 import { secureIndexes, sessions, staff } from "../src/secure/store.ts";
 // @ts-expect-error The Express entry point is JavaScript.
 import { createApp } from "../server.js";
@@ -39,16 +39,29 @@ let server: { close(): void; address(): { port: number } };
 let api: string;
 let token: string;
 let limitedToken: string;
+let staleToken: string;
 
 before(async () => {
   memory = await MongoMemoryServer.create({ binary: { version: process.env.MONGOMS_VERSION || "8.0.10" } });
   await mongoose.connect(memory.getUri("ngt_ssbs_test"));
   await Promise.all([secureIndexes(), formIndexes()]);
-  const sign = async (superAdmin: boolean, username: string) => {
-    const staffId = new ObjectId(),
-      sid = new ObjectId(),
+  // A session for a staff member; fresh = an authenticator code was entered recently (the step-up)
+  const session = async (staffId: ObjectId, fresh: boolean) => {
+    const sid = new ObjectId(),
       now = new Date(),
       expiresAt = new Date(now.getTime() + 120_000);
+    await sessions().insertOne({ _id: sid, staffId, credentialVersion: 0, createdAt: now, digest: randomToken(), expiresAt, idleUntil: expiresAt, ...(fresh && { freshUntil: expiresAt }) });
+    return jwt.sign({ sid: sid.toHexString() }, Buffer.from(config.ACCESS_TOKEN_KEY, "hex"), {
+      subject: staffId.toHexString(),
+      algorithm: "HS256",
+      issuer: "ngt-staff",
+      audience: "ngt-admin",
+      expiresIn: 120,
+    });
+  };
+  const sign = async (superAdmin: boolean, username: string) => {
+    const staffId = new ObjectId(),
+      now = new Date();
     await staff().insertOne({
       _id: staffId,
       first_name: "Sankalp",
@@ -62,17 +75,13 @@ before(async () => {
       encryptedTotp: packSecret(newTotp(), config.DATA_ENCRYPTION_KEY, staffId.toHexString()),
       createdAt: now,
     });
-    await sessions().insertOne({ _id: sid, staffId, credentialVersion: 0, createdAt: now, digest: randomToken(), expiresAt, idleUntil: expiresAt, freshUntil: expiresAt });
-    return jwt.sign({ sid: sid.toHexString() }, Buffer.from(config.ACCESS_TOKEN_KEY, "hex"), {
-      subject: staffId.toHexString(),
-      algorithm: "HS256",
-      issuer: "ngt-staff",
-      audience: "ngt-admin",
-      expiresIn: 120,
-    });
+    return { staffId, token: await session(staffId, true) };
   };
-  token = await sign(true, "ssbs-staff");
-  limitedToken = await sign(false, "ssbs-no-role");
+  const desk = await sign(true, "ssbs-staff");
+  token = desk.token;
+  limitedToken = (await sign(false, "ssbs-no-role")).token;
+  // The same staff member signed in, but without a recent authenticator code (the viewPan step-up)
+  staleToken = await session(desk.staffId, false);
   server = await new Promise(resolve => {
     const running = createApp(config).listen(0, "127.0.0.1", () => resolve(running));
   });
@@ -103,7 +112,8 @@ const valid: Record<SsbsForm, Record<string, unknown>> = {
     name: "Meera Iyer", organisation: "Example Industries Ltd", role: "CSR Manager", phone: "9876543212", email: "csr@example.test", city: "Noida, Uttar Pradesh",
     interest: "Employee volunteering", note: "Quarterly employee plantation drives.", consent: true,
   },
-  donation: { name: "Karan Mehta", phone: "9876543213", email: "karan@example.test", amount: "2500", consent: true },
+  // at or below the PAN limit (INR 2,100), so no PAN; the PAN tests below go above it
+  donation: { name: "Karan Mehta", phone: "9876543213", email: "karan@example.test", amount: "1500", consent: true },
   pledge: { name: "Priya Singh", city: "Delhi", commitment: "Main Hoon Mali: Birthday Plantation", consent: true },
 };
 
@@ -231,6 +241,102 @@ test("rejected submissions create no record, reference or message", async () => 
   const before = await intake().countDocuments({ "data.enquiryType": ssbsTopic });
   assert.equal((await submit("csr", { ...valid.csr, interest: "" })).status, 422);
   assert.equal(await intake().countDocuments({ "data.enquiryType": ssbsTopic }), before);
+});
+
+// A placeholder in the PAN format, not a real PAN
+const testPan = "ABCDE1234F";
+const audits = () => mongoose.connection.db!.collection("ngt_audit_events");
+
+test("Donation Interest: PAN is required above INR 2,100, refused at or below it, and checked for format", async () => {
+  assert.equal(SSBS_PAN_LIMIT, 2100);
+  assert.equal(ssbsNeedsPan(2100), false);
+  assert.equal(ssbsNeedsPan("2101"), true);
+  assert.equal(ssbsNeedsPan(""), false);
+  assert.equal(ssbsPan(" abcde 1234 f "), testPan);
+  for (const bad of ["ABCD1234F", "ABCDE12345", "12345ABCDF", "ABCDE1234", "ABCDE-1234-F"]) assert.equal(ssbsPan(bad), "", bad);
+  assert.equal(ssbsPanMask(testPan), "ABCDE****F");
+
+  const before = await intake().countDocuments({ "data.enquiryType": ssbsTopic });
+  const refused: Array<[Record<string, unknown>, RegExp]> = [
+    [{ ...valid.donation, amount: "2500" }, /PAN is required for contributions above ₹2,100/],
+    [{ ...valid.donation, amount: "2101", pan: "   " }, /PAN is required/],
+    [{ ...valid.donation, amount: "2100", pan: testPan }, /PAN is asked only for contributions above ₹2,100/],
+    [{ ...valid.donation, amount: "500", pan: testPan }, /PAN is asked only/],
+    [{ ...valid.donation, amount: "2500", pan: "ABCD1234F" }, /Enter a valid PAN/],
+    [{ ...valid.donation, amount: "2500", pan: "x".repeat(40) }, /Enter a valid PAN/],
+  ];
+  for (const [fields, message] of refused) {
+    const response = await submit("donation", fields);
+    assert.equal(response.status, 422, JSON.stringify(fields));
+    assert.match((await response.json()).message, message);
+  }
+  // Only the Donation Interest form takes a PAN
+  assert.equal((await submit("volunteer", { ...valid.volunteer, pan: testPan })).status, 422);
+  assert.equal((await submit("csr", { ...valid.csr, pan: testPan })).status, 422);
+  // Rejected submissions save nothing
+  assert.equal(await intake().countDocuments({ "data.enquiryType": ssbsTopic }), before);
+
+  // At the limit, no PAN; above it, the PAN is accepted in any case and spacing
+  assert.equal((await submit("donation", { ...valid.donation, amount: "2100" })).status, 201);
+  const key = randomUUID();
+  const created = await submit("donation", { ...valid.donation, amount: "2101", pan: "abcde 1234 f" }, key, "203.0.113.31");
+  assert.equal(created.status, 201);
+  const { reference } = (await created.json()).data;
+  const row = (await intake().findOne({ reference }))!;
+  // Stored only encrypted (bound to this record) plus a masked copy; never in the answers, the audit or the log fields
+  assert.equal(row.data.pan, undefined);
+  assert.equal(row.data.panMask, "ABCDE****F");
+  assert.equal(unpackSecret(row.protectedPan, config.DATA_ENCRYPTION_KEY, "ssbs-pan:" + row._id.toHexString()), testPan);
+  assert.throws(() => unpackSecret(row.protectedPan, config.DATA_ENCRYPTION_KEY, "ssbs-pan:" + new ObjectId().toHexString()));
+  assert.ok(!JSON.stringify({ ...row, protectedPan: undefined }).includes(testPan));
+  assert.ok(!JSON.stringify(await audits().find({ entityId: row._id.toHexString() }).toArray()).includes("1234"));
+  // A retry with the same PAN is the same request; a different PAN under the same key is refused
+  const again = await submit("donation", { ...valid.donation, amount: "2101", pan: testPan }, key, "203.0.113.31");
+  assert.equal(again.status, 200);
+  assert.equal((await again.json()).data.reference, reference);
+  assert.equal((await submit("donation", { ...valid.donation, amount: "2101", pan: "ZZZZZ9999Z" }, key, "203.0.113.31")).status, 409);
+  assert.equal(await intake().countDocuments({ reference }), 1);
+});
+
+test("the full PAN opens only for staff who can act on requests, with the step-up code, one audited reveal at a time", async () => {
+  const withPan = (await (await submit("donation", { ...valid.donation, amount: "5000", pan: testPan })).json()).data.reference;
+  const withoutPan = (await (await submit("donation", valid.donation)).json()).data.reference;
+  const id = (await intake().findOne({ reference: withPan }))!._id.toHexString();
+  const plainId = (await intake().findOne({ reference: withoutPan }))!._id.toHexString();
+  const reveal = (target: string, bearer = token, body: unknown = {}) => admin("/admin/swachh-swasth-bharat/submissions/" + target + "/pan", "POST", body, bearer);
+
+  // The record view carries only the masked PAN
+  const detail = await (await admin("/forms/admin/contact/" + id)).json();
+  assert.equal(detail.data.panMask, "ABCDE****F");
+  assert.equal(detail.hasPan, true);
+  assert.ok(!JSON.stringify(detail).includes(testPan) && !("protectedPan" in detail));
+  const list = await (await admin("/forms/admin/contact?topic=" + encodeURIComponent(ssbsTopic) + "&limit=100")).json();
+  assert.ok(!JSON.stringify(list).includes(testPan));
+
+  const url = api + "/admin/swachh-swasth-bharat/submissions/" + id + "/pan";
+  assert.equal((await fetch(url, { method: "POST", headers: { Origin: adminOrigin, "Content-Type": "application/json" }, body: "{}" })).status, 401);
+  assert.equal((await reveal(id, limitedToken)).status, 403);
+  const stale = await reveal(id, staleToken);
+  assert.equal(stale.status, 403);
+  assert.match((await stale.json()).message, /Fresh authenticator code required/);
+  assert.equal((await reveal("not-an-id")).status, 400);
+  assert.equal((await reveal(id, token, { pan: "x" })).status, 400);
+  assert.equal((await reveal(plainId)).status, 404);
+  assert.equal((await reveal(new ObjectId().toHexString())).status, 404);
+  assert.equal(await audits().countDocuments({ action: "SSBS_PAN_VIEWED" }), 0);
+
+  const opened = await reveal(id);
+  assert.equal(opened.status, 200);
+  assert.equal(opened.headers.get("cache-control"), "no-store");
+  assert.equal((await opened.json()).data.pan, testPan);
+  const entry = (await audits().findOne({ action: "SSBS_PAN_VIEWED", entityId: id }))!;
+  assert.ok(entry.userId, "the reveal names the staff member");
+  assert.deepEqual(entry.after, { reference: withPan });
+  assert.ok(!JSON.stringify(entry).includes(testPan));
+
+  // An archived request no longer opens its PAN
+  assert.equal((await admin("/forms/admin/contact/" + id, "DELETE", { version: detail.version })).status, 200);
+  assert.equal((await reveal(id)).status, 404);
 });
 
 test("staff review requests on their own admin page: list, open, update, archive", async () => {
@@ -369,6 +475,34 @@ test("19 templates fill completely; blank optional lines are left out; HTML is e
   assert.match(edited.text, /Thank you for volunteering in Ghaziabad, Uttar Pradesh\./);
 });
 
+test("Donation Interest messages: emails show only the masked PAN, WhatsApp only that it was received", () => {
+  const row = { _id: new ObjectId(), name: "Karan Mehta", reference: "SSBS-DON-2026-000009", data: { form: "donation", ...valid.donation, amount: 5000, panMask: "ABCDE****F" } as Record<string, unknown> };
+  const visitorEmail = buildSsbsMessage(row, "visitorEmail", config)!;
+  const staffEmail = buildSsbsMessage(row, "staffEmail", config)!;
+  const visitorWhatsApp = buildSsbsMessage(row, "visitorWhatsApp", config)!;
+  const staffWhatsApp = buildSsbsMessage(row, "staffWhatsApp", config)!;
+  assert.match(visitorEmail.text, /^PAN: ABCDE\*\*\*\*F \(stored securely/m);
+  assert.ok(visitorEmail.html!.includes("ABCDE****F"));
+  assert.match(staffEmail.text, /^PAN: ABCDE\*\*\*\*F \(masked; the full PAN opens only in the secure record\)$/m);
+  assert.match(visitorWhatsApp.text, /^PAN: Received \(stored securely/m);
+  assert.match(staffWhatsApp.text, /^PAN: Received \(open the secure record to view it\)$/m);
+  for (const message of [visitorWhatsApp, staffWhatsApp]) assert.ok(!message.text.includes("ABCDE"), "no PAN characters on WhatsApp");
+  // Every message still says the enquiry is not a payment
+  for (const message of [visitorEmail, visitorWhatsApp]) assert.match(message.text, /No payment has been collected/);
+  // Without a PAN (at or below INR 2,100), or with anything but a masked PAN on the record, the PAN line is left out
+  for (const panMask of [undefined, "", "ABCDE1234F", "<b>x</b>"]) {
+    const plain = { ...row, data: { ...row.data, panMask } };
+    for (const channel of ["visitorEmail", "visitorWhatsApp", "staffEmail", "staffWhatsApp"] as const) {
+      const message = buildSsbsMessage(plain, channel, config)!;
+      assert.ok(!/^PAN:/m.test(message.text), channel + " " + String(panMask));
+      assert.ok(!message.text.includes("1234"));
+    }
+  }
+  // Other forms never show a PAN line, even if one were on the record
+  const volunteer = buildSsbsMessage({ ...row, data: { form: "volunteer", ...valid.volunteer, panMask: "ABCDE****F" } }, "staffEmail", config)!;
+  assert.ok(!/PAN/.test(volunteer.text));
+});
+
 test("visitor email only with an address; visitor WhatsApp only with its own opt-in and a mobile number", () => {
   const live = {
     ...config,
@@ -400,6 +534,9 @@ test("Admin → Message Templates lists the ten email templates (editing live) a
   assert.ok(emails.every(item => item.editsLive && item.servicePath === "/activities/missions/swachh-swasth-bharat-sankalp"));
   assert.ok(items.some(item => item.key === "copy.ssbs.pledge.visitor.email"));
   assert.ok(!items.some(item => item.key === "wa.ssbs.pledge.visitor"), "the reserved Green Sankalp WhatsApp is not offered");
+  // The PAN line's variable is labelled for staff editing the Donation Interest emails
+  const donorEmail = (items as unknown as Array<{ key: string; variables?: Array<{ name: string; label: string }> }>).find(item => item.key === "copy.ssbs.donation.visitor.email");
+  assert.deepEqual(donorEmail?.variables?.find(variable => variable.name === "pan"), { name: "pan", label: "PAN (masked)", sample: "ABCDE****F" });
   const services = (await (await admin("/admin/message-templates/services")).json()) as Array<{ path: string }>;
   assert.ok(services.some(service => service.path === "/activities/missions/swachh-swasth-bharat-sankalp"));
 });
