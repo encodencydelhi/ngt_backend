@@ -897,6 +897,9 @@ const MESSAGE_COPY_SOURCES: Array<{ file: string; servicePath: string; serviceLa
 /** Copy files whose worker reads the saved email template on every send, so an admin edit changes the next message */
 const LIVE_COPY_PREFIXES = new Set(["BDWE", "SSBS"]);
 
+/** What a stored document overrides; a reset archives these and a later edit starts again from the built-in copy */
+const OVERRIDE_FIELDS = ["enabled", "name", "values", "campaignName", "category", "headerImage", "recipient", "params", "body", "opusBody"] as const;
+
 const SAMPLE_VAR_VALUES: Record<string, { label: string; sample: string }> = {
   full_name: { label: "Full Name", sample: "Aarav Sharma" },
   name: { label: "Name", sample: "Aarav Sharma" },
@@ -1232,7 +1235,8 @@ function customWhatsAppDefFromDoc(doc: StoredTemplateDoc): WhatsAppTemplateDef {
 }
 
 async function listAllTemplates(config: Config) {
-  const docs = await collection().find({}).toArray();
+  // archived documents (deleted custom templates, reset overrides) are kept but never listed
+  const docs = await collection().find({ deletedAt: null }).toArray();
   const byKey = new Map(docs.map((d) => [d._id, d]));
   const items = [
     ...ALL_BUILTIN_EMAIL_TEMPLATES.map((def) => materializeEmail(def, byKey.get(def.key), false)),
@@ -1246,15 +1250,15 @@ async function listAllTemplates(config: Config) {
 async function findTemplate(config: Config, key: string) {
   const emailDef = ALL_BUILTIN_EMAIL_TEMPLATES.find((t) => t.key === key);
   if (emailDef) {
-    const doc = await collection().findOne({ _id: key });
+    const doc = await collection().findOne({ _id: key, deletedAt: null });
     return { kind: "email" as const, custom: false, def: emailDef, doc, item: materializeEmail(emailDef, doc ?? undefined, false) };
   }
   const waDef = ALL_BUILTIN_WHATSAPP_TEMPLATES.find((t) => t.key === key);
   if (waDef) {
-    const doc = await collection().findOne({ _id: key });
+    const doc = await collection().findOne({ _id: key, deletedAt: null });
     return { kind: "whatsapp" as const, custom: false, def: waDef, doc, item: materializeWhatsApp(config, waDef, doc ?? undefined) };
   }
-  const doc = await collection().findOne({ _id: key, custom: true });
+  const doc = await collection().findOne({ _id: key, custom: true, deletedAt: null });
   if (doc) {
     if (doc.channel === "whatsapp") {
       const def = customWhatsAppDefFromDoc(doc);
@@ -1429,9 +1433,13 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
     if (body.body !== undefined) $set.body = body.body;
     if (body.opusBody !== undefined) $set.opusBody = body.opusBody;
 
+    // After a reset the archived override is reused for this key: it is made live again and starts from the built-in
+    // defaults, so nothing from before the reset comes back (the reset's audit entry keeps what it held)
+    const $unset: Partial<Record<keyof StoredTemplateDoc, "">> = {};
+    if (!found.doc) for (const field of OVERRIDE_FIELDS) if (!(field in $set)) $unset[field] = "";
     await collection().updateOne(
       { _id: key },
-      { $set, $setOnInsert: { custom: found.custom, channel: found.kind } },
+      { $set: { ...$set, deletedAt: null, deletedBy: null }, ...(Object.keys($unset).length && { $unset }), $setOnInsert: { custom: found.custom, channel: found.kind } },
       { upsert: true },
     );
     clearMessageTemplateCache(key);
@@ -1461,9 +1469,15 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
     if (!found.custom) {
       throw new HttpError(400, "Built-in system templates cannot be deleted; disable or reset them instead.");
     }
-    await collection().deleteOne({ _id: key, custom: true });
+    // Archived, never hard-deleted (AGENTS.md → Data rules): the record stays, and every reader skips it
+    const now = new Date();
+    const archived = await collection().updateOne(
+      { _id: key, custom: true, deletedAt: null },
+      { $set: { deletedAt: now, deletedBy: res.locals.actor._id, updatedAt: now, updatedBy: res.locals.actor?.name ?? "Admin" } },
+    );
+    if (!archived.matchedCount) throw new HttpError(404, "Message template not found");
     clearMessageTemplateCache(key);
-    await audit(req, "MESSAGE_TEMPLATE_DELETED", "message_template", key);
+    await audit(req, "MESSAGE_TEMPLATE_DELETED", "message_template", key, { name: found.item.name, channel: found.kind });
     res.json(null);
   });
 
@@ -1474,9 +1488,13 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
     if (found.custom) {
       throw new HttpError(400, "Custom templates cannot be reset to a built-in default.");
     }
-    await collection().deleteOne({ _id: key });
+    // The override is archived, not hard-deleted: readers then use the built-in copy. Its content goes into the audit entry.
+    const before = found.doc ? Object.fromEntries(OVERRIDE_FIELDS.filter((field) => found.doc?.[field] !== undefined).map((field) => [field, found.doc?.[field]])) : undefined;
+    if (found.doc) {
+      await collection().updateOne({ _id: key, deletedAt: null }, { $set: { deletedAt: new Date(), deletedBy: res.locals.actor._id } });
+    }
     clearMessageTemplateCache(key);
-    await audit(req, "MESSAGE_TEMPLATE_RESET", "message_template", key);
+    await audit(req, "MESSAGE_TEMPLATE_RESET", "message_template", key, before);
     res.json((await findTemplate(config, key)).item);
   });
 

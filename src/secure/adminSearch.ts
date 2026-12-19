@@ -1,0 +1,225 @@
+import { Router } from "express";
+import { ObjectId, type Filter } from "mongodb";
+import { z } from "zod";
+import type { createAuth, Permission } from "./auth.ts";
+import { HttpError, parse } from "./http.ts";
+import { audit, database, live } from "./store.ts";
+import { text } from "./validation.ts";
+import { limit } from "./rate.ts";
+import { festivalTopic } from "./festivalIntake.ts";
+import { ihweTopic, ihweInbox } from "./ihweIntake.ts";
+import { boeTopic, boeInbox } from "./boeIntake.ts";
+import { ihexTopic, ihexInbox } from "./ihexIntake.ts";
+import { phweTopic, phweInbox } from "./phweIntake.ts";
+import { mbmaTopic, mbmaInbox } from "./mbmaIntake.ts";
+import { ngtFarmsTopic, ngtFarmsInbox } from "./ngtFarmsIntake.ts";
+import { icaTopic, icaInbox } from "./icaIntake.ts";
+import { ssbsTopic, ssbsInbox } from "./ssbsIntake.ts";
+import { aviralGangaTopic, aviralGangaInbox } from "./aviralGangaIntake.ts";
+import { bdweTopic, bdweInbox } from "./bdweIntake.ts";
+
+const categories = ["forms", "donations", "careers", "staff", "content", "media", "system"] as const;
+type Category = typeof categories[number];
+type Row = { _id: ObjectId; [key: string]: unknown };
+export type AdminSearchRecord = {
+  id: string; category: Category; module: string; title: string; detail: string; reference: string;
+  contact: string; status: string; href: string; createdAt?: string;
+};
+const body = z.strictObject({ query: text(3, 120).refine(value => (value.match(/[\p{L}\p{N}]/gu) ?? []).length >= 3), category: z.enum(["all", ...categories]).default("all") });
+const empty = z.strictObject({});
+const LIMIT = 40;
+const TIMEOUT = 2500;
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const str = (value: unknown) => typeof value === "string" ? value.trim().slice(0, 180) : typeof value === "number" && Number.isFinite(value) ? String(value) : "";
+const obj = (value: unknown): Record<string, unknown> => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+const date = (value: unknown) => value instanceof Date && Number.isFinite(value.getTime()) ? value.toISOString() : undefined;
+const idOf = (row: Row) => row._id.toHexString();
+const join = (...values: unknown[]) => values.map(str).filter(Boolean).join(" · ");
+const direct = (path: string, id: string) => `${path}?open=${encodeURIComponent(id)}`;
+const phoneMask = (value: unknown) => { const digits = str(value).replace(/\D/g, ""); return digits.length >= 4 ? "•••• " + digits.slice(-4) : ""; };
+const emailMask = (value: unknown) => { const parts = str(value).split("@"); return parts.length === 2 ? `${parts[0].slice(0, 1)}•••@${parts[1]}` : ""; };
+const contact = (email: unknown, phone: unknown) => join(emailMask(email), phoneMask(phone));
+const isId = (query: string) => /^[a-f\d]{24}$/i.test(query);
+
+const FORMS: Record<string, [Permission, string, string]> = {
+  contact: ["contact.read", "Contact enquiries", "/forms/contact"], csr: ["csr.read", "CSR partnerships", "/forms/csr"],
+  support: ["support.read", "Support requests", "/forms/support"], volunteer: ["volunteer.read", "Volunteers", "/forms/volunteer"],
+  member: ["member.read", "Membership", "/forms/member"], campus: ["campus.read", "Campus engagement", "/forms/campus"],
+  ayush: ["ayush.read", "Ayush Mitra", "/forms/ayush"], ayushProvider: ["ayushProvider.read", "Ayush providers", "/forms/ayushProvider"],
+  tgmy: ["tgmy.read", "TGMY registrations", "/forms/tgmy"], tgmyEnquiry: ["tgmyEnquiry.read", "TGMY enquiries", "/forms/tgmyEnquiry"],
+  tgmyUpdate: ["tgmyUpdate.read", "TGMY updates", "/forms/tgmyUpdate"], kathaUpdate: ["kathaUpdate.read", "Bhagwat Katha updates", "/forms/kathaUpdate"],
+  kathaHosting: ["kathaHosting.read", "Bhagwat Katha hosting", "/forms/kathaHosting"], kathaSewa: ["kathaSewa.read", "Bhagwat Katha sewa", "/forms/kathaSewa"],
+};
+const CONTACT_TOPICS = new Map<string, string>([[festivalTopic, "/film-festival-submissions"], [ihweTopic, ihweInbox], [boeTopic, boeInbox],
+  [ihexTopic, ihexInbox], [phweTopic, phweInbox], [mbmaTopic, mbmaInbox], [ngtFarmsTopic, ngtFarmsInbox], [icaTopic, icaInbox],
+  [ssbsTopic, ssbsInbox], [aviralGangaTopic, aviralGangaInbox], [bdweTopic, bdweInbox]]);
+
+function record(row: Row, category: Category, module: string, title: unknown, href: string,
+  fields: { detail?: unknown; reference?: unknown; email?: unknown; phone?: unknown; status?: unknown } = {}): AdminSearchRecord {
+  return { id: `${category}:${module}:${idOf(row)}`, category, module, title: str(title) || str(fields.reference) || module,
+    detail: str(fields.detail), reference: str(fields.reference), contact: contact(fields.email, fields.phone), status: str(fields.status), href,
+    createdAt: date(row.createdAt ?? row.updatedAt) };
+}
+
+type Fields = { text: string[]; phone?: string[]; email?: string[]; amount?: string };
+function matchFields(query: string, fields: Fields): Filter<Row> | null {
+  const digits = query.replace(/\D/g, "");
+  const phoneQuery = /^\+?[\d\s().-]+$/.test(query) && digits.length >= 4;
+  const completeEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(query);
+  if (completeEmail) {
+    if (!fields.email?.length) return null;
+    return { $or: fields.email.map(field => ({ [field]: new RegExp("^" + escapeRegex(query) + "$", "i") })) };
+  }
+  if (phoneQuery) {
+    const normalized = digits.length === 11 && digits.startsWith("0") ? digits.slice(1) : digits;
+    const pattern = new RegExp(normalized.split("").join("[ .()\\-]{0,3}"));
+    const matches: Filter<Row>[] = (fields.phone ?? []).map(field => ({ [field]: pattern }));
+    // A numeric reference, employee id or postal code can also be searched.
+    if (!query.startsWith("+") && !/[() ]/.test(query)) matches.push(...fields.text.map(field => ({ [field]: new RegExp(escapeRegex(query), "i") })));
+    if (fields.amount && /^\d{4,9}$/.test(query)) matches.push({ [fields.amount]: Number(query) * 100 });
+    return matches.length ? { $or: matches } : null;
+  }
+  const terms = query.split(/\s+/).filter(Boolean).slice(0, 6);
+  const all = [...fields.text, ...(fields.email ?? []), ...(fields.phone ?? [])];
+  if (query.includes("₹") && fields.amount && /^₹\s*\d+(?:\.\d{1,2})?$/.test(query)) return { [fields.amount]: Math.round(Number(query.replace("₹", "")) * 100) };
+  const conditions = terms.map(term => ({ $or: all.map(field => ({ [field]: new RegExp(escapeRegex(term), "i") })) }));
+  if (!conditions.length || !all.length) return null;
+  const matched: Filter<Row> = { $and: conditions };
+  return isId(query) ? { $or: [{ _id: new ObjectId(query) }, matched] } : matched;
+}
+
+async function findRows(collection: string, query: string, fields: Fields, projection: Record<string, 1>, count: number, extra: Filter<Row> = live) {
+  const filter = matchFields(query, fields);
+  if (!filter) return [];
+  return database().collection<Row>(collection).find({ $and: [extra, filter] }, { projection, maxTimeMS: TIMEOUT })
+    .sort({ createdAt: -1, _id: -1 }).limit(count).toArray();
+}
+
+type Source = { category: Category; permissions: Permission[]; run: (query: string, count: number) => Promise<AdminSearchRecord[]> };
+function source(category: Category, permission: Permission, collection: string, fields: Fields, projection: Record<string, 1>, view: (row: Row) => AdminSearchRecord): Source {
+  return { category, permissions: [permission], run: async (query, count) => (await findRows(collection, query, fields, projection, count)).map(view) };
+}
+
+function formsSource(permissions: Permission[]): Source | null {
+  const kinds = Object.entries(FORMS).filter(([, entry]) => permissions.includes(entry[0])).map(([kind]) => kind);
+  if (!kinds.length) return null;
+  return { category: "forms", permissions: kinds.map(kind => FORMS[kind][0]), run: async (query, count) => {
+    const rows = await findRows("ngt_public_intake", query, {
+      text: ["name", "reference", "kind", "status", "data.enquiryType", "data.organisationName", "data.organizationName", "data.institutionName", "data.companyName", "data.farmerName", "data.city", "data.district", "data.state", "data.location", "data.formId", "data.formKey", "data.requestType", "data.service", "data.supportType", "data.preferredMission", "data.project", "data.title", "data.filmTitle", "data.pinCode"],
+      email: ["email", "data.email", "data.workEmail"], phone: ["mobile", "data.mobile", "data.phone", "data.contactNumber", "data.whatsappNumber"],
+    }, { kind: 1, name: 1, reference: 1, email: 1, mobile: 1, status: 1, createdAt: 1, "data.enquiryType": 1, "data.organisationName": 1,
+      "data.institutionName": 1, "data.companyName": 1, "data.city": 1, "data.formId": 1, "data.requestType": 1, "data.service": 1, "data.supportType": 1 }, count, { ...live, kind: { $in: kinds } });
+    return rows.map(row => {
+      const data = obj(row.data), [, label, defaultPath] = FORMS[str(row.kind)];
+      const topic = str(data.enquiryType), special = row.kind === "contact" ? CONTACT_TOPICS.get(topic) : undefined;
+      return record(row, "forms", special ? topic : label, row.name, direct(special ?? defaultPath, idOf(row)), {
+        reference: row.reference, email: row.email, phone: row.mobile, status: row.status,
+        detail: join(special ? data.formId ?? data.requestType : topic, data.organisationName ?? data.institutionName ?? data.companyName, data.city, data.service ?? data.supportType),
+      });
+    });
+  } };
+}
+
+const SOURCES: Source[] = [
+  source("forms", "contact.read", "agritechenquiries", { text: ["contactName", "referenceNumber", "enquiryType", "formKey", "assignedQueue", "status"], email: ["email"], phone: ["mobile"] },
+    { contactName: 1, referenceNumber: 1, enquiryType: 1, email: 1, mobile: 1, status: 1, createdAt: 1 }, row => record(row, "forms", "Agritech Innovate India", row.contactName,
+      `/agritech-innovate-india-submissions?ref=${encodeURIComponent(str(row.referenceNumber))}`, { reference: row.referenceNumber, detail: row.enquiryType, email: row.email, phone: row.mobile, status: row.status })),
+  source("donations", "donation.read", "ngt_donations", { text: ["donorName", "missionTitle", "activityTitle", "missionSlug", "paymentReference", "orderId", "subscriptionId", "status"], email: ["email"], phone: ["phone"], amount: "amountPaise" },
+    { donorName: 1, email: 1, phone: 1, missionTitle: 1, activityTitle: 1, amountPaise: 1, paymentReference: 1, status: 1, createdAt: 1 }, row => record(row, "donations", "Donations", row.donorName, direct("/donations", idOf(row)), {
+      reference: row.paymentReference, detail: join(typeof row.amountPaise === "number" ? `₹${row.amountPaise / 100}` : "", row.missionTitle, row.activityTitle), email: row.email, phone: row.phone,
+      // Payment capture is held in the payments collection, so avoid reporting the order's stale status as payment status.
+    })),
+  source("careers", "career.read", "ngt_career_jobs", { text: ["title", "slug", "jobCode", "department", "company", "location", "designation", "skills", "status"] },
+    { title: 1, jobCode: 1, department: 1, location: 1, status: 1, createdAt: 1 }, row => record(row, "careers", "Job postings", row.title, direct("/job-postings", idOf(row)), { reference: row.jobCode, detail: join(row.department, row.location), status: row.status })),
+  source("staff", "staff.read", "users", { text: ["first_name", "last_name", "username", "employeeId", "status"], email: ["email"], phone: ["mobile"] },
+    { first_name: 1, last_name: 1, employeeId: 1, email: 1, mobile: 1, status: 1, createdAt: 1 }, row => record(row, "staff", "Staff", [str(row.first_name), str(row.last_name)].filter(Boolean).join(" "), direct("/staff", idOf(row)), { reference: row.employeeId, email: row.email, phone: row.mobile, status: row.status })),
+  source("system", "role.read", "staff_roles", { text: ["name", "slug", "description", "status"] }, { name: 1, slug: 1, status: 1, createdAt: 1 },
+    row => record(row, "system", "Roles & permissions", row.name, direct("/roles", idOf(row)), { reference: row.slug, status: row.status })),
+  source("content", "content.read", "blogs", { text: ["title", "slug", "author", "category", "tags"] }, { title: 1, slug: 1, author: 1, category: 1, status: 1, createdAt: 1 },
+    row => record(row, "content", "Blogs & insights", row.title, direct("/blogs", idOf(row)), { reference: row.slug, detail: join(row.category, row.author), status: row.status })),
+  source("content", "content.read", "faqs", { text: ["question", "slug", "category", "subCategory", "shortAnswer"] }, { question: 1, category: 1, subCategory: 1, status: 1, createdAt: 1 },
+    row => record(row, "content", "FAQs", row.question, direct("/faqs", idOf(row)), { detail: join(row.category, row.subCategory), status: row.status })),
+  source("content", "content.read", "ngt_site_pages", { text: ["key", "title", "path", "seo.metaTitle", "seo.metaDescription"] }, { key: 1, title: 1, path: 1, updatedAt: 1 },
+    row => record(row, "content", "Pages & CMS", row.title ?? row.key, `/pages?record=${encodeURIComponent(str(row.key))}`, { reference: row.path })),
+  source("media", "media.read", "ngt_media_posts", { text: ["title", "rawTitle", "sourceName", "author", "section", "status", "summary", "url", "videoId"] },
+    { title: 1, sourceName: 1, status: 1, section: 1, createdAt: 1 }, row => record(row, "media", "Media feed", row.title, direct("/media-feed", idOf(row)), { detail: join(row.sourceName, row.section), status: row.status })),
+  source("system", "audit.read", "ngt_audit_events", { text: ["action", "entityType", "entityId", "userId"] }, { action: 1, entityType: 1, entityId: 1, at: 1 },
+    row => record({ ...row, createdAt: row.at }, "system", "Audit history", row.action, direct("/audit-log", idOf(row)), { reference: row.entityId, detail: row.entityType })),
+];
+
+// The receipt/payment id belongs to a donation. Always join back to a live donation before exposing it.
+const paymentSource: Source = { category: "donations", permissions: ["donation.read"], run: async (query, count) => {
+  const filter = matchFields(query, { text: ["receipt", "_id", "kind"], amount: "amountPaise" });
+  if (!filter) return [];
+  const rows = await database().collection<Row>("ngt_donation_payments").aggregate<Row & { donation: Row }>([
+    { $match: filter }, { $sort: { capturedAt: -1 } }, { $limit: count * 2 },
+    { $lookup: { from: "ngt_donations", localField: "donationId", foreignField: "_id", as: "donation", pipeline: [{ $match: live }, { $project: { donorName: 1, missionTitle: 1, email: 1, phone: 1 } }] } },
+    { $unwind: "$donation" }, { $limit: count }, { $project: { receipt: 1, amountPaise: 1, refundedAt: 1, capturedAt: 1, donation: 1 } },
+  ], { maxTimeMS: TIMEOUT }).toArray();
+  return rows.map(row => ({ ...record({ ...row, _id: row.donation._id, createdAt: row.capturedAt }, "donations", "Payment receipts", row.donation.donorName,
+    direct("/donations", idOf(row.donation)), { reference: row.receipt, detail: join(typeof row.amountPaise === "number" ? `₹${row.amountPaise / 100}` : "", row.donation.missionTitle),
+      email: row.donation.email, phone: row.donation.phone, status: row.refundedAt ? "REFUNDED" : "PAID" }), id: `payment:${String(row._id)}` }));
+} };
+
+const careerSource: Source = { category: "careers", permissions: ["career.read"], run: async (query, count) => {
+  const people = await findRows("ngt_career_candidates", query, { text: ["name", "location", "currentCompany", "currentDesignation", "skills", "educationDetails.institute"],
+    email: ["email"], phone: ["phone", "phones", "verifiedPhone"] }, { name: 1, email: 1, phone: 1, verifiedPhone: 1, currentCompany: 1, location: 1 }, count * 2);
+  const ids = people.map(row => row._id);
+  const directFilter = matchFields(query, { text: ["applicationId", "status", "hrStatus", "candidateSnapshot.name", "candidateSnapshot.currentCompany", "candidateSnapshot.location"],
+    email: ["candidateSnapshot.email"], phone: ["candidateSnapshot.phone", "candidateSnapshot.verifiedPhone", "candidateSnapshot.phones"] });
+  const matches = [...(directFilter ? [directFilter] : []), ...(ids.length ? [{ candidateId: { $in: ids } }] : [])];
+  if (!matches.length) return [];
+  const apps = await database().collection<Row>("ngt_career_applications").find({ ...live, $or: matches }, { projection: {
+    applicationId: 1, candidateId: 1, jobId: 1, status: 1, hrStatus: 1, createdAt: 1, "candidateSnapshot.name": 1, "candidateSnapshot.email": 1, "candidateSnapshot.phone": 1,
+  }, maxTimeMS: TIMEOUT }).sort({ createdAt: -1 }).limit(count * 2).toArray();
+  const linkedIds = apps.flatMap(row => row.candidateId instanceof ObjectId ? [row.candidateId] : []);
+  const completed = ids.length ? await database().collection<Row>("ngt_career_analyses").find({ candidateId: { $in: ids }, status: "COMPLETED" },
+    { projection: { candidateId: 1, jobId: 1, createdAt: 1 }, maxTimeMS: TIMEOUT }).sort({ createdAt: -1 }).limit(count * 2).toArray() : [];
+  const [appPeople, jobRows] = await Promise.all([
+    database().collection<Row>("ngt_career_candidates").find({ ...live, _id: { $in: linkedIds } }, { projection: { name: 1, email: 1, phone: 1, verifiedPhone: 1, currentCompany: 1 }, maxTimeMS: TIMEOUT }).toArray(),
+    database().collection<Row>("ngt_career_jobs").find({ _id: { $in: [...apps, ...completed].flatMap(row => row.jobId instanceof ObjectId ? [row.jobId] : []) } }, { projection: { title: 1 }, maxTimeMS: TIMEOUT }).toArray(),
+  ]);
+  const personById = new Map([...people, ...appPeople].map(row => [idOf(row), row]));
+  const jobById = new Map(jobRows.map(row => [idOf(row), row]));
+  const seen = new Set<string>();
+  return [...apps, ...completed].flatMap(row => {
+    const key = `${String(row.candidateId)}:${String(row.jobId)}`;
+    if (seen.has(key)) return [];
+    seen.add(key);
+    const candidate = personById.get(String(row.candidateId));
+    // Archived candidates and raw, unreviewed CV uploads are not part of the searchable board.
+    if (!candidate) return [];
+    const ref = str(row.applicationId) || idOf(row);
+    return [record(row, "careers", row.applicationId ? "Career applications" : "Candidate CVs", candidate.name, direct("/applications-ai-response", ref), {
+      reference: ref, detail: join(jobById.get(String(row.jobId))?.title, candidate.currentCompany), email: candidate.email, phone: candidate.verifiedPhone ?? candidate.phone, status: row.status ?? "CV_UPLOADED",
+    })];
+  }).slice(0, count);
+} };
+
+export function createAdminSearch(auth: ReturnType<typeof createAuth>) {
+  const router = Router();
+  // This endpoint spans existing modules; the actor's current read permissions are checked for every source.
+  router.post("/admin/search", auth.authenticate, async (req, res) => {
+    parse(empty, req.query);
+    const { query, category } = parse(body, req.body);
+    const permissions = res.locals.permissions as Permission[];
+    const intake = formsSource(permissions);
+    const sources = [...(intake ? [intake] : []), ...SOURCES, paymentSource, careerSource]
+      .filter(source => source.permissions.every(permission => permissions.includes(permission)) && (category === "all" || source.category === category));
+    if (!sources.length) throw new HttpError(403, "No searchable records are available for this role");
+    for (const source of sources) for (const permission of source.permissions) auth.checkPermission(res, permission);
+    await limit(req, "admin-global-search", res.locals.actor._id.toHexString(), 50, 60_000);
+    const perSource = category === "all" ? 9 : 25;
+    const settled = await Promise.allSettled(sources.map(source => source.run(query, perSource)));
+    const complete = settled.filter((result): result is PromiseFulfilledResult<AdminSearchRecord[]> => result.status === "fulfilled");
+    if (!complete.length) throw new HttpError(503, "Record search is temporarily unavailable");
+    const rows = complete.flatMap(result => result.value);
+    const exact = (row: AdminSearchRecord) => Number(row.reference.toLowerCase() === query.toLowerCase()) * 3 + Number(row.title.toLowerCase() === query.toLowerCase());
+    const results = rows.sort((a, b) => exact(b) - exact(a) || (b.createdAt ?? "").localeCompare(a.createdAt ?? "")).slice(0, LIMIT);
+    const limited = rows.length > LIMIT || complete.some(result => result.value.length >= perSource);
+    // Queries can be names, phone numbers and email addresses. The audit contains only category and result counts.
+    await audit(req, "ADMIN_GLOBAL_SEARCH", "admin_search", undefined, undefined, { category, resultCount: results.length, partial: complete.length !== settled.length });
+    res.json({ results, limited, partial: complete.length !== settled.length });
+  });
+  return router;
+}

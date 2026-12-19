@@ -1,3 +1,5 @@
+import type { ObjectId } from "mongodb";
+
 export interface TemplateVariable {
   name: string;
   label: string;
@@ -78,6 +80,9 @@ export type StoredTemplateDoc = {
   opusBody?: string | null;
   updatedAt?: Date | null;
   updatedBy?: string | null;
+  /** Archived: a deleted custom template, or a built-in override that was reset. Readers skip it; it is never hard-deleted. */
+  deletedAt?: Date | null;
+  deletedBy?: ObjectId | null;
 };
 
 export type TemplateOverride = {

@@ -13,7 +13,7 @@ import { loadConfig } from "../src/secure/env.ts";
 import { formIndexes } from "../src/secure/forms.ts";
 import { hmac } from "../src/secure/donations.ts";
 import { newTotp, packSecret, randomToken, unpackSecret } from "../src/secure/crypto.ts";
-import { secureIndexes, sessions, staff } from "../src/secure/store.ts";
+import { roles, secureIndexes, sessions, staff } from "../src/secure/store.ts";
 // @ts-expect-error The Express entry point is JavaScript.
 import { createApp } from "../server.js";
 
@@ -40,6 +40,8 @@ let api: string;
 let token: string;
 let limitedToken: string;
 let staleToken: string;
+let contactDeskToken: string;
+let donationDeskToken: string;
 
 before(async () => {
   memory = await MongoMemoryServer.create({ binary: { version: process.env.MONGOMS_VERSION || "8.0.10" } });
@@ -59,10 +61,13 @@ before(async () => {
       expiresIn: 120,
     });
   };
-  const sign = async (superAdmin: boolean, username: string) => {
+  const sign = async (superAdmin: boolean, username: string, permissionIds?: string[]) => {
     const staffId = new ObjectId(),
+      roleId = new ObjectId(),
       now = new Date();
+    if (permissionIds) await roles().insertOne({ _id: roleId, name: "Role " + username, slug: "ROLE_" + roleId.toHexString(), status: "ACTIVE", createdAt: now, version: 0, permissionIds } as never);
     await staff().insertOne({
+      ...(permissionIds && { roleId }),
       _id: staffId,
       first_name: "Sankalp",
       last_name: "Desk",
@@ -82,6 +87,9 @@ before(async () => {
   limitedToken = (await sign(false, "ssbs-no-role")).token;
   // The same staff member signed in, but without a recent authenticator code (the viewPan step-up)
   staleToken = await session(desk.staffId, false);
+  // The SSBS inbox team (contact) and the donation team: only the donation team may open a full PAN
+  contactDeskToken = (await sign(false, "ssbs-contact-desk", ["contact.read", "contact.update"])).token;
+  donationDeskToken = (await sign(false, "ssbs-donation-desk", ["donation.manage"])).token;
   server = await new Promise(resolve => {
     const running = createApp(config).listen(0, "127.0.0.1", () => resolve(running));
   });
@@ -298,7 +306,7 @@ test("Donation Interest: PAN is required above INR 2,100, refused at or below it
   assert.equal(await intake().countDocuments({ reference }), 1);
 });
 
-test("the full PAN opens only for staff who can act on requests, with the step-up code, one audited reveal at a time", async () => {
+test("the full PAN opens only for the donation team, with the step-up code, one audited reveal at a time", async () => {
   const withPan = (await (await submit("donation", { ...valid.donation, amount: "5000", pan: testPan })).json()).data.reference;
   const withoutPan = (await (await submit("donation", valid.donation)).json()).data.reference;
   const id = (await intake().findOne({ reference: withPan }))!._id.toHexString();
@@ -316,6 +324,9 @@ test("the full PAN opens only for staff who can act on requests, with the step-u
   const url = api + "/admin/swachh-swasth-bharat/submissions/" + id + "/pan";
   assert.equal((await fetch(url, { method: "POST", headers: { Origin: adminOrigin, "Content-Type": "application/json" }, body: "{}" })).status, 401);
   assert.equal((await reveal(id, limitedToken)).status, 403);
+  // The inbox team can read and update the request, but not open the PAN
+  assert.equal((await admin("/forms/admin/contact/" + id, "GET", undefined, contactDeskToken)).status, 200);
+  assert.equal((await reveal(id, contactDeskToken)).status, 403);
   const stale = await reveal(id, staleToken);
   assert.equal(stale.status, 403);
   assert.match((await stale.json()).message, /Fresh authenticator code required/);
@@ -329,6 +340,11 @@ test("the full PAN opens only for staff who can act on requests, with the step-u
   assert.equal(opened.status, 200);
   assert.equal(opened.headers.get("cache-control"), "no-store");
   assert.equal((await opened.json()).data.pan, testPan);
+  // The donation team can
+  const byDonationDesk = await reveal(id, donationDeskToken);
+  assert.equal(byDonationDesk.status, 200);
+  assert.equal((await byDonationDesk.json()).data.pan, testPan);
+  assert.equal(await audits().countDocuments({ action: "SSBS_PAN_VIEWED", entityId: id }), 2, "each reveal is audited");
   const entry = (await audits().findOne({ action: "SSBS_PAN_VIEWED", entityId: id }))!;
   assert.ok(entry.userId, "the reveal names the staff member");
   assert.deepEqual(entry.after, { reference: withPan });

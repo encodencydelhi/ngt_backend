@@ -37,6 +37,7 @@ import { careerIndexes } from "./src/secure/careers/store.ts";
 import { createIpLimits, ipBlockGuard, ipLimitIndexes } from "./src/secure/ipLimits.ts";
 import { createMedia } from "./src/secure/media/routes.ts";
 import { createNotifications, notificationIndexes } from "./src/secure/notifications.ts";
+import { createAdminSearch } from "./src/secure/adminSearch.ts";
 import { mediaIndexes, warmPosts } from "./src/secure/media/store.ts";
 import { startMediaFeedSchedule } from "./src/secure/media/sync.ts";
 import { ip, limit } from "./src/secure/rate.ts";
@@ -147,6 +148,7 @@ export function createApp(config, deps = {}) {
   // Media & Press: website feed, visitor counts and Admin → Media Feed (media.* permissions)
   app.use("/api/v1", createMedia(config, auth).router);
   app.use("/api/v1", createNotifications(auth).router);
+  app.use("/api/v1", createAdminSearch(auth));
   app.use("/api/v1", deliveryWebhooks.unsubRouter);
   app.use("/api/v1", createEventTemplateRoutes(auth));
   app.use("/api/v1", createMessageTemplateRoutes(config, auth));
