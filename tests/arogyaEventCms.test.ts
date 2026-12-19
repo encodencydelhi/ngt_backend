@@ -1,3 +1,10 @@
+import { initialBdweDelivery } from "../src/secure/bdweNotifications.ts";
+import { initialAgDelivery } from "../src/secure/aviralGangaNotifications.ts";
+import { initialMbmaDelivery } from "../src/secure/mbmaNotifications.ts";
+import { initialNgtFarmsDelivery } from "../src/secure/ngtFarmsNotifications.ts";
+import { initialPhweDelivery } from "../src/secure/phweNotifications.ts";
+import { initialIhexDelivery } from "../src/secure/ihexNotifications.ts";
+import { initialBoeDelivery } from "../src/secure/boeNotifications.ts";
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
@@ -9,10 +16,20 @@ import nodemailer from "nodemailer";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { loadConfig } from "../src/secure/env.ts";
 import { hashPassword, newTotp, packSecret } from "../src/secure/crypto.ts";
-import { formIndexes } from "../src/secure/forms.ts";
+import { createForms, formIndexes } from "../src/secure/forms.ts";
+import { agritechIndexes, processAgritechEmail } from "../src/secure/agritech.ts";
+import { editorialIndexes } from "../src/secure/editorial.ts";
+import { fetchMediaLink } from "../src/secure/media/links.ts";
+import agriForms from "../src/secure/agritechForms.json" with { type: "json" };
+import { createAuth } from "../src/secure/auth.ts";
+import { sanitizeRichHtml } from "../src/secure/richHtml.ts";
+import { ipBlockGuard, ipLimitIndexes } from "../src/secure/ipLimits.ts";
+import express from "express";
+// @ts-expect-error The existing Agritech mailer is JavaScript.
+import { buildStaffAgritechEmail } from "../src/utils/agritechMailer.js";
 import { eventMessageList, festivalTeamAlert, sampleEventMessage } from "../src/secure/eventMessages.ts";
 import { renderEmail } from "../src/secure/emailLayout.ts";
-import { sessions, staff } from "../src/secure/store.ts";
+import { audits, roles, sessions, staff } from "../src/secure/store.ts";
 // @ts-expect-error The Express entry point is JavaScript.
 import { createApp } from "../server.js";
 
@@ -23,6 +40,8 @@ const endpoint = "/site-pages/" + key;
 const origin = "http://localhost:3003";
 const tokenKey = randomBytes(32).toString("hex");
 const config = loadConfig({
+  WEBSITE_URL: "https://site.example.test",
+  WEBSITE_URL_LOCAL: "http://preview.example.test:4100",
   NODE_ENV: "test", HOST: "127.0.0.1", PORT: "8000", MONGO_URL: "mongodb://localhost/unused",
   ADMIN_ORIGIN: origin, CORS_ORIGINS: origin, TRUST_PROXY: "127.0.0.1", COOKIE_NAME: "ngt-arogya-test",
   COOKIE_SECURE: "false", COOKIE_SAME_SITE: "strict", ACCESS_TOKEN_KEY: tokenKey,
@@ -38,7 +57,7 @@ const pages = () => mongoose.connection.db!.collection("ngt_site_pages");
 before(async () => {
   memory = await MongoMemoryServer.create({ binary: { version: process.env.MONGOMS_VERSION || "8.0.10" } });
   await mongoose.connect(memory.getUri("ngt_arogya_test"));
-  await formIndexes();
+  await Promise.all([formIndexes(), agritechIndexes(), editorialIndexes()]);
   const staffId = new ObjectId();
   const sessionId = new ObjectId();
   const now = new Date();
@@ -75,7 +94,7 @@ function admin(path: string, method = "GET", body?: unknown) {
   });
 }
 
-test("seeds and migrates the event, preserves admin edits and serves the new page definition", async () => {
+test("reads defaults and migrations without writes, preserves admin edits and serves the new page definition", async () => {
   const seeded = await fetch(api + endpoint);
   assert.equal(seeded.status, 200);
   const { data } = await seeded.json();
@@ -83,6 +102,8 @@ test("seeds and migrates the event, preserves admin edits and serves the new pag
   assert.equal(data.sections.hero.upcomingDates, "19–21 August 2027");
   assert.equal(data.sections.galleryRecap.items.length, 5);
   assert.equal(data.sections.faq.items.length, 10);
+  assert.equal(await pages().findOne({ key }), null);
+  assert.equal((await admin(endpoint + "/section/hero", "PUT", data.sections.hero)).status, 200);
   assert.deepEqual((await pages().findOne({ key }))?.sections, data.sections);
 
   const previousHero = {
@@ -106,6 +127,7 @@ test("seeds and migrates the event, preserves admin edits and serves the new pag
   const { data: reread } = await (await fetch(api + endpoint)).json();
   assert.deepEqual(reread.sections, migrated.sections);
   assert.equal(reread.updatedAt, migrated.updatedAt);
+  assert.equal((await pages().findOne({ key }))?.sections.hero.upcomingDates, previousHero.upcomingDates);
 });
 
 test("saves CMS content and SEO, validates administrator requests and resets to the supplied website content", async () => {
@@ -394,4 +416,333 @@ test("the festival desk alert carries the entry details but no contact details o
   assert.match(letter.subject, /New Arogya Film Festival film submission \| NGT-ENQ-TEST/);
   for (const value of ["Film test", "Documentary", "4.5 minutes", "QA-FILM-2027", "https://admin.example.test/film-festival-submissions?open=1"]) assert.ok(all.includes(value), value);
   for (const secret of ["filmmaker@example.test", "9123456789", "Festival Tester", "vimeo.com"]) assert.ok(!all.includes(secret), secret);
+});
+
+
+test("all CMS pages hide private drafts and SEO, with previews restricted to authorized editors", async () => {
+  const path = "/site-pages/missions";
+  const before = await pages().countDocuments();
+  const { data: original } = await (await fetch(api + path)).json();
+  assert.ok(Object.keys(original.sections).length > 0);
+  assert.equal((await admin("/site-pages")).status, 200);
+  assert.equal(await pages().countDocuments(), before);
+  assert.equal(await pages().findOne({ key: "missions" }), null);
+  assert.equal((await admin(path + "/publish", "PUT", { status: "Draft", visibility: "Private" })).status, 200);
+  const hidden = await (await fetch(api + path)).json();
+  assert.deepEqual(hidden.data.sections, {});
+  assert.equal(hidden.data.updatedBy, undefined);
+  assert.equal(hidden.data.definition, undefined);
+  const forged = await (await fetch(api + path, { headers: { Authorization: "Bearer invalid" } })).json();
+  assert.deepEqual(forged.data.sections, {});
+  assert.equal((await fetch(api + "/seo/page/" + encodeURIComponent(original.path))).status, 404);
+  assert.equal((await admin("/seo/page/" + encodeURIComponent(original.path))).status, 200);
+  const { data: preview } = await (await admin(path)).json();
+  assert.deepEqual(preview.sections, original.sections);
+  assert.ok(preview.updatedBy);
+  assert.equal((await admin(path + "/publish", "PUT", { status: "Published", visibility: "Public" })).status, 200);
+  const published = await (await fetch(api + path)).json();
+  assert.deepEqual(published.data.sections, original.sections);
+  assert.equal(published.data.updatedBy, undefined);
+});
+
+test("About GET never seeds content, saves sanitized rich text and restricts unpublished previews", async () => {
+  const about = mongoose.connection.db!.collection("aboutpages");
+  const before = await about.countDocuments();
+  const response = await fetch(api + "/about-page");
+  assert.equal(response.status, 200);
+  assert.equal(await about.countDocuments(), before);
+  const content = '<strong>Safe message</strong><img src="javascript:alert(1)" onerror="bad()"><script>bad()</script>';
+  const saved = await admin("/about-page/section/chairmansMessage", "PUT", { paragraphs: [content] });
+  assert.equal(saved.status, 200, await saved.clone().text());
+  const data = (await saved.json()).data;
+  assert.deepEqual(data.chairmansMessage.paragraphs, ["<strong>Safe message</strong>"]);
+  assert.equal(await about.countDocuments(), before + 1);
+  assert.equal((await admin("/about-page/publish", "PUT", { status: "Draft", visibility: "Private" })).status, 200);
+  const hidden = (await (await fetch(api + "/about-page")).json()).data;
+  assert.equal(hidden.chairmansMessage, undefined);
+  assert.equal(hidden.publish.status, "Draft");
+  assert.equal((await fetch(api + "/seo/page/" + encodeURIComponent("/about"))).status, 404);
+  const preview = (await (await admin("/about-page")).json()).data;
+  assert.deepEqual(preview.chairmansMessage.paragraphs, ["<strong>Safe message</strong>"]);
+  assert.equal((await admin("/about-page/publish", "PUT", { status: "Published", visibility: "Public" })).status, 200);
+  const publicPage = (await (await fetch(api + "/about-page")).json()).data;
+  assert.deepEqual(publicPage.chairmansMessage.paragraphs, ["<strong>Safe message</strong>"]);
+  assert.equal(publicPage.updated_by, undefined);
+  assert.equal((await admin("/about-page/section/whoWeAre", "PUT", { cta: { label: "Bad", href: "javascript:bad()" } })).status, 400);
+  const invalidSeo = await admin("/seo/not-a-valid-id", "PUT", { metaTitle: "Anything" });
+  assert.equal(invalidSeo.status, 400);
+  assert.equal((await invalidSeo.json()).message, "Invalid SEO record ID");
+  const invalidBody = await admin("/seo/create", "POST", { page_path: { invalid: true } });
+  assert.equal(invalidBody.status, 400);
+});
+
+test("rich HTML preserves formatting and removes active markup, encoded schemes and unsafe attributes", async () => {
+  const input = '<p style="text-align:center;background:url(x)"><strong>Safe</strong><a href="jav&#x61;script:bad()">Link</a>' +
+    '<a href="https://example.test/path" target="_blank" onclick="bad()">Good</a><svg><script>bad()</script></svg>' +
+    '<img src="data:image/svg+xml,bad" onerror="bad()"><iframe src="https://example.test/evil"></iframe>' +
+    '<div id="clobber" onmouseover="bad()">Text</div>';
+  const output = sanitizeRichHtml(input);
+  assert.match(output, /<strong>Safe<\/strong>/);
+  assert.match(output, /href="https:\/\/example.test\/path" target="_blank" rel="noopener noreferrer"/);
+  assert.doesNotMatch(output, /javascript|onclick|onerror|onmouseover|<svg|<script|data:image|<iframe|background|id=/i);
+  assert.equal(sanitizeRichHtml(output), output);
+  assert.equal(sanitizeRichHtml('<table><tr><td colspan="2">Cell</td></tr></table>'), '<table><tbody><tr><td colspan="2">Cell</td></tr></tbody></table>');
+  const blogs = mongoose.connection.db!.collection("blogs");
+  const id = new ObjectId();
+  await blogs.insertOne({ _id: id, title: "Security fixture", slug: "security-fixture", status: "Active", description: input });
+  const publicBlog = (await (await fetch(api + "/blog")).json()).data.find((row: { _id: string }) => row._id === id.toHexString());
+  assert.equal(publicBlog.description, output);
+  assert.equal((await blogs.findOne({ _id: id }))?.description, input);
+});
+
+test("IP blocks count unsuccessful submissions and cannot be evaded by case or parallel requests", async () => {
+  await ipLimitIndexes();
+  const app = express();
+  app.use(ipBlockGuard({ ...config, NODE_ENV: "production" }));
+  app.post("/api/v1/contact-enquiry", (_req, res) => res.sendStatus(400));
+  app.post("/api/v1/aviral-ganga/submissions", (_req, res) => res.sendStatus(400));
+  const instance = await new Promise<ReturnType<typeof app.listen>>(resolve => {
+    const running = app.listen(0, "127.0.0.1", () => resolve(running));
+  });
+  try {
+    const address = instance.address();
+    assert.ok(address && typeof address !== "string");
+    const url = `http://127.0.0.1:${address.port}/api/v1`;
+    for (let attempt = 0; attempt < 5; attempt++) assert.equal((await fetch(url + "/contact-enquiry", { method: "POST" })).status, 400);
+    assert.equal((await fetch(url + "/CONTACT-ENQUIRY", { method: "POST" })).status, 429);
+    const counts = mongoose.connection.db!.collection("ngt_ip_attempts");
+    assert.equal(await counts.countDocuments({ api: "contact-enquiry" }), 6);
+    const parallel = await Promise.all(Array.from({ length: 20 }, () => fetch(url + "/aviral-ganga/submissions", { method: "POST" })));
+    assert.ok(parallel.filter(result => result.status === 400).length <= 15);
+    assert.ok(parallel.some(result => result.status === 429));
+    assert.equal(await counts.countDocuments({ api: "aviral-ganga" }), 20);
+    assert.equal(await mongoose.connection.db!.collection("ngt_ip_blocks").countDocuments({ api: "aviral-ganga", isBlock: true }), 1);
+  } finally {
+    instance.close();
+  }
+});
+
+test("CAPTCHA fails closed when an unconfigured production service receives a form", async () => {
+  const production = { ...config, NODE_ENV: "production" as const, TURNSTILE_SECRET: undefined };
+  const intake = createForms(production, createAuth(production));
+  // A missing secret fails before inspecting the request or calling an external provider.
+  await assert.rejects(intake.captcha({} as Parameters<typeof intake.captcha>[0], "contact"), { status: 503 });
+});
+
+
+test("generated emails and SEO use the configured deployment and preview origins", async () => {
+  const staffEmail = buildStaffAgritechEmail({ formKey: "visitor", referenceNumber: "AGRI-TEST-1", contactName: "Test", email: "test@example.test" }, "https://admin.example.test");
+  assert.match(staffEmail.html, /https:\/\/admin\.example\.test\/agritech-innovate-india-submissions\?ref=AGRI-TEST-1/);
+  assert.doesNotMatch(staffEmail.html, /localhost|test@example\.test/);
+  for (const [envType, expected] of [["live", config.WEBSITE_URL], ["local", config.WEBSITE_URL_LOCAL]] as const) {
+    const response = await admin("/seo/generate", "POST", { page: "missions", envType });
+    assert.equal(response.status, 200, await response.clone().text());
+    const { data } = await response.json();
+    assert.equal(data.canonicalUrl, expected + "/activities/missions");
+    assert.equal(JSON.parse(data.schemaMarkup).publisher.url, config.WEBSITE_URL);
+  }
+});
+
+
+async function limitedStaff(permissionIds: string[]) {
+  const staffId = new ObjectId(), roleId = new ObjectId(), sid = new ObjectId(), now = new Date();
+  const until = new Date(now.getTime() + 120_000);
+  await roles().insertOne({ _id: roleId, name: "Restricted test staff", slug: roleId.toHexString(),
+    permissionIds, status: "ACTIVE", createdAt: now, version: 0 });
+  await staff().insertOne({
+    _id: staffId, roleId, first_name: "Test", last_name: "Staff", username: staffId.toHexString(),
+    email: staffId.toHexString() + "@example.test", mobile: "+919123456710", password: "unused",
+    status: "Active", encryptedTotp: packSecret(newTotp(), config.DATA_ENCRYPTION_KEY, staffId.toHexString()), createdAt: now,
+  });
+  await sessions().insertOne({ _id: sid, staffId, credentialVersion: 0, createdAt: now, digest: randomBytes(32).toString("hex"),
+    expiresAt: until, idleUntil: until, freshUntil: until });
+  return jwt.sign({ sid: sid.toHexString() }, Buffer.from(tokenKey, "hex"), {
+    subject: staffId.toHexString(), algorithm: "HS256", issuer: "ngt-staff", audience: "ngt-admin", expiresIn: 120,
+  });
+}
+
+test("Agritech saves distinct concurrent references, validates statuses and preserves archived records", async () => {
+  const route = "/agritech-enquiries";
+  const records = mongoose.connection.db!.collection("agritechenquiries");
+  const year = new Date().getUTCFullYear();
+  const legacyId = new ObjectId();
+  await records.insertOne({ _id: legacyId, referenceNumber: "AGRI-ENQ-" + year + "-9999", contactName: "Imported Record",
+    status: "New", enquiryType: "General Enquiry", createdAt: new Date(), fields: {} });
+  const tickets = await Promise.all(Array.from({ length: 6 }, async () => {
+    const response = await fetch(api + "/forms/contact/ticket", { headers: { Origin: origin } });
+    assert.equal(response.status, 200);
+    return (await response.json()).formTicket as string;
+  }));
+  await setTimeout(3100);
+  const fields = { full_name: "Asha Rao", email_address: "asha@example.test", mobile_number: "+91 9876543210",
+    country: "India", subject: "General enquiry", enquiry_type: "General", message: "I would like to attend." };
+  const submit = (index: number, body: FormData | object) => {
+    const headers = new Headers({ Origin: origin, "X-Form-Ticket": tickets[index] });
+    if (!(body instanceof FormData)) headers.set("Content-Type", "application/json");
+    return fetch(api + route + "/create", { method: "POST", headers, body: body instanceof FormData ? body : JSON.stringify(body) });
+  };
+  const input = { formKey: "general", fields, consent: true };
+  const invalid = await submit(0, { ...input, fields: { ...fields, country: "Unlisted country" } });
+  assert.equal(invalid.status, 400);
+  const successful = await Promise.all([0, 1, 2, 3].map(index => submit(index, input)));
+  const refs = await Promise.all(successful.map(async response => {
+    assert.equal(response.status, 201, await response.clone().text());
+    return (await response.json()).data.referenceNumber as string;
+  }));
+  assert.equal(new Set(refs).size, 4);
+  assert.ok(refs.every(ref => Number(ref.split("-").at(-1)) > 9999));
+  const retry = await submit(0, input);
+  assert.equal(retry.status, 200);
+  assert.equal((await retry.json()).data.referenceNumber, refs[0]);
+
+  const fileForm = agriForms.find(form => form.fields.some(field => field.type === "file"))!;
+  const values = Object.fromEntries(fileForm.fields.filter(field => field.required && !["checkbox", "file"].includes(field.type)).map(field => [
+    field.key, field.type === "email" ? "asha@example.test" : field.type === "tel" ? "+91 9876543210"
+      : field.type === "select" ? field.options[0] : field.type === "url" ? "https://example.test"
+        : field.type === "number" ? "2" : "Asha Rao",
+  ]));
+  const form = new FormData();
+  form.append("payload", JSON.stringify({ formKey: fileForm.key, fields: values, consent: true }));
+  const { default: sharp } = await import("sharp");
+  const fixture = await sharp({ create: { width: 10, height: 10, channels: 3, background: "white" } }).png().toBuffer();
+  form.append("attachment", new Blob([new Uint8Array(fixture)], { type: "image/png" }), "fixture.png");
+  const uploaded = await submit(4, form);
+  assert.equal(uploaded.status, 201, await uploaded.clone().text());
+  const attachmentRecord = await records.findOne({ referenceNumber: (await uploaded.json()).data.referenceNumber });
+  assert.ok(attachmentRecord?.attachment.encrypted);
+  const attachment = route + "/" + attachmentRecord!._id + "/attachment";
+  assert.equal((await fetch(api + attachment, { method: "POST" })).status, 401);
+  const downloaded = await admin(attachment, "POST");
+  assert.equal(downloaded.status, 200);
+  assert.equal(downloaded.headers.get("content-type"), "image/webp");
+
+  assert.equal((await fetch(api + route)).status, 401);
+  const page = await admin(route + "?limit=2");
+  const list = await page.json();
+  assert.equal(list.data.length, 2);
+  assert.equal(list.total, 6);
+  assert.ok(list.data.every((row: Record<string, unknown>) => !("attachment" in row) && !("ticketHash" in row)));
+  const path = route + "/" + legacyId;
+  assert.equal((await admin(path, "PUT", { status: "Made up" })).status, 400);
+  assert.equal((await admin(path, "PUT", { status: "Contacted" })).status, 200);
+  assert.equal((await admin(path, "DELETE")).status, 404);
+  assert.equal((await admin(path + "/archive", "POST")).status, 204);
+  assert.ok((await records.findOne({ _id: legacyId }))?.deletedAt instanceof Date);
+  assert.equal((await (await admin(route + "?archived=true")).json()).total, 1);
+  assert.equal((await admin(path + "/restore", "POST")).status, 204);
+  const viewer = await limitedStaff(["contact.read"]);
+  const exportPath = route + "/export";
+  assert.equal((await fetch(api + exportPath, { headers: { Authorization: "Bearer " + viewer } })).status, 403);
+  await records.updateOne({ _id: legacyId }, { $set: { contactName: "=Legacy value" } });
+  const csv = await admin(exportPath);
+  assert.equal(csv.status, 200);
+  assert.match(await csv.text(), /"'=Legacy value"/);
+  const trail = await audits().find({ entityId: legacyId.toHexString() }).toArray();
+  for (const action of ["AGRITECH_STATUS_UPDATED", "AGRITECH_ARCHIVED", "AGRITECH_RESTORED"]) {
+    assert.ok(trail.some(row => row.action === action), action);
+  }
+});
+
+test("Agritech returns a receipt before email and claims each pending delivery once", async (t) => {
+  const smtp = { ...config, SMTP_HOST: "smtp.example.test", SMTP_FROM: "forms@example.test",
+    AGRITECH_TEAM_EMAIL: "agritech@example.test" };
+  const instance = await new Promise<typeof server>(resolve => {
+    const running = createApp(smtp).listen(0, "127.0.0.1", () => resolve(running));
+  });
+  t.after(() => instance.close());
+  const sent: string[] = [];
+  const transport = nodemailer.createTransport({ streamTransport: true });
+  t.mock.method(transport, "sendMail", async (message: { to: string }) => {
+    await setTimeout(70);
+    sent.push(message.to);
+  });
+  t.mock.method(nodemailer, "createTransport", () => transport);
+  const base = "http://127.0.0.1:" + instance.address().port + "/api/v1";
+  const ticketRequest = await fetch(base + "/forms/contact/ticket", { headers: { Origin: origin } });
+  assert.equal(ticketRequest.status, 200);
+  const { formTicket } = await ticketRequest.json();
+  await setTimeout(3100);
+  const response = await fetch(base + "/agritech-enquiries/create", {
+    method: "POST", headers: { Origin: origin, "X-Form-Ticket": formTicket, "Content-Type": "application/json" },
+    body: JSON.stringify({ formKey: "general", consent: true, fields: {
+      full_name: "Asha Rao", email_address: "visitor@example.test", mobile_number: "+91 9876543210",
+      country: "India", subject: "Delivery fixture", enquiry_type: "General", message: "Checking the acknowledgement.",
+    } }),
+  });
+  assert.equal(response.status, 201, await response.clone().text());
+  const { data } = await response.json();
+  assert.ok(data.referenceNumber);
+  assert.deepEqual(sent, []);
+  const enquiries = mongoose.connection.db!.collection("agritechenquiries");
+  const filter = { referenceNumber: data.referenceNumber };
+  assert.equal((await enquiries.findOne(filter))?.emailDelivery.visitor.state, "pending");
+
+  await Promise.all([processAgritechEmail(smtp), processAgritechEmail(smtp)]);
+  const saved = await enquiries.findOne(filter);
+  assert.equal(saved?.visitorEmailSent, true);
+  assert.equal(saved?.staffEmailSent, true);
+  assert.deepEqual(sent.sort(), ["agritech@example.test", "visitor@example.test"]);
+});
+
+test("blog and FAQ changes survive reload and publish only public content", async () => {
+  const viewer = await limitedStaff(["content.read"]);
+  const denied = await fetch(api + "/blog/admin", {
+    method: "POST", headers: { Authorization: "Bearer " + viewer, Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ title: "Fixture" }),
+  });
+  assert.equal(denied.status, 403);
+  const created = await admin("/blog/admin", "POST", { title: "Editorial fixture", slug: "editorial-fixture",
+    author: "Namo Gange Trust", content: "<p>Published after review.</p>", isPublished: false });
+  assert.equal(created.status, 201, await created.clone().text());
+  const post = await created.json();
+  assert.equal((await (await admin("/blog/admin/" + post._id)).json()).title, "Editorial fixture");
+  assert.ok(!(await (await fetch(api + "/blog")).json()).data.some((row: { slug: string }) => row.slug === post.slug));
+  assert.equal((await admin("/blog/admin/" + post._id, "PUT", { isPublished: true })).status, 200);
+  assert.ok((await (await fetch(api + "/blog")).json()).data.some((row: { slug: string }) => row.slug === post.slug));
+
+  const faq = await admin("/faqs/admin", "POST", { question: "When does it open?", answer: "On Friday.",
+    category: "General", isActive: true, visibility: "Internal" });
+  assert.equal(faq.status, 201, await faq.clone().text());
+  const saved = await faq.json();
+  assert.equal((await (await admin("/faqs/admin/" + saved._id)).json()).answer, "On Friday.");
+  assert.ok(!(await (await fetch(api + "/faq")).json()).data.some((row: { _id: string }) => row._id === saved._id));
+  assert.equal((await admin("/faqs/admin/" + saved._id, "PUT", { visibility: "Public" })).status, 200);
+  assert.ok((await (await fetch(api + "/faq")).json()).data.some((row: { _id: string }) => row._id === saved._id));
+});
+
+test("every media redirect goes through the same request policy", async () => {
+  const requested: string[] = [];
+  const response = await fetchMediaLink("https://publisher.example.test/start", 1000, async (url) => {
+    requested.push(url);
+    if (requested.length === 1) return new Response(null, { status: 302, headers: { location: "/final" } });
+    return new Response(null, { status: 200 });
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(requested, ["https://publisher.example.test/start", "https://publisher.example.test/final"]);
+  await assert.rejects(fetchMediaLink("https://publisher.example.test/start", 1000, async (url) => {
+    if (url.endsWith("/start")) return new Response(null, { status: 301, headers: { location: "https://second.example.test/review" } });
+    throw new Error("Rejected by destination policy");
+  }), /Rejected by destination policy/);
+});
+
+
+test("event delivery queues honor consent, channel settings and environment across events", () => {
+  const init = [initialBoeDelivery, initialIhexDelivery, initialPhweDelivery, initialMbmaDelivery, initialNgtFarmsDelivery, initialAgDelivery, initialBdweDelivery];
+  const enabled = { ...config, NODE_ENV: "production" as const, SMTP_HOST: "smtp.example.test",
+    SMTP_FROM: "forms@example.test", OPUS_API_KEY: "fixture", BOE_NOTIFICATIONS_ENABLED: true,
+    IHEX_NOTIFICATIONS_ENABLED: true, PHWE_NOTIFICATIONS_ENABLED: true, MBMA_NOTIFICATIONS_ENABLED: true,
+    NGTF_NOTIFICATIONS_ENABLED: true, AG_NOTIFICATIONS_ENABLED: true, BDWE_NOTIFICATIONS_ENABLED: true };
+  const settings = { visitorEmail: true, visitorWhatsApp: true, teamEmail: false, teamWhatsApp: false };
+  const now = new Date("2027-01-15T00:00:00.000Z");
+  const submission = { formKey: "volunteer", email: "visitor@example.test", mobile: "+919876543210",
+    data: { consent: true, whatsappOptIn: false } };
+  const job = { state: "pending", attempts: 0, nextAt: now };
+  for (const schedule of init) {
+    assert.deepEqual(schedule(enabled, settings, submission, now), { visitorEmail: job }, schedule.name);
+    assert.deepEqual(schedule(enabled, settings, { ...submission, data: { ...submission.data, whatsappOptIn: true } }, now),
+      { visitorEmail: job, visitorWhatsApp: job }, schedule.name);
+    assert.deepEqual(schedule(enabled, settings, { ...submission, email: "" }, now), {}, schedule.name);
+    assert.deepEqual(schedule(enabled, { ...settings, visitorEmail: false }, submission, now), {}, schedule.name);
+    assert.deepEqual(schedule({ ...enabled, NODE_ENV: "test" }, settings, submission, now), {}, schedule.name);
+  }
 });

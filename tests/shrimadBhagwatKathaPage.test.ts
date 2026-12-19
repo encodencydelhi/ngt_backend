@@ -20,6 +20,7 @@ const endpoint = "/site-pages/" + key;
 const origin = "http://localhost:3003";
 const tokenKey = randomBytes(32).toString("hex");
 const config = loadConfig({
+  WEBSITE_URL: "https://site.example.test",
   NODE_ENV: "test", HOST: "127.0.0.1", PORT: "8000", MONGO_URL: "mongodb://localhost/unused",
   ADMIN_ORIGIN: origin, CORS_ORIGINS: origin, TRUST_PROXY: "0", COOKIE_NAME: "ngt-katha-page-test",
   COOKIE_SECURE: "false", COOKIE_SAME_SITE: "strict", ACCESS_TOKEN_KEY: tokenKey,

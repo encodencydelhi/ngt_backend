@@ -1,0 +1,1638 @@
+import { sendConfigured } from "./messageTemplates/delivery.ts";
+import { applyEmail, colourKeys, hexColour } from "./messageTemplates/render.ts";
+import { sanitizeRichHtml } from "./richHtml.ts";
+import { Router } from "express";
+import { readFileSync } from "node:fs";
+import { z } from "zod";
+import type { Config } from "./env.ts";
+import type { createAuth } from "./auth.ts";
+import { EMAIL_DIYA_URL, EMAIL_LOGO_URL, renderEmail } from "./emailLayout.ts";
+import { teamLetter, visitorLetter, type FormKind } from "./emailTemplates.ts";
+import { isEventMessageId, festivalMessages, eventMessageList, sampleEventMessage } from "./eventMessages.ts";
+import { HttpError, parse } from "./http.ts";
+import { mail } from "./mail.ts";
+import { supportsCustom, clearMessageTemplateCache, messageTemplatesCollection as collection, resolveMessageTemplateOverride } from "./messageTemplates/store.ts";
+import type { EmailTemplateDef, StoredTemplateDoc, TemplateField, TemplateVariable, WhatsAppTemplateDef } from "./messageTemplates/types.ts";
+import {
+  createTemplateSchema as createSchema,
+  emptyQuery as empty,
+  interpolateTemplateVars as interpolate,
+  keyParams,
+  previewTemplateSchema as previewSchema,
+  testTemplateSchema as testSchema,
+  updateTemplateSchema as updateSchema,
+  validateHeroImageUrl,
+  validateSafeText,
+  validateTemplateVariables,
+} from "./messageTemplates/validation.ts";
+import { limit, ip } from "./rate.ts";
+import { audit } from "./store.ts";
+import { listMedia360Templates, media360Configured } from "./whatsapp.ts";
+
+export { clearMessageTemplateCache, resolveMessageTemplateOverride };
+export type { EmailTemplateDef, TemplateField, TemplateVariable, WhatsAppTemplateDef };
+
+const REGISTRATION_SERVICES: { path: string; label: string }[] = [
+  { path: "/event/indo-himalayan-expo", label: "Indo Himalayan Expo" },
+  { path: "/event/punjab-health-wellness-expo", label: "Punjab Health & Wellness Expo" },
+  { path: "/contact", label: "Contact Us" },
+  { path: "/join/volunteer", label: "Volunteer Registration" },
+  { path: "/join/memberForm", label: "Member Registration" },
+  { path: "/support", label: "Support Requests" },
+  { path: "/join/csr", label: "CSR Partnerships" },
+  { path: "/join/campus", label: "Student & Campus Engagement" },
+  { path: "/donate", label: "Donations & 80G Receipts" },
+  { path: "/careers", label: "Careers & Job Applications" },
+  { path: "/activities/missions/ayush-mitra", label: "Ayush Mitra" },
+  { path: "/event/the-grand-master-of-yoga", label: "The Grand Master of Yoga 2027" },
+  { path: "/event/shrimad-bhagwat-katha", label: "Shrimad Bhagwat Katha" },
+  { path: "/event/arogya-film-festival", label: "Arogya Film Festival 2027" },
+  { path: "/event/international-health-wellness-expo", label: "IHWE 2027" },
+  { path: "/event/agritech-innovate-india", label: "Agritech Innovate India" },
+  { path: "/event/bharat-organic-expo", label: "Bharat Organic Expo" },
+  { path: "/event/bharat-development-welfare-expo", label: "Bharat Development & Welfare Expo" },
+  { path: "/activities/missions/aviral-ganga", label: "Aviral Ganga" },
+  { path: "/activities/missions/meri-beti-mera-abhiman", label: "Meri Beti Mera Abhiman" },
+  { path: "/activities/missions/ngt-farms", label: "NGT Farms" },
+  { path: "/activities/missions/indian-folk-tribal-art", label: "Indian Folk & Tribal Art (ICA)" },
+  { path: "/activities/missions/swachh-swasth-bharat-sankalp", label: "Swachh & Swasth Bharat Sankalp" },
+];
+
+const visitorFields = (subject: string, heading: string, intro: string, outro: string): TemplateField[] => [
+  { key: "heroImage", label: "Hero / Diya Artwork", section: "Artwork", default: "", type: "image", builtIn: EMAIL_DIYA_URL, max: 500, rich: false },
+  { key: "logoUrl", label: "Trust Logo URL", section: "Artwork", default: EMAIL_LOGO_URL, type: "image", max: 500, rich: false },
+  { key: "subject", label: "Email Subject", section: "Header", default: subject, max: 180, essential: true, rich: false },
+  { key: "heading", label: "Banner Heading", section: "Header", default: heading, max: 120, rich: false },
+  { key: "headlineAccent", label: "Accent Subheading", section: "Header", default: "सेवा ही साधना है", max: 120, rich: false },
+  { key: "intro", label: "Opening Message", section: "Body", default: intro, multiline: true, max: 1200, essential: true, rich: true },
+  { key: "outro", label: "Closing Note", section: "Footer", default: outro, multiline: true, max: 600, rich: true },
+  { key: "accentColor", label: "Accent Colour (rust brand)", section: "Theme", default: "#A94328", max: 20, rich: false },
+  { key: "bgColor", label: "Page Background", section: "Theme", default: "#F1E9DE", max: 20, rich: false },
+  { key: "cardBg", label: "Card Background", section: "Theme", default: "#FFFDFA", max: 20, rich: false },
+  { key: "heroBg", label: "Hero Banner Background", section: "Theme", default: "#111D2D", max: 20, rich: false },
+  { key: "footerBg", label: "Footer Background", section: "Theme", default: "#101928", max: 20, rich: false },
+  { key: "borderColor", label: "Light Border Colour", section: "Theme", default: "#E3D7C8", max: 20, rich: false },
+  { key: "accentBorderColor", label: "Accent Border Colour", section: "Theme", default: "#A94328", max: 20, rich: false },
+  { key: "textColor", label: "Primary Text Colour", section: "Theme", default: "#192538", max: 20, rich: false },
+  { key: "mutedColor", label: "Muted Text Colour", section: "Theme", default: "#50596B", max: 20, rich: false },
+  { key: "headingColor", label: "Heading Colour (on dark)", section: "Theme", default: "#FFFFFF", max: 20, rich: false },
+  { key: "eyebrowColor", label: "Eyebrow / Kicker Colour", section: "Theme", default: "#F3C890", max: 20, rich: false },
+  { key: "footerTextColor", label: "Footer Muted Text Colour", section: "Theme", default: "#CBD5E1", max: 20, rich: false },
+];
+
+const teamFields = (subject: string, heading: string, intro: string): TemplateField[] => [
+  { key: "heroImage", label: "Hero / Banner Artwork", section: "Artwork", default: "", type: "image", builtIn: EMAIL_DIYA_URL, max: 500, rich: false },
+  { key: "logoUrl", label: "Trust Logo URL", section: "Artwork", default: EMAIL_LOGO_URL, type: "image", max: 500, rich: false },
+  { key: "subject", label: "Email Subject", section: "Header", default: subject, max: 180, essential: true, rich: false },
+  { key: "heading", label: "Alert Heading", section: "Header", default: heading, max: 120, rich: false },
+  { key: "intro", label: "Summary Intro", section: "Body", default: intro, multiline: true, max: 1000, essential: true, rich: true },
+  { key: "notifyEmails", label: "Team Notification Emails", section: "Recipients", default: "", type: "emails", max: 500, rich: false },
+  { key: "accentColor", label: "Accent Colour (rust brand)", section: "Theme", default: "#A94328", max: 20, rich: false },
+  { key: "bgColor", label: "Page Background", section: "Theme", default: "#F1E9DE", max: 20, rich: false },
+  { key: "cardBg", label: "Card Background", section: "Theme", default: "#FFFDFA", max: 20, rich: false },
+  { key: "heroBg", label: "Hero Banner Background", section: "Theme", default: "#111D2D", max: 20, rich: false },
+  { key: "footerBg", label: "Footer Background", section: "Theme", default: "#101928", max: 20, rich: false },
+  { key: "borderColor", label: "Light Border Colour", section: "Theme", default: "#E3D7C8", max: 20, rich: false },
+  { key: "accentBorderColor", label: "Accent Border Colour", section: "Theme", default: "#A94328", max: 20, rich: false },
+  { key: "textColor", label: "Primary Text Colour", section: "Theme", default: "#192538", max: 20, rich: false },
+  { key: "mutedColor", label: "Muted Text Colour", section: "Theme", default: "#50596B", max: 20, rich: false },
+  { key: "headingColor", label: "Heading Colour (on dark)", section: "Theme", default: "#FFFFFF", max: 20, rich: false },
+  { key: "eyebrowColor", label: "Eyebrow / Kicker Colour", section: "Theme", default: "#F3C890", max: 20, rich: false },
+  { key: "footerTextColor", label: "Footer Muted Text Colour", section: "Theme", default: "#CBD5E1", max: 20, rich: false },
+];
+
+const makeVisitorEmail = (
+  key: string,
+  name: string,
+  servicePath: string,
+  serviceLabel: string,
+  sampleRef: string,
+  editsLive = true,
+): EmailTemplateDef => ({
+  key,
+  channel: "email",
+  name,
+  group: "Website",
+  trigger: `Sent automatically when a visitor submits a ${serviceLabel} form.`,
+  live: true,
+  editsLive,
+  required: false,
+  layout: "visitor",
+  kind: "service",
+  audience: "visitor",
+  servicePath,
+  serviceLabel,
+  variables: [
+    { name: "name", label: "Applicant Name", sample: "Aarav Sharma" },
+    { name: "reference", label: "Reference ID", sample: sampleRef },
+  ],
+  fields: visitorFields(
+    `${serviceLabel} — Submission Received ({{reference}})`,
+    serviceLabel,
+    `Dear {{name}},\n\nThank you for your submission to ${serviceLabel}. Your reference ID is {{reference}} and our team will contact you shortly.`,
+    `Warm regards,\nNamo Gange Trust — ${serviceLabel}`,
+  ),
+});
+
+const BUILTIN_EMAIL_TEMPLATES: EmailTemplateDef[] = [
+  {
+    key: "website.contact.visitor",
+    channel: "email",
+    name: "Contact Us — Visitor Acknowledgement",
+    group: "Website",
+    trigger: "Sent automatically when a visitor submits the Contact Us form.",
+    live: true,
+    editsLive: true,
+    required: true,
+    layout: "visitor",
+    kind: "contact",
+    audience: "visitor",
+    servicePath: "/contact",
+    serviceLabel: "Contact Us",
+    variables: [
+      { name: "name", label: "Visitor Name", sample: "Aarav Sharma" },
+      { name: "reference", label: "Reference ID", sample: "NGT-CNT-2026-1042" },
+    ],
+    fields: visitorFields(
+      "We’ve received your enquiry | {{reference}}",
+      "We have heard you,",
+      "May Maa Ganga’s grace guide our efforts to serve with compassion and dignity. Thank you for writing to us. We’ve received your message.",
+      "Our team will read your message and reply by email. If you write to us again in the meantime, please mention your reference number.",
+    ),
+  },
+  {
+    key: "website.contact.team",
+    channel: "email",
+    name: "Contact Us — Team Alert",
+    group: "Website",
+    trigger: "Sent to the NGT team when a new Contact Us enquiry arrives.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "designed",
+    kind: "contact",
+    audience: "team",
+    servicePath: "/contact",
+    serviceLabel: "Contact Us",
+    variables: [
+      { name: "name", label: "Visitor Name", sample: "Aarav Sharma" },
+      { name: "reference", label: "Reference ID", sample: "NGT-CNT-2026-1042" },
+    ],
+    fields: teamFields(
+      "New contact enquiry | {{reference}}",
+      "A new message",
+      "May Maa Ganga guide us in serving with care. {{name}} sent a message through the website contact form.",
+    ),
+  },
+  {
+    key: "website.volunteer.visitor",
+    channel: "email",
+    name: "Volunteer Application — Confirmation",
+    group: "Website",
+    trigger: "Sent to applicants after submitting the Volunteer form.",
+    live: true,
+    editsLive: true,
+    required: true,
+    layout: "visitor",
+    kind: "service",
+    audience: "visitor",
+    servicePath: "/join/volunteer",
+    serviceLabel: "Volunteer Registration",
+    variables: [
+      { name: "name", label: "Applicant Name", sample: "Priya Verma" },
+      { name: "reference", label: "Reference ID", sample: "NGT-VOL-2026-0812" },
+    ],
+    fields: visitorFields(
+      "Volunteer Application Received — {{reference}}",
+      "Welcome to the Namo Gange Volunteer Community",
+      "Dear {{name}},\n\nThank you for applying to volunteer with Namo Gange Trust. Your application reference is {{reference}}. Our coordinator will contact you soon.",
+      "Warm regards,\nVolunteer Desk, Namo Gange Trust",
+    ),
+  },
+  {
+    key: "website.donation.receipt",
+    channel: "email",
+    name: "Donation Receipt & 80G Confirmation",
+    group: "Website",
+    trigger: "Sent immediately after a Razorpay donation payment is captured.",
+    live: true,
+    editsLive: true,
+    required: true,
+    layout: "visitor",
+    kind: "service",
+    audience: "visitor",
+    servicePath: "/donate",
+    serviceLabel: "Donations & 80G Receipts",
+    variables: [
+      { name: "name", label: "Donor Name", sample: "Rohan Mehta" },
+      { name: "amount", label: "Donation Amount", sample: "₹2,100" },
+      { name: "receiptNumber", label: "Receipt Number", sample: "NGT-80G-2026-0419" },
+    ],
+    fields: visitorFields(
+      "Your donation receipt | {{receiptNumber}}",
+      "Thank you for",
+      "May Maa Ganga’s grace guide our efforts to serve with compassion and dignity. Thank you for your contribution of {{amount}} (Receipt {{receiptNumber}}).",
+      "With gratitude,\nAccounts & Donor Relations, Namo Gange Trust",
+    ),
+  },
+  {
+    key: "website.ayush.visitor",
+    channel: "email",
+    name: "Ayush Mitra — Request Acknowledgement",
+    group: "Website",
+    trigger: "Sent when a citizen or practitioner submits an Ayush Mitra request.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "visitor",
+    kind: "service",
+    audience: "visitor",
+    servicePath: "/activities/missions/ayush-mitra",
+    serviceLabel: "Ayush Mitra",
+    variables: [
+      { name: "name", label: "Applicant Name", sample: "Dr. Kavita Joshi" },
+      { name: "reference", label: "Reference ID", sample: "NGT-AYU-2026-0301" },
+    ],
+    fields: visitorFields(
+      "Ayush Mitra Request Received — {{reference}}",
+      "Ayush Mitra Acknowledgement",
+      "Dear {{name}},\n\nYour Ayush Mitra request ({{reference}}) has been received. Our mission coordinator will review and get in touch.",
+      "Namo Gange Trust — Ayush Mitra",
+    ),
+  },
+  {
+    key: "website.tgmy.visitor",
+    channel: "email",
+    name: "TGMY 2027 — Registration Confirmation",
+    group: "Website",
+    trigger: "Sent after a participant registers for The Grand Master of Yoga 2027.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "visitor",
+    kind: "service",
+    audience: "visitor",
+    servicePath: "/event/the-grand-master-of-yoga",
+    serviceLabel: "The Grand Master of Yoga 2027",
+    variables: [
+      { name: "name", label: "Participant Name", sample: "Ananya Nair" },
+      { name: "reference", label: "Registration ID", sample: "TGMY-2027-0194" },
+    ],
+    fields: visitorFields(
+      "TGMY 2027 Registration Confirmed — {{reference}}",
+      "The Grand Master of Yoga 2027",
+      "Dear {{name}},\n\nYour registration for The Grand Master of Yoga 2027 is recorded under {{reference}}.",
+      "Namo Gange Trust — TGMY 2027",
+    ),
+  },
+  {
+    key: "website.ihwe.visitor",
+    channel: "email",
+    name: "IHWE 2027 — Expo & Awards Confirmation",
+    group: "Website",
+    trigger: "Sent on exhibitor, delegate, speaker, or award submission on IHWE 2027.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "visitor",
+    kind: "service",
+    audience: "visitor",
+    servicePath: "/event/international-health-wellness-expo",
+    serviceLabel: "IHWE 2027",
+    variables: [
+      { name: "name", label: "Contact Name", sample: "Vikram Malhotra" },
+      { name: "reference", label: "Reference ID", sample: "IHWE-2027-0512" },
+    ],
+    fields: visitorFields(
+      "IHWE 2027 Submission Received — {{reference}}",
+      "International Health & Wellness Expo 2027",
+      "Dear {{name}},\n\nThank you for your IHWE 2027 submission ({{reference}}). Our event desk will reach out with next steps.",
+      "Namo Gange Trust — IHWE 2027",
+    ),
+  },
+  {
+    key: "website.agritech.visitor",
+    channel: "email",
+    name: "Agritech Innovate India — Enquiry Receipt",
+    group: "Website",
+    trigger: "Sent when an exhibitor or visitor submits an Agritech Innovate India form.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "visitor",
+    kind: "service",
+    audience: "visitor",
+    servicePath: "/event/agritech-innovate-india",
+    serviceLabel: "Agritech Innovate India",
+    variables: [
+      { name: "name", label: "Applicant Name", sample: "Suresh Patel" },
+      { name: "reference", label: "Reference ID", sample: "AGRI-2027-0118" },
+    ],
+    fields: visitorFields(
+      "Agritech Innovate India Enquiry — {{reference}}",
+      "Agritech Innovate India",
+      "Dear {{name}},\n\nWe have received your Agritech Innovate India enquiry ({{reference}}). Our team will connect with you shortly.",
+      "Namo Gange Trust — Agritech Desk",
+    ),
+  },
+  {
+    key: "careers.application.received",
+    channel: "email",
+    name: "Careers — Application Received",
+    group: "Careers",
+    trigger: "Sent when a candidate completes their job application.",
+    live: true,
+    editsLive: true,
+    required: true,
+    layout: "visitor",
+    kind: "service",
+    audience: "visitor",
+    servicePath: "/careers",
+    serviceLabel: "Careers & Job Applications",
+    variables: [
+      { name: "name", label: "Candidate Name", sample: "Neha Kapoor" },
+      { name: "role", label: "Job Title", sample: "Programme Coordinator" },
+      { name: "reference", label: "Application ID", sample: "NGT-JOB-2026-0087" },
+    ],
+    fields: visitorFields(
+      "Application Received for {{role}} — {{reference}}",
+      "Thank You for Applying to Namo Gange Trust",
+      "Dear {{name}},\n\nWe have received your application for {{role}} (Reference: {{reference}}). Our HR team will review your profile and update you.",
+      "HR Team, Namo Gange Trust",
+    ),
+  },
+  {
+    key: "admin.staff.invite",
+    channel: "email",
+    name: "Staff Invitation — Account Setup",
+    group: "Website",
+    trigger: "Sent to a new staff member to set up their admin account and password.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "visitor",
+    kind: null,
+    audience: "team",
+    servicePath: null,
+    serviceLabel: "Admin Access",
+    variables: [
+      { name: "name", label: "Staff Name", sample: "Aarav Sharma" },
+      { name: "email", label: "Sign-in Email", sample: "aarav@namogange.org" },
+      { name: "employeeId", label: "Staff ID", sample: "NGT-STAFF-001" },
+      { name: "roleName", label: "Role", sample: "Programme Coordinator" },
+      { name: "code", label: "One-time Setup Code", sample: "A1B2C3" },
+      { name: "validity", label: "Code Validity", sample: "48 hours" },
+    ],
+    fields: visitorFields(
+      "Your Namo Gange Trust admin account is ready | {{employeeId}}",
+      "Welcome to",
+      "Dear {{name}},\n\nAn administrator has created your Namo Gange Trust admin account. Your one-time setup code is {{code}} (valid for {{validity}}). Use it to choose your own password and set up your authenticator app.",
+      "If you did not expect this email, ignore it and nothing will change.\nWarm regards,\nAdmin Team, Namo Gange Trust",
+    ),
+  },
+  {
+    key: "admin.staff.reset",
+    channel: "email",
+    name: "Staff Password Reset",
+    group: "Website",
+    trigger: "Sent to a staff member who requested a password reset for their admin account.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "visitor",
+    kind: null,
+    audience: "team",
+    servicePath: null,
+    serviceLabel: "Admin Access",
+    variables: [
+      { name: "name", label: "Staff Name", sample: "Aarav Sharma" },
+      { name: "code", label: "One-time Reset Code", sample: "A1B2C3" },
+      { name: "minutes", label: "Code Validity (minutes)", sample: "15" },
+      { name: "email", label: "Sign-in Email", sample: "aarav@namogange.org" },
+    ],
+    fields: visitorFields(
+      "Reset your Namo Gange Trust admin password | {{email}}",
+      "Reset your",
+      "Dear {{name}},\n\nWe received a request to reset the password for your admin account. Your one-time reset code is {{code}} (valid for {{minutes}} minutes). Use it to choose a new password.",
+      "If you did not ask for this, ignore this email. Your password will not change.\nWarm regards,\nAdmin Team, Namo Gange Trust",
+    ),
+  },
+  {
+    key: "admin.staff.enroll",
+    channel: "email",
+    name: "Staff Authenticator Enrollment",
+    group: "Website",
+    trigger: "Sent to a staff member when a super administrator issues an authenticator enrollment code.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "visitor",
+    kind: null,
+    audience: "team",
+    servicePath: null,
+    serviceLabel: "Admin Access",
+    variables: [
+      { name: "name", label: "Staff Name", sample: "Aarav Sharma" },
+      { name: "code", label: "Enrollment Code", sample: "A1B2C3" },
+    ],
+    fields: visitorFields(
+      "Your authenticator enrollment code",
+      "Set up your",
+      "Dear {{name}},\n\nA super administrator issued an enrollment code for your account: {{code}} (valid for 15 minutes). Enter it on the sign-in page together with your email and password to set up your authenticator app.",
+      "If you did not expect this, tell your administrator.\nWarm regards,\nAdmin Team, Namo Gange Trust",
+    ),
+  },
+  {
+    key: "admin.staff.totp.reset",
+    channel: "email",
+    name: "Staff Authenticator Reset",
+    group: "Website",
+    trigger: "Sent to a staff member when a super administrator resets their authenticator.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "visitor",
+    kind: null,
+    audience: "team",
+    servicePath: null,
+    serviceLabel: "Admin Access",
+    variables: [
+      { name: "name", label: "Staff Name", sample: "Aarav Sharma" },
+    ],
+    fields: visitorFields(
+      "Your authenticator was reset",
+      "Your authenticator",
+      "Dear {{name}},\n\nA super administrator reset your authenticator and signed out your sessions. On your next sign-in you will scan a new QR code to set up your authenticator app again.",
+      "If you did not ask for this, tell your administrator at once.\nWarm regards,\nAdmin Team, Namo Gange Trust",
+    ),
+  },
+  {
+    key: "admin.staff.security.alert",
+    channel: "email",
+    name: "Staff Security Alert",
+    group: "Website",
+    trigger: "Sent to a staff member when two-step verification is enabled or a new device signs in to their admin account.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "visitor",
+    kind: null,
+    audience: "team",
+    servicePath: null,
+    serviceLabel: "Admin Access",
+    variables: [
+      { name: "name", label: "Staff Name", sample: "Aarav Sharma" },
+      { name: "event", label: "Security Event", sample: "Authenticator enrolled" },
+    ],
+    fields: visitorFields(
+      "Security notice",
+      "A new device",
+      "Dear {{name}},\n\n{{event}} on your Namo Gange Trust admin account. If this was you, no action is needed. If it was not, reset your password and tell your administrator at once.",
+      "If this was not you, reset your password at once.\nWarm regards,\nAdmin Team, Namo Gange Trust",
+    ),
+  },
+  {
+    key: "website.donation.team",
+    channel: "email",
+    name: "Donation Received — Team Alert",
+    group: "Website",
+    trigger: "Sent to the NGT team when a Razorpay donation payment is captured.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "designed",
+    kind: "service",
+    audience: "team",
+    servicePath: "/donate",
+    serviceLabel: "Donations & 80G Receipts",
+    variables: [
+      { name: "name", label: "Donor Name", sample: "Rohan Mehta" },
+      { name: "amount", label: "Donation Amount", sample: "₹2,100" },
+      { name: "receiptNumber", label: "Receipt Number", sample: "NGT-80G-2026-0419" },
+    ],
+    fields: teamFields(
+      "Donation received: {{amount}} from {{name}} | {{receiptNumber}}",
+      "A new offering",
+      "May Maa Ganga guide us in serving with care. {{name}} donated {{amount}} (Receipt {{receiptNumber}}).",
+    ),
+  },
+  {
+    key: "website.volunteer.team",
+    channel: "email",
+    name: "Volunteer Application — Team Alert",
+    group: "Website",
+    trigger: "Sent to the NGT team when a new volunteer application arrives.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "designed",
+    kind: "service",
+    audience: "team",
+    servicePath: "/join/volunteer",
+    serviceLabel: "Volunteer Registration",
+    variables: [
+      { name: "name", label: "Applicant Name", sample: "Priya Verma" },
+      { name: "reference", label: "Reference ID", sample: "NGT-VOL-2026-0812" },
+    ],
+    fields: teamFields(
+      "New volunteer application: {{name}} | {{reference}}",
+      "A new volunteer",
+      "May Maa Ganga guide us in serving with care. {{name}} applied to volunteer.",
+    ),
+  },
+  {
+    key: "website.csr.team",
+    channel: "email",
+    name: "CSR Partnership — Team Alert",
+    group: "Website",
+    trigger: "Sent to the NGT team when a new CSR partnership enquiry arrives.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "designed",
+    kind: "service",
+    audience: "team",
+    servicePath: "/join/csr",
+    serviceLabel: "CSR Partnerships",
+    variables: [
+      { name: "name", label: "Contact Name", sample: "Vikram Malhotra" },
+      { name: "reference", label: "Reference ID", sample: "NGT-CSR-2026-0049" },
+    ],
+    fields: teamFields(
+      "New partnership enquiry: {{name}} | {{reference}}",
+      "A new opportunity",
+      "May Maa Ganga guide us in serving with care. {{name}} sent a partnership enquiry.",
+    ),
+  },
+  {
+    key: "website.support.team",
+    channel: "email",
+    name: "Supporter Registration — Team Alert",
+    group: "Website",
+    trigger: "Sent to the NGT team when a new supporter registration arrives.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "designed",
+    kind: "service",
+    audience: "team",
+    servicePath: "/support",
+    serviceLabel: "Support Requests",
+    variables: [
+      { name: "name", label: "Supporter Name", sample: "Aarav Sharma" },
+      { name: "reference", label: "Reference ID", sample: "NGT-SUP-2026-0314" },
+    ],
+    fields: teamFields(
+      "New supporter registration: {{name}} | {{reference}}",
+      "A new supporter",
+      "May Maa Ganga guide us in serving with care. {{name}} registered as an individual supporter.",
+    ),
+  },
+  {
+    key: "website.member.team",
+    channel: "email",
+    name: "Member Application — Team Alert",
+    group: "Website",
+    trigger: "Sent to the NGT team when a new membership application arrives.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "designed",
+    kind: "service",
+    audience: "team",
+    servicePath: "/join/memberForm",
+    serviceLabel: "Member Registration",
+    variables: [
+      { name: "name", label: "Applicant Name", sample: "Neha Kapoor" },
+      { name: "reference", label: "Reference ID", sample: "NGT-MEM-2026-0211" },
+    ],
+    fields: teamFields(
+      "New membership application: {{name}} | {{reference}}",
+      "A new member",
+      "May Maa Ganga guide us in serving with care. {{name}} applied for membership.",
+    ),
+  },
+  {
+    key: "website.campus.team",
+    channel: "email",
+    name: "Campus Engagement — Team Alert",
+    group: "Website",
+    trigger: "Sent to the NGT team when a new campus engagement request arrives.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "designed",
+    kind: "service",
+    audience: "team",
+    servicePath: "/join/campus",
+    serviceLabel: "Student & Campus Engagement",
+    variables: [
+      { name: "name", label: "Requester Name", sample: "Aarav Sharma" },
+      { name: "reference", label: "Reference ID", sample: "NGT-CMP-2026-0155" },
+    ],
+    fields: teamFields(
+      "New campus engagement request: {{name}} | {{reference}}",
+      "A campus ready",
+      "May Maa Ganga guide us in serving with care. {{name}} sent a campus engagement request.",
+    ),
+  },
+  {
+    key: "website.career.team",
+    channel: "email",
+    name: "Job Application — Team Alert",
+    group: "Website",
+    trigger: "Sent to the NGT team when a new job application arrives.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "designed",
+    kind: "service",
+    audience: "team",
+    servicePath: "/careers",
+    serviceLabel: "Careers & Job Applications",
+    variables: [
+      { name: "name", label: "Candidate Name", sample: "Neha Kapoor" },
+      { name: "reference", label: "Application ID", sample: "NGT-JOB-2026-0087" },
+    ],
+    fields: teamFields(
+      "New job application: {{name}} | {{reference}}",
+      "A new candidate",
+      "May Maa Ganga guide us in serving with care. {{name}} applied for a role from the Careers page.",
+    ),
+  },
+  {
+    key: "website.ayush.team",
+    channel: "email",
+    name: "Ayush Mitra Service Request — Team Alert",
+    group: "Website",
+    trigger: "Sent to the NGT team when a new Ayush Mitra service request arrives.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "designed",
+    kind: "service",
+    audience: "team",
+    servicePath: "/activities/missions/ayush-mitra",
+    serviceLabel: "Ayush Mitra",
+    variables: [
+      { name: "name", label: "Requester Name", sample: "Dr. Kavita Joshi" },
+      { name: "reference", label: "Reference ID", sample: "NGT-AYU-2026-0301" },
+    ],
+    fields: teamFields(
+      "New Ayush Mitra service request: {{name}} | {{reference}}",
+      "Someone is looking",
+      "May Maa Ganga guide us in serving with care. A new Ayush Mitra service request has been received.",
+    ),
+  },
+  {
+    key: "website.ayushProvider.team",
+    channel: "email",
+    name: "Ayush Mitra Provider Application — Team Alert",
+    group: "Website",
+    trigger: "Sent to the NGT team when a new Ayush Mitra provider application arrives.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "designed",
+    kind: "service",
+    audience: "team",
+    servicePath: "/activities/missions/ayush-mitra",
+    serviceLabel: "Ayush Mitra",
+    variables: [
+      { name: "name", label: "Provider Name", sample: "Dr. Kavita Joshi" },
+      { name: "reference", label: "Application ID", sample: "NGT-AYP-2026-0301" },
+    ],
+    fields: teamFields(
+      "New provider application: {{name}} | {{reference}}",
+      "A new provider",
+      "May Maa Ganga guide us in serving with care. {{name}} has applied to join Ayush Mitra as a provider.",
+    ),
+  },
+  makeVisitorEmail("website.member.visitor", "Member Registration — Confirmation", "/join/memberForm", "Member Registration", "NGT-MEM-2026-0211", true),
+  makeVisitorEmail("website.support.visitor", "Support Request — Acknowledgement", "/support", "Support Requests", "NGT-SUP-2026-0314", true),
+  makeVisitorEmail("website.csr.visitor", "CSR Partnership — Acknowledgement", "/join/csr", "CSR Partnerships", "NGT-CSR-2026-0049", true),
+  makeVisitorEmail("website.campus.visitor", "Campus Engagement — Confirmation", "/join/campus", "Student & Campus Engagement", "NGT-CMP-2026-0155", true),
+  makeVisitorEmail("website.katha.visitor", "Shrimad Bhagwat Katha — Acknowledgement", "/event/shrimad-bhagwat-katha", "Shrimad Bhagwat Katha", "SBK-2026-0102"),
+  makeVisitorEmail("website.aff.visitor", "Arogya Film Festival 2027 — Entry Confirmation", "/event/arogya-film-festival", "Arogya Film Festival 2027", "AFF-2027-0077"),
+  makeVisitorEmail("website.boe.visitor", "Bharat Organic Expo — Enquiry Receipt", "/event/bharat-organic-expo", "Bharat Organic Expo", "BOE-2027-0081"),
+  makeVisitorEmail("website.bdwe.visitor", "Bharat Development & Welfare Expo — Receipt", "/event/bharat-development-welfare-expo", "Bharat Development & Welfare Expo", "BDWE-2027-0064"),
+  makeVisitorEmail("website.ihex.visitor", "Indo Himalayan Expo — Enquiry Receipt", "/event/indo-himalayan-expo", "Indo Himalayan Expo", "IHEX-2027-0039"),
+  makeVisitorEmail("website.phwe.visitor", "Punjab Health & Wellness Expo — Receipt", "/event/punjab-health-wellness-expo", "Punjab Health & Wellness Expo", "PHWE-2027-0028"),
+  makeVisitorEmail("website.aviral-ganga.visitor", "Aviral Ganga — Mission Acknowledgement", "/activities/missions/aviral-ganga", "Aviral Ganga", "AG-2026-0140"),
+  makeVisitorEmail("website.mbma.visitor", "Meri Beti Mera Abhiman — Acknowledgement", "/activities/missions/meri-beti-mera-abhiman", "Meri Beti Mera Abhiman", "MBMA-2026-0192"),
+  makeVisitorEmail("website.ngt-farms.visitor", "NGT Farms — Request Acknowledgement", "/activities/missions/ngt-farms", "NGT Farms", "NTF-2026-0053"),
+  makeVisitorEmail("website.ica.visitor", "Indian Folk & Tribal Art (ICA) — Receipt", "/activities/missions/indian-folk-tribal-art", "Indian Folk & Tribal Art (ICA)", "ICA-2026-0044"),
+];
+
+const makeEventWhatsApp = (
+  key: string,
+  name: string,
+  campaignName: string,
+  campaignEnv: string,
+  eventLabel: string,
+  sampleRef: string,
+): WhatsAppTemplateDef => ({
+  key,
+  channel: "whatsapp",
+  name,
+  group: "Website",
+  trigger: `Sent via WhatsApp after a ${eventLabel} submission.`,
+  live: true,
+  editsLive: true,
+  required: false,
+  campaignName,
+  campaignEnv,
+  recipient: "Visitor mobile",
+  recipientEditable: false,
+  params: ["{{name}}", "{{reference}}"],
+  defaultParams: ["{{name}}", "{{reference}}"],
+  bodyDefault: `Namaste {{name}}, we received your submission for ${eventLabel}. Reference: {{reference}}. Our team will contact you shortly.`,
+  opusBodyDefault: `Namaste {{name}}, ${eventLabel} submission received (Ref: {{reference}}).`,
+  variables: [
+    { name: "name", label: "Applicant Name", sample: "Aarav Sharma" },
+    { name: "reference", label: "Reference ID", sample: sampleRef },
+  ],
+});
+
+const BUILTIN_WHATSAPP_TEMPLATES: WhatsAppTemplateDef[] = [
+  {
+    key: "wa.contact.visitor",
+    channel: "whatsapp",
+    name: "Contact Us — Visitor WhatsApp",
+    group: "Website",
+    trigger: "Sent via WhatsApp when a visitor opts in on the Contact Us form.",
+    live: true,
+    editsLive: true,
+    required: false,
+    campaignName: "ngt_contact_ack",
+    campaignEnv: "AISENSY_CONTACT_CAMPAIGN",
+    recipient: "Visitor mobile",
+    recipientEditable: false,
+    params: ["{{name}}", "{{reference}}"],
+    defaultParams: ["{{name}}", "{{reference}}"],
+    bodyDefault: "Namaste {{name}}, thank you for contacting Namo Gange Trust. Your reference ID is {{reference}}. Our team will respond shortly.",
+    opusBodyDefault: "Namaste {{name}}, thank you for contacting Namo Gange Trust. Ref: {{reference}}.",
+    variables: [
+      { name: "name", label: "Visitor Name", sample: "Aarav Sharma" },
+      { name: "reference", label: "Reference ID", sample: "NGT-CNT-2026-1042" },
+    ],
+  },
+  {
+    key: "wa.donation.receipt",
+    channel: "whatsapp",
+    name: "Donation Receipt — Donor WhatsApp",
+    group: "Website",
+    trigger: "Sent after a donation is captured when the donor opts into WhatsApp.",
+    live: true,
+    editsLive: true,
+    required: true,
+    campaignName: "ngt_donation_receipt",
+    campaignEnv: "AISENSY_DONATION_CAMPAIGN",
+    recipient: "Donor mobile",
+    recipientEditable: false,
+    params: ["{{name}}", "{{amount}}", "{{receiptNumber}}"],
+    defaultParams: ["{{name}}", "{{amount}}", "{{receiptNumber}}"],
+    bodyDefault: "Namaste {{name}}, thank you for your donation of {{amount}} to Namo Gange Trust. Receipt No: {{receiptNumber}}.",
+    opusBodyDefault: "Thank you {{name}} for donating {{amount}} to Namo Gange Trust. Receipt: {{receiptNumber}}.",
+    variables: [
+      { name: "name", label: "Donor Name", sample: "Rohan Mehta" },
+      { name: "amount", label: "Amount", sample: "₹2,100" },
+      { name: "receiptNumber", label: "Receipt Number", sample: "NGT-80G-2026-0419" },
+    ],
+  },
+  {
+    key: "wa.volunteer.visitor",
+    channel: "whatsapp",
+    name: "Volunteer Registration — WhatsApp",
+    group: "Website",
+    trigger: "Sent to volunteer applicants after submitting the Volunteer form.",
+    live: true,
+    editsLive: true,
+    required: false,
+    campaignName: "ngt_volunteer_ack",
+    campaignEnv: "AISENSY_VOLUNTEER_CAMPAIGN",
+    recipient: "Applicant mobile",
+    recipientEditable: false,
+    params: ["{{name}}", "{{reference}}"],
+    defaultParams: ["{{name}}", "{{reference}}"],
+    bodyDefault: "Namaste {{name}}, thank you for registering as a volunteer with Namo Gange Trust. Reference: {{reference}}.",
+    opusBodyDefault: null,
+    variables: [
+      { name: "name", label: "Applicant Name", sample: "Priya Verma" },
+      { name: "reference", label: "Reference ID", sample: "NGT-VOL-2026-0812" },
+    ],
+  },
+  {
+    key: "wa.events.all",
+    channel: "whatsapp",
+    name: "IHWE — Enquiry Acknowledgement",
+    group: "Website",
+    trigger: "Sent after an IHWE enquiry.",
+    live: true,
+    editsLive: true,
+    required: false,
+    campaignName: "ngt_event_ack",
+    campaignEnv: "AISENSY_EVENT_CAMPAIGN",
+    recipient: "Visitor mobile",
+    recipientEditable: false,
+    params: ["{{name}}", "{{eventName}}", "{{reference}}"],
+    defaultParams: ["{{name}}", "{{eventName}}", "{{reference}}"],
+    bodyDefault: "Namaste {{name}}, we received your submission for {{eventName}}. Your reference is {{reference}}. Our team will reach out shortly.",
+    opusBodyDefault: "Namaste {{name}}, submission received for {{eventName}} (Ref: {{reference}}).",
+    variables: [
+      { name: "name", label: "Participant Name", sample: "Vikram Malhotra" },
+      { name: "eventName", label: "Event / Mission Name", sample: "IHWE 2027" },
+      { name: "reference", label: "Reference ID", sample: "IHWE-2027-0512" },
+    ],
+  },
+  {
+    key: "wa.careers.otp",
+    channel: "whatsapp",
+    name: "Careers & Forms — OTP Verification",
+    group: "Careers",
+    trigger: "Sent when a user requests a mobile OTP on Careers, Support, or Intake forms.",
+    live: true,
+    editsLive: true,
+    required: true,
+    campaignName: "ngt_otp_verification",
+    campaignEnv: "AISENSY_OTP_CAMPAIGN",
+    recipient: "User mobile",
+    recipientEditable: false,
+    params: ["{{otp}}"],
+    defaultParams: ["{{otp}}"],
+    bodyDefault: "Your Namo Gange Trust verification code is {{otp}}. Valid for 5 minutes. Do not share this code.",
+    opusBodyDefault: null,
+    variables: [{ name: "otp", label: "OTP Code", sample: "482910" }],
+  },
+  makeEventWhatsApp("wa.ayush.visitor", "Ayush Mitra — WhatsApp Ack", "ngt_ayush_ack", "AISENSY_AYUSH_CAMPAIGN", "Ayush Mitra", "NGT-AYU-2026-0301"),
+  makeEventWhatsApp("wa.tgmy.visitor", "TGMY 2027 — WhatsApp Ack", "ngt_tgmy_ack", "AISENSY_TGMY_CAMPAIGN", "TGMY 2027", "TGMY-2027-0194"),
+  makeEventWhatsApp("wa.katha.visitor", "Shrimad Bhagwat Katha — WhatsApp Ack", "ngt_katha_ack", "AISENSY_KATHA_CAMPAIGN", "Shrimad Bhagwat Katha", "SBK-2026-0102"),
+  makeEventWhatsApp("wa.aff.visitor", "Arogya Film Festival — WhatsApp Ack", "ngt_aff_ack", "AISENSY_AFF_CAMPAIGN", "Arogya Film Festival 2027", "AFF-2027-0077"),
+  makeEventWhatsApp("wa.boe.visitor", "Bharat Organic Expo — WhatsApp Ack", "ngt_boe_ack", "AISENSY_BOE_CAMPAIGN", "Bharat Organic Expo", "BOE-2027-0081"),
+  makeEventWhatsApp("wa.bdwe.visitor", "BDWE Expo — WhatsApp Ack", "ngt_bdwe_ack", "AISENSY_BDWE_CAMPAIGN", "Bharat Development & Welfare Expo", "BDWE-2027-0064"),
+  makeEventWhatsApp("wa.ihex.visitor", "Indo Himalayan Expo — WhatsApp Ack", "ngt_ihex_ack", "AISENSY_IHEX_CAMPAIGN", "Indo Himalayan Expo", "IHEX-2027-0039"),
+  makeEventWhatsApp("wa.phwe.visitor", "Punjab Expo — WhatsApp Ack", "ngt_phwe_ack", "AISENSY_PHWE_CAMPAIGN", "Punjab Health & Wellness Expo", "PHWE-2027-0028"),
+  makeEventWhatsApp("wa.agritech.visitor", "Agritech Innovate India — WhatsApp Ack", "ngt_agritech_ack", "AISENSY_AGRITECH_CAMPAIGN", "Agritech Innovate India", "AGRI-2027-0118"),
+  makeEventWhatsApp("wa.aviral-ganga.visitor", "Aviral Ganga — WhatsApp Ack", "ngt_ag_ack", "AISENSY_AG_CAMPAIGN", "Aviral Ganga", "AG-2026-0140"),
+  makeEventWhatsApp("wa.mbma.visitor", "Meri Beti Mera Abhiman — WhatsApp Ack", "ngt_mbma_ack", "AISENSY_MBMA_CAMPAIGN", "Meri Beti Mera Abhiman", "MBMA-2026-0192"),
+  makeEventWhatsApp("wa.ngt-farms.visitor", "NGT Farms — WhatsApp Ack", "ngt_ntf_ack", "AISENSY_NTF_CAMPAIGN", "NGT Farms", "NTF-2026-0053"),
+  { ...makeEventWhatsApp("wa.ica.visitor", "Indian Folk & Tribal Art — WhatsApp Ack", "ngt_ica_ack", "AISENSY_ICA_CAMPAIGN", "Indian Folk & Tribal Art (ICA)", "ICA-2026-0044"),
+    live:false, editsLive:false, trigger:"Preview only. ICA collects email consent only." },
+];
+
+type MessageCopyEntry = {
+  visitorEmailSubject?: string;
+  visitorEmail?: string;
+  visitorWhatsApp?: string;
+  staffEmailSubject?: string;
+  staffEmail?: string;
+  staffWhatsApp?: string;
+};
+
+const MESSAGE_COPY_SOURCES: Array<{ file: string; servicePath: string; serviceLabel: string; prefix: string }> = [
+  { file: "icaMessageCopy.json", servicePath: "/activities/missions/indian-folk-tribal-art", serviceLabel: "Indian Folk & Tribal Art", prefix: "ICA" },
+  { file: "aviralGangaMessageCopy.json", servicePath: "/activities/missions/aviral-ganga", serviceLabel: "Aviral Ganga", prefix: "AG" },
+  { file: "bdweMessageCopy.json", servicePath: "/event/bharat-development-welfare-expo", serviceLabel: "Bharat Development & Welfare Expo", prefix: "BDWE" },
+  { file: "boeMessageCopy.json", servicePath: "/event/bharat-organic-expo", serviceLabel: "Bharat Organic Expo", prefix: "BOE" },
+  { file: "ihexMessageCopy.json", servicePath: "/event/indo-himalayan-expo", serviceLabel: "Indo Himalayan Expo", prefix: "IHEX" },
+  { file: "mbmaMessageCopy.json", servicePath: "/activities/missions/meri-beti-mera-abhiman", serviceLabel: "Meri Beti Mera Abhiman", prefix: "MBMA" },
+  { file: "ngtFarmsMessageCopy.json", servicePath: "/activities/missions/ngt-farms", serviceLabel: "NGT Farms", prefix: "NTF" },
+  // The SSBS worker reads the saved email templates (subject, body, heading, recipients) on every send: edits go live
+  { file: "ssbsMessageCopy.json", servicePath: "/activities/missions/swachh-swasth-bharat-sankalp", serviceLabel: "Swachh & Swasth Bharat Sankalp", prefix: "SSBS" },
+  { file: "phweMessageCopy.json", servicePath: "/event/punjab-health-wellness-expo", serviceLabel: "Punjab Health & Wellness Expo", prefix: "PHWE" },
+];
+
+/** Copy files whose worker reads the saved email template on every send, so an admin edit changes the next message */
+const LIVE_COPY_PREFIXES = new Set(MESSAGE_COPY_SOURCES.map(source => source.prefix));
+
+/** What a stored document overrides; a reset archives these and a later edit starts again from the built-in copy */
+const OVERRIDE_FIELDS = ["enabled", "name", "values", "campaignName", "category", "headerImage", "recipient", "params", "body", "opusBody"] as const;
+
+const SAMPLE_VAR_VALUES: Record<string, { label: string; sample: string }> = {
+  full_name: { label: "Full Name", sample: "Aarav Sharma" },
+  name: { label: "Name", sample: "Aarav Sharma" },
+  recipient_name: { label: "Recipient Name", sample: "Aarav Sharma" },
+  reference: { label: "Reference ID", sample: "NGT-2026-1042" },
+  enquiry_id: { label: "Enquiry ID", sample: "AFF-2027-0101" },
+  official_url: { label: "Official Page URL", sample: "https://namogange.org" },
+  record_url: { label: "Admin Record URL", sample: "https://admin.namogange.org" },
+  support_link: { label: "Support Link", sample: "https://namogange.org/support" },
+  session_details: { label: "Session Details", sample: "Hall A · 10:30 AM" },
+  updated_instructions_link: { label: "Instructions Link", sample: "https://namogange.org/event/arogya-film-festival" },
+  fee_amount: { label: "Fee Amount", sample: "₹1,500" },
+  payment_link: { label: "Payment Link", sample: "https://namogange.org/pay" },
+  receipt_number: { label: "Receipt Number", sample: "NGT-REC-2026-019" },
+  submission_link: { label: "Submission Link", sample: "https://namogange.org/submit" },
+  // Swachh & Swasth Bharat Donation Interest above INR 2,100: emails show the masked PAN, WhatsApp only its status
+  pan: { label: "PAN (masked)", sample: "ABCDE****F" },
+  pan_status: { label: "PAN Status", sample: "Received" },
+};
+
+function extractVariablesFromTexts(texts: string[]): TemplateVariable[] {
+  const names = new Set<string>();
+  for (const text of texts) {
+    for (const match of text.matchAll(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g)) {
+      names.add(match[1]);
+    }
+  }
+  return [...names].map((name) => ({
+    name,
+    label: SAMPLE_VAR_VALUES[name]?.label ?? name.replace(/_/g, " "),
+    sample: SAMPLE_VAR_VALUES[name]?.sample ?? name,
+  }));
+}
+
+function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: WhatsAppTemplateDef[] } {
+  const emails: EmailTemplateDef[] = [];
+  const whatsapps: WhatsAppTemplateDef[] = [];
+
+  for (const src of MESSAGE_COPY_SOURCES) {
+    let raw: Record<string, MessageCopyEntry> = {};
+    try {
+      raw = JSON.parse(readFileSync(new URL(`./${src.file}`, import.meta.url), "utf8")) as Record<string, MessageCopyEntry>;
+    } catch {
+      continue;
+    }
+    for (const [code, entry] of Object.entries(raw)) {
+      const pfx = src.prefix.toLowerCase();
+      const keyCode = code.toLowerCase();
+      if (entry.visitorEmail && entry.visitorEmailSubject) {
+        const vars = extractVariablesFromTexts([entry.visitorEmailSubject, entry.visitorEmail]);
+        emails.push({
+          key: `copy.${pfx}.${keyCode}.visitor.email`,
+          channel: "email",
+          name: `${src.serviceLabel} (${code}) — Visitor Email`,
+          group: "Website",
+          trigger: `Sent to visitor for ${src.serviceLabel} (${code}).`,
+          live: true,
+          editsLive: LIVE_COPY_PREFIXES.has(src.prefix),
+          required: false,
+          layout: "visitor",
+          kind: "service",
+          audience: "visitor",
+          servicePath: src.servicePath,
+          serviceLabel: src.serviceLabel,
+          variables: vars,
+          fields: visitorFields(entry.visitorEmailSubject, `${src.serviceLabel} (${code})`, entry.visitorEmail, `Namo Gange Trust — ${src.serviceLabel}`),
+        });
+      }
+      if (entry.staffEmail && entry.staffEmailSubject) {
+        const vars = extractVariablesFromTexts([entry.staffEmailSubject, entry.staffEmail]);
+        emails.push({
+          key: `copy.${pfx}.${keyCode}.staff.email`,
+          channel: "email",
+          name: `${src.serviceLabel} (${code}) — Team Alert Email`,
+          group: "Website",
+          trigger: `Sent to team for ${src.serviceLabel} (${code}).`,
+          live: true,
+          editsLive: LIVE_COPY_PREFIXES.has(src.prefix),
+          required: false,
+          layout: "designed",
+          kind: "service",
+          audience: "team",
+          servicePath: src.servicePath,
+          serviceLabel: src.serviceLabel,
+          variables: vars,
+          fields: teamFields(entry.staffEmailSubject, `${src.serviceLabel} (${code})`, entry.staffEmail),
+        });
+      }
+      if (entry.visitorWhatsApp) {
+        const vars = extractVariablesFromTexts([entry.visitorWhatsApp]);
+        const campaignSlug = `${pfx}_${code.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`;
+        whatsapps.push({
+          key: `wa.${pfx}.${keyCode}.visitor`,
+          channel: "whatsapp",
+          name: `${src.serviceLabel} (${code}) — Visitor WhatsApp`,
+          group: "Website",
+          trigger: `Sent via WhatsApp to visitor for ${src.serviceLabel} (${code}).`,
+          live: true,
+          editsLive: true,
+          required: false,
+          campaignName: `ngt_${campaignSlug}_visitor`,
+          campaignEnv: `MEDIA360_${src.prefix}_VISITOR`,
+          recipient: "Visitor mobile",
+          recipientEditable: false,
+          params: vars.map((v) => `{{${v.name}}}`),
+          defaultParams: vars.map((v) => `{{${v.name}}}`),
+          bodyDefault: entry.visitorWhatsApp,
+          opusBodyDefault: entry.visitorWhatsApp,
+          variables: vars,
+        });
+      }
+      if (entry.staffWhatsApp) {
+        const vars = extractVariablesFromTexts([entry.staffWhatsApp]);
+        const campaignSlug = `${pfx}_${code.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`;
+        whatsapps.push({
+          key: `wa.${pfx}.${keyCode}.staff`,
+          channel: "whatsapp",
+          name: `${src.serviceLabel} (${code}) — Team WhatsApp`,
+          group: "Website",
+          trigger: `Sent via WhatsApp to team for ${src.serviceLabel} (${code}).`,
+          live: true,
+          editsLive: true,
+          required: false,
+          campaignName: `ngt_${campaignSlug}_staff`,
+          campaignEnv: `MEDIA360_${src.prefix}_STAFF`,
+          recipient: "Team mobile",
+          recipientEditable: false,
+          params: vars.map((v) => `{{${v.name}}}`),
+          defaultParams: vars.map((v) => `{{${v.name}}}`),
+          bodyDefault: entry.staffWhatsApp,
+          opusBodyDefault: entry.staffWhatsApp,
+          variables: vars,
+        });
+      }
+    }
+  }
+
+  for (const evt of eventMessageList()) {
+    const sample = sampleEventMessage(evt.id as Parameters<typeof sampleEventMessage>[0]);
+    const raw = festivalMessages[evt.id as keyof typeof festivalMessages];
+    const vars = extractVariablesFromTexts([raw.subject, ...raw.body, raw.whatsapp, raw.greeting])
+      .map(v => ({ ...v, sample: sample.letter.templateVars?.[v.name] ?? v.sample }));
+    emails.push({
+      key: `event.${evt.id.toLowerCase()}.email`,
+      channel: "email",
+      name: `Arogya Film Festival (${evt.id}) — ${evt.name}`,
+      group: "Website",
+      trigger: evt.useWhen,
+      live: true,
+      editsLive: true,
+      required: false,
+      layout: "visitor",
+      kind: "service",
+      audience: "visitor",
+      servicePath: "/event/arogya-film-festival",
+      serviceLabel: "Arogya Film Festival 2027",
+      variables: vars,
+      fields: visitorFields(
+        sample.letter.subject,
+        sample.letter.spec.headline,
+        raw.body.join("\n\n"),
+        sample.letter.spec.signoff ?? "Namo Gange Trust, Arogya Film Festival Team",
+      ),
+    });
+    whatsapps.push({
+      key: `wa.${evt.id.toLowerCase()}.visitor`,
+      channel: "whatsapp",
+      name: `Arogya Film Festival (${evt.id}) — ${evt.name} (WhatsApp)`,
+      group: "Website",
+      trigger: evt.id==="AFF-05" ? "Preview only. The payment link is sent by email." : evt.useWhen,
+      live: evt.id!=="AFF-05",
+      editsLive: evt.id!=="AFF-05",
+      required: false,
+      campaignName: `ngt_${evt.id.toLowerCase().replace(/-/g, "_")}`,
+      campaignEnv: `AISENSY_${evt.id.replace(/-/g, "_")}`,
+      recipient: "Visitor mobile",
+      recipientEditable: false,
+      params: vars.map((v) => `{{${v.name}}}`),
+      defaultParams: vars.map((v) => `{{${v.name}}}`),
+      bodyDefault: raw.whatsapp,
+      opusBodyDefault: raw.whatsapp,
+      variables: vars,
+    });
+  }
+
+  return { emails, whatsapps };
+}
+
+const LOADED_JSON_TEMPLATES = loadJsonMessageTemplates();
+const ALL_BUILTIN_EMAIL_TEMPLATES: EmailTemplateDef[] = [...BUILTIN_EMAIL_TEMPLATES, ...LOADED_JSON_TEMPLATES.emails];
+const ALL_BUILTIN_WHATSAPP_TEMPLATES: WhatsAppTemplateDef[] = [...BUILTIN_WHATSAPP_TEMPLATES, ...LOADED_JSON_TEMPLATES.whatsapps];
+
+export function campaignDefaults(key:string) {
+  const def = ALL_BUILTIN_WHATSAPP_TEMPLATES.find(t=>t.key===key);
+  return def && {campaignName:def.campaignName,params:def.params};
+}
+
+function buildEmailValues(def: EmailTemplateDef, doc?: StoredTemplateDoc): Record<string, string> {
+  const values: Record<string, string> = {};
+  for (const field of def.fields) {
+    values[field.key] = doc?.values?.[field.key] ?? field.default;
+  }
+  return values;
+}
+
+function materializeEmail(def: EmailTemplateDef, doc?: StoredTemplateDoc, custom = false) {
+  const values = buildEmailValues(def, doc);
+  const edited = Boolean(
+    doc &&
+      (doc.enabled === false ||
+        (doc.name && doc.name !== def.name) ||
+        def.fields.some((f) => doc.values?.[f.key] !== undefined && doc.values[f.key] !== f.default)),
+  );
+  return {
+    key: def.key,
+    name: doc?.name ?? def.name,
+    group: doc?.group ?? def.group,
+    trigger: def.trigger,
+    live: def.live,
+    editsLive: def.editsLive,
+    required: def.required,
+    variables: def.variables,
+    enabled: doc?.custom ? Boolean(doc.bound && doc.enabled) : def.required || (doc?.enabled ?? true),
+    edited,
+    updatedAt: doc?.updatedAt ? doc.updatedAt.toISOString() : null,
+    updatedBy: doc?.updatedBy ?? null,
+    channel: "email" as const,
+    layout: def.layout,
+    kind: def.kind ?? null,
+    fields: def.fields,
+    values,
+    audience: doc?.audience ?? def.audience,
+    custom,
+    servicePath: doc?.servicePath ?? def.servicePath,
+    serviceLabel: doc?.serviceLabel ?? def.serviceLabel,
+    sampleTable: null,
+  };
+}
+
+function materializeWhatsApp(config: Config, def: WhatsAppTemplateDef, doc?: StoredTemplateDoc) {
+  const sendsVia = def.key!=="wa.careers.otp" && media360Configured(config) && Boolean(doc?.campaignName ?? def.campaignName)
+    ? ("media360" as const) : config.OPUS_API_KEY ? ("opus" as const) : ("none" as const);
+  const edited = Boolean(
+    doc &&
+      (doc.enabled === false ||
+        (doc.params && JSON.stringify(doc.params)!==JSON.stringify(def.params)) ||
+        (doc.campaignName && doc.campaignName !== def.campaignName) ||
+        (doc.category && doc.category !== (def.category ?? "UTILITY")) ||
+        (doc.headerImage !== undefined && doc.headerImage !== (def.headerImage ?? "")) ||
+        (doc.body !== undefined && doc.body !== def.bodyDefault) ||
+        (doc.opusBody !== undefined && doc.opusBody !== def.opusBodyDefault)),
+  );
+  return {
+    key: def.key,
+    name: doc?.name ?? def.name,
+    group: doc?.group ?? def.group,
+    trigger: def.trigger,
+    live: def.live,
+    editsLive: def.editsLive,
+    required: def.required,
+    variables: def.variables,
+    enabled: doc?.custom ? Boolean(doc.bound && doc.enabled) : def.required || (doc?.enabled ?? true),
+    edited,
+    updatedAt: doc?.updatedAt ? doc.updatedAt.toISOString() : null,
+    updatedBy: doc?.updatedBy ?? null,
+    channel: "whatsapp" as const,
+    campaignName: doc?.campaignName ?? def.campaignName,
+    campaignEnv: def.campaignEnv,
+    category: doc?.category ?? def.category ?? "UTILITY",
+    headerImage: doc?.headerImage ?? def.headerImage ?? "",
+    recipient: doc?.recipient ?? def.recipient,
+    recipientEditable: def.recipientEditable,
+    params: doc?.params ?? def.params,
+    defaultParams: def.defaultParams,
+    body: doc?.body !== undefined ? doc.body : def.bodyDefault,
+    bodyDefault: def.bodyDefault,
+    opusBody: doc?.opusBody !== undefined ? doc.opusBody : def.opusBodyDefault,
+    opusBodyDefault: def.opusBodyDefault,
+    opusVariables: def.opusVariables ?? def.variables,
+    sendsVia,
+  };
+}
+
+function customDefFromDoc(doc: StoredTemplateDoc): EmailTemplateDef {
+  const serviceLabel = REGISTRATION_SERVICES.find((s) => s.path === doc.servicePath)?.label ?? doc.serviceLabel ?? "Custom";
+  const audience = doc.audience === "team" ? "team" : "visitor";
+  return {
+    key: doc._id,
+    channel: "email",
+    name: doc.name ?? "Custom Template",
+    group: doc.group ?? "Website",
+    trigger: `Custom ${audience} template for ${serviceLabel}.`,
+    live: Boolean(doc.bound && doc.enabled),
+    editsLive: true,
+    required: false,
+    layout: audience === "team" ? "designed" : "visitor",
+    kind: "service",
+    audience,
+    servicePath: doc.servicePath ?? "/contact",
+    serviceLabel,
+    variables: [
+      { name: "name", label: "Recipient Name", sample: "Aarav Sharma" },
+      { name: "reference", label: "Reference ID", sample: "NGT-2026-0001" },
+    ],
+    fields:
+      audience === "team"
+        ? teamFields(`${doc.name ?? "Notification"} — {{reference}}`, doc.name ?? "Team Notification", "New submission from {{name}} ({{reference}}).")
+        : visitorFields(
+            `${doc.name ?? "Acknowledgement"} — {{reference}}`,
+            doc.name ?? "Namo Gange Trust",
+            "Dear {{name}},\n\nThank you for your submission ({{reference}}).",
+            "Warm regards,\nNamo Gange Trust",
+          ),
+  };
+}
+
+function customWhatsAppDefFromDoc(doc: StoredTemplateDoc): WhatsAppTemplateDef {
+  const serviceLabel = REGISTRATION_SERVICES.find((s) => s.path === doc.servicePath)?.label ?? doc.serviceLabel ?? "Custom";
+  const body = doc.body ?? `Namaste {{name}}, thank you for connecting with ${serviceLabel}. Reference: {{reference}}.`;
+  return {
+    key: doc._id,
+    channel: "whatsapp",
+    name: doc.name ?? "Custom WhatsApp Template",
+    group: doc.group ?? "Website",
+    trigger: `Custom WhatsApp template for ${serviceLabel}.`,
+    live: Boolean(doc.bound && doc.enabled),
+    editsLive: true,
+    required: false,
+    campaignName: doc.campaignName ?? "ngt_custom_campaign",
+    campaignEnv: "CUSTOM_WHATSAPP",
+    recipient: doc.audience === "team" ? "Admin team mobile" : "Visitor mobile",
+    recipientEditable: false,
+    params: doc.params ?? ["{{name}}", "{{reference}}"],
+    defaultParams: ["{{name}}", "{{reference}}"],
+    bodyDefault: body,
+    opusBodyDefault: body,
+    variables: [
+      { name: "name", label: "Recipient Name", sample: "Aarav Sharma" },
+      { name: "reference", label: "Reference ID", sample: "NGT-2026-0001" },
+    ],
+  };
+}
+
+async function listAllTemplates(config: Config) {
+  // archived documents (deleted custom templates, reset overrides) are kept but never listed
+  const docs = await collection().find({ deletedAt: null }).limit(5000).toArray();
+  const byKey = new Map(docs.map((d) => [d._id, d]));
+  const items = [
+    ...ALL_BUILTIN_EMAIL_TEMPLATES.map((def) => materializeEmail(def, byKey.get(def.key), false)),
+    ...ALL_BUILTIN_WHATSAPP_TEMPLATES.map((def) => materializeWhatsApp(config, def, byKey.get(def.key))),
+    ...docs.filter((d) => d.custom && d.channel !== "whatsapp").map((d) => materializeEmail(customDefFromDoc(d), d, true)),
+    ...docs.filter((d) => d.custom && d.channel === "whatsapp").map((d) => ({ ...materializeWhatsApp(config, customWhatsAppDefFromDoc(d), d), custom: true })),
+  ];
+  return items;
+}
+
+export async function findTemplate(config: Config, key: string) {
+  const emailDef = ALL_BUILTIN_EMAIL_TEMPLATES.find((t) => t.key === key);
+  if (emailDef) {
+    const doc = await collection().findOne({ _id: key, deletedAt: null });
+    return { kind: "email" as const, custom: false, def: emailDef, doc, item: materializeEmail(emailDef, doc ?? undefined, false) };
+  }
+  const waDef = ALL_BUILTIN_WHATSAPP_TEMPLATES.find((t) => t.key === key);
+  if (waDef) {
+    const doc = await collection().findOne({ _id: key, deletedAt: null });
+    return { kind: "whatsapp" as const, custom: false, def: waDef, doc, item: materializeWhatsApp(config, waDef, doc ?? undefined) };
+  }
+  const doc = await collection().findOne({ _id: key, custom: true, deletedAt: null });
+  if (doc) {
+    if (doc.channel === "whatsapp") {
+      const def = customWhatsAppDefFromDoc(doc);
+      return { kind: "whatsapp" as const, custom: true, def, doc, item: { ...materializeWhatsApp(config, def, doc), custom: true } };
+    }
+    const def = customDefFromDoc(doc);
+    return { kind: "email" as const, custom: true, def, doc, item: materializeEmail(def, doc, true) };
+  }
+  throw new HttpError(404, "Message template not found");
+}
+
+function validateFields(values:Record<string,string>,fields:TemplateField[],config:Config) {
+  validateSafeText(values);
+  for (const [key,value] of Object.entries(values)) {
+    const field = fields.find(f=>f.key===key);
+    if (!field || value.length > (field.max ?? 4000)) throw new HttpError(400,"Invalid or oversized field: "+key);
+    if (field.type==="image") validateHeroImageUrl(value,config);
+    if (field.type==="emails" && value.split(/[,;\s]+/).filter(Boolean).some(v=>!z.string().email().safeParse(v).success)) throw new HttpError(400,"Invalid team email address.");
+    if (colourKeys.some(k=>k===key) && value && !hexColour.test(value)) throw new HttpError(400,"Use a six-digit hex colour.");
+  }
+}
+
+function renderEmailPreview(item: ReturnType<typeof materializeEmail>, overrideValues?: Record<string, string>) {
+  const vals = { ...item.values, ...(overrideValues ?? {}) };
+  const subject = interpolate(vals.subject || item.name, item.variables);
+  const heading = interpolate(vals.heading || item.name, item.variables);
+  const intro = interpolate(vals.intro || "", item.variables);
+  const outro = interpolate(vals.outro || "Namo Gange Trust", item.variables);
+  const paragraphs = intro
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const sampleRef = item.variables.find((v) => v.name === "reference" || v.name === "receiptNumber")?.sample ?? "NGT-2026-0001";
+  const sampleName = item.variables.find((v) => v.name === "name")?.sample ?? "Supporter";
+  const vars = Object.fromEntries(item.variables.map(v=>[v.name,v.sample]));
+  const form = item.key.split(".")[1];
+  const eventId = form?.toUpperCase() ?? "";
+  const record = {kind:form as FormKind, name:sampleName, reference:sampleRef, email:"sample@example.test",
+    createdAt:new Date("2026-01-01T10:00:00Z"), data:{enquiryType:"General"}};
+  const sample = item.key.startsWith("event.") && isEventMessageId(eventId) ? sampleEventMessage(eventId).letter :
+    item.key.startsWith("website.") && ["contact","volunteer","member","campus","support","csr","ayush","ayushProvider"].includes(form)
+      ? item.audience==="team" ? teamLetter(record,"https://admin.example.test") : visitorLetter(record)
+      : undefined;
+  const edits = Object.fromEntries(item.fields.filter(f=>vals[f.key] && vals[f.key]!==f.default).map(f=>[f.key,vals[f.key]]));
+  const draft = sample ? applyEmail({...sample,templateVars:vars},edits) : applyEmail({subject,templateVars:vars,spec:{
+    title:subject,preheader:subject,department:item.serviceLabel ?? item.group, eyebrow:item.serviceLabel ?? item.group,
+    headline:heading,headlineAccent:"", greeting:`Namaste ${sampleName},`,intro:paragraphs,
+    reference:{label:"Reference",value:sampleRef},note:outro,signoff:"Namo Gange Trust",
+  }},vals);
+  const {html,text} = renderEmail(draft.spec);
+  return { subject:draft.subject, html, text };
+}
+
+export function previewTemplate(config:Config, found:Awaited<ReturnType<typeof findTemplate>>, draft:z.infer<typeof previewSchema>) {
+    if (found.kind === "email") {
+      validateFields(draft.values ?? {},found.item.fields,config);
+      validateTemplateVariables(Object.values(draft.values ?? {}),found.item.variables);
+      return renderEmailPreview(found.item, draft.values);
+    }
+    validateTemplateVariables([draft.body ?? "",draft.opusBody ?? "",...(draft.params ?? [])],found.item.variables);
+    const rawBody = draft.body ?? found.item.body ?? "";
+    const rawOpus = draft.opusBody ?? found.item.opusBody ?? "";
+    const params = (draft.params ?? found.item.params).map((p, idx) => ({
+      slot: String(idx + 1),
+      variable: p.replace(/[{}]/g, "").trim(),
+      value: interpolate(p, found.item.variables),
+    }));
+    return {
+      campaignName: draft.campaignName ?? found.item.campaignName,
+      category: draft.category ?? found.item.category,
+      headerImage: draft.headerImage ?? found.item.headerImage,
+      params,
+      text: rawBody ? interpolate(rawBody, found.item.variables) : undefined,
+      opusText: rawOpus ? interpolate(rawOpus, found.item.variables) : undefined,
+      sendsVia: found.item.sendsVia,
+    };
+}
+
+export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typeof createAuth>) {
+  const router = Router();
+
+  router.get("/admin/message-templates", ...auth.requirePermission("settings.read"), async (req, res) => {
+    parse(empty, req.query);
+    res.json(await listAllTemplates(config));
+  });
+
+  router.get("/admin/message-templates/services", ...auth.requirePermission("settings.read"), (req, res) => {
+    parse(empty, req.query);
+    res.json(REGISTRATION_SERVICES.map(service=>({...service,
+      triggers:["email","whatsapp"].flatMap(channel=>["visitor","team"].filter(a=>supportsCustom(service.path,channel,a)).map(a=>channel+"."+a)),
+    })));
+  });
+
+  router.get("/admin/message-templates/media360", ...auth.requirePermission("settings.read"), async (req, res) => {
+    parse(empty, req.query);
+    if (!media360Configured(config)) {
+      res.json({ configured: false, templates: [] });
+      return;
+    }
+    const templates = await listMedia360Templates(config, "admin:message-templates");
+    res.json({ configured: true, templates });
+  });
+
+  router.post("/admin/message-templates", ...auth.requirePermission("settings.manage"), async (req, res) => {
+    parse(empty, req.query);
+    const input = parse(createSchema, req.body);
+    if (input.channel === "whatsapp" && input.headerImage) {
+      validateHeroImageUrl(input.headerImage, config);
+    }
+    const service = REGISTRATION_SERVICES.find((s) => s.path === input.servicePath);
+    if (!service || !supportsCustom(service.path,input.channel,input.audience)) throw new HttpError(400,"No existing delivery trigger for this service and audience.");
+    if (input.campaignName && !/^[a-z0-9_]{2,120}$/.test(input.campaignName)) throw new HttpError(400,"Invalid campaign name.");
+    if (input.body) validateSafeText({body:input.body});
+    if (input.body) validateTemplateVariables([input.body], ["name","reference"].map(name=>({name,label:name,sample:name})));
+    const slug = input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "template";
+    const key = `custom.${input.channel === "whatsapp" ? "wa." : ""}${slug}.${Date.now().toString(36)}`;
+    const now = new Date();
+    const actor = res.locals.actor?.name ?? "Admin";
+    const doc: StoredTemplateDoc = {
+      _id: key,
+      custom: true,
+      channel: input.channel,
+      name: input.name,
+      group: "Website",
+      audience: input.audience,
+      servicePath: input.servicePath,
+      serviceLabel: service?.label ?? input.servicePath,
+      enabled: false,
+      bound: false,
+      values: {},
+      ...(input.channel === "whatsapp"
+        ? {
+            campaignName: input.campaignName || `ngt_${slug.replace(/-/g, "_")}`,
+            category: input.category ?? "UTILITY",
+            headerImage: input.headerImage ?? "",
+            body: input.body || `Namaste {{name}}, thank you for connecting with ${service?.label ?? input.name}. Reference: {{reference}}.`,
+            opusBody: input.body || `Namaste {{name}}, thank you for connecting with ${service?.label ?? input.name}. Ref: {{reference}}.`,
+            params: ["{{name}}", "{{reference}}"],
+          }
+        : {}),
+      updatedAt: now,
+      updatedBy: actor,
+    };
+    if (doc.channel==="email") doc.values=buildEmailValues(customDefFromDoc(doc));
+    await collection().insertOne(doc);
+    clearMessageTemplateCache(key);
+    await audit(req, "MESSAGE_TEMPLATE_CREATED", "message_template", key, undefined, { name: input.name, channel: input.channel, servicePath: input.servicePath });
+    if (input.channel === "whatsapp") {
+      res.status(201).json({ ...materializeWhatsApp(config, customWhatsAppDefFromDoc(doc), doc), custom: true });
+      return;
+    }
+    res.status(201).json(materializeEmail(customDefFromDoc(doc), doc, true));
+  });
+
+  router.put("/admin/message-templates/:key", ...auth.requirePermission("settings.manage"), async (req, res) => {
+    parse(empty, req.query);
+    const { key } = parse(keyParams, req.params);
+    const body = parse(updateSchema, req.body);
+    const found = await findTemplate(config, key);
+
+    if (found.custom && !found.doc) throw new HttpError(404,"Unknown template.");
+    if (found.kind==="whatsapp" && body.values) throw new HttpError(400,"Use WhatsApp fields.");
+    if (found.kind==="email" && (body.body!==undefined || body.params || body.campaignName!==undefined || body.opusBody!==undefined)) throw new HttpError(400,"Use email fields.");
+    if (body.enabled && !found.item.editsLive) throw new HttpError(400,"This template has no delivery trigger.");
+    if (body.enabled === false && found.item.required) throw new HttpError(400,"Required templates cannot be disabled.");
+    if (found.custom && body.enabled && found.doc) {
+      const { servicePath, audience, channel } = found.doc;
+      if (!servicePath || !audience || !channel || !supportsCustom(servicePath,channel,audience)) throw new HttpError(400,"No delivery trigger for this service.");
+      const existing = await collection().findOne({custom:true, servicePath, audience, channel, bound:true, enabled:true, deletedAt:null, _id:{$ne:key}});
+      if (existing) throw new HttpError(409,"Turn off the current custom template for this service first.");
+    }
+    // #1, #3, #6: Validate variables, heroImage URL, unsafe HTML, and WhatsApp params/campaign
+    if (found.kind === "email" && body.values) {
+      validateSafeText(body.values);
+      if (body.values.heroImage !== undefined) {
+        validateHeroImageUrl(body.values.heroImage, config);
+      }
+      const textFields = Object.entries(body.values)
+        .filter(([k]) => k !== "heroImage" && k !== "notifyEmails")
+        .map(([, v]) => v);
+      validateTemplateVariables(textFields, found.item.variables);
+    }
+    if (found.kind === "whatsapp") {
+      if (key==="wa.careers.otp" && (body.opusBody != null || (body.body !== undefined && (!body.body?.includes("{{otp}}") || /https?:|www\./i.test(body.body))))) throw new HttpError(400,"The verification code variable is required.");
+      if (body.campaignName !== undefined && body.campaignName !== "" && !/^[a-z0-9_]{2,120}$/.test(body.campaignName)) {
+        throw new HttpError(400, "WhatsApp campaignName must be lowercase letters, numbers, and underscores (2-120 chars).");
+      }
+      const campaign = body.campaignName ?? found.item.campaignName;
+      if (key!=="wa.careers.otp" && media360Configured(config) && (body.enabled || body.campaignName!==undefined)) {
+        if (!campaign && !config.OPUS_API_KEY) throw new HttpError(400,"Select an approved campaign.");
+        if (campaign) {
+          const available=await listMedia360Templates(config,"admin:message-templates");
+          if (!available.some(t=>t.id && t.name?.toLowerCase()===campaign && t.status?.toLowerCase()==="approved"))
+            throw new HttpError(400,"Select an approved Media360 campaign.");
+        }
+      }
+      if (body.headerImage !== undefined && body.headerImage !== "") {
+        validateHeroImageUrl(body.headerImage, config);
+      }
+      if (body.params !== undefined && found.def.defaultParams.length > 0 && body.params.length !== found.def.defaultParams.length) {
+        throw new HttpError(400, `WhatsApp campaign requires exactly ${found.def.defaultParams.length} parameter(s) (received ${body.params.length}).`);
+      }
+      const waTexts = [body.body ?? "", body.opusBody ?? "", ...(body.params ?? [])].filter(Boolean);
+      if (waTexts.length) {
+        validateSafeText({ body: waTexts.join("\n") });
+        validateTemplateVariables(waTexts, found.item.variables);
+      }
+    }
+
+    const before = {
+      enabled: found.item.enabled,
+      name: found.item.name,
+      ...(found.kind === "email"
+        ? { values: found.item.values }
+        : {
+            campaignName: found.item.campaignName,
+            category: found.item.category,
+            headerImage: found.item.headerImage,
+            params: found.item.params,
+            body: found.item.body,
+            opusBody: found.item.opusBody,
+          }),
+    };
+
+    const now = new Date();
+    const actor = res.locals.actor?.name ?? "Admin";
+    const $set: Partial<StoredTemplateDoc> = { deletedAt:null, updatedAt: now, updatedBy: actor };
+    if (body.enabled !== undefined) $set.enabled = body.enabled;
+    if (body.name !== undefined) $set.name = body.name;
+    if (found.custom && body.enabled !== undefined) $set.bound = body.enabled;
+    if (body.values && found.kind === "email") {
+      const values = {...found.doc?.values};
+      validateFields(body.values,found.item.fields,config);
+      for (const field of found.item.fields) {
+        const value = body.values[field.key];
+        if (value === undefined) continue;
+        if (!value.trim() || (!found.custom && value === field.default)) delete values[field.key];
+        else values[field.key] = field.rich ? sanitizeRichHtml(value) : value;
+      }
+      $set.values = values;
+    }
+    if (body.campaignName !== undefined) $set.campaignName = body.campaignName;
+    if (body.category !== undefined) $set.category = body.category;
+    if (body.headerImage !== undefined) $set.headerImage = body.headerImage;
+    if (body.recipient !== undefined) throw new HttpError(400,"The recipient is determined by the trigger.");
+    if (body.params !== undefined) $set.params = body.params;
+    if (body.body !== undefined) $set.body = body.body;
+    if (body.opusBody !== undefined) $set.opusBody = body.opusBody;
+
+    // After a reset the archived override is reused for this key: it is made live again and starts from the built-in
+    // defaults, so nothing from before the reset comes back (the reset's audit entry keeps what it held)
+    const $unset: Partial<Record<keyof StoredTemplateDoc, "">> = {};
+    if (!found.doc) for (const field of OVERRIDE_FIELDS) if (!(field in $set)) $unset[field] = "";
+    try {
+      const result = await collection().updateOne(
+        { _id:key, ...(found.custom ? { deletedAt:null, custom:true } : {}) },
+        {
+          $set: { ...$set, deletedBy: null },
+          ...(Object.keys($unset).length ? { $unset } : {}),
+          $setOnInsert: { custom: found.custom, channel: found.kind },
+        },
+        { upsert:!found.custom },
+      );
+      if (!result.matchedCount && !result.upsertedCount) throw new HttpError(409,"Template changed. Reload before saving.");
+    } catch (error) {
+      if (error && typeof error==="object" && "code" in error && error.code===11000) throw new HttpError(409,"A template for this trigger is already active.");
+      throw error;
+    }
+    clearMessageTemplateCache(key);
+    const afterItem = (await findTemplate(config, key)).item;
+    const after = {
+      enabled: afterItem.enabled,
+      name: afterItem.name,
+      ...(afterItem.channel === "email"
+        ? { values: afterItem.values }
+        : {
+            campaignName: afterItem.campaignName,
+            category: afterItem.category,
+            headerImage: afterItem.headerImage,
+            params: afterItem.params,
+            body: afterItem.body,
+            opusBody: afterItem.opusBody,
+          }),
+    };
+    await audit(req, "MESSAGE_TEMPLATE_UPDATED", "message_template", key, before, after);
+    res.json(afterItem);
+  });
+
+  router.delete("/admin/message-templates/:key", ...auth.requirePermission("settings.manage"), async (req, res) => {
+    parse(empty, req.query);
+    const { key } = parse(keyParams, req.params);
+    const found = await findTemplate(config, key);
+    if (!found.custom) {
+      throw new HttpError(400, "Built-in system templates cannot be deleted; disable or reset them instead.");
+    }
+    // Archived, never hard-deleted (AGENTS.md → Data rules): the record stays, and every reader skips it
+    const now = new Date();
+    const archived = await collection().updateOne(
+      { _id: key, custom: true, deletedAt: null },
+      { $set: { enabled: false, bound: false, deletedAt: now, deletedBy: res.locals.actor._id, updatedAt: now, updatedBy: res.locals.actor?.name ?? "Admin" } },
+    );
+    if (!archived.matchedCount) throw new HttpError(404, "Message template not found");
+    clearMessageTemplateCache(key);
+    await audit(req, "MESSAGE_TEMPLATE_DELETED", "message_template", key, { name: found.item.name, channel: found.kind });
+    res.json(null);
+  });
+
+  router.post("/admin/message-templates/:key/reset", ...auth.requirePermission("settings.manage"), async (req, res) => {
+    parse(empty, req.query);
+    const { key } = parse(keyParams, req.params);
+    const found = await findTemplate(config, key);
+    if (found.custom) {
+      throw new HttpError(400, "Custom templates cannot be reset to a built-in default.");
+    }
+    // The override is archived, not hard-deleted: readers then use the built-in copy. Its content goes into the audit entry.
+    const before = found.doc ? Object.fromEntries(OVERRIDE_FIELDS.filter((field) => found.doc?.[field] !== undefined).map((field) => [field, found.doc?.[field]])) : undefined;
+    if (found.doc) {
+      await collection().updateOne({ _id: key, deletedAt: null }, { $set: { deletedAt: new Date(), deletedBy: res.locals.actor._id } });
+    }
+    clearMessageTemplateCache(key);
+    await audit(req, "MESSAGE_TEMPLATE_RESET", "message_template", key, before);
+    res.json((await findTemplate(config, key)).item);
+  });
+
+  router.post("/admin/message-templates/:key/preview", ...auth.requirePermission("settings.read"), async (req, res) => {
+    parse(empty, req.query);
+    const { key } = parse(keyParams, req.params);
+    const draft = parse(previewSchema, req.body);
+    const found = await findTemplate(config, key);
+    res.json(previewTemplate(config,found,draft));
+  });
+
+  router.post("/admin/message-templates/:key/test", ...auth.requirePermission("settings.manage"), async (req, res) => {
+    parse(empty, req.query);
+    await limit(req, "admin-template-test", ip(req), 10, 10 * 60_000);
+    const { key } = parse(keyParams, req.params);
+    const body = parse(testSchema, req.body);
+    const found = await findTemplate(config, key);
+    if (found.kind === "email") {
+      const to = parse(z.string().trim().email("Enter a valid recipient email address"), body.to);
+      validateFields(body.values ?? {},found.item.fields,config);
+      validateTemplateVariables(Object.values(body.values ?? {}),found.item.variables);
+      const rendered = renderEmailPreview(found.item, body.values);
+      await mail(config, to, `[TEST] ${rendered.subject}`, rendered.text, { html: rendered.html });
+      res.json({ sent: true });
+      return;
+    }
+    const item = found.item;
+    validateTemplateVariables([body.body ?? "",body.opusBody ?? "",...(body.params ?? [])],item.variables);
+    const vars = Object.fromEntries(item.variables.map(v=>[v.name,v.sample]));
+    const campaignName = body.campaignName ?? item.campaignName;
+    const test = {key,vars,override:{enabled:true,campaignName,params:body.params ?? item.params,
+      body:body.body ?? item.body,opusBody:body.opusBody ?? (body.body === undefined ? item.opusBody : undefined)}};
+    const sent = await sendConfigured(config,body.to,"",test,"template-test:"+key,"mt-test:"+crypto.randomUUID());
+    if (!sent) throw new HttpError(503,"Test delivery failed. Check the provider, approved campaign and parameters.");
+    res.json({ sent: true });
+  });
+
+  return router;
+}

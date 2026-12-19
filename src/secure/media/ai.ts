@@ -1,4 +1,5 @@
 import { env, logger } from "./deps.ts";
+import { recordOpenAIUsage, checkOpenAIBudget } from "../openaiBudget.ts";
 import type { IMediaFeedSettings } from "./model.ts";
 import { DEFAULT_AI_INSTRUCTIONS, clip } from "./text.ts";
 
@@ -25,11 +26,21 @@ export interface AiVerdict {
 
 const TONES = new Set(["positive", "neutral", "negative"]);
 
+function countTokens(text: string): number {
+  return Math.ceil(text.length / 4);
+}
+
 export const aiAvailable = () => Boolean(env.OPENAI_API_KEY);
 
 export async function judge(items: AiInput[], settings: IMediaFeedSettings): Promise<Map<string, AiVerdict>> {
   const out = new Map<string, AiVerdict>();
   if (!items.length || !env.OPENAI_API_KEY || !settings.ai?.enabled) return out;
+
+  const budgetCheck = await checkOpenAIBudget("media-feed", { dailyCostUsd: 10, monthlyCostUsd: 200 });
+  if (!budgetCheck.allowed) {
+    logger.warn(`[mediaFeed] OpenAI budget exceeded: ${budgetCheck.reason}`);
+    return out;
+  }
 
   const lessons = (settings.ai.lessons ?? []).slice(-30).map((l) => `- ${l.decision === "show" ? "KEEP" : "NOT ABOUT US / HIDE"}: "${clip(l.title, 140)}"${l.sourceName ? ` (${l.sourceName})` : ""}`);
   const system = [
@@ -40,6 +51,8 @@ export async function judge(items: AiInput[], settings: IMediaFeedSettings): Pro
     'Read Hindi, Hinglish and English. Return JSON: {"items":[{"id":"","relevant":true,"tone":"neutral","note":""}]}',
   ].filter(Boolean).join("\n\n");
 
+  const model = env.OPENAI_MODEL ?? "gpt-6.2-sol";
+
   // the batches do not depend on each other: they are checked at the same time (3 at most)
   const starts = Array.from({ length: Math.ceil(items.length / 15) }, (_, n) => n * 15);
   const runBatch = async (i: number) => {
@@ -49,7 +62,7 @@ export async function judge(items: AiInput[], settings: IMediaFeedSettings): Pro
         method: "POST",
         headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
         body: JSON.stringify({
-          model: env.OPENAI_MODEL,
+          model,
           response_format: { type: "json_object" },
           messages: [
             { role: "system", content: system },
@@ -59,7 +72,7 @@ export async function judge(items: AiInput[], settings: IMediaFeedSettings): Pro
         signal: AbortSignal.timeout(90_000),
       });
       if (!res.ok) throw new Error(`OpenAI answered ${res.status}`);
-      const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+      const body = (await res.json()) as { choices?: { message?: { content?: string } }[]; usage?: { prompt_tokens: number; completion_tokens: number } };
       const parsed = JSON.parse(body.choices?.[0]?.message?.content || "{}") as { items?: unknown[] };
       const known = new Set(batch.map((b) => b.id));
       for (const row of parsed.items ?? []) {
@@ -74,6 +87,9 @@ export async function judge(items: AiInput[], settings: IMediaFeedSettings): Pro
           note: typeof r.note === "string" ? r.note.trim().slice(0, 160) : "",
         });
       }
+
+      const usage = body.usage ?? { prompt_tokens: countTokens(system) + countTokens(JSON.stringify({ items: batch })), completion_tokens: countTokens(JSON.stringify(parsed)) };
+      await recordOpenAIUsage(model, usage.prompt_tokens, usage.completion_tokens, "media-feed");
     } catch (error) {
       // no verdict: the item waits for review instead of going live unchecked
       logger.warn(`[mediaFeed] AI check failed: ${(error as Error).message}`);

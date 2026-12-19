@@ -97,6 +97,8 @@ export const initialVersion = { $in: [null, 0] };
 
 export async function secureIndexes() {
   await Promise.all([
+    database().collection("ngt_message_templates").createIndex({ servicePath:1,channel:1,audience:1 },
+      { unique:true, partialFilterExpression:{custom:true,bound:true,enabled:true,deletedAt:null} }),
     challenges().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     sessions().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     sessions().createIndex({ staffId: 1 }),
@@ -105,6 +107,23 @@ export async function secureIndexes() {
     audits().createIndex({ at: -1 }),
     staff().createIndex({ superAdmin: 1 }, { unique: true, partialFilterExpression: { superAdmin: true } }),
   ]);
+}
+
+export interface SystemAuditContext {
+  systemActor: string;
+  ip?: string;
+}
+
+export async function auditSystem(ctx: SystemAuditContext, action: string, entityType: string, entityId?: string, before?: unknown, after?: unknown) {
+  await audits().insertOne({
+    actorName: ctx.systemActor,
+    action, entityType, entityId, ip: ctx.ip ?? "system", at: new Date(), before, after,
+  });
+}
+
+export async function auditAny(ctx: Request | SystemAuditContext, action: string, entityType: string, entityId?: string, before?: unknown, after?: unknown) {
+  if ("systemActor" in ctx) return auditSystem(ctx, action, entityType, entityId, before, after);
+  return audit(ctx, action, entityType, entityId, before, after);
 }
 
 export async function audit(req: Request, action: string, entityType: string, entityId?: string, before?: unknown, after?: unknown) {

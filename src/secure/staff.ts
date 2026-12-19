@@ -14,7 +14,7 @@ import { INVITE_HOURS, staffEnrollmentLetter, staffInviteLetter, staffTotpResetL
 const version = z.number().int().nonnegative();
 const empty = z.strictObject({});
 const optionalDescription = text(0, 500).optional();
-const listQuery = z.strictObject({ archived: z.enum(["true", "false"]).default("false"), ...pagination, limit: pagination.limit.default(100) });
+const listQuery = z.strictObject({ id: objectId.optional(), archived: z.enum(["true", "false"]).default("false"), ...pagination, limit: pagination.limit.default(100) });
 const ids = new Set(permissions.map(permission => permission.key));
 const permissionIds = z.array(z.string().max(80).refine(key => ids.has(key))).max(ids.size);
 const staffInput = z.strictObject({ name, email, phone: mobile, employeeId: text(1, 50), roleId: objectId, avatarUrl: z.literal("").optional() });
@@ -54,7 +54,7 @@ export function createStaffRouter(config: Config, auth: ReturnType<typeof create
 
   router.get("/users/admin/staff", ...permit("staff.read"), async (req, res) => {
     const query = parse(listQuery, req.query);
-    const result = await staff().find({ deletedAt: query.archived === "true" ? { $type: "date" } : null })
+    const result = await staff().find({ deletedAt: query.archived === "true" ? { $type: "date" } : null, ...(query.id && { _id: new ObjectId(query.id) }) })
       .sort({ _id: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
     const roleIds = result.flatMap(user => user.roleId ? [user.roleId] : []);
     const roleNames = new Map((await roles().find({ _id: { $in: roleIds } }).toArray()).map(role => [role._id.toHexString(), role.name]));
@@ -183,7 +183,7 @@ export function createStaffRouter(config: Config, auth: ReturnType<typeof create
 
   router.get("/roles/admin", ...permit("role.read"), async (req, res) => {
     const query = parse(listQuery, req.query);
-    const result = await roles().find({ deletedAt: query.archived === "true" ? { $type: "date" } : null })
+    const result = await roles().find({ deletedAt: query.archived === "true" ? { $type: "date" } : null, ...(query.id && { _id: new ObjectId(query.id) }) })
       .sort({ _id: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
     res.json(result.map(roleView));
   });
@@ -250,12 +250,12 @@ export function createStaffRouter(config: Config, auth: ReturnType<typeof create
       ({ _id, userId, actorName, action, entityType, entityId, ip, at, before, after })));
   });
   router.get("/activity-logs", ...permit("audit.read"), async (req, res) => {
-    const input = parse(z.strictObject({ ...pagination, q: text(1, 100).optional(), user: text(1, 100).optional(),
+    const input = parse(z.strictObject({ ...pagination, id: objectId.optional(), q: text(1, 100).optional(), user: text(1, 100).optional(),
       module: text(1, 60).optional(), action: text(1, 80).optional(), status: z.enum(["Success", "Failed"]).optional(),
       from: z.iso.date().optional(), to: z.iso.date().optional() }), req.query);
     const at = { ...(input.from && { $gte: new Date(input.from) }), ...(input.to && { $lt: new Date(new Date(input.to).getTime() + 86_400_000) }) };
     const failure = /FAILED$/;
-    const query = { ...(input.user && { actorName: input.user }), ...(input.module && { entityType: input.module }),
+    const query = { ...(input.id && { _id: new ObjectId(input.id) }), ...(input.user && { actorName: input.user }), ...(input.module && { entityType: input.module }),
       ...(input.action && { action: input.action }),
       ...(input.status && !input.action && { action: input.status === "Failed" ? failure : { $not: failure } }),
       ...(Object.keys(at).length && { at }),

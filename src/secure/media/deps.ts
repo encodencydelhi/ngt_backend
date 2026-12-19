@@ -13,7 +13,6 @@ const value = (name: string) => process.env[name]?.trim() || undefined;
 export const env = {
   get OPENAI_API_KEY() { return value("OPENAI_API_KEY"); },
   get OPENAI_MODEL() { return value("OPENAI_MODEL") ?? "gpt-6.2-sol"; },
-  get WEBSITE_URL() { return (value("WEBSITE_URL") ?? "https://namogange.org").replace(/\/+$/, ""); },
   // signs the admin's 30-minute links to our saved copies; derived, so the data key itself never leaves this process
   get ENCRYPTION_KEY() {
     const key = value("DATA_ENCRYPTION_KEY");

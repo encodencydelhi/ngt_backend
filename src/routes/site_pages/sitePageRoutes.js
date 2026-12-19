@@ -1,5 +1,4 @@
 import express from "express";
-import { PUBLISH_PROTECTED_SITE_PAGE_KEYS } from "../../models/site_pages/sitePageDefaults.js";
 import {
   getSiteDefaults,
   getDetailEditorPage,
@@ -14,19 +13,18 @@ import {
 
 export function createSitePageRoutes(auth) {
   const router = express.Router();
-  const permit = () => auth.requirePermission("settings.update");
 
-  router.get("/", ...permit(), listSitePages);
-  router.get("/detail-editor/:key", ...permit(), getDetailEditorPage);
-  router.get("/:key/defaults", ...permit(), getSiteDefaults);
-  router.put("/:key/section/:sectionKey", ...permit(), updateSection);
-  router.put("/:key/publish", ...permit(), updatePublish);
-  router.put("/:key/seo", ...permit(), updateSeo);
-  router.post("/:key/reset", ...permit(), resetSitePage);
+  router.get("/", ...auth.requirePermission("content.read"), listSitePages);
+  router.get("/detail-editor/:key", ...auth.requirePermission("content.read"), getDetailEditorPage);
+  router.get("/:key/defaults", ...auth.requirePermission("content.read"), getSiteDefaults);
+  router.put("/:key/section/:sectionKey", ...auth.requirePermission("content.update"), updateSection);
+  router.put("/:key/publish", ...auth.requirePermission("content.manage"), updatePublish);
+  router.put("/:key/seo", ...auth.requirePermission("seo.update"), updateSeo);
+  router.post("/:key/reset", ...auth.requirePermission("content.manage"), resetSitePage);
   router.get("/details/:kind/:slug", getPublicDetailPage);
   router.get("/:key", async (req, res, next) => {
-    // event pages: staff with Pages & CMS access can preview a Draft or Private page
-    if (PUBLISH_PROTECTED_SITE_PAGE_KEYS.has(req.params.key) && req.get("Authorization")) {
+    // Only staff with Pages & CMS permission may preview an unpublished page.
+    if (req.get("Authorization")) {
       await auth.loadIdentity(req, res);
     }
     return getSitePage(req, res, next);

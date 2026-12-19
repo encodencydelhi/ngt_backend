@@ -106,7 +106,7 @@ function buildPage(kind, record, initiatives) {
   };
 }
 
-const active = { status: "Active", slug: { $type: "string", $ne: "" } };
+const active = { status: "Active", deletedAt: null, slug: { $type: "string", $ne: "" } };
 const orderedInitiatives = () => Initiative.find(active).sort({ createdAt: -1 }).lean();
 
 export async function listDetailPageDefaults() {

@@ -1,12 +1,15 @@
+import { mkdtemp, open, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { Router, type Request, type RequestHandler } from "express";
 import multer from "multer";
 import { z } from "zod";
-import type { Config } from "../env.ts";
+import { type Config, websiteOrigin } from "../env.ts";
 import type { createAuth } from "../auth.ts";
 import { HttpError, parse } from "../http.ts";
 import { ip, limit } from "../rate.ts";
 import { audit } from "../store.ts";
-import cloudinary, { env, isCloudinaryConfigured } from "./deps.ts";
+import cloudinary, { isCloudinaryConfigured } from "./deps.ts";
 import { draftFromLink } from "./draft.ts";
 import { engagementReport, likeItem, openItem, shareItem, totalsOf } from "./engagement.ts";
 import { openCopyFile } from "./copy.ts";
@@ -129,6 +132,7 @@ const settingsSchema = z.strictObject({
 });
 
 const listQuery = z.strictObject({
+  id: z.string().regex(/^[a-f0-9]{24}$/i).optional(),
   status: z.enum(["published", "review", "hidden", ""]).optional(),
   kind: z.enum(["social", "news", ""]).optional(),
   section: z.enum([...MEDIA_SECTIONS, ""]).optional(),
@@ -233,37 +237,56 @@ function sniff(head: Buffer): Upload | null {
   return null;
 }
 
-function uploadToCloudinary(data: Buffer, kind: Upload["kind"]): Promise<{ secure_url: string; public_id: string }> {
-  return new Promise((resolve, reject) => {
-    cloudinary.uploader.upload_stream(
-      { folder: "ngt/media-feed", resource_type: kind === "image" ? "image" : "video", overwrite: false, timeout: 120_000,
-        ...(kind === "image" ? { transformation: [{ width: 1920, height: 1920, crop: "limit" }] } : {}) },
-      (error, result) => (error || !result ? reject(error ?? new Error("Upload failed")) : resolve(result)),
-    ).end(data);
-  });
+function uploadToCloudinary(filePath: string, kind: Upload["kind"]): Promise<{ secure_url: string; public_id: string }> {
+  return cloudinary.uploader.upload(
+    filePath,
+    { folder: "ngt/media-feed", resource_type: kind === "image" ? "image" : "video", overwrite: false, timeout: 120_000,
+      ...(kind === "image" ? { transformation: [{ width: 1920, height: 1920, crop: "limit" }] } : {}) },
+  );
+}
+
+async function readHead(filePath: string): Promise<Buffer> {
+  const handle = await open(filePath, "r");
+  try {
+    const head = Buffer.alloc(16);
+    const { bytesRead } = await handle.read(head, 0, head.length, 0);
+    return head.subarray(0, bytesRead);
+  } finally {
+    await handle.close();
+  }
 }
 
 /* ───────────── router ───────────── */
 
-const mediaUpload: import("express").RequestHandler = (req, res, next) => {
-  multer({ storage: multer.memoryStorage(), limits: { files: 1, fileSize: 100 * mb, fields: 2, parts: 3 } }).single("file")(req, res, (error: unknown) => {
-    if (error) return next(new HttpError(error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE" ? 413 : 400, "Upload a picture (up to 10 MB), a recording or a video (up to 100 MB)."));
+const mediaUpload: import("express").RequestHandler = async (req, res, next) => {
+  const directory = await mkdtemp(join(tmpdir(), "ngt-media-"));
+  res.locals.mediaUploadDir = directory;
+  multer({ storage: multer.diskStorage({ destination: directory }), limits: { files: 1, fileSize: 100 * mb, fields: 2, parts: 3 } }).single("file")(req, res, async (error: unknown) => {
+    if (error) {
+      await rm(directory, { recursive: true, force: true }).catch(() => {});
+      return next(new HttpError(error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE" ? 413 : 400, "Upload a picture (up to 10 MB), a recording or a video (up to 100 MB)."));
+    }
     next();
   });
 };
 
 function storeUpload(audioOnly: boolean): import("express").RequestHandler {
   return async (req, res) => {
-    const file = req.file;
-    if (!file) throw new HttpError(400, "Choose a file to upload.");
-    const type = sniff(file.buffer.subarray(0, 16));
-    if (audioOnly && type?.kind !== "audio") throw new HttpError(400, "Choose an MP3, M4A, WAV or OGG recording.");
-    if (!type) throw new HttpError(400, "Use a JPEG, PNG or WebP picture, an MP3 / M4A / WAV / OGG recording, or an MP4 / WebM / MOV video.");
-    if (file.size > type.max) throw new HttpError(413, type.kind === "image" ? "A picture can be at most 10 MB." : "A recording or video can be at most 100 MB.");
-    if (!isCloudinaryConfigured()) throw new HttpError(503, "File storage (Cloudinary) is not set up on the server.");
-    const stored = await uploadToCloudinary(file.buffer, type.kind).catch(() => { throw new HttpError(502, "The file could not be stored. Try again."); });
-    await audit(req, "MEDIA_FILE_UPLOADED", "media_file", stored.public_id, undefined, { kind: type.kind, bytes: file.size });
-    res.status(201).json({ url: stored.secure_url, publicId: stored.public_id, kind: type.kind });
+    const directory = typeof res.locals.mediaUploadDir === "string" ? res.locals.mediaUploadDir : "";
+    try {
+      const file = req.file;
+      if (!file?.path) throw new HttpError(400, "Choose a file to upload.");
+      const type = sniff(await readHead(file.path));
+      if (audioOnly && type?.kind !== "audio") throw new HttpError(400, "Choose an MP3, M4A, WAV or OGG recording.");
+      if (!type) throw new HttpError(400, "Use a JPEG, PNG or WebP picture, an MP3 / M4A / WAV / OGG recording, or an MP4 / WebM / MOV video.");
+      if (file.size > type.max) throw new HttpError(413, type.kind === "image" ? "A picture can be at most 10 MB." : "A recording or video can be at most 100 MB.");
+      if (!isCloudinaryConfigured()) throw new HttpError(503, "File storage (Cloudinary) is not set up on the server.");
+      const stored = await uploadToCloudinary(file.path, type.kind).catch(() => { throw new HttpError(502, "The file could not be stored. Try again."); });
+      await audit(req, "MEDIA_FILE_UPLOADED", "media_file", stored.public_id, undefined, { kind: type.kind, bytes: file.size });
+      res.status(201).json({ url: stored.secure_url, publicId: stored.public_id, kind: type.kind });
+    } finally {
+      if (directory) await rm(directory, { recursive: true, force: true }).catch(() => {});
+    }
   };
 }
 
@@ -311,7 +334,7 @@ export function createMedia(config: Config, auth: ReturnType<typeof createAuth>)
     const { id } = parse(idParam, req.params);
     const to = await openItem(id, visitorOf(req), apiBase).catch(() => null);
     res.set({ "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" });
-    res.redirect(302, to && /^https?:\/\//i.test(to) ? to : env.WEBSITE_URL + "/media-press");
+    res.redirect(302, to && /^https?:\/\//i.test(to) ? to : websiteOrigin(config) + "/media-press");
   });
   router.post("/media-feed/posts/:id/like", publicLimit, async (req, res) => {
     const { id } = parse(idParam, req.params);

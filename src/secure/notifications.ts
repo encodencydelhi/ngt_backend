@@ -33,8 +33,11 @@ interface AdminNotification {
 const notifications = () => database().collection<AdminNotification>("ngt_admin_notifications");
 const LIST_SIZE = 50;
 
-export async function notificationIndexes() {
-  await notifications().createIndex({ permission: 1, deletedAt: 1, createdAt: -1 });
+export async function notificationIndexes(ttlDays = 180) {
+  await Promise.all([
+    notifications().createIndex({ permission: 1, deletedAt: 1, createdAt: -1 }),
+    notifications().createIndex({ createdAt: 1 }, { expireAfterSeconds: ttlDays * 24 * 60 * 60 }),
+  ]);
 }
 
 /** Adds a notification. Never throws: an alert must not fail the submission or payment that caused it. */

@@ -24,6 +24,7 @@ const site = "http://localhost:3002";
 const raw = () => randomBytes(32).toString("hex");
 const gatewayOrigin = "https://payments.example.invalid";
 const config = loadConfig({
+  WEBSITE_URL: "https://site.example.test",
   NODE_ENV: "test", HOST: "127.0.0.1", PORT: "8000", MONGO_URL: "mongodb://localhost/unused",
   ADMIN_ORIGIN: "http://localhost:3003", CORS_ORIGINS: site + ",http://localhost:3003", TRUST_PROXY: "0", COOKIE_NAME: "ngt-test",
   COOKIE_SECURE: "false", COOKIE_SAME_SITE: "strict", ACCESS_TOKEN_KEY: raw(), DATA_ENCRYPTION_KEY: raw(),
@@ -190,6 +191,14 @@ test("an entry: eligibility on the server, one fee, one receipt, then the select
   assert.equal(hook.status, 204);
   assert.equal(await database().collection("ngt_tgmy_payments").countDocuments({ applicationReference: reference }), 1);
   assert.equal((await database().collection("ngt_tgmy_payments").findOne({ applicationReference: reference }))?.receiptNumber, state.body.receiptNumber);
+  // A replay repairs the application if the confirmed payment was persisted before the workflow update.
+  await intake().updateOne({ reference }, { $set: { "tgmy.stage": "PAYMENT_PENDING", "tgmy.history": [], status: "NEW" } });
+  const repaired = await fetch(base + "/payments/webhooks/razorpay", { method: "POST", headers: { "Content-Type": "application/json",
+    "X-Razorpay-Event-Id": "evt_tgmy_recover", "X-Razorpay-Signature": hmac(config.RAZORPAY_WEBHOOK_SECRET!, event) }, body: event });
+  assert.equal(repaired.status, 204);
+  assert.equal((await intake().findOne({ reference }))?.tgmy.stage, "REGISTERED");
+  assert.equal((await database().collection("ngt_tgmy_payments").findOne({ applicationReference: reference }))?.receiptNumber, state.body.receiptNumber);
+
   const receipt = await get(pay + "/receipt?token=" + t);
   assert.equal(receipt.status, 200);
   assert.match(await receipt.text(), new RegExp(state.body.receiptNumber));

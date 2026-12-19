@@ -1,7 +1,8 @@
+import { sendManaged } from "./messageTemplates/delivery.ts";
 import { log } from "./log.ts";
 import express, { Router, type Request } from "express";
 import { ObjectId } from "mongodb";
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { z } from "zod";
 import catalog from "./donation-catalog.json" with { type: "json" };
 import type { Config } from "./env.ts";
@@ -9,10 +10,10 @@ import type { createAuth } from "./auth.ts";
 import { compareSecret, packSecret, readableReference, sha256, unpackSecret } from "./crypto.ts";
 import { HttpError, parse } from "./http.ts";
 import { ip, limit } from "./rate.ts";
-import { audit, database, live } from "./store.ts";
+import { audit, auditAny, auditSystem, database, live, type SystemAuditContext } from "./store.ts";
 import { email, mobile, name, objectId, opaqueToken, pan, pagination, text } from "./validation.ts";
 import { sendLetter } from "./mail.ts";
-import { alertTeam, sendWhatsApp } from "./whatsapp.ts";
+
 import { donationTeamWhatsApp, donationVisitorWhatsApp } from "./whatsappMessages.ts";
 import { renderEmail } from "./emailLayout.ts";
 import { contactPhone, siteSettings, type SiteSettings } from "./siteSettings.ts";
@@ -24,13 +25,17 @@ const minute = 60_000;
 const amount = z.number().int().min(1).max(999999999);
 /** A payment above this many rupees must carry the donor's PAN (online and offline). */
 export const DONATION_PAN_LIMIT = 2000;
-const panFields = (key: string, value: string, id: ObjectId) => ({ protectedPan: packSecret(value, key, "pan:" + id),
-  panMask: value.slice(0, 5) + "****" + value.slice(-1) });
+const panFields = (key: string, value: string, id: ObjectId) => ({
+  protectedPan: packSecret(value, key, "pan:" + id),
+  panMask: value.slice(0, 5) + "****" + value.slice(-1)
+});
 const settingsSchema = z.strictObject({ minimum: amount, maximum: amount, oneTime: z.boolean(), monthly: z.boolean(), taxReceipt: z.boolean(), offline: z.boolean(), version: z.number().int().min(0) });
 const donorSchema = z.strictObject({
   missionSlug: text(1, 100), activityId: z.string().regex(/^\d{1,3}-\d{1,3}$/), amount, frequency: z.enum(["one-time", "monthly"]),
   remark: text(0, 250).optional(), name, email, mobile: mobile.optional(), confirmed: z.literal(true),
+  privacyConsent: z.boolean().optional(), whatsappOptIn: z.boolean().default(false),
   taxReceipt: z.boolean().default(false), pan: pan.optional(), address: text(8, 250).optional(), requestKey: opaqueToken,
+  turnstileToken: z.string().max(4096).optional(),
 });
 type Settings = z.infer<typeof settingsSchema>;
 interface Donation {
@@ -38,20 +43,33 @@ interface Donation {
   amountPaise: number; frequency: "one-time" | "monthly"; missionSlug: string; activityId: string;
   missionTitle: string; activityTitle: string; donorName: string; email: string; phone?: string; remark?: string;
   taxReceipt: boolean; protectedPan?: string; panMask?: string; protectedAddress?: string;
+  privacyConsentAt?: Date; policyVersion?: string; whatsappOptIn?: boolean;
   orderId?: string; subscriptionId?: string; offline?: boolean; paymentMethod?: string; paymentReference?: string;
-  provisioning?: "starting" | "ready" | "unavailable"; status: "PENDING" | "CANCELLED";
+  provisioning?: "starting" | "ready" | "unavailable"; status: "PENDING" | "CANCELLED" | "EXPIRED";
   createdAt: Date; updatedAt: Date; version: number; deletedAt: Date | null; deletedBy?: ObjectId | null;
   updatedBy?: ObjectId; createdBy?: ObjectId; notes?: string;
 }
 interface Payment {
   _id: string; donationId: ObjectId; amountPaise: number; currency: "INR"; capturedAt: Date; receipt: string;
-  kind: "one-time" | "monthly" | "offline"; refundedAt?: Date; refundRequestedAt?: Date;
+  kind: "one-time" | "monthly" | "offline"; receiptQueuePending?: boolean; refundedAt?: Date; refundRequestedAt?: Date;
 }
-interface PaymentEvent { _id: string; digest: string; event: string; processedAt?: Date; createdAt: Date; }
+interface PaymentEvent {
+  _id: string; digest: string; event: string; payload?: unknown;
+  state?: "received" | "processing" | "processed" | "failed" | "dead_letter";
+  attempts?: number; nextRetryAt?: Date; processedAt?: Date; failedAt?: Date;
+  lastError?: string; createdAt: Date; updatedAt?: Date;
+}
 const donations = () => database().collection<Donation>("ngt_donations");
 const payments = () => database().collection<Payment>("ngt_donation_payments");
 const plans = () => database().collection<{ _id: string; planId?: string }>("ngt_razorpay_monthly_plans");
 const events = () => database().collection<PaymentEvent>("ngt_payment_events");
+type ReceiptChannel = "donorEmail" | "teamEmail" | "donorWhatsApp" | "teamWhatsApp";
+interface ReceiptDelivery {
+  _id: ObjectId; donationId: ObjectId; paymentId: string; channel: ReceiptChannel;
+  state: "pending" | "sending" | "sent" | "skipped" | "dead_letter"; attempts: number; nextAt: Date;
+  sentAt?: Date; lastError?: string; createdAt: Date; updatedAt: Date;
+}
+const receiptDeliveries = () => database().collection<ReceiptDelivery>("ngt_donation_receipt_deliveries");
 const settings = () => database().collection<Settings & { _id: string; updatedAt: Date; updatedBy: ObjectId }>("ngt_donation_settings");
 const isDuplicate = (error: unknown) => Boolean(error && typeof error === "object" && "code" in error && error.code === 11000);
 
@@ -63,11 +81,18 @@ export async function donationIndexes() {
     payments().createIndex({ receipt: 1 }, { unique: true }),
     payments().createIndex({ donationId: 1 }, { unique: true, partialFilterExpression: { kind: "one-time" } }),
     payments().createIndex({ donationId: 1, capturedAt: -1 }),
+    payments().createIndex({ receiptQueuePending: 1, capturedAt: 1 }),
+    receiptDeliveries().createIndex({ state: 1, nextAt: 1 }),
+    receiptDeliveries().createIndex({ donationId: 1, paymentId: 1, channel: 1 }, { unique: true }),
+    events().createIndex({ state: 1, nextRetryAt: 1 }),
+    events().createIndex({ state: 1, createdAt: 1 }),
   ]);
 }
 
-const paymentShape = z.object({ id: z.string(), order_id: z.string().nullable().optional(), invoice_id: z.string().nullable().optional(),
-  amount: z.number().int(), currency: z.string(), status: z.string(), created_at: z.number().int(), amount_refunded: z.number().int().optional() });
+const paymentShape = z.object({
+  id: z.string(), order_id: z.string().nullable().optional(), invoice_id: z.string().nullable().optional(),
+  amount: z.number().int(), currency: z.string(), status: z.string(), created_at: z.number().int(), amount_refunded: z.number().int().optional()
+});
 type GatewayPayment = z.infer<typeof paymentShape>;
 const idShape = z.object({ id: z.string() });
 const hexSig = z.string().regex(/^[\da-f]{64}$/i);
@@ -83,8 +108,10 @@ function gateway(config: Config) {
     try {
       const reply = await fetch(config.RAZORPAY_API_ORIGIN + "/v1" + endpoint, {
         method: payload ? "POST" : "GET", redirect: "error", signal: AbortSignal.timeout(10_000),
-        headers: { Authorization: "Basic " + Buffer.from(config.RAZORPAY_KEY_ID + ":" + config.RAZORPAY_KEY_SECRET).toString("base64"),
-          "Content-Type": "application/json" }, body: payload ? JSON.stringify(payload) : undefined,
+        headers: {
+          Authorization: "Basic " + Buffer.from(config.RAZORPAY_KEY_ID + ":" + config.RAZORPAY_KEY_SECRET).toString("base64"),
+          "Content-Type": "application/json"
+        }, body: payload ? JSON.stringify(payload) : undefined,
       });
       if (!reply.ok) throw new Error("Payment provider error");
       return schema.parse(await reply.json());
@@ -105,11 +132,13 @@ function activityDesc(record: Donation) {
 }
 
 function letterData(record: Donation, payment: Payment): DonationLetterData {
-  return { donorName: record.donorName, email: record.email, phone: record.phone, amountPaise: payment.amountPaise, receipt: payment.receipt,
+  return {
+    donorName: record.donorName, email: record.email, phone: record.phone, amountPaise: payment.amountPaise, receipt: payment.receipt,
     paidAt: payment.capturedAt, missionTitle: record.missionTitle, activityTitle: record.activityTitle, activityDesc: activityDesc(record),
     frequency: record.frequency, method: record.offline ? methods[record.paymentMethod ?? "other"] ?? "Other" : "Online (Razorpay)",
     paymentId: payment.kind === "offline" ? record.paymentReference : payment._id, panMask: record.panMask, taxReceipt: record.taxReceipt,
-    donationId: record._id.toHexString() };
+    donationId: record._id.toHexString()
+  };
 }
 
 /** Downloadable receipt in the same design as the emailed receipt. */
@@ -118,19 +147,26 @@ function receiptHtml(record: Donation, payment: Payment) {
 }
 
 function view(record: Donation, payment?: Payment | null) {
-  return { _id: record._id, receiptNumber: payment?.receipt, sewaTitle: record.activityTitle, sewaId: record.activityId, frequency: record.frequency,
+  return {
+    _id: record._id, receiptNumber: payment?.receipt, sewaTitle: record.activityTitle, sewaId: record.activityId, frequency: record.frequency,
     amount: record.amountPaise / 100, fullName: record.donorName, phone: record.phone ?? "", email: record.email, pan: record.panMask,
     keepPrivate: true, paymentMethod: record.offline ? record.paymentMethod : "other", notes: record.notes,
     status: payment?.refundedAt ? "refunded" : payment ? "completed" : record.status === "CANCELLED" ? "cancelled" : "pending",
-    paidAt: payment?.capturedAt, createdAt: record.createdAt, updatedAt: record.updatedAt, deletedAt: record.deletedAt, version: record.version };
+    paidAt: payment?.capturedAt, createdAt: record.createdAt, updatedAt: record.updatedAt, deletedAt: record.deletedAt, version: record.version
+  };
 }
 
 /** Settles a paid Razorpay order that belongs to another fee (Ayush Mitra, TGMY, film festival); false when it is not theirs */
-export type PaymentHandler = (req: Request, payment: { id: string; order_id: string }) => Promise<boolean>;
+export type PaymentHandler = (req: Request | SystemAuditContext, payment: { id: string; order_id: string }) => Promise<boolean>;
+/** Marks a refunded Razorpay payment that belongs to another fee (Ayush Mitra, TGMY, film festival); false when it is not theirs */
+export type RefundHandler = (req: Request | SystemAuditContext, refund: { id: string; payment_id: string; amount?: number }) => Promise<boolean>;
 
 // The account has ONE Razorpay webhook (…/api/v1/payments/webhooks/razorpay; events order.paid, payment.captured,
 // subscription.charged, refund.processed). Donations are matched first; any other paid order goes to `handlers`.
-export function createDonations(config: Config, auth: ReturnType<typeof createAuth>, handlers: PaymentHandler[] = []) {
+export function createDonations(config: Config, auth: ReturnType<typeof createAuth>, handlers: PaymentHandler[] = [], refundHandlers: RefundHandler[] = []) {
+  if (config.NODE_ENV === "production") {
+    log.info({ event: "donation_turnstile_config", enabled: Boolean(config.TURNSTILE_INVISIBLE_SECRET && config.TURNSTILE_VERIFY_URL) });
+  }
   const router = Router(), provider = gateway(config);
   const tokens = config.ACCESS_TOKEN_KEY;
   const defaultSettings: Settings = { minimum: config.DONATION_MIN_INR, maximum: config.DONATION_MAX_INR, oneTime: true, monthly: false, taxReceipt: false, offline: false, version: 0 };
@@ -144,8 +180,10 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
       if (saved?.planId) return saved.planId;
       throw new HttpError(503, "Monthly plan reconciliation pending");
     }
-    const plan = await provider.call("/plans", idShape, { period: "monthly", interval: 1,
-      item: { name: "NGT monthly donation", amount: amountPaise, currency: "INR" } });
+    const plan = await provider.call("/plans", idShape, {
+      period: "monthly", interval: 1,
+      item: { name: "NGT monthly donation", amount: amountPaise, currency: "INR" }
+    });
     await plans().updateOne({ _id: id }, { $set: { planId: plan.id } });
     return plan.id;
   }
@@ -153,8 +191,10 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
   async function policy() {
     const saved = await settings().findOne({ _id: "donations" });
     if (!saved) return defaultSettings;
-    return { minimum: Math.max(saved.minimum, config.DONATION_MIN_INR), maximum: Math.min(saved.maximum, config.DONATION_MAX_INR),
-      oneTime: saved.oneTime, monthly: saved.monthly, taxReceipt: saved.taxReceipt, offline: saved.offline, version: saved.version };
+    return {
+      minimum: Math.max(saved.minimum, config.DONATION_MIN_INR), maximum: Math.min(saved.maximum, config.DONATION_MAX_INR),
+      oneTime: saved.oneTime, monthly: saved.monthly, taxReceipt: saved.taxReceipt, offline: saved.offline, version: saved.version
+    };
   }
 
   function activity(slug: string, activityId: string) {
@@ -169,21 +209,62 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
 
   // Receipt to the donor, and a notification to the team for online payments. Never blocks payment handling.
   // The donor's email receipt always goes out; team alerts and the donor's WhatsApp follow Settings → Notifications.
-  function sendReceipts(record: Donation, payment: Payment, notifyTeam: boolean) {
-    void siteSettings(config).then(settings => deliverReceipts(record, payment, notifyTeam, settings))
-      .catch(() => log.warn({ event: "donation_notify_unavailable", donationId: record._id }));
-  }
-  function deliverReceipts(record: Donation, payment: Payment, notifyTeam: boolean, settings: SiteSettings) {
+  const MAX_RECEIPT_ATTEMPTS = 5;
+  const RECEIPT_LEASE_MS = 5 * 60_000;
+  /** The payment carries the outbox intent atomically when it is recorded. */
+  async function enqueueReceiptJobs(record: Donation, payment: Payment) {
+    const settings = await siteSettings(config);
     const { teamEmail, teamWhatsApp, visitorWhatsApp } = settings.notifications;
-    const data = letterData(record, payment);
-    const jobs: Array<[string, Promise<unknown>]> = [["donor", sendLetter(config, record.email, donationVisitorLetter(data))]];
-    if (notifyTeam && teamEmail && config.FORM_NOTIFY_EMAIL) jobs.push(["team", sendLetter(config, config.FORM_NOTIFY_EMAIL, donationTeamLetter(data, config.ADMIN_ORIGIN))]);
-    for (const [audience, job] of jobs) job.catch(() => log.warn({ event: "donation_email_unavailable", audience, donationId: record._id }));
-    // WhatsApp only after a confirmed payment: the donor's thank-you and, for online payments, the team alert.
-    if (visitorWhatsApp && record.phone) void sendWhatsApp(config, record.phone, donationVisitorWhatsApp(data, contactPhone(settings, config)), "donation:donor");
-    if (notifyTeam && teamWhatsApp) alertTeam(config, donationTeamWhatsApp(data, config.ADMIN_ORIGIN), "donation");
+    const channels: ReceiptChannel[] = ["donorEmail"];
+    if (payment.kind !== "offline" && teamEmail && config.FORM_NOTIFY_EMAIL) channels.push("teamEmail");
+    if (visitorWhatsApp && record.phone && record.whatsappOptIn) channels.push("donorWhatsApp");
+    if (payment.kind !== "offline" && teamWhatsApp && config.ADMIN_WHATSAPP_NUMBERS.length) channels.push("teamWhatsApp");
+    const now = new Date();
+    for (const channel of channels) {
+      try {
+        await receiptDeliveries().updateOne(
+          { donationId: record._id, paymentId: payment._id, channel },
+          { $setOnInsert: { _id: new ObjectId(), donationId: record._id, paymentId: payment._id, channel,
+            state: "pending", attempts: 0, nextAt: now, createdAt: now, updatedAt: now } },
+          { upsert: true },
+        );
+      } catch (error) {
+        if (!isDuplicate(error)) throw error;
+      }
+    }
+    await payments().updateOne({ _id: payment._id, receiptQueuePending: true }, { $set: { receiptQueuePending: false } });
   }
 
+  async function recoverReceiptJobs() {
+    const pending = await payments().find({ receiptQueuePending: true }).sort({ capturedAt: 1 }).limit(100).toArray();
+    for (const payment of pending) {
+      try {
+        const record = await donations().findOne({ _id: payment.donationId });
+        if (!record) throw new Error("Missing donation record");
+        await enqueueReceiptJobs(record, payment);
+      } catch {
+        log.warn({ event: "donation_receipt_queue_unavailable", donationId: payment.donationId.toHexString() });
+      }
+    }
+  }
+  async function attemptReceiptChannel(record: Donation, payment: Payment, channel: ReceiptChannel, settings: SiteSettings): Promise<boolean | "skipped"> {
+    const data = letterData(record, payment);
+    if (channel === "donorEmail") {
+      await sendLetter(config, record.email, donationVisitorLetter(data));
+      return true;
+    }
+    if (channel === "teamEmail") {
+      if (!config.FORM_NOTIFY_EMAIL) return true;
+      const sent = await sendLetter(config, config.FORM_NOTIFY_EMAIL, donationTeamLetter(data, config.ADMIN_ORIGIN));
+      return sent === false ? "skipped" : true;
+    }
+    if (channel === "donorWhatsApp") {
+      if (!record.phone) return true;
+      return sendManaged(config,record.phone,donationVisitorWhatsApp(data, contactPhone(settings, config)),"donation:donor","wa.donation.receipt",donationVisitorLetter(data).templateVars!);
+    }
+    const results = await Promise.all(config.ADMIN_WHATSAPP_NUMBERS.map(number => sendManaged(config,number,donationTeamWhatsApp(data, config.ADMIN_ORIGIN),"donation:team","wa.donation.team",donationTeamLetter(data,config.ADMIN_ORIGIN).templateVars!)));
+    return results.every(Boolean);
+  }
   async function stored(req: Request) {
     const { id } = parse(z.strictObject({ id: objectId }), req.params);
     const token = parse(z.string().regex(/^[\da-f]{64}$/), req.get("X-Donation-Token"));
@@ -197,18 +278,24 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
   async function withLatest(filter: Record<string, unknown>, page: number, size: number) {
     const rows = await donations().aggregate<Donation & { latestPayment: Payment[] }>([
       { $match: filter }, { $sort: { createdAt: -1 } }, { $skip: (page - 1) * size }, { $limit: size },
-      { $lookup: { from: payments().collectionName, localField: "_id", foreignField: "donationId", as: "latestPayment",
-        pipeline: [{ $sort: { capturedAt: -1 } }, { $limit: 1 }] } },
+      {
+        $lookup: {
+          from: payments().collectionName, localField: "_id", foreignField: "donationId", as: "latestPayment",
+          pipeline: [{ $sort: { capturedAt: -1 } }, { $limit: 1 }]
+        }
+      },
     ]).toArray();
     return rows.map(({ latestPayment, ...record }) => view(record as Donation, latestPayment[0] ?? null));
   }
   async function customerState(record: Donation) {
     const paid = await latest(record);
-    return { status: paid?.refundedAt ? "REFUNDED" : paid ? "SUCCESS" : record.status, reference: paid?.receipt,
-      amount: record.amountPaise / 100, onlineAvailable: provider.configured && record.provisioning === "ready" };
+    return {
+      status: paid?.refundedAt ? "REFUNDED" : paid ? "SUCCESS" : record.status, reference: paid?.receipt,
+      amount: record.amountPaise / 100, onlineAvailable: provider.configured && record.provisioning === "ready"
+    };
   }
 
-  async function capture(req: Request, record: Donation, payment: GatewayPayment) {
+  async function capture(req: Request | SystemAuditContext, record: Donation, payment: GatewayPayment) {
     if (payment.currency !== "INR" || payment.amount !== record.amountPaise || payment.status !== "captured") return false;
     if (record.frequency === "one-time") {
       if (!record.orderId || record.orderId !== payment.order_id) throw new HttpError(400, "Payment does not match donation");
@@ -218,20 +305,39 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
         z.object({ subscription_id: z.string(), payment_id: z.string(), amount_paid: z.number(), currency: z.string() }));
       if (invoice.subscription_id !== record.subscriptionId || invoice.payment_id !== payment.id || invoice.amount_paid !== record.amountPaise || invoice.currency !== "INR") throw new HttpError(400, "Payment does not match subscription");
     }
-    const result: Payment = { _id: payment.id, donationId: record._id, amountPaise: payment.amount, currency: "INR",
-      capturedAt: new Date(payment.created_at * 1000), receipt: readableReference("DON", payment.id, new Date(payment.created_at * 1000)), kind: record.frequency };
-    try { await payments().insertOne(result); }
-    catch (error) {
-      if (!isDuplicate(error)) throw error;
-      const prior = await payments().findOne({ _id: payment.id });
-      if (!prior?.donationId.equals(record._id)) throw new HttpError(409, "Donation already has a confirmed payment");
-      return true;
+    const baseReceipt = readableReference("DON", payment.id, new Date(payment.created_at * 1000));
+    let result: Payment = {
+      _id: payment.id, donationId: record._id, amountPaise: payment.amount, currency: "INR",
+      capturedAt: new Date(payment.created_at * 1000), receipt: baseReceipt, kind: record.frequency, receiptQueuePending: true
+    };
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await payments().insertOne(result);
+        break;
+      } catch (error) {
+        if (!isDuplicate(error)) throw error;
+        const prior = await payments().findOne({ _id: payment.id });
+        if (prior) {
+          if (!prior.donationId.equals(record._id)) throw new HttpError(409, "Donation already has a confirmed payment");
+          return true;
+        }
+        if (record.frequency === "one-time" && await payments().findOne({ donationId: record._id })) {
+          throw new HttpError(409, "Donation already has a confirmed payment");
+        }
+        if (attempt >= 3) throw error;
+        result = { ...result, receipt: `${baseReceipt}-${randomUUID().slice(0, 4).toUpperCase()}` };
+      }
     }
-    await audit(req, "DONATION_PAYMENT_CONFIRMED", "donation", record._id.toHexString(), undefined, { amountPaise: payment.amount, receipt: result.receipt });
-    sendReceipts(record, result, true);
-    void pushNotification({ type: "DONATION", title: "New donation received", team: "Accounts",
+    if ("systemActor" in req) {
+      await auditSystem(req, "DONATION_PAYMENT_CONFIRMED", "donation", record._id.toHexString(), undefined, { amountPaise: payment.amount, receipt: result.receipt });
+    } else {
+      await audit(req, "DONATION_PAYMENT_CONFIRMED", "donation", record._id.toHexString(), undefined, { amountPaise: payment.amount, receipt: result.receipt });
+    }
+    void pushNotification({
+      type: "DONATION", title: "New donation received", team: "Accounts",
       message: [record.donorName, formatInr(result.amountPaise) + (record.frequency === "monthly" ? " monthly" : ""), record.activityTitle, result.receipt].filter(Boolean).join(" · "),
-      link: "/donations?open=" + record._id.toHexString(), permission: "donation.read", entity: { collection: "donations", id: record._id } });
+      link: "/donations?open=" + record._id.toHexString(), permission: "donation.read", entity: { collection: "donations", id: record._id }
+    });
     return true;
   }
 
@@ -245,6 +351,7 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
 
   router.get("/donations/config", async (req, res) => {
     parse(empty, req.query);
+    await limit(req, "donation-config", ip(req), 60, 15 * minute);
     const { minimum, maximum, oneTime, monthly, taxReceipt } = await policy();
     res.json({ minimum, maximum, oneTime, monthly, taxReceipt, onlineAvailable: provider.configured });
   });
@@ -253,7 +360,26 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     parse(empty, req.query);
     await limit(req, "donation-create-ip", ip(req), 10, 15 * minute);
     const input = parse(donorSchema, req.body);
+    if (config.CONSENT_REQUIRED && input.privacyConsent !== true) {
+      throw new HttpError(400, "Privacy consent is required");
+    }
     await limit(req, "donation-create-email", input.email, 5, 15 * minute);
+    if (config.TURNSTILE_INVISIBLE_SECRET && config.TURNSTILE_VERIFY_URL) {
+      if (!input.turnstileToken) {
+        log.warn({ event: "donation_turnstile_missing", ip: ip(req) });
+        throw new HttpError(400, "Verification required");
+      }
+      const verifyBody = new URLSearchParams({ secret: config.TURNSTILE_INVISIBLE_SECRET, response: input.turnstileToken, remoteip: ip(req) });
+      let verified = false;
+      try {
+        const reply = await fetch(config.TURNSTILE_VERIFY_URL, { method: "POST", body: verifyBody, redirect: "error", signal: AbortSignal.timeout(10_000) });
+        const payload = z.object({ success: z.boolean() }).parse(await reply.json().catch(() => ({})));
+        verified = payload.success;
+      } catch {
+        throw new HttpError(503, "Verification service temporarily unavailable");
+      }
+      if (!verified) throw new HttpError(400, "Verification failed");
+    }
     const rules = await policy();
     const { mission, card, suggestions } = activity(input.missionSlug, input.activityId);
     if (input.amount < rules.minimum || input.amount > rules.maximum) throw new HttpError(400, "Donation is outside the configured amount limits");
@@ -275,6 +401,7 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
       missionSlug: mission.slug, activityId: input.activityId, missionTitle: mission.title, activityTitle: card.title,
       donorName: input.name, email: input.email, phone: input.mobile, remark: input.remark,
       taxReceipt: input.taxReceipt, ...(input.pan && panFields(config.DATA_ENCRYPTION_KEY, input.pan, id)),
+      ...(input.privacyConsent === true && { privacyConsentAt: now, policyVersion: "2026-12" }), whatsappOptIn: input.whatsappOptIn,
       ...(input.address && { protectedAddress: packSecret(input.address, config.DATA_ENCRYPTION_KEY, "address:" + id) }),
       status: "PENDING", provisioning: provider.configured ? "starting" : "unavailable", createdAt: now, updatedAt: now, version: 0, deletedAt: null,
     };
@@ -299,18 +426,26 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
           current.orderId = order.id;
         } else {
           const planId = await monthlyPlan(current.amountPaise);
-          current.subscriptionId = (await provider.call("/subscriptions", idShape, { plan_id: planId, total_count: config.RAZORPAY_MONTHLY_COUNT,
-            customer_notify: 1, notes: { donation_id: current._id.toHexString() } })).id;
+          current.subscriptionId = (await provider.call("/subscriptions", idShape, {
+            plan_id: planId, total_count: config.RAZORPAY_MONTHLY_COUNT,
+            customer_notify: 1, notes: { donation_id: current._id.toHexString() }
+          })).id;
         }
         current.provisioning = "ready";
-        await donations().updateOne({ _id: current._id }, { $set: { provisioning: "ready", ...(current.orderId && { orderId: current.orderId }),
-          ...(current.subscriptionId && { subscriptionId: current.subscriptionId }), updatedAt: new Date() }, $inc: { version: 1 } });
+        await donations().updateOne({ _id: current._id }, {
+          $set: {
+            provisioning: "ready", ...(current.orderId && { orderId: current.orderId }),
+            ...(current.subscriptionId && { subscriptionId: current.subscriptionId }), updatedAt: new Date()
+          }, $inc: { version: 1 }
+        });
       } catch {
         log.warn({ event: "donation_gateway_link_pending", donationId: current._id });
       }
     }
-    res.status(current === record ? 201 : 200).json({ id: current._id, accessToken, ...await customerState(current),
-      ...(current.provisioning === "ready" && { checkout: { key: config.RAZORPAY_KEY_ID, orderId: current.orderId, subscriptionId: current.subscriptionId, amountPaise: current.amountPaise } }) });
+    res.status(current === record ? 201 : 200).json({
+      id: current._id, accessToken, ...await customerState(current),
+      ...(current.provisioning === "ready" && { checkout: { key: config.RAZORPAY_KEY_ID, orderId: current.orderId, subscriptionId: current.subscriptionId, amountPaise: current.amountPaise } })
+    });
   });
 
   router.post("/donations/orders/:id/verify", async (req, res) => {
@@ -327,7 +462,13 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
   router.get("/donations/orders/:id/status", async (req, res) => {
     parse(empty, req.query);
     await limit(req, "donation-verify-status", ip(req), 30, 15 * minute);
-    res.json(await customerState(await stored(req)));
+    const record = await stored(req);
+    if (record.status === "PENDING" && record.orderId && provider.configured && !(await latest(record))) {
+      const list = await provider.call("/orders/" + encodeURIComponent(record.orderId) + "/payments", z.object({ items: z.array(paymentShape) })).catch(() => null);
+      const captured = list?.items.find(item => item.status === "captured");
+      if (captured) await capture(req, record, captured).catch(() => false);
+    }
+    res.json(await customerState(record));
   });
   router.get("/donations/orders/:id/receipt", async (req, res) => {
     parse(empty, req.query);
@@ -359,12 +500,16 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     res.json(await policy());
   });
 
-  const query = z.strictObject({ ...pagination, archived: z.enum(["true", "false"]).default("false"),
-    frequency: z.enum(["monthly", "one-time"]).optional(), mission: text(1, 100).optional() });
+  const query = z.strictObject({
+    ...pagination, archived: z.enum(["true", "false"]).default("false"),
+    frequency: z.enum(["monthly", "one-time"]).optional(), mission: text(1, 100).optional()
+  });
   router.get("/donations/admin", ...permit("donation.read"), async (req, res) => {
     const input = parse(query, req.query);
-    const filter = { deletedAt: input.archived === "true" ? { $type: "date" as const } : null,
-      ...(input.frequency && { frequency: input.frequency }), ...(input.mission && { missionSlug: input.mission }) };
+    const filter = {
+      deletedAt: input.archived === "true" ? { $type: "date" as const } : null,
+      ...(input.frequency && { frequency: input.frequency }), ...(input.mission && { missionSlug: input.mission })
+    };
     const showHistoric = input.page === 1 && input.archived === "false" && !input.frequency && !input.mission;
     // every read at once: on a slow database the page costs one round trip, not five in a row
     const [list, total, pending, [paidTotals], historic] = await Promise.all([
@@ -372,8 +517,12 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
       donations().countDocuments(filter),
       donations().aggregate<{ count: number }>([
         { $match: { ...filter, status: "PENDING" } },
-        { $lookup: { from: payments().collectionName, localField: "_id", foreignField: "donationId", as: "payments",
-          pipeline: [{ $limit: 1 }, { $project: { _id: 1 } }] } },
+        {
+          $lookup: {
+            from: payments().collectionName, localField: "_id", foreignField: "donationId", as: "payments",
+            pipeline: [{ $limit: 1 }, { $project: { _id: 1 } }]
+          }
+        },
         { $match: { "payments.0": { $exists: false } } }, { $count: "count" },
       ]).toArray(),
       payments().aggregate<{ amount: number; count: number }>([{ $match: { refundedAt: { $exists: false } } }, { $group: { _id: null, amount: { $sum: "$amountPaise" }, count: { $sum: 1 } } }]).toArray(),
@@ -381,17 +530,23 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
         ? database().collection("donations").find({}, { projection: { name: 1, email: 1, phone: 1, donationPackage: 1, amount: 1, createdAt: 1 } })
           .sort({ createdAt: -1 }).limit(25).toArray() : Promise.resolve([]),
     ]);
-    res.json({ donations: [...list, ...historic.map(item => ({ _id: "legacy:" + item._id, fullName: item.name, email: item.email, phone: item.phone,
-      sewaTitle: item.donationPackage, amount: item.amount, createdAt: item.createdAt, frequency: "one-time", status: "legacy", keepPrivate: true, paymentMethod: "other" }))],
+    res.json({
+      donations: [...list, ...historic.map(item => ({
+        _id: "legacy:" + item._id, fullName: item.name, email: item.email, phone: item.phone,
+        sewaTitle: item.donationPackage, amount: item.amount, createdAt: item.createdAt, frequency: "one-time", status: "legacy", keepPrivate: true, paymentMethod: "other"
+      }))],
       total, page: input.page, limit: input.limit, totalPages: Math.max(1, Math.ceil(total / input.limit)), stats: {
         totalAmount: (paidTotals?.amount ?? 0) / 100, completedAmount: (paidTotals?.amount ?? 0) / 100,
         pendingCount: pending[0]?.count ?? 0, completedCount: paidTotals?.count ?? 0, totalCount: total,
-      } });
+      }
+    });
   });
   router.get("/donations/admin/export", ...permit("donation.export", "exportData"), async (req, res) => {
     const input = parse(query, req.query);
-    const data = await withLatest({ ...(input.archived === "true" ? { deletedAt: { $type: "date" } } : live),
-      ...(input.frequency && { frequency: input.frequency }), ...(input.mission && { missionSlug: input.mission }) }, input.page, input.limit);
+    const data = await withLatest({
+      ...(input.archived === "true" ? { deletedAt: { $type: "date" } } : live),
+      ...(input.frequency && { frequency: input.frequency }), ...(input.mission && { missionSlug: input.mission })
+    }, input.page, input.limit);
     await audit(req, "DONATION_EXPORTED", "donation", undefined, undefined, { count: data.length });
     res.attachment("donations.csv").type("text/csv").send(["Reference,Name,Email,Activity,INR,Status",
       ...data.map(item => [item.receiptNumber, item.fullName, item.email, item.sewaTitle, item.amount, item.status].map(csv).join(","))].join("\r\n"));
@@ -424,17 +579,23 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
   });
   const write = (operation: "update" | "archive" | "restore") => async (req: Request, res: NonNullable<Request["res"]>) => {
     parse(empty, req.query);
-    const input = parse(z.strictObject({ version: z.number().int().min(0), reason: text(3, 500),
-      ...(operation === "update" ? { notes: text(0, 2000).optional(), status: z.enum(["pending", "cancelled"]).optional() } : {}) }), req.body);
+    const input = parse(z.strictObject({
+      version: z.number().int().min(0), reason: text(3, 500),
+      ...(operation === "update" ? { notes: text(0, 2000).optional(), status: z.enum(["pending", "cancelled"]).optional() } : {})
+    }), req.body);
     const record = await adminRecord(req, operation === "restore");
     const paid = await latest(record);
     if (input.status === "cancelled" && record.subscriptionId) throw new HttpError(409, "Cancel the subscription in Razorpay before closing this record");
     if (paid && input.status !== undefined) throw new HttpError(409, "Use the controlled refund process for confirmed payments");
     const changed = await donations().findOneAndUpdate({ _id: record._id, version: input.version, deletedAt: record.deletedAt },
-      { $set: { updatedAt: new Date(), updatedBy: res.locals.actor._id, ...(typeof input.notes === "string" && { notes: input.notes }),
-        ...(input.status === "cancelled" && { status: "CANCELLED" }), ...(input.status === "pending" && { status: "PENDING" }),
-        ...(operation === "archive" && { deletedAt: new Date(), deletedBy: res.locals.actor._id }), ...(operation === "restore" && { deletedAt: null, deletedBy: null }) },
-        $inc: { version: 1 } }, { returnDocument: "after" });
+      {
+        $set: {
+          updatedAt: new Date(), updatedBy: res.locals.actor._id, ...(typeof input.notes === "string" && { notes: input.notes }),
+          ...(input.status === "cancelled" && { status: "CANCELLED" }), ...(input.status === "pending" && { status: "PENDING" }),
+          ...(operation === "archive" && { deletedAt: new Date(), deletedBy: res.locals.actor._id }), ...(operation === "restore" && { deletedAt: null, deletedBy: null })
+        },
+        $inc: { version: 1 }
+      }, { returnDocument: "after" });
     if (!changed) throw new HttpError(409, "Donation changed. Reload before saving.");
     const before = view(record, paid), after = view(changed, paid);
     await audit(req, "DONATION_" + operation.toUpperCase(), "donation", record._id.toHexString(),
@@ -469,17 +630,21 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
   });
   router.post("/donations/admin/offline", ...permit("donation.create", "offlineDonation"), async (req, res) => {
     parse(empty, req.query);
-    const input = parse(z.strictObject({ sewaTitle: text(2, 100), amount, fullName: name, email, phone: mobile, pan: pan.optional(),
-      paymentMethod: z.enum(["cash", "cheque", "bank_transfer", "upi", "card", "other"]), transactionId: text(2, 100), notes: text(0, 2000).optional() }), req.body);
+    const input = parse(z.strictObject({
+      sewaTitle: text(2, 100), amount, fullName: name, email, phone: mobile, pan: pan.optional(),
+      paymentMethod: z.enum(["cash", "cheque", "bank_transfer", "upi", "card", "other"]), transactionId: text(2, 100), notes: text(0, 2000).optional()
+    }), req.body);
     if (input.amount > DONATION_PAN_LIMIT && !input.pan) throw new HttpError(400, "PAN is required for donations above \u20B92,000");
     const rules = await policy();
     if (!rules.offline) throw new HttpError(403, "Offline donation entry is disabled");
     if (input.amount < rules.minimum || input.amount > rules.maximum) throw new HttpError(400, "Donation is outside the configured amount limits");
     const now = new Date(), id = new ObjectId(), key = "offline-" + sha256(input.paymentMethod + ":" + input.transactionId);
-    const record: Donation = { _id: id, requestHash: key, accessDigest: "", payloadDigest: "", amountPaise: input.amount * 100, frequency: "one-time",
+    const record: Donation = {
+      _id: id, requestHash: key, accessDigest: "", payloadDigest: "", amountPaise: input.amount * 100, frequency: "one-time",
       missionSlug: "offline", activityId: "offline", missionTitle: input.sewaTitle, activityTitle: input.sewaTitle, donorName: input.fullName,
       phone: input.phone, email: input.email, taxReceipt: false, ...(input.pan && panFields(config.DATA_ENCRYPTION_KEY, input.pan, id)), offline: true, paymentMethod: input.paymentMethod, paymentReference: input.transactionId,
-      status: "PENDING", version: 0, deletedAt: null, createdAt: now, updatedAt: now, createdBy: res.locals.actor._id, updatedBy: res.locals.actor._id, notes: input.notes };
+      status: "PENDING", version: 0, deletedAt: null, createdAt: now, updatedAt: now, createdBy: res.locals.actor._id, updatedBy: res.locals.actor._id, notes: input.notes
+    };
     let saved = record;
     try { await donations().insertOne(record); }
     catch (error) {
@@ -488,15 +653,106 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
       if (!prior || prior.amountPaise !== record.amountPaise || prior.email !== record.email) throw new HttpError(409, "Payment reference already recorded");
       saved = prior;
     }
-    const paid: Payment = { _id: key, donationId: saved._id, amountPaise: saved.amountPaise, currency: "INR", kind: "offline",
-      capturedAt: saved.createdAt, receipt: readableReference("DON", key, saved.createdAt) };
+    const paid: Payment = {
+      _id: key, donationId: saved._id, amountPaise: saved.amountPaise, currency: "INR", kind: "offline",
+      capturedAt: saved.createdAt, receipt: readableReference("DON", key, saved.createdAt), receiptQueuePending: true
+    };
     try {
       await payments().insertOne(paid);
       await audit(req, "DONATION_OFFLINE_RECORDED", "donation", saved._id.toHexString(), undefined, { receipt: paid.receipt, amountPaise: paid.amountPaise });
-      sendReceipts(saved, paid, false);
     } catch (error) { if (!isDuplicate(error)) throw error; }
     res.status(saved === record ? 201 : 200).json(view(saved, paid));
   });
+
+  const webhookPayloadSchema = z.object({
+    event: z.string().max(80), payload: z.object({
+      payment: z.object({ entity: z.object({ id: payId, order_id: z.string().nullable().optional() }) }).optional(),
+      refund: z.object({ entity: z.object({ id: z.string().optional(), payment_id: payId, amount: z.number().int().optional() }) }).optional(),
+      subscription: z.object({ entity: idShape }).optional()
+    }),
+  });
+  type WebhookPayload = z.infer<typeof webhookPayloadSchema>;
+
+  async function dispatchHandlers<T>(ctx: Request | SystemAuditContext, payload: T, targets: Array<(ctx: Request | SystemAuditContext, payload: T) => Promise<boolean>>) {
+    let failure: Error | undefined;
+    for (const handle of targets) {
+      try {
+        if (await handle(ctx, payload)) return true;
+      } catch (error) {
+        failure = error instanceof Error ? error : new Error("Payment handler failed");
+        log.error({ event: "payment_webhook_handler_error", handler: handle.name });
+      }
+    }
+    // A different module may have handled the payment, but an unresolved failure must be retried.
+    if (failure) throw failure;
+    return false;
+  }
+
+  async function dispatchWebhookEvent(ctx: Request | SystemAuditContext, event: WebhookPayload) {
+    // payment.captured, order.paid, subscription.charged
+    if (["order.paid", "payment.captured", "subscription.charged"].includes(event.event) && event.payload.payment) {
+      const payment = event.payload.payment.entity;
+      const subscription = event.payload.subscription?.entity.id;
+      const record = subscription ? await donations().findOne({ subscriptionId: subscription })
+        : payment.order_id ? await donations().findOne({ orderId: payment.order_id }) : null;
+      if (record) {
+        try {
+          const details = await provider.call("/payments/" + payment.id, paymentShape);
+          if (details.status !== "captured") throw new HttpError(503, "Payment confirmation pending");
+          if (!await capture(ctx, record, details)) {
+            await auditAny(ctx, "DONATION_WEBHOOK_MISMATCH", "donation", record._id.toHexString());
+          }
+        } catch (error) {
+          if (!(error instanceof HttpError) || ![400, 409].includes(error.status)) throw error;
+          await auditAny(ctx, "DONATION_WEBHOOK_MISMATCH", "donation", record._id.toHexString());
+        }
+      } else if (subscription) {
+        log.warn({ event: "donation_webhook_subscription_missing", subscriptionId: subscription });
+      } else if (payment.order_id) {
+        // Route to other modules' onPayment handlers (Ayush, TGMY, Festival)
+        const order = { id: payment.id, order_id: payment.order_id };
+        await dispatchHandlers(ctx, order, handlers);
+      }
+    }
+    // payment.failed - mark donation as failed/expired if all payments failed
+    else if (event.event === "payment.failed" && event.payload.payment) {
+      const payment = event.payload.payment.entity;
+      const orderId = payment.order_id ?? "";
+      const record = orderId ? await donations().findOne({ orderId }) : null;
+      if (record) {
+        const list = await provider.call("/orders/" + encodeURIComponent(orderId) + "/payments",
+          z.object({ items: z.array(paymentShape) }));
+        const allFailed = list?.items.length && list.items.every((item: GatewayPayment) => item.status === "failed");
+        if (allFailed) {
+          await donations().updateOne({ _id: record._id, status: "PENDING" }, { $set: { status: "EXPIRED", updatedAt: new Date() }, $inc: { version: 1 } });
+          await auditAny(ctx, "DONATION_EXPIRED", "donation", record._id.toHexString());
+        }
+      }
+    }
+    // payment.authorized - payment authorized but not yet captured, leave PENDING
+    else if (event.event === "payment.authorized" && event.payload.payment) {
+      log.info({ event: "webhook_payment_authorized", paymentId: event.payload.payment.entity.id });
+    }
+    // refund.processed - route to correct module (donations, Ayush, TGMY, festival)
+    else if (event.event === "refund.processed" && event.payload.refund) {
+      const refundEntity = event.payload.refund.entity;
+      const paymentId = refundEntity.payment_id;
+      const tracked = await payments().findOne({ _id: paymentId });
+      if (tracked) {
+        const result = await provider.call("/payments/" + paymentId, paymentShape);
+        if (result.amount_refunded === tracked.amountPaise) {
+          const changed = await payments().updateOne({ _id: paymentId, refundedAt: { $exists: false } }, { $set: { refundedAt: new Date() } });
+          if (changed.modifiedCount) await auditAny(ctx, "DONATION_REFUNDED", "donation", tracked.donationId.toHexString());
+        }
+      } else {
+        const refundPayload = { id: refundEntity.id ?? ("rfnd_" + paymentId), payment_id: paymentId, amount: refundEntity.amount };
+        const matched = await dispatchHandlers(ctx, refundPayload, refundHandlers);
+        if (!matched) {
+          log.warn({ event: "webhook_refund_unknown_payment", paymentId });
+        }
+      }
+    }
+  }
 
   const webhook = Router();
   webhook.post("/", express.raw({ type: "application/json", limit: "100kb" }), async (req, res) => {
@@ -506,54 +762,283 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     }
     parse(empty, req.query);
     const id = parse(z.string().regex(/^[\w-]{1,150}$/), req.get("X-Razorpay-Event-Id"));
-    const event = parse(z.object({ event: z.string().max(80), payload: z.object({
-      payment: z.object({ entity: z.object({ id: payId, order_id: z.string().nullable().optional() }) }).optional(),
-      refund: z.object({ entity: z.object({ payment_id: payId }) }).optional(),
-      subscription: z.object({ entity: idShape }).optional() }),
-    }), JSON.parse(req.body.toString("utf8")));
+    let event: WebhookPayload;
+    try {
+      event = parse(webhookPayloadSchema, JSON.parse(req.body.toString("utf8")));
+    } catch {
+      throw new HttpError(400, "Invalid JSON payload");
+    }
     const digest = sha256(req.body.toString("base64"));
-    try { await events().insertOne({ _id: id, digest, event: event.event, createdAt: new Date() }); }
-    catch (error) {
+    const now = new Date();
+    let previous: PaymentEvent | null = null;
+    try {
+      await events().insertOne({ _id: id, digest, event: event.event, payload: event.payload, state: "received", attempts: 0, createdAt: now, updatedAt: now });
+    } catch (error) {
       if (!isDuplicate(error)) throw error;
-      const previous = await events().findOne({ _id: id });
+      previous = await events().findOne({ _id: id });
       if (previous?.digest !== digest) throw new HttpError(409, "Webhook identity conflict");
-      if (previous.processedAt) { res.sendStatus(204); return; }
     }
-    if (["order.paid", "payment.captured", "subscription.charged"].includes(event.event) && event.payload.payment) {
-      const payment = event.payload.payment.entity;
-      const subscription = event.payload.subscription?.entity.id;
-      const record = subscription ? await donations().findOne({ subscriptionId: subscription })
-        : payment.order_id ? await donations().findOne({ orderId: payment.order_id }) : null;
-      if (record) {
-        const details = await provider.call("/payments/" + payment.id, paymentShape);
-        try {
-          if (!await capture(req, record, details)) {
-            await audit(req, "DONATION_WEBHOOK_MISMATCH", "donation", record._id.toHexString());
-          }
-        } catch (error) {
-          if (!(error instanceof HttpError) || ![400, 409].includes(error.status)) throw error;
-          await audit(req, "DONATION_WEBHOOK_MISMATCH", "donation", record._id.toHexString());
-        }
-      }
-      else if (subscription) throw new HttpError(503, "Subscription reconciliation pending");
-      else if (payment.order_id) {
-        const order = { id: payment.id, order_id: payment.order_id };
-        for (const handle of handlers) if (await handle(req, order)) break;
-      }
+    // A single atomic claim protects the event from concurrent deliveries and the retry worker.
+    const processEvent = async () => {
+      const job = await events().findOneAndUpdate(
+        { _id: id, state: "received", processedAt: { $exists: false } },
+        { $set: { state: "processing", updatedAt: new Date() }, $inc: { attempts: 1 } },
+        { returnDocument: "after" },
+      );
+      if (job) await processWebhookJob(job, req);
+    };
+    if (config.NODE_ENV === "test") {
+      await processEvent();
+      res.sendStatus(204);
+    } else {
+      res.sendStatus(204);
+      void processEvent().catch(() => log.error({ event: "webhook_claim_failed", eventId: id }));
     }
-    if (event.event === "refund.processed" && event.payload.refund) {
-      const paymentId = event.payload.refund.entity.payment_id;
-      const tracked = await payments().findOne({ _id: paymentId });
-      if (tracked) {
-        const result = await provider.call("/payments/" + paymentId, paymentShape);
-        if (result.amount_refunded === tracked.amountPaise) {
-          const changed = await payments().updateOne({ _id: paymentId, refundedAt: { $exists: false } }, { $set: { refundedAt: new Date() } });
-          if (changed.modifiedCount) await audit(req, "DONATION_REFUNDED", "donation", tracked.donationId.toHexString());
-        }
-      } else throw new HttpError(503, "Refund reconciliation pending");
-    }
-    await events().updateOne({ _id: id }, { $set: { processedAt: new Date() } });
-    res.sendStatus(204);
   });
-  return { router, webhook };
+
+  // Reconciliation job: finds stale PENDING orders, queries Razorpay, and settles or expires them.
+  // Uses a MongoDB lock with unique owner token and expiry so only one instance runs at a time.
+  // Policy on all-failed attempts: if Razorpay reports no captured and no authorized/created/pending
+  // payments after the 24h window (e.g., all attempts failed or none started), mark EXPIRED —
+  // consistent with the payment.failed webhook handler.
+  async function reconcilePendingDonations() {
+    if (!provider.configured) return;
+    const lockId = "donation-reconciliation-lock";
+    const owner = randomUUID();
+    const systemCtx: SystemAuditContext = { systemActor: "System (Reconciliation)", ip: "system" };
+    let lockAcquired = false;
+    try {
+      const now = new Date();
+      try {
+        const gotLock = await database().collection<{ _id: string; owner: string; expiresAt: Date }>("ngt_locks").findOneAndUpdate(
+          { _id: lockId, $or: [{ expiresAt: { $lt: now } }, { _id: { $exists: false } }] },
+          { $set: { owner, expiresAt: new Date(now.getTime() + 5 * 60_000) } },
+          { upsert: true, returnDocument: "after" }
+        );
+        if (!gotLock || gotLock.owner !== owner) return;
+        lockAcquired = true;
+      } catch (err) {
+        if (isDuplicate(err)) return; // Another instance holds the lock; skip this run
+        throw err;
+      }
+      const staleCutoff = new Date(now.getTime() - 24 * 60 * 60_000);
+      const expiredGraceCutoff = new Date(now.getTime() - 48 * 60 * 60_000);
+      const staleDonations = await donations().find({
+        deletedAt: null,
+        $and: [
+          { $or: [{ orderId: { $exists: true } }, { subscriptionId: { $exists: true } }] },
+          {
+            $or: [
+              { status: "PENDING", createdAt: { $lt: staleCutoff } },
+              { status: "EXPIRED", updatedAt: { $gte: expiredGraceCutoff } },
+            ],
+          },
+        ],
+      }).toArray();
+      for (const record of staleDonations) {
+        try {
+          if (record.status === "EXPIRED" && await latest(record)) continue;
+          if (record.orderId) {
+            let list: { items: GatewayPayment[] } | null = null;
+            try {
+              list = await provider.call("/orders/" + encodeURIComponent(record.orderId) + "/payments",
+                z.object({ items: z.array(paymentShape) }));
+            } catch {
+              log.warn({ event: "donation_reconciliation_api_error", donationId: record._id.toHexString(), orderId: record.orderId });
+              continue;
+            }
+            if (!list || !Array.isArray(list.items)) {
+              log.warn({ event: "donation_reconciliation_empty_response", donationId: record._id.toHexString(), orderId: record.orderId });
+              continue;
+            }
+            let capturedPayment: GatewayPayment | undefined;
+            let hasAuthorizedOrPending = false;
+            for (const item of list.items) {
+              if (item.status === "captured" && !capturedPayment) capturedPayment = item;
+              else if (["authorized", "created", "pending"].includes(item.status)) hasAuthorizedOrPending = true;
+            }
+            if (capturedPayment) {
+              try {
+                await capture(systemCtx, record, capturedPayment);
+              } catch (err) {
+                log.error({ event: "donation_reconciliation_capture_failed", donationId: record._id.toHexString(), err: err instanceof Error ? err.message : String(err) });
+              }
+            } else if (!hasAuthorizedOrPending && record.status === "PENDING") {
+              await donations().updateOne(
+                { _id: record._id, status: "PENDING" },
+                { $set: { status: "EXPIRED", updatedAt: new Date() }, $inc: { version: 1 } }
+              );
+              await auditSystem(systemCtx, "DONATION_EXPIRED", "donation", record._id.toHexString());
+            }
+          } else if (record.subscriptionId) {
+            let subscription: { status: string } | null = null;
+            try {
+              subscription = await provider.call("/subscriptions/" + encodeURIComponent(record.subscriptionId),
+                z.object({ status: z.string() }));
+            } catch {
+              log.warn({ event: "donation_reconciliation_subscription_api_error", donationId: record._id.toHexString(), subscriptionId: record.subscriptionId });
+              continue;
+            }
+            if (!subscription || typeof subscription.status !== "string") {
+              log.warn({ event: "donation_reconciliation_subscription_empty", donationId: record._id.toHexString(), subscriptionId: record.subscriptionId });
+              continue;
+            }
+            const terminalStatuses = ["cancelled", "expired", "halted"];
+            if (record.status === "PENDING" && terminalStatuses.includes(subscription.status.toLowerCase())) {
+              await donations().updateOne(
+                { _id: record._id, status: "PENDING" },
+                { $set: { status: "EXPIRED", updatedAt: new Date() }, $inc: { version: 1 } }
+              );
+              await auditSystem(systemCtx, "DONATION_EXPIRED", "donation", record._id.toHexString());
+            }
+          }
+        } catch (err) {
+          log.error({ event: "donation_reconciliation_record_error", donationId: record._id.toHexString(), err: err instanceof Error ? err.message : String(err) });
+        }
+      }
+    } catch (err) {
+      log.error({ event: "donation_reconciliation_error", err: err instanceof Error ? err.message : String(err) });
+    } finally {
+      if (lockAcquired) {
+        try {
+          await database().collection<{ _id: string; owner: string; expiresAt?: Date }>("ngt_locks").updateOne(
+            { _id: lockId, owner },
+            { $unset: { expiresAt: 1, owner: 1 } }
+          );
+        } catch (err) {
+          log.error({ event: "donation_reconciliation_unlock_error", err: err instanceof Error ? err.message : String(err) });
+        }
+      }
+    }
+  }
+
+  function startDonationReconciliation() {
+    if (!provider.configured) return () => { };
+    const timer = setInterval(() => { void reconcilePendingDonations(); }, 60 * 60_000);
+    timer.unref();
+    void reconcilePendingDonations();
+    return () => clearInterval(timer);
+  }
+
+  async function processReceiptDeliveries() {
+    await recoverReceiptJobs();
+    for (let i = 0; i < 20; i++) {
+      const now = new Date();
+      const job = await receiptDeliveries().findOneAndUpdate(
+        { state: { $in: ["pending", "sending"] }, nextAt: { $lte: now } },
+        { $set: { state: "sending", nextAt: new Date(now.getTime() + RECEIPT_LEASE_MS), updatedAt: now }, $inc: { attempts: 1 } },
+        { sort: { nextAt: 1 }, returnDocument: "after" },
+      );
+      if (!job) break;
+      const claim = { _id: job._id, state: "sending" as const, attempts: job.attempts };
+      let ok: boolean | "skipped" = false;
+      try {
+        const [record, payment, currentSettings] = await Promise.all([
+          donations().findOne({ _id: job.donationId }),
+          payments().findOne({ _id: job.paymentId, donationId: job.donationId }),
+          siteSettings(config),
+        ]);
+        if (!record || !payment) throw new Error("Missing donation or payment");
+        ok = await attemptReceiptChannel(record, payment, job.channel, currentSettings);
+      } catch {
+        log.warn({ event: "donation_receipt_unavailable", channel: job.channel, donationId: job.donationId.toHexString() });
+      }
+      if (ok === "skipped") {
+        await receiptDeliveries().updateOne(claim, { $set: { state: "skipped", updatedAt: new Date() }, $unset: { lastError: "" } });
+      } else if (ok) {
+        await receiptDeliveries().updateOne(claim, { $set: { state: "sent", sentAt: new Date(), updatedAt: new Date() }, $unset: { lastError: "" } });
+      } else if (job.attempts >= MAX_RECEIPT_ATTEMPTS) {
+        await receiptDeliveries().updateOne(claim, { $set: { state: "dead_letter", lastError: "Receipt delivery unavailable", updatedAt: new Date() } });
+        log.error({ event: "donation_receipt_dead_letter", donationId: job.donationId.toHexString(), channel: job.channel, attempts: job.attempts });
+      } else {
+        const backoffMs = Math.min(60 * 60_000, 60_000 * 2 ** (job.attempts - 1));
+        await receiptDeliveries().updateOne(claim, { $set: { state: "pending", nextAt: new Date(Date.now() + backoffMs), lastError: "Receipt delivery unavailable", updatedAt: new Date() } });
+      }
+    }
+  }
+
+  function startDonationReceiptWorker() {
+    if (config.NODE_ENV === "test") return () => { };
+    let running = false;
+    const run = async () => {
+      if (running) return;
+      running = true;
+      try { await processReceiptDeliveries(); }
+      catch { log.warn({ event: "donation_receipt_worker_error" }); }
+      finally { running = false; }
+    };
+    const timer = setInterval(run, 30_000);
+    timer.unref();
+    void run();
+    return () => clearInterval(timer);
+  }
+
+  const MAX_WEBHOOK_ATTEMPTS = 5;
+  async function processWebhookJob(job: PaymentEvent, ctx: Request | SystemAuditContext) {
+    const claim = { _id: job._id, state: "processing" as const, attempts: job.attempts };
+    const parsed = webhookPayloadSchema.safeParse({ event: job.event, payload: job.payload });
+    if (!parsed.success) {
+      await events().updateOne(claim, { $set: { state: "dead_letter", lastError: "Unparseable stored payload", updatedAt: new Date() } });
+      return;
+    }
+    try {
+      await dispatchWebhookEvent(ctx, parsed.data);
+      await events().updateOne(claim, { $set: { state: "processed", processedAt: new Date(), updatedAt: new Date() }, $unset: { lastError: "", nextRetryAt: "" } });
+    } catch {
+      const attempts = job.attempts ?? 1;
+      if (attempts >= MAX_WEBHOOK_ATTEMPTS) {
+        await events().updateOne(claim, { $set: { state: "dead_letter", lastError: "Payment event processing failed", updatedAt: new Date() } });
+        log.error({ event: "webhook_dead_letter", eventId: job._id, attempts });
+      } else {
+        const backoffMs = Math.min(60 * 60_000, 60_000 * 2 ** (attempts - 1));
+        await events().updateOne(claim, { $set: { state: "failed", failedAt: new Date(), nextRetryAt: new Date(Date.now() + backoffMs), lastError: "Payment event processing failed", updatedAt: new Date() } });
+        log.error({ event: "webhook_processing_failed", eventId: job._id, attempts });
+      }
+    }
+  }
+
+  async function reprocessPendingWebhooks(staleReceivedMs = 2 * 60_000) {
+    const systemCtx: SystemAuditContext = { systemActor: "System (WebhookRetry)", ip: "system" };
+    const now = new Date();
+    const payloadCutoff = new Date(now.getTime() - config.WEBHOOK_PAYLOAD_RETENTION_DAYS * 24 * 60 * 60_000);
+    await events().updateMany(
+      { state: "processed", processedAt: { $lt: payloadCutoff }, payload: { $exists: true } },
+      { $unset: { payload: "" } }
+    ).catch(() => { });
+    const staleCutoff = new Date(now.getTime() - staleReceivedMs);
+    const leaseCutoff = new Date(now.getTime() - 5 * 60_000);
+    for (let i = 0; i < 20; i++) {
+      const job = await events().findOneAndUpdate(
+        {
+          processedAt: { $exists: false },
+          $or: [
+            { state: "failed", nextRetryAt: { $lte: now } },
+            { state: "received", createdAt: { $lte: staleCutoff } },
+            { state: "processing", updatedAt: { $lte: leaseCutoff } },
+          ],
+        },
+        { $set: { state: "processing", updatedAt: new Date() }, $inc: { attempts: 1 } },
+        { sort: { createdAt: 1 }, returnDocument: "after" }
+      );
+      if (!job) break;
+      await processWebhookJob(job, systemCtx);
+    }
+  }
+
+  function startWebhookRetryWorker() {
+    if (config.NODE_ENV === "test") return () => { };
+    let running = false;
+    const run = async () => {
+      if (running) return;
+      running = true;
+      try { await reprocessPendingWebhooks(); }
+      catch (err) { log.warn({ event: "webhook_retry_worker_error", err: err instanceof Error ? err.message : String(err) }); }
+      finally { running = false; }
+    };
+    const timer = setInterval(() => { void run(); }, 30_000);
+    timer.unref();
+    return () => clearInterval(timer);
+  }
+
+  return { router, webhook, startDonationReconciliation, reconcilePendingDonations, startDonationReceiptWorker, processReceiptDeliveries, startWebhookRetryWorker, reprocessPendingWebhooks };
 }

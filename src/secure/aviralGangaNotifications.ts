@@ -1,19 +1,21 @@
+import { bindVariables, copyDelivery, type Delivery, sendConfigured } from "./messageTemplates/delivery.ts";
+import { teamAddress } from "./messageTemplates/store.ts";
 import { log } from "./log.ts";
 import type { ObjectId } from "mongodb";
-import type { Config } from "./env.ts";
+import { type Config, websiteOrigin } from "./env.ts";
 import { aviralGangaInbox } from "./aviralGangaIntake.ts";
 import copy from "./aviralGangaMessageCopy.json" with { type: "json" };
 import { sendAviralGangaMedia360WhatsApp } from "./aviralGangaMetaTemplates.ts";
 import { database } from "./store.ts";
 import { mail } from "./mail.ts";
-import { renderEmail, type EmailSection, type EmailSpec, type Field } from "./emailLayout.ts";
+import { renderDelivery, type EmailSection, type EmailSpec, type Field } from "./emailLayout.ts";
 import { formatDate } from "./emailTemplates.ts";
-import { media360Configured, sendWhatsApp } from "./whatsapp.ts";
+import { media360Configured } from "./whatsapp.ts";
 import { siteSettings } from "./siteSettings.ts";
 
 const channels = ["visitorEmail", "visitorWhatsApp", "staffEmail", "staffWhatsApp"] as const;
 type Channel = (typeof channels)[number];
-type Job = { state: "pending" | "sending" | "sent" | "review"; attempts: number; nextAt: Date; sentAt?: Date };
+type Job = { state: "pending" | "sending" | "sent" | "review" | "skipped"; attempts: number; nextAt: Date; sentAt?: Date };
 export type AgDelivery = Partial<Record<Channel, Job>>;
 type Settings = { visitorEmail: boolean; visitorWhatsApp: boolean; teamEmail: boolean; teamWhatsApp: boolean };
 type Row = {
@@ -36,7 +38,7 @@ function enabled(config: Config, settings: Settings) {
 }
 
 function officialUrl(config: Config, pathValue: string) {
-  const base = config.WEBSITE_URL?.startsWith("https://") ? config.WEBSITE_URL.replace(/\/$/, "") : "https://www.namogange.org";
+  const base = websiteOrigin(config);
   return base + (pathValue.startsWith("/") ? pathValue : "/activities/missions/aviral-ganga");
 }
 
@@ -203,7 +205,7 @@ const agEmailMeta: Record<AgId, AgEmailMeta> = {
   },
 };
 
-export function buildAgMessage(row: Row, channel: Channel, config: Config) {
+export function buildAgMessage(row: Row, channel: Channel, config: Config, delivery?: Delivery) {
   const id = String(row.data.messageId);
   if (!/^AG-(VOL|DRV|CSR|DON|PLG)$/.test(id) || !Object.hasOwn(copy, id)) return null;
   if (id === "AG-PLG" && channel === "visitorWhatsApp") return null;
@@ -215,6 +217,7 @@ export function buildAgMessage(row: Row, channel: Channel, config: Config) {
     official_url: officialUrl(config, String(row.data.officialPath || "/activities/missions/aviral-ganga")),
     record_url: channel.startsWith("staff") ? staffRecordUrl(config, row._id) : "",
   };
+  bindVariables(delivery,values,template[channel] ?? "", channel === "staffEmail" ? template.staffEmailSubject : channel === "visitorEmail" ? template.visitorEmailSubject : "");
   const source = template[channel];
   if (!source) return null;
   const subject = channel === "staffEmail" ? template.staffEmailSubject : channel === "visitorEmail" ? template.visitorEmailSubject : "";
@@ -269,7 +272,7 @@ export function buildAgMessage(row: Row, channel: Channel, config: Config) {
         signoff: "Aviral Ganga Team",
       };
 
-  const rendered = renderEmail(spec);
+  const rendered = renderDelivery(spec,delivery);
   return { subject: filledSubject, text: rendered.text, html: rendered.html, officialUrl: officialHref, recordUrl: recordHref };
 }
 
@@ -289,17 +292,23 @@ async function work(config: Config) {
     );
     if (!row) return;
 
-    const message = buildAgMessage(row, channel, config);
+    const delivery = await copyDelivery("ag", row.data.messageId, channel, row.name, row.reference);
+    if (delivery.override?.enabled === false) {
+      await intake().updateOne({ _id:row._id, [path+".state"]:"sending" }, { $set:{[path+".state"]:"skipped"} });
+      return;
+    }
+    const original = buildAgMessage(row, channel, config, delivery);
+    const message = original && delivery.email && delivery.override?.values ? { ...original,...delivery.email } : original;
     let state: Job["state"] = "review";
     try {
       if (message) {
         if (channel === "visitorEmail" || channel === "staffEmail") {
-          await mail(config, channel === "visitorEmail" ? row.email : staffEmail(config)!, message.subject, message.text, { html: message.html, replyTo: "info@namogange.org" });
+          await mail(config, channel === "visitorEmail" ? row.email : teamAddress(delivery.override,staffEmail(config)!), message.subject, message.text, { html: message.html, replyTo: "info@namogange.org" });
           state = "sent";
         } else {
           const recipient = channel === "visitorWhatsApp" ? row.mobile : staffWhatsApp(config);
           if (recipient) {
-            if (media360Configured(config)) {
+            if (media360Configured(config) && delivery.override?.campaignName===undefined) {
               const res = await sendAviralGangaMedia360WhatsApp(config, {
                 formId: String(row.data.messageId),
                 channel: channel === "visitorWhatsApp" ? "visitorWhatsApp" : "staffWhatsApp",
@@ -311,7 +320,7 @@ async function work(config: Config) {
               });
               if (res.sent) state = "sent";
               else if (res.retryable && row.agDelivery[channel]!.attempts < 3) state = "pending";
-            } else if (await sendWhatsApp(config, recipient, message.text, "ag:" + channel)) {
+            } else if (await sendConfigured(config, recipient, message.text, delivery, "ag:" + channel, delivery.key+":"+row._id.toHexString())) {
               state = "sent";
             }
           }

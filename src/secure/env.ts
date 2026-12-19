@@ -19,9 +19,12 @@ const schema = z.object({
   HOST: z.string().min(1),
   MONGO_URL: z.string().regex(/^mongodb(?:\+srv)?:\/\//),
   ADMIN_ORIGIN: origin,
-  // Public website (also used by Media Feed): payment links in emails, e.g. the Ayush Mitra registration fee. Without it emails carry no link.
-  // lenient like Media Feed (a trailing slash is fine); only http(s) links are used
-  WEBSITE_URL: z.string().url().regex(/^https?:\/\//).transform(value => value.replace(/\/+$/, "")).optional().or(z.literal("").transform(() => undefined)),
+  // Canonical public website for messages, SEO and media redirects. Local previews have a separate origin.
+  WEBSITE_URL: optional.transform(value => value?.replace(/\/+$/, "")).pipe(origin.optional()),
+  WEBSITE_URL_LOCAL: optional.transform(value => value?.replace(/\/+$/, "")).pipe(origin.optional()),
+  OPENAI_API_KEY: optional,
+  OPENAI_MODEL: optional,
+  AGRITECH_TEAM_EMAIL: optional.pipe(z.email().optional()),
   CORS_ORIGINS: z.string().transform(value => value.split(",").map(item => item.trim())).pipe(z.array(origin).min(1)),
   TRUST_PROXY: z.string().default("").transform(value => value.split(",").map(entry => entry.trim()).filter(entry => entry && entry !== "0")),
   ADMIN_PROXY_IPS: z.string().default("").transform(value => value.split(",").map(entry => entry.trim()).filter(Boolean)),
@@ -44,7 +47,11 @@ const schema = z.object({
   RAZORPAY_WEBHOOK_SECRET: optional,
   RAZORPAY_MONTHLY_COUNT: z.coerce.number().int().min(1).max(120).default(12),
   TURNSTILE_SECRET: optional,
+  TURNSTILE_INVISIBLE_SECRET: optional,
   TURNSTILE_VERIFY_URL: optional.pipe(z.url().optional()),
+  OTP_DAILY_EMAIL_CAP: z.coerce.number().int().min(1).max(100_000).default(500),
+  OTP_DAILY_MOBILE_CAP: z.coerce.number().int().min(1).max(100_000).default(500),
+  OTP_MOBILE_ALLOWED_COUNTRY_CODES: z.string().default("+91").transform(v => v.split(",").map(s => s.trim()).filter(Boolean)),
   PUBLIC_OTP_WHATSAPP_URL: optional.pipe(z.url().optional()),
   OPUS_API_KEY: optional,
   // Team numbers for WhatsApp alerts on new forms and donations, comma-separated (10 digits or with 91 / +91).
@@ -70,6 +77,21 @@ const schema = z.object({
   MBMA_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
   MBMA_STAFF_EMAIL: optional.pipe(z.email().optional()),
   MBMA_STAFF_WHATSAPP: optional.pipe(z.string().regex(/^\+[1-9]\d{7,14}$/).optional()),
+  // NGT Farms mission enquiries: acknowledgements and team alerts (src/secure/ngtFarmsNotifications.ts).
+  // The staff email falls back to FORM_NOTIFY_EMAIL until NGT confirms the queue recipients.
+  NGTF_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
+  NGTF_STAFF_EMAIL: optional.pipe(z.email().optional()),
+  NGTF_STAFF_WHATSAPP: optional.pipe(z.string().regex(/^\+[1-9]\d{7,14}$/).optional()),
+  // Indian Folk & Tribal Art (ICA) enquiries: visitor acknowledgement and team alert emails (src/secure/icaNotifications.ts).
+  // On by default like Aviral Ganga; mail still needs SMTP. The staff email falls back to FORM_NOTIFY_EMAIL.
+  ICA_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("true").transform(value => value === "true"),
+  ICA_STAFF_EMAIL: optional.pipe(z.email().optional()),
+  // Swachh & Swasth Bharat Sankalp: visitor acknowledgements and team alerts (src/secure/ssbsNotifications.ts). On by default
+  // like ICA; mail still needs SMTP and WhatsApp needs OPUS_API_KEY. Team email falls back to FORM_NOTIFY_EMAIL, and the
+  // team template in Admin → Message Templates can name its own recipients.
+  SSBS_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("true").transform(value => value === "true"),
+  SSBS_STAFF_EMAIL: optional.pipe(z.email().optional()),
+  SSBS_STAFF_WHATSAPP: optional.pipe(z.string().regex(/^\+[1-9]\d{7,14}$/).optional()),
   // Bharat Development & Govt. Welfare Schemes Expo enquiries (src/secure/bdweNotifications.ts); staff email falls back to FORM_NOTIFY_EMAIL
   BDWE_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
   BDWE_STAFF_EMAIL: optional.pipe(z.email().optional()),
@@ -84,6 +106,17 @@ const schema = z.object({
   // When set, an unreachable scanner refuses the upload.
   CLAMAV_HOST: optional,
   CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
+  MONGO_SOCKET_TIMEOUT_MS: z.coerce.number().int().min(1000).max(300_000).default(30_000),
+  MONGO_MAX_POOL_SIZE: z.coerce.number().int().min(1).max(200).default(25),
+  ADMIN_NOTIFICATION_TTL_DAYS: z.coerce.number().int().min(30).max(3650).default(180),
+  CONSENT_REQUIRED: z.enum(["true", "false"]).default("false").transform(v => v === "true"),
+  WEBHOOK_PAYLOAD_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(90),
+  CLOUDINARY_NAME: optional,
+  CLOUDINARY_API_KEY: optional,
+  CLOUDINARY_API_SECRET: optional,
+  MESSAGING_WEBHOOK_SECRET: optional,
+  MESSAGING_WEBHOOK_VERIFY_TOKEN: optional,
+  EMAIL_BOUNCE_WEBHOOK_SECRET: optional,
 }).superRefine((value, ctx) => {
   function reject(path: string, message: string) {
     ctx.addIssue({ code: "custom", path: [path], message });
@@ -92,7 +125,10 @@ const schema = z.object({
     try { trustedProxies(value[field]); } catch { reject(field, "Use exact proxy addresses or CIDRs"); }
   }
   if (!value.CORS_ORIGINS.includes(value.ADMIN_ORIGIN)) reject("CORS_ORIGINS", "Include ADMIN_ORIGIN");
-  if (value.TURNSTILE_SECRET && !value.TURNSTILE_VERIFY_URL) reject("TURNSTILE_VERIFY_URL", "Configure the verification endpoint");
+  if (!value.WEBSITE_URL) reject("WEBSITE_URL", "Configure the public website origin");
+  if ((value.TURNSTILE_SECRET || value.TURNSTILE_INVISIBLE_SECRET) && !value.TURNSTILE_VERIFY_URL) {
+    reject("TURNSTILE_VERIFY_URL", "Configure TURNSTILE_VERIFY_URL when Turnstile secret is set");
+  }
   for (const name of ["TURNSTILE_VERIFY_URL", "PUBLIC_OTP_WHATSAPP_URL"] as const) {
     if (value[name] && new URL(value[name]).protocol !== "https:") reject(name, "HTTPS required");
   }
@@ -103,10 +139,16 @@ const schema = z.object({
   if (value.ACCESS_TOKEN_KEY === value.DATA_ENCRYPTION_KEY) reject("DATA_ENCRYPTION_KEY", "Use a separate key");
   if (value.PASSWORD_BREACH_URL && new URL(value.PASSWORD_BREACH_URL).protocol !== "https:") reject("PASSWORD_BREACH_URL", "HTTPS required");
   if (value.NODE_ENV === "production") {
+    if (value.WEBSITE_URL && (!value.WEBSITE_URL.startsWith("https://") || /localhost|127\.0\.0\.1|\[::1\]/i.test(value.WEBSITE_URL))) reject("WEBSITE_URL", "Production requires an HTTPS public website origin");
     if (!value.COOKIE_SECURE || !value.COOKIE_NAME.startsWith("__Secure-")) reject("COOKIE_NAME", "Configure a Secure __Secure- cookie");
     if (value.CORS_ORIGINS.some(url => !url.startsWith("https://") || /localhost|127\.0\.0\.1|\[::1\]/i.test(url))) reject("CORS_ORIGINS", "Production requires HTTPS deployment origins");
     if (!value.SMTP_HOST || !value.SMTP_PORT || !value.SMTP_FROM || !value.SMTP_USER || !value.SMTP_PASS) reject("SMTP_HOST", "Configure SMTP");
     if (!value.PASSWORD_BREACH_URL) reject("PASSWORD_BREACH_URL", "Configure the HTTPS password breach prefix service");
+    if (!value.TURNSTILE_SECRET) reject("TURNSTILE_SECRET", "TURNSTILE_SECRET is required in production to verify Cloudflare Turnstile bot-protection tokens");
+    if (!value.CLAMAV_HOST) reject("CLAMAV_HOST", "CLAMAV_HOST is required in production to virus-scan uploaded PDFs with clamd");
+    if (!value.CLOUDINARY_NAME) reject("CLOUDINARY_NAME", "CLOUDINARY_NAME is required in production to store and serve uploaded media");
+    if (!value.CLOUDINARY_API_KEY) reject("CLOUDINARY_API_KEY", "CLOUDINARY_API_KEY is required in production to authenticate Cloudinary media uploads");
+    if (!value.CLOUDINARY_API_SECRET) reject("CLOUDINARY_API_SECRET", "CLOUDINARY_API_SECRET is required in production to sign Cloudinary media uploads");
   }
 }).transform(value => ({ ...value, LOG_LEVEL: value.LOG_LEVEL ?? defaultLogLevel(value.NODE_ENV) }));
 
@@ -119,6 +161,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
 }
 
 export type Config = ReturnType<typeof loadConfig>;
+
+/** Read the validated deployment origin instead of falling back to another installation. */
+export function websiteOrigin(config: Pick<Config, "WEBSITE_URL">): string {
+  if (!config.WEBSITE_URL) throw new Error("Configure WEBSITE_URL");
+  return config.WEBSITE_URL;
+}
 
 export function trustedProxies(entries: string[]) {
   const addresses = new BlockList();

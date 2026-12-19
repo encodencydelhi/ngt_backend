@@ -20,6 +20,7 @@ import { createApp } from "../server.js";
 
 const raw = () => randomBytes(32).toString("hex");
 const config = loadConfig({
+  WEBSITE_URL: "https://site.example.test",
   NODE_ENV: "test", HOST: "127.0.0.1", PORT: "8000", MONGO_URL: "mongodb://localhost/unused",
   ADMIN_ORIGIN: "http://localhost:3003", CORS_ORIGINS: "http://localhost:3002,http://localhost:3003", TRUST_PROXY: "0", COOKIE_NAME: "ngt-test",
   COOKIE_SECURE: "false", COOKIE_SAME_SITE: "strict", ACCESS_TOKEN_KEY: raw(), DATA_ENCRYPTION_KEY: raw(),
@@ -264,6 +265,14 @@ test("the registration fee is paid online once: signed checkout, status check an
     const thirdPayment = await database().collection("ngt_ayush_payments").findOne({ applicationId: third._id });
     assert.equal(thirdPayment?.status, "VERIFIED");
     assert.equal(thirdPayment?.transactionRef, "pay_hook");
+    // Simulate a crash after writing the confirmed payment, before advancing the application.
+    await intake().updateOne({ _id: third._id }, { $set: { "ayush.stage": "PAYMENT_PENDING", "ayush.history": [], status: "NEW" } });
+    const recovered = await fetch(api + "/payments/webhooks/razorpay", { method: "POST", headers: { "Content-Type": "application/json", "X-Razorpay-Event-Id": "evt_ayush_recover",
+      "X-Razorpay-Signature": hmac(enabled.RAZORPAY_WEBHOOK_SECRET, event) }, body: event });
+    assert.equal(recovered.status, 204);
+    assert.equal((await intake().findOne({ _id: third._id }))?.ayush.stage, "PAYMENT_VERIFIED");
+    assert.equal((await database().collection("ngt_ayush_payments").findOne({ applicationId: third._id }))?.receiptNumber, thirdPayment?.receiptNumber);
+
   } finally {
     running.close();
   }

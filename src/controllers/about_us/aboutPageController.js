@@ -3,6 +3,9 @@ import AboutPage from "../../models/about_us/aboutPageModel.js";
 import cloudinary from "../../config/cloudinary.js";
 import { audit } from "../../secure/store.ts";
 import { HttpError } from "../../secure/http.ts";
+import { sanitizeRichHtml, safeRichUrl } from "../../secure/richHtml.ts";
+import { ObjectId } from "mongodb";
+import { log } from "../../secure/log.ts";
 
 const uploadToCloudinary = (buffer, folder = "about_page") =>
   new Promise((resolve, reject) => {
@@ -20,7 +23,7 @@ const deleteFromCloudinary = async (url) => {
     const publicIdWithFolder = url.split("/").slice(-2).join("/").split(".")[0];
     await cloudinary.uploader.destroy(publicIdWithFolder);
   } catch (error) {
-    console.error("Error deleting image from cloudinary:", error);
+    log.warn({ event: "about_image_delete_failed", err: error });
   }
 };
 
@@ -58,27 +61,65 @@ const imageSchema = z.string().refine((v) => {
   return v.startsWith("https://res.cloudinary.com/") || v.startsWith("/");
 }, { message: "Image must be a Cloudinary URL or a relative path" });
 
-const textSchema = z.string().max(500);
+function checkSectionLinks(value) {
+  if (Array.isArray(value)) {
+    for (const item of value) checkSectionLinks(item);
+    return;
+  }
+  if (!value || typeof value !== "object") return;
+  for (const [key, entry] of Object.entries(value)) {
+    if (typeof entry === "string" && entry) {
+      if (isImageField(key) && (!safeRichUrl(entry, true) || !imageSchema.safeParse(entry).success)) throw new HttpError(400, "Invalid image URL");
+      if (!isImageField(key) && isLinkField(key) && (!safeRichUrl(entry) || !linkSchema.safeParse(entry).success)) throw new HttpError(400, "Invalid link");
+    } else if (entry && typeof entry === "object") checkSectionLinks(entry);
+  }
+}
+
 
 const sectionSchema = z.object({
   isActive: z.boolean().optional(),
 }).passthrough();
 
-export const getAboutPage = async (req, res) => {
+const defaultAbout = () => ({ ...getDefaultAboutPage(), created_by: "system" });
+const singletonId = new ObjectId("000000000000000000000001");
+async function aboutForWrite() {
+  const existing = await AboutPage.findOne();
+  if (existing) return existing;
+  return AboutPage.findOneAndUpdate({ _id: singletonId }, { $setOnInsert: defaultAbout() },
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true });
+}
+
+function cleanAboutRichText(sectionKey, section) {
+  if (sectionKey === "chairmansMessage" && Array.isArray(section.paragraphs)) {
+    section.paragraphs = section.paragraphs.map(value => sanitizeRichHtml(value));
+  }
+  if (sectionKey === "visionMission" && typeof section.introText === "string") section.introText = sanitizeRichHtml(section.introText);
+  if (sectionKey === "visionMission" && Array.isArray(section.cards)) {
+    section.cards = section.cards.map(card => ({ ...card, desc: sanitizeRichHtml(card?.desc) }));
+  }
+}
+
+export const getAboutPage = async (req, res, next) => {
   try {
-    let page = await AboutPage.findOne();
-    if (!page) {
-      const defaults = getDefaultAboutPage();
-      defaults.created_by = "system";
-      page = await AboutPage.create(defaults);
+    const page = await AboutPage.findOne() ?? new AboutPage(defaultAbout());
+    const editor = res.locals.permissions?.includes("content.read");
+    if (!editor && (page.status === "Inactive" || page.publish?.status === "Draft" || page.publish?.visibility === "Private")) {
+      return res.json({ success: true, data: { status: "Inactive", publish: { status: "Draft", visibility: page.publish?.visibility } } });
     }
-    res.status(200).json({ success: true, data: page });
+    const data = page.toObject();
+    for (const key of ["chairmansMessage", "visionMission"]) cleanAboutRichText(key, data[key] ?? {});
+    if (!editor) {
+      delete data.created_by;
+      delete data.updated_by;
+      delete data.__v;
+    }
+    res.json({ success: true, data });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    next(error);
   }
 };
 
-export const updateAboutSection = async (req, res) => {
+export const updateAboutSection = async (req, res, next) => {
   try {
     const { sectionKey } = req.params;
     const allowedSections = [
@@ -98,10 +139,7 @@ export const updateAboutSection = async (req, res) => {
       return res.status(400).json({ success: false, message: "Invalid section key" });
     }
 
-    const page = await AboutPage.findOne();
-    if (!page) {
-      return res.status(404).json({ success: false, message: "About page not found" });
-    }
+    const page = await aboutForWrite();
 
     const updateData = req.body;
     if (updateData === null || typeof updateData !== "object" || Array.isArray(updateData)) {
@@ -120,6 +158,8 @@ export const updateAboutSection = async (req, res) => {
     if (!page[sectionKey]) {
       page[sectionKey] = {};
     }
+    checkSectionLinks(validated.data);
+    cleanAboutRichText(sectionKey, validated.data);
     page[sectionKey] = {
       ...page[sectionKey].toObject(),
       ...validated.data,
@@ -141,18 +181,15 @@ export const updateAboutSection = async (req, res) => {
       data: updatedPage,
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    next(error);
   }
 };
 
-export const updateAboutPublish = async (req, res) => {
+export const updateAboutPublish = async (req, res, next) => {
   try {
-    const page = await AboutPage.findOne();
-    if (!page) {
-      return res.status(404).json({ success: false, message: "About page not found" });
-    }
+    const page = await aboutForWrite();
     const imageSchema = z.string().refine(
-      (v) => !v || (!v.startsWith("//") && (v.startsWith("https://res.cloudinary.com/") || v.startsWith("/"))),
+      (v) => !v || (safeRichUrl(v, true) && (v.startsWith("https://res.cloudinary.com/") || v.startsWith("/"))),
       { message: "Image must be a Cloudinary URL or a relative path" },
     );
     const publishSchema = z.object({
@@ -183,11 +220,11 @@ export const updateAboutPublish = async (req, res) => {
     await audit(req, "ABOUT_PUBLISH_UPDATE", "AboutPage", page._id.toString(), before, parsed.data);
     res.status(200).json({ success: true, data: parsed.data });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    next(error);
   }
 };
 
-export const uploadAboutImage = async (req, res) => {
+export const uploadAboutImage = async (req, res, next) => {
   try {
     if (!req.file) {
       return res.status(400).json({ success: false, message: "No image file provided" });
@@ -200,6 +237,6 @@ export const uploadAboutImage = async (req, res) => {
       url: uploadResult.secure_url,
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    next(error);
   }
 };

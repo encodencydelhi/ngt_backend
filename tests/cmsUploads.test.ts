@@ -16,6 +16,7 @@ import { createApp } from "../server.js";
 
 const origin = "http://localhost:3003";
 const config = loadConfig({
+  WEBSITE_URL: "https://site.example.test",
   NODE_ENV: "test",
   HOST: "127.0.0.1",
   PORT: "8000",

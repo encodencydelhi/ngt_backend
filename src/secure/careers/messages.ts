@@ -45,6 +45,8 @@ export interface SubmittedApplication {
 
 export function candidateSubmittedLetter(a: SubmittedApplication): Letter {
   return {
+    templateKey: "careers.application.received",
+    templateVars: { name: first(a.candidate.name), reference: a.applicationId, role: a.job.title },
     subject: "We’ve received your application for " + a.job.title + " | " + a.applicationId,
     spec: {
       title: "Application received | Namo Gange Trust",
@@ -133,6 +135,8 @@ const candidateRows = (a: SubmittedApplication): Field[][] => [
 
 export function teamSubmittedLetter(a: SubmittedApplication, adminOrigin: string): Letter {
   return {
+    templateKey: "website.career.team",
+    templateVars: { name: first(a.candidate.name), reference: a.applicationId, role: a.job.title },
     subject: "New job application: " + a.job.title + " | " + a.candidate.name + " | " + a.applicationId,
     replyTo: a.candidate.email,
     spec: {

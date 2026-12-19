@@ -1,3 +1,4 @@
+import { sendManaged } from "./messageTemplates/delivery.ts";
 import { log } from "./log.ts";
 // Arogya Film Festival 2027: the ₹2,500 filmmaker registration fee (handoff "Form Flows" F01–F02, "Launch QA" L02).
 //  • The registration is saved unpaid by the forms module (POST /arogya-film-festival/registrations), which answers with
@@ -7,10 +8,11 @@ import { log } from "./log.ts";
 //  • A paid registration becomes the filmmaker's active registration (email + reference), which the Film Submission form
 //    requires. The filmmaker gets AFF-06 with the receipt; the festival desk gets an alert without contact details.
 // Registration and film submission stay separate steps; paying never implies selection.
+import { randomUUID } from "node:crypto";
 import { Router, type Request } from "express";
 import { ObjectId } from "mongodb";
 import { z } from "zod";
-import type { Config } from "./env.ts";
+import { type Config, websiteOrigin } from "./env.ts";
 import { compareSecret, readableReference } from "./crypto.ts";
 import { hmac, razorpay, razorpayPayment } from "./razorpay.ts";
 import { formatInr } from "./emailTemplates.ts";
@@ -22,8 +24,8 @@ import { sendLetter } from "./mail.ts";
 import { pushNotification } from "./notifications.ts";
 import { ip, limit } from "./rate.ts";
 import { siteSettings } from "./siteSettings.ts";
-import { audit, database } from "./store.ts";
-import { alertTeam, sendWhatsApp } from "./whatsapp.ts";
+import { audit, auditAny, database, type SystemAuditContext } from "./store.ts";
+import { alertTeam } from "./whatsapp.ts";
 
 type Row = {
   _id: ObjectId; kind: string; reference: string; name: string; email: string; mobile?: string; data: Record<string, unknown>;
@@ -54,7 +56,7 @@ export const festivalPayToken = (config: Pick<Config, "DATA_ENCRYPTION_KEY">, re
 
 /** Public links in messages are always HTTPS (the approved templates reject anything else) */
 export function festivalLinks(config: Pick<Config, "WEBSITE_URL" | "DATA_ENCRYPTION_KEY">) {
-  const website = config.WEBSITE_URL?.startsWith("https://") ? config.WEBSITE_URL.replace(/\/$/, "") : "https://namogange.org";
+  const website = websiteOrigin(config);
   const page = website + PAGE_PATH;
   return {
     page,
@@ -81,30 +83,49 @@ export function createFestivalPayments(config: Config) {
   }
 
   /** Marks the fee paid, once, and activates the filmmaker's registration. Messages never fail the payment. */
-  async function settle(req: Request, row: Row, input: { amountPaise: number; method: string; transactionRef: string; paidOn: string; gatewayPaymentId: string }) {
+  async function settle(req: Request | SystemAuditContext, row: Row, input: { amountPaise: number; method: string; transactionRef: string; paidOn: string; gatewayPaymentId: string }) {
     const now = new Date();
-    const receiptNumber = readableReference("AFR", row._id.toHexString() + ":receipt");
-    let payment: Payment | null;
-    try {
-      payment = await payments().findOneAndUpdate({ applicationId: row._id, status: "PENDING" }, {
-        $set: { status: "VERIFIED", amountPaise: input.amountPaise, method: input.method, transactionRef: input.transactionRef, paidOn: input.paidOn,
-          receiptNumber, verifiedAt: now, gatewayPaymentId: input.gatewayPaymentId, updatedAt: now },
-        $setOnInsert: { _id: new ObjectId(), applicationId: row._id, applicationReference: row.reference, createdAt: now },
-      }, { upsert: true, returnDocument: "after" });
-    } catch (error) {
-      if (error && typeof error === "object" && "code" in error && error.code === 11000) return;
-      throw error;
+    const baseReceipt = readableReference("AFR", row._id.toHexString() + ":receipt");
+    let receiptNumber = baseReceipt;
+    let payment: Payment | null = null;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        payment = await payments().findOneAndUpdate({ applicationId: row._id, status: "PENDING" }, {
+          $set: { status: "VERIFIED", amountPaise: input.amountPaise, method: input.method, transactionRef: input.transactionRef, paidOn: input.paidOn,
+            receiptNumber, verifiedAt: now, gatewayPaymentId: input.gatewayPaymentId, updatedAt: now },
+          $setOnInsert: { _id: new ObjectId(), applicationId: row._id, applicationReference: row.reference, createdAt: now },
+        }, { upsert: true, returnDocument: "after" });
+        break;
+      } catch (error) {
+        if (!error || typeof error !== "object" || !("code" in error) || error.code !== 11000) throw error;
+        const receiptDup = ("keyPattern" in error && Boolean((error.keyPattern as Record<string, unknown> | undefined)?.receiptNumber))
+          || ("message" in error && String(error.message ?? "").includes("receiptNumber"));
+        if (!receiptDup) return;
+        if (attempt >= 3) throw error;
+        receiptNumber = `${baseReceipt}-${randomUUID().slice(0, 4).toUpperCase()}`;
+      }
     }
     if (!payment) return;
+    await finishVerifiedPayment(req, row, payment);
+  }
+
+  async function finishVerifiedPayment(req: Request | SystemAuditContext, original: Row, payment: Payment) {
+    const row = await intake().findOne({ _id: original._id, deletedAt: null });
+    if (!row) throw new HttpError(503, "Payment confirmation pending");
+    if (row.data.paymentStatus === "PAID") return;
+    const receiptNumber = payment.receiptNumber;
+    if (!receiptNumber) throw new HttpError(503, "Payment receipt pending");
+    const now = new Date();
     const amount = formatInr(payment.amountPaise);
     await festivalRegistrations().updateOne({ _id: row.email }, {
       $set: { reference: row.reference, active: true, verifiedAt: now, verifiedBy: null, paidReceipt: receiptNumber },
     }, { upsert: true });
-    const updated = await intake().findOneAndUpdate({ _id: row._id }, {
+    const updated = await intake().findOneAndUpdate({ _id: row._id, "data.paymentStatus": { $ne: "PAID" } }, {
       $set: { "data.paymentStatus": "PAID", "data.receiptNumber": receiptNumber, "data.feeAmount": amount, status: "IN_PROGRESS", updatedAt: now },
       $inc: { version: 1 },
-    }, { returnDocument: "after" }) ?? row;
-    await audit(req, "FILM_REGISTRATION_PAID", "contact", row._id.toHexString(), { paymentStatus: "PENDING" }, { paymentStatus: "PAID", receiptNumber });
+    }, { returnDocument: "after" });
+    if (!updated) return;
+    await auditAny(req, "FILM_REGISTRATION_PAID", "contact", row._id.toHexString(), { paymentStatus: "PENDING" }, { paymentStatus: "PAID", receiptNumber });
 
     const { notifications } = await siteSettings(config);
     const message = buildEventMessage("AFF-06", {
@@ -118,7 +139,7 @@ export function createFestivalPayments(config: Config) {
         log.warn({ event: "festival_registration_email_unavailable", formId: row._id });
       }
     }
-    if (notifications.visitorWhatsApp && row.mobile && row.data.whatsappOptIn === true) void sendWhatsApp(config, row.mobile, message.whatsapp, "festival:registration-paid");
+    if (notifications.visitorWhatsApp && row.mobile && row.data.whatsappOptIn === true) void sendManaged(config,row.mobile,message.whatsapp,"festival:registration-paid","wa.aff-06.visitor",message.letter.templateVars!,"wa.aff.visitor");
     const alert = festivalTeamAlert(updated, config.ADMIN_ORIGIN.replace(/\/$/, "") + "/film-festival-submissions?open=" + row._id.toHexString());
     if (notifications.teamEmail && config.FORM_NOTIFY_EMAIL) {
       sendLetter(config, config.FORM_NOTIFY_EMAIL, alert.letter).catch(() => log.warn({ event: "form_email_unavailable", audience: "team", formId: row._id }));
@@ -130,9 +151,13 @@ export function createFestivalPayments(config: Config) {
   }
 
   /** Confirms a Razorpay payment against the registration's order: captured, INR, the fee amount and the same order. */
-  async function confirmGateway(req: Request, row: Row, paymentId: string) {
+  async function confirmGateway(req: Request | SystemAuditContext, row: Row, paymentId: string) {
     const record = await payments().findOne({ applicationId: row._id });
-    if (record?.status === "VERIFIED") return true;
+    if (record?.status === "VERIFIED") {
+      if (record.gatewayPaymentId !== paymentId) throw new HttpError(400, "Payment does not match this registration");
+      await finishVerifiedPayment(req, row, record);
+      return true;
+    }
     if (!record?.orderId) return false;
     const paid = await gateway.call("/payments/" + encodeURIComponent(paymentId), razorpayPayment);
     if (paid.order_id !== record.orderId || paid.currency !== "INR" || paid.amount !== record.amountPaise) throw new HttpError(400, "Payment does not match this registration");
@@ -233,13 +258,14 @@ export function createFestivalPayments(config: Config) {
 
   // One Razorpay webhook serves the whole account (…/api/v1/payments/webhooks/razorpay, in donations.ts): it hands every
   // paid order here. Returns false when the order is not a festival registration fee. Settling is idempotent.
-  async function onPayment(req: Request, payment: { id: string; order_id: string }) {
+  async function onPayment(req: Request | SystemAuditContext, payment: { id: string; order_id: string }) {
     const record = await payments().findOne({ orderId: payment.order_id });
     const row = record && await intake().findOne({ _id: record.applicationId, kind: "contact", "data.submissionType": "registration" });
-    if (!row) return false;
-    try { await confirmGateway(req, row, payment.id); } catch (error) {
+    if (!record) return false;
+    if (!row) throw new HttpError(503, "Payment confirmation pending");
+    try { if (!await confirmGateway(req, row, payment.id)) throw new HttpError(503, "Payment confirmation pending"); } catch (error) {
       if (!(error instanceof HttpError) || error.status !== 400) throw error;
-      await audit(req, "FILM_REGISTRATION_WEBHOOK_MISMATCH", "contact", undefined, undefined, { orderId: payment.order_id });
+      await auditAny(req, "FILM_REGISTRATION_WEBHOOK_MISMATCH", "contact", undefined, undefined, { orderId: payment.order_id });
     }
     return true;
   }
@@ -250,5 +276,13 @@ export function createFestivalPayments(config: Config) {
     res.json({ ...await filmRegistrationState(), onlinePayment: gateway.configured });
   });
 
-  return { router, onPayment };
+  async function onRefund(ctx: Request | SystemAuditContext, refund: { id: string; payment_id: string }) {
+    const record = await payments().findOne({ $or: [{ gatewayPaymentId: refund.payment_id }, { transactionRef: refund.payment_id }] });
+    if (!record) return false;
+    await payments().updateOne({ _id: record._id, refundedAt: { $exists: false } }, { $set: { refundedAt: new Date(), refundReference: refund.id, updatedAt: new Date() } });
+    await auditAny(ctx, "FILM_REGISTRATION_REFUNDED", "contact", record.applicationId.toHexString(), undefined, { paymentId: refund.payment_id, refundId: refund.id });
+    return true;
+  }
+
+  return { router, onPayment, onRefund };
 }

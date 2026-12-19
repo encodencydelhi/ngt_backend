@@ -1,0 +1,109 @@
+{
+  "artist": {
+    "title": "Artist Registration",
+    "intro": "Tell us about your art, background and the support you seek.",
+    "prefix": "ART",
+    "submitLabel": "Submit Registration",
+    "message": "Your artist registration has been received. Our team will review the information and contact you as appropriate.",
+    "fields": [
+      { "key": "name", "label": "Full name", "control": "text", "required": true },
+      { "key": "phone", "label": "Mobile number", "control": "tel", "required": true },
+      { "key": "email", "label": "Email address", "control": "email", "required": false },
+      { "key": "state", "label": "State / UT", "control": "text", "required": true },
+      { "key": "district", "label": "District / city", "control": "text", "required": true },
+      { "key": "art", "label": "Art form / specialisation", "control": "text", "required": true },
+      { "key": "experience", "label": "Experience", "control": "select", "required": true, "options": ["Learning / emerging", "1–5 years", "6–15 years", "16+ years", "Traditional family practitioner"] },
+      { "key": "support", "label": "Support needed", "control": "select", "required": true, "options": ["Recognition & documentation", "Market access / livelihood", "Performance opportunity", "Training / mentoring", "Government scheme guidance", "Other"] },
+      { "key": "details", "label": "Brief description of your work", "control": "textarea", "required": false },
+      { "key": "portfolio", "label": "Portfolio link (if available)", "control": "url", "required": false }
+    ]
+  },
+  "group": {
+    "title": "Art Group Registration",
+    "intro": "Register a troupe, artisan collective, cultural group or traditional art association.",
+    "prefix": "GRP",
+    "submitLabel": "Submit Registration",
+    "message": "Your group registration has been received. Our team will review your group profile and available opportunities.",
+    "fields": [
+      { "key": "name", "label": "Full name", "control": "text", "required": true },
+      { "key": "phone", "label": "Mobile number", "control": "tel", "required": true },
+      { "key": "email", "label": "Email address", "control": "email", "required": false },
+      { "key": "state", "label": "State / UT", "control": "text", "required": true },
+      { "key": "district", "label": "District / city", "control": "text", "required": true },
+      { "key": "group", "label": "Name of group / collective", "control": "text", "required": true },
+      { "key": "art", "label": "Art form / performance type", "control": "text", "required": true },
+      { "key": "members", "label": "Number of members", "control": "number", "required": true },
+      { "key": "details", "label": "Group profile and support required", "control": "textarea", "required": true },
+      { "key": "portfolio", "label": "Portfolio or performance link", "control": "url", "required": false }
+    ]
+  },
+  "opportunity": {
+    "title": "Create an Artistic Opportunity",
+    "intro": "Invite artists for a performance, workshop, exhibition, commission or purchase enquiry.",
+    "prefix": "OPP",
+    "submitLabel": "Submit Enquiry",
+    "message": "Your opportunity enquiry has been received. Our team will review the brief and coordinate with suitable artists where possible.",
+    "fields": [
+      { "key": "name", "label": "Full name", "control": "text", "required": true },
+      { "key": "phone", "label": "Mobile number", "control": "tel", "required": true },
+      { "key": "email", "label": "Email address", "control": "email", "required": false },
+      { "key": "state", "label": "State / UT", "control": "text", "required": true },
+      { "key": "district", "label": "District / city", "control": "text", "required": true },
+      { "key": "org", "label": "Organisation / event name", "control": "text", "required": true },
+      { "key": "kind", "label": "Opportunity type", "control": "select", "required": true, "options": ["Performance or theatre", "Exhibition / art display", "Workshop / training", "Artwork purchase / commission", "Market linkage", "Other"] },
+      { "key": "date", "label": "Proposed date", "control": "date", "required": false },
+      { "key": "details", "label": "Opportunity, location and brief", "control": "textarea", "required": true }
+    ]
+  },
+  "partner": {
+    "title": "Government, Institutional & CSR Partnership",
+    "intro": "Explore collaboration to preserve heritage and support artist welfare.",
+    "prefix": "PAR",
+    "submitLabel": "Submit Enquiry",
+    "message": "Your partnership enquiry has been received. Our team will review the proposal and discuss possible collaboration.",
+    "fields": [
+      { "key": "name", "label": "Full name", "control": "text", "required": true },
+      { "key": "phone", "label": "Mobile number", "control": "tel", "required": true },
+      { "key": "email", "label": "Email address", "control": "email", "required": false },
+      { "key": "state", "label": "State / UT", "control": "text", "required": true },
+      { "key": "district", "label": "District / city", "control": "text", "required": true },
+      { "key": "org", "label": "Department / organisation", "control": "text", "required": true },
+      { "key": "kind", "label": "Partner type", "control": "select", "required": true, "options": ["Government department", "Public institution", "Corporate / CSR", "NGO / foundation", "Educational institution", "Gallery / cultural organisation", "Other"] },
+      { "key": "details", "label": "Proposed area of collaboration", "control": "textarea", "required": true }
+    ]
+  },
+  "volunteer": {
+    "title": "Volunteer for ICA",
+    "intro": "Contribute your time, skills and local knowledge to protect India’s living heritage.",
+    "prefix": "VOL",
+    "submitLabel": "Submit Enquiry",
+    "message": "Your volunteer enquiry has been received. Our team will review your interests and available opportunities.",
+    "fields": [
+      { "key": "name", "label": "Full name", "control": "text", "required": true },
+      { "key": "phone", "label": "Mobile number", "control": "tel", "required": true },
+      { "key": "email", "label": "Email address", "control": "email", "required": false },
+      { "key": "state", "label": "State / UT", "control": "text", "required": true },
+      { "key": "district", "label": "District / city", "control": "text", "required": true },
+      { "key": "interest", "label": "Area of interest", "control": "select", "required": true, "options": ["Artist outreach", "Cultural events", "Documentation & photography", "Training / mentoring", "Digital promotion", "Field support"] },
+      { "key": "availability", "label": "Availability", "control": "select", "required": true, "options": ["Weekdays", "Weekends", "Flexible"] },
+      { "key": "details", "label": "Relevant skills / experience", "control": "textarea", "required": false }
+    ]
+  },
+  "support": {
+    "title": "Support Artists & Heritage",
+    "intro": "Express interest in supporting training, tools, exhibitions, documentation or artist livelihood. No payment is taken here.",
+    "prefix": "SUP",
+    "submitLabel": "Submit Enquiry",
+    "message": "Your support enquiry has been received. No payment has been collected; our team can guide you through approved contribution channels.",
+    "fields": [
+      { "key": "name", "label": "Full name", "control": "text", "required": true },
+      { "key": "phone", "label": "Mobile number", "control": "tel", "required": true },
+      { "key": "email", "label": "Email address", "control": "email", "required": false },
+      { "key": "state", "label": "State / UT", "control": "text", "required": true },
+      { "key": "district", "label": "District / city", "control": "text", "required": true },
+      { "key": "kind", "label": "How would you like to support?", "control": "select", "required": true, "options": ["Financial contribution enquiry", "Art materials / equipment", "Venue or exhibition space", "Mentorship or services", "Market / buyer connections", "Other"] },
+      { "key": "amount", "label": "Proposed contribution in INR (optional)", "control": "number", "required": false },
+      { "key": "details", "label": "Support details", "control": "textarea", "required": false }
+    ]
+  }
+}

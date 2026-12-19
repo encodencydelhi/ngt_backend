@@ -20,7 +20,7 @@ function festivalCopy(name: string, useWhen: string, body: string[], whatsapp: s
   };
 }
 
-const festivalMessages = {
+export const festivalMessages = {
   "AFF-01": festivalCopy("Film submission received", "Send after a film entry is stored.",
     [
       "We received your short film submission for the Arogya Film Festival 2027. Your reference is {{enquiry_id}}.",
@@ -99,6 +99,8 @@ export function buildEventMessage(id: EventMessageId, values: EventMessageValues
   return {
     letter: {
       subject,
+      templateKey: `event.${id.toLowerCase()}.email`,
+      templateVars: { ...values, name: values.recipient_name, reference: values.enquiry_id },
       spec: {
         title: subject,
         preheader: department + " · " + copy.name,

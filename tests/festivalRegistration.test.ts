@@ -23,6 +23,7 @@ const site = "http://localhost:3002";
 const raw = () => randomBytes(32).toString("hex");
 const gatewayOrigin = "https://payments.example.invalid";
 const config = loadConfig({
+  WEBSITE_URL: "https://site.example.test",
   NODE_ENV: "test", HOST: "127.0.0.1", PORT: "8000", MONGO_URL: "mongodb://localhost/unused",
   ADMIN_ORIGIN: "http://localhost:3003", CORS_ORIGINS: site + ",http://localhost:3003", TRUST_PROXY: "0", COOKIE_NAME: "ngt-festival-test",
   COOKIE_SECURE: "false", COOKIE_SAME_SITE: "strict", ACCESS_TOKEN_KEY: raw(), DATA_ENCRYPTION_KEY: raw(),
@@ -79,9 +80,12 @@ const setWindow = (opensAt: string, closesAt: string) => pages().updateOne({ key
   { $set: { "sections.upcoming.registrationOpensAt": opensAt, "sections.upcoming.registrationClosesAt": closesAt } });
 
 test("filmmaker registration: window, one paid fee and receipt, then film submission", async () => {
-  // the page is seeded with the approved window (1 January to 1 June 2027, India time)
-  assert.equal((await get("/site-pages/arogyaFilmFestival")).status, 200);
-  const page = await pages().findOne({ key: "arogyaFilmFestival" });
+  // The approved default window is available without seeding on GET. Persist it with an authorized CMS write.
+  const response = await get("/site-pages/arogyaFilmFestival");
+  assert.equal(response.status, 200);
+  const { data: page } = await response.json();
+  assert.equal(await pages().findOne({ key: "arogyaFilmFestival" }), null);
+  assert.equal((await admin("PUT", "/site-pages/arogyaFilmFestival/section/upcoming", page.sections.upcoming)).status, 200);
   assert.equal(page?.sections.upcoming.registrationOpensAt, "2027-01-01T00:00:00+05:30");
   assert.equal(page?.sections.upcoming.registrationClosesAt, "2027-06-02T00:00:00+05:30");
   // editors cannot close the window before it opens
@@ -201,4 +205,13 @@ test("the webhook settles a payment whose browser closed, and ignores unsigned c
   assert.equal(state.body.status, "PAID");
   const registration = await database().collection("ngt_film_festival_registrations").findOne({ _id: "arjun.films@example.com" as never });
   assert.equal(registration?.reference, reference);
+  // Simulate persisted payment with incomplete registration/CRM confirmation.
+  await database().collection("ngt_public_intake").updateOne({ reference }, { $set: { "data.paymentStatus": "PENDING", status: "NEW" } });
+  await database().collection("ngt_film_festival_registrations").updateOne({ _id: "arjun.films@example.com" as never }, { $set: { active: false } });
+  const recovered = await fetch(base + "/payments/webhooks/razorpay", { method: "POST",
+    headers: { "Content-Type": "application/json", "X-Razorpay-Event-Id": "evt_aff_recover", "X-Razorpay-Signature": hmac(config.RAZORPAY_WEBHOOK_SECRET!, body) }, body });
+  assert.equal(recovered.status, 204);
+  const recoveredRow = await database().collection("ngt_public_intake").findOne({ reference });
+  assert.equal(recoveredRow?.data.paymentStatus, "PAID");
+  assert.equal((await database().collection("ngt_film_festival_registrations").findOne({ _id: "arjun.films@example.com" as never }))?.active, true);
 });

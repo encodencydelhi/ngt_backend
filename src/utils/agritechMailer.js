@@ -1,18 +1,4 @@
-import nodemailer from "nodemailer";
 import { renderEventEmailHtml } from "../secure/emailLayout.ts";
-
-const createTransporter = () => {
-  const port = parseInt(process.env.SMTP_PORT || "587", 10);
-  return nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port,
-    secure: port === 465,
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS,
-    },
-  });
-};
 
 const TEMPLATE_META = {
   exhibitor: {
@@ -103,16 +89,16 @@ export function buildVisitorAgritechEmail(enquiry) {
   const fullName = String(enquiry.contactName || "").trim();
   const ref = String(enquiry.referenceNumber || "").trim();
 
-  const subject = `${meta.enquiryType} received • Agritech Innovate India 2027 • ${ref}`;
+  const subject = `Agritech Innovate India 2027 | ${meta.enquiryType} received | ${ref}`;
   const text = [
     `Namo Gange Namaskar, ${fullName} ji.`,
     "",
     meta.visitorIntro,
     "",
-    `Enquiry Type: ${meta.enquiryType}`,
-    `Reference: ${ref}`,
+    "Event: 21–23 September 2027, Pragati Maidan, New Delhi",
+    `Enquiry Type: ${meta.enquiryType} | Reference: ${ref}`,
     "",
-    `${meta.visitorLine} Your enquiry does not constitute confirmed registration, booking or participation. Please quote your reference when contacting us.`,
+    `${meta.visitorLine} Registration, bookings and participation require separate confirmation. Please quote your reference when contacting us.`,
     "",
     "Warm regards,",
     "Agritech Innovate India Team | Namo Gange Trust",
@@ -132,23 +118,26 @@ export function buildVisitorAgritechEmail(enquiry) {
   return { subject, text, html, templateId: `${meta.id}-V-EM` };
 }
 
-export function buildStaffAgritechEmail(enquiry, crmRecordUrl) {
+export function buildStaffAgritechEmail(enquiry, adminOrigin) {
+  const crmRecordUrl = new URL("/agritech-innovate-india-submissions", adminOrigin);
+  crmRecordUrl.searchParams.set("ref", enquiry.referenceNumber);
   const meta = TEMPLATE_META[enquiry.formKey] || TEMPLATE_META.general;
   const ref = String(enquiry.referenceNumber || "").trim();
   const queue = String(enquiry.assignedQueue || meta.queue).trim();
 
-  const subject = `[Agritech 2027] New ${meta.enquiryType} • ${ref}`;
+  const subject = `New Agritech 2027 ${meta.enquiryType} | ${ref}`;
   const text = [
     "Dear Team,",
     "",
     meta.staffIntro,
     "",
-    `Enquiry Type: ${meta.enquiryType}`,
-    `Reference: ${ref}`,
-    `Contact: ${enquiry.contactName} (${enquiry.email}${enquiry.mobile ? `, ${enquiry.mobile}` : ""})`,
-    `Assigned Queue: ${queue}`,
+    `Enquiry Type: ${meta.enquiryType} | Reference: ${ref}`,
+    `Assigned queue: ${queue}`,
     "",
     `Action: ${meta.staffAction}`,
+    `CRM Record: ${crmRecordUrl.href}`,
+    "",
+    "Namo Gange Trust | Agritech Enquiry Desk",
   ].join("\n");
 
   const html = renderEventEmailHtml({
@@ -159,49 +148,40 @@ export function buildStaffAgritechEmail(enquiry, crmRecordUrl) {
     headlineAccent: ref,
     reference: ref,
     bodyText: text,
-    actionUrl: crmRecordUrl,
+    actionUrl: crmRecordUrl.href,
   });
 
   return { subject, text, html, templateId: `${meta.id}-S-EM` };
 }
 
-export async function sendAgritechEnquiryEmails(enquiry) {
-  const transporter = createTransporter();
-  const fromAddress = process.env.SMTP_FROM || process.env.SMTP_USER || "info@namogange.org";
-  const teamEmail = process.env.AGRITECH_TEAM_EMAIL || process.env.SMTP_USER || "info@namogange.org";
-  const adminBase = process.env.ADMIN_URL || "http://localhost:3003";
-  const crmRecordUrl = `${adminBase}/agritech-innovate-india-submissions?ref=${encodeURIComponent(enquiry.referenceNumber)}`;
-
-  const visitorPayload = buildVisitorAgritechEmail(enquiry);
-  const staffPayload = buildStaffAgritechEmail(enquiry, crmRecordUrl);
-
-  const [visitorRes, staffRes] = await Promise.allSettled([
-    transporter.sendMail({
-      from: fromAddress,
-      to: enquiry.email,
-      subject: visitorPayload.subject,
-      text: visitorPayload.text,
-      html: visitorPayload.html,
-    }),
-    transporter.sendMail({
-      from: fromAddress,
-      to: teamEmail,
-      replyTo: enquiry.email,
-      subject: staffPayload.subject,
-      text: staffPayload.text,
-      html: staffPayload.html,
-    }),
-  ]);
-
-  if (visitorRes.status === "rejected") {
-    console.error("Agritech visitor email failed:", visitorRes.reason?.message || visitorRes.reason);
-  }
-  if (staffRes.status === "rejected") {
-    console.error("Agritech staff email failed:", staffRes.reason?.message || staffRes.reason);
-  }
-
+export function buildVisitorAgritechWhatsApp(enquiry) {
+  const meta = TEMPLATE_META[enquiry.formKey] || TEMPLATE_META.general;
+  const fullName = String(enquiry.contactName || "").trim();
+  const ref = String(enquiry.referenceNumber || "").trim();
   return {
-    visitorEmailSent: visitorRes.status === "fulfilled",
-    staffEmailSent: staffRes.status === "fulfilled",
+    templateId: `${meta.id}-V-WA`,
+    text: [
+      `Namo Gange Namaskar, ${fullName} ji.`,
+      `${meta.visitorIntro} 21–23 September 2027, Pragati Maidan, New Delhi.`,
+      `Enquiry Type: ${meta.enquiryType} | Reference: ${ref}`,
+      `${meta.visitorLine} Registration, bookings and participation require separate confirmation.`,
+      "Namo Gange Trust | +91 96549 00525",
+    ].join("\n"),
+  };
+}
+
+export function buildStaffAgritechWhatsApp(enquiry) {
+  const meta = TEMPLATE_META[enquiry.formKey] || TEMPLATE_META.general;
+  const ref = String(enquiry.referenceNumber || "").trim();
+  const queue = String(enquiry.assignedQueue || meta.queue).trim();
+  return {
+    templateId: `${meta.id}-S-WA`,
+    text: [
+      `New Agritech Innovate India 2027 ${meta.enquiryType.toLowerCase()}.`,
+      "21–23 September 2027, Pragati Maidan, New Delhi.",
+      `Enquiry Type: ${meta.enquiryType} | Reference: ${ref}`,
+      `Queue: ${queue}`,
+      "Review the enquiry in the authorised CRM and follow up as appropriate. No booking or participation is confirmed.",
+    ].join("\n"),
   };
 }

@@ -6,8 +6,12 @@ import { z } from "zod";
 import mongoose from "mongoose";
 import { pathToFileURL } from "node:url";
 import { createCmsUploads } from "./src/secure/cmsUploads.ts";
+import { createAdminOverview } from "./src/secure/adminOverview.ts";
+import { createEditorial, editorialIndexes } from "./src/secure/editorial.ts";
 import { createPublicContent } from "./src/secure/publicContent.ts";
 import { createHealth } from "./src/secure/health.ts";
+import { createDeliveryWebhooks, deliveryWebhookIndexes } from "./src/secure/deliveryWebhooks.ts";
+import { startRetentionPurgeJob } from "./src/secure/retentionPurge.ts";
 import { registerShutdown } from "./src/secure/shutdown.ts";
 import { loadConfig, trustedProxies } from "./src/secure/env.ts";
 import { createUploads } from "./src/secure/uploads.ts";
@@ -15,11 +19,15 @@ import { boeDeliveryIndexes, startBoeNotifications } from "./src/secure/boeNotif
 import { ihexDeliveryIndexes, startIhexNotifications } from "./src/secure/ihexNotifications.ts";
 import { phweDeliveryIndexes, startPhweNotifications } from "./src/secure/phweNotifications.ts";
 import { mbmaDeliveryIndexes, startMbmaNotifications } from "./src/secure/mbmaNotifications.ts";
+import { ngtFarmsDeliveryIndexes, startNgtFarmsNotifications } from "./src/secure/ngtFarmsNotifications.ts";
+import { icaDeliveryIndexes, startIcaNotifications } from "./src/secure/icaNotifications.ts";
+import { ssbsDeliveryIndexes, startSsbsNotifications } from "./src/secure/ssbsNotifications.ts";
 import { agDeliveryIndexes, startAviralGangaNotifications } from "./src/secure/aviralGangaNotifications.ts";
 import { bdweDeliveryIndexes, startBdweNotifications } from "./src/secure/bdweNotifications.ts";
 import { createIhweIntake } from "./src/secure/ihweIntake.ts";
 import { createForms, formIndexes, turnstileSelfCheck } from "./src/secure/forms.ts";
 import { createEventTemplateRoutes } from "./src/secure/eventTemplateRoutes.ts";
+import { createMessageTemplateRoutes } from "./src/secure/messageTemplates.ts";
 import { createDonations, donationIndexes } from "./src/secure/donations.ts";
 import { createAuth } from "./src/secure/auth.ts";
 import { createStaffRouter } from "./src/secure/staff.ts";
@@ -29,6 +37,7 @@ import { careerIndexes } from "./src/secure/careers/store.ts";
 import { createIpLimits, ipBlockGuard, ipLimitIndexes } from "./src/secure/ipLimits.ts";
 import { createMedia } from "./src/secure/media/routes.ts";
 import { createNotifications, notificationIndexes } from "./src/secure/notifications.ts";
+import { createAdminSearch, adminSearchIndexes } from "./src/secure/adminSearch.ts";
 import { mediaIndexes, warmPosts } from "./src/secure/media/store.ts";
 import { startMediaFeedSchedule } from "./src/secure/media/sync.ts";
 import { ip, limit } from "./src/secure/rate.ts";
@@ -45,7 +54,7 @@ import { createSeoRoutes } from "./src/routes/seo/seo.routes.js";
 import { createAboutPageRoutes } from "./src/routes/about_us/aboutPageRoutes.js";
 import { createSitePageRoutes } from "./src/routes/site_pages/sitePageRoutes.js";
 import { createSeoCodeRoutes } from "./src/routes/seo/seoCode.routes.js";
-import { createAgritechEnquiryRoutes } from "./src/routes/agritech/agritechEnquiryRoutes.js";
+import { agritechIndexes, createAgritech, startAgritechNotifications } from "./src/secure/agritech.ts";
 
 // Exact public reads retained for the existing website. Other legacy mutations stay closed
 const publicReads = new Set(["/seo", "/about-page"]);
@@ -91,7 +100,10 @@ export function createApp(config, deps = {}) {
   // Arogya Film Festival 2027: the filmmaker registration fee (own orders and receipts; paid through the common Razorpay webhook)
   const festival = createFestivalPayments(config);
   // Donations own the account's single Razorpay webhook; the fees above settle their own orders through it
-  const payments = createDonations(config, auth, [ayush.onPayment, tgmy.onPayment, festival.onPayment]);
+  const payments = createDonations(config, auth, [ayush.onPayment, tgmy.onPayment, festival.onPayment], [ayush.onRefund, tgmy.onRefund, festival.onRefund]);
+  app.locals.startDonationReconciliation = payments.startDonationReconciliation;
+  app.locals.startDonationReceiptWorker = payments.startDonationReceiptWorker;
+  app.locals.startWebhookRetryWorker = payments.startWebhookRetryWorker;
   const katha = createKathaOps(config, auth);
   const intake = createForms(config, auth);
   // Logs whether Cloudflare accepts TURNSTILE_SECRET (never the secret itself); does not delay start-up
@@ -120,6 +132,8 @@ export function createApp(config, deps = {}) {
   }));
   // One Razorpay webhook for every payment: donations, Ayush Mitra, TGMY and the film festival fee
   app.use("/api/v1/payments/webhooks/razorpay", payments.webhook);
+  const deliveryWebhooks = createDeliveryWebhooks(config);
+  app.use("/api/v1", deliveryWebhooks.webhookRouter);
   app.use("/api/v1", async (req, _res, next) => {
     if (!await auth.loadIdentity(req, req.res)) await limit(req, "global", ip(req), 300, 15 * 60_000);
     next();
@@ -134,7 +148,10 @@ export function createApp(config, deps = {}) {
   // Media & Press: website feed, visitor counts and Admin → Media Feed (media.* permissions)
   app.use("/api/v1", createMedia(config, auth).router);
   app.use("/api/v1", createNotifications(auth).router);
+  app.use("/api/v1", createAdminSearch(auth));
+  app.use("/api/v1", deliveryWebhooks.unsubRouter);
   app.use("/api/v1", createEventTemplateRoutes(auth));
+  app.use("/api/v1", createMessageTemplateRoutes(config, auth));
   // Ayush Mitra: provider assignment, registration payment and activation (Admin → Ayush Mitra Requests / Providers)
   app.use("/api/v1", ayush.router);
   app.use("/api/v1", tgmy.router);
@@ -147,10 +164,12 @@ export function createApp(config, deps = {}) {
   // IHWE 2027: the nine Expo, conference and awards forms (multipart; abstract and award files)
   app.use("/api/v1", createIhweIntake(config, intake));
   app.use("/api/v1", intake.router);
-  app.use("/api/v1/agritech-enquiries", createAgritechEnquiryRoutes(intake, auth));
+  app.use("/api/v1", createAgritech(config, auth, intake));
   // PIN code → city for the public forms (Ayush Mitra "City or PIN code")
   app.use("/api/v1", createPincode());
   app.use("/api/v1", createPublicContent());
+  app.use("/api/v1", createEditorial(auth));
+  app.use("/api/v1", createAdminOverview(auth));
 
   app.use("/api/v1", (req, res, next) => {
     const p = req.path.length > 1 ? req.path.replace(/\/+$/, "") : req.path;
@@ -188,7 +207,7 @@ export function createApp(config, deps = {}) {
   });
 
   // Routes
-  app.use("/api/v1/seo", createSeoRoutes(auth));
+  app.use("/api/v1/seo", createSeoRoutes(auth, config));
   app.use("/api/v1/about-page", createAboutPageRoutes(auth));
   app.use("/api/v1/site-pages", createSitePageRoutes(auth));
   app.use("/api/v1/seo-code", createSeoCodeRoutes(auth));
@@ -208,26 +227,47 @@ export async function start() {
   }
   if (config.NODE_ENV === "production" && !config.OPUS_API_KEY) log.warn({ event: "opus_whatsapp_not_configured" });
   if (config.NODE_ENV === "production" && !config.ADMIN_WHATSAPP_NUMBERS.length) log.warn({ event: "admin_whatsapp_numbers_not_set" });
-  await mongoose.connect(config.MONGO_URL, { serverSelectionTimeoutMS: 5000 });
-  await Promise.all([secureIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(), careerIndexes(), ipLimitIndexes(), ayushIndexes(), tgmyIndexes(), kathaIndexes(), festivalPaymentIndexes()]);
+  await mongoose.connect(config.MONGO_URL, {
+    serverSelectionTimeoutMS: 5000,
+    socketTimeoutMS: config.MONGO_SOCKET_TIMEOUT_MS,
+    maxPoolSize: config.MONGO_MAX_POOL_SIZE,
+  });
+  await Promise.all([secureIndexes(), adminSearchIndexes(), agritechIndexes(), editorialIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(config.ADMIN_NOTIFICATION_TTL_DAYS), careerIndexes(), ipLimitIndexes(), ayushIndexes(), tgmyIndexes(), kathaIndexes(), festivalPaymentIndexes(), deliveryWebhookIndexes()]);
   if (config.BOE_NOTIFICATIONS_ENABLED) await boeDeliveryIndexes();
   if (config.IHEX_NOTIFICATIONS_ENABLED) await ihexDeliveryIndexes();
   if (config.PHWE_NOTIFICATIONS_ENABLED) await phweDeliveryIndexes();
   if (config.MBMA_NOTIFICATIONS_ENABLED) await mbmaDeliveryIndexes();
+  if (config.NGTF_NOTIFICATIONS_ENABLED) await ngtFarmsDeliveryIndexes();
+  if (config.ICA_NOTIFICATIONS_ENABLED) await icaDeliveryIndexes();
+  if (config.SSBS_NOTIFICATIONS_ENABLED) await ssbsDeliveryIndexes();
   if (config.AG_NOTIFICATIONS_ENABLED) await agDeliveryIndexes();
   if (config.BDWE_NOTIFICATIONS_ENABLED) await bdweDeliveryIndexes();
   warmPosts();
   const stopMedia = startMediaFeedSchedule();
   const health = createHealth();
-  const server = createApp(config, { health }).listen(config.PORT, config.HOST, () => log.info({ event: "server_ready", port: config.PORT }));
-  server.once("close", startBoeNotifications(config));
-  server.once("close", startIhexNotifications(config));
-  server.once("close", startPhweNotifications(config));
-  server.once("close", startMbmaNotifications(config));
-  server.once("close", startAviralGangaNotifications(config));
-  server.once("close", startBdweNotifications(config));
-  server.once("close", stopMedia);
-  registerShutdown({ server, markNotReady: health.markShuttingDown, stopTimers: [stopMedia], disconnect: () => mongoose.disconnect(), timeoutMs: config.SHUTDOWN_TIMEOUT_MS });
+  const app = createApp(config, { health });
+  const stopDonationReconciliation = app.locals.startDonationReconciliation();
+  const stopDonationReceiptWorker = app.locals.startDonationReceiptWorker();
+  const stopWebhookRetryWorker = app.locals.startWebhookRetryWorker();
+  const stopTimers = [
+    stopMedia,
+    stopDonationReconciliation,
+    stopDonationReceiptWorker,
+    stopWebhookRetryWorker,
+    startBoeNotifications(config),
+    startIhexNotifications(config),
+    startPhweNotifications(config),
+    startMbmaNotifications(config),
+    startNgtFarmsNotifications(config),
+    startIcaNotifications(config),
+    startSsbsNotifications(config),
+    startAviralGangaNotifications(config),
+    startBdweNotifications(config),
+    startAgritechNotifications(config),
+    startRetentionPurgeJob(),
+  ];
+  const server = app.listen(config.PORT, config.HOST, () => log.info({ event: "server_ready", port: config.PORT }));
+  registerShutdown({ server, markNotReady: health.markShuttingDown, stopTimers, disconnect: () => mongoose.disconnect(), timeoutMs: config.SHUTDOWN_TIMEOUT_MS });
   return server;
 }
 

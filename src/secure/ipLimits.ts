@@ -7,6 +7,7 @@ import type { createAuth } from "./auth.ts";
 import { audit, database } from "./store.ts";
 import { HttpError, parse } from "./http.ts";
 import { ip } from "./rate.ts";
+import { sha256 } from "./crypto.ts";
 
 /*
  * Admin → Careers & Applications → IP Block Limits. Each protected public API gives one IP `maxAttempts` accepted requests
@@ -28,12 +29,23 @@ export const PROTECTED_APIS: ProtectedApi[] = [
   // IHWE 2027: one visitor may send several of the nine forms (visitor pass, delegate, Buyer–Seller Meet…)
   { key: "ihwe-2027", label: "IHWE 2027 Forms", method: "POST", paths: [/^\/ihwe\/2027\/submissions$/], display: "/ihwe/2027/submissions", maxAttempts: 15, blockHours: 24 },
   { key: "boe-2027", label: "Bharat Organic Expo 2027 Forms", method: "POST", paths: [/^\/boe\/2027\/(?:enquiries|registrations)$/], display: "/boe/2027/*", maxAttempts: 20, blockHours: 24 },
+  { key: "ihex-2027", label: "Indo Himalayan Expo Forms", method: "POST", paths: [/^\/ihex\/2027\/submissions$/], display: "/ihex/2027/submissions", maxAttempts: 15, blockHours: 24 },
+  { key: "phwe", label: "Punjab Wellness Expo Forms", method: "POST", paths: [/^\/phwe\/2018\/submissions$/], display: "/phwe/2018/submissions", maxAttempts: 15, blockHours: 24 },
+  { key: "aviral-ganga", label: "Aviral Ganga Forms", method: "POST", paths: [/^\/aviral-ganga\/submissions$/], display: "/aviral-ganga/submissions", maxAttempts: 15, blockHours: 24 },
+  { key: "meri-beti", label: "Meri Beti Mera Abhiman Forms", method: "POST", paths: [/^\/meri-beti-mera-abhiman\/submissions$/], display: "/meri-beti-mera-abhiman/submissions", maxAttempts: 15, blockHours: 24 },
+  { key: "ngt-farms", label: "NGT Farms Forms", method: "POST", paths: [/^\/ngt-farms\/submissions$/], display: "/ngt-farms/submissions", maxAttempts: 15, blockHours: 24 },
+  { key: "swachh-swasth-bharat", label: "Swachh & Swasth Bharat Forms", method: "POST", paths: [/^\/swachh-swasth-bharat\/submissions$/], display: "/swachh-swasth-bharat/submissions", maxAttempts: 15, blockHours: 24 },
+  { key: "bdwe", label: "Bharat Development Expo Forms", method: "POST", paths: [/^\/bdwe\/submissions$/], display: "/bdwe/submissions", maxAttempts: 15, blockHours: 24 },
+  { key: "tgmy", label: "Grand Master of Yoga Forms", method: "POST", paths: [/^\/tgmy\/(?:registrations|enquiries|updates)$/], display: "/tgmy/*", maxAttempts: 15, blockHours: 24 },
+  { key: "bhagwat-katha", label: "Bhagwat Katha Forms", method: "POST", paths: [/^\/bhagwat-katha\/(?:updates|hosting|sewa)$/], display: "/bhagwat-katha/*", maxAttempts: 15, blockHours: 24 },
+  { key: "agritech", label: "Agritech Expo Enquiry", method: "POST", paths: [/^\/agritech-enquiries\/create$/], display: "/agritech-enquiries/create", maxAttempts: 15, blockHours: 24 },
   { key: "csr-enquiry", label: "CSR Partnership", method: "POST", paths: [/^\/csr-partnerships\/create$/], display: "/csr-partnerships/create", maxAttempts: 5, blockHours: 24 },
   { key: "support-form", label: "Support Form", method: "POST", paths: [/^\/support\/create$/], display: "/support/create", maxAttempts: 5, blockHours: 24 },
   { key: "volunteer-form", label: "Volunteer / Member", method: "POST", paths: [/^\/volunteers\/create$/, /^\/members\/create$/], display: "/volunteers/create", maxAttempts: 5, blockHours: 24 },
   { key: "campus-form", label: "Campus Engagement", method: "POST", paths: [/^\/campus-engagement\/create$/], display: "/campus-engagement/create", maxAttempts: 5, blockHours: 24 },
   { key: "ayush-mitra-form", label: "Ayush Mitra Forms", method: "POST", paths: [/^\/ayush-mitra\/(?:requests|providers)$/], display: "/ayush-mitra/requests", maxAttempts: 5, blockHours: 24 },
   { key: "phone-otp", label: "Phone OTP (WhatsApp)", method: "POST", paths: [/^\/otp\/send-mobile-otp$/], display: "/otp/send-mobile-otp", maxAttempts: 8, blockHours: 24 },
+  { key: "verify-otp", label: "OTP Verification", method: "POST", paths: [/^\/otp\/verify-otp$/], display: "/otp/verify-otp", maxAttempts: 30, blockHours: 1 },
   { key: "email-otp", label: "Email OTP", method: "POST", paths: [/^\/otp\/send-email-otp$/], display: "/otp/send-email-otp", maxAttempts: 8, blockHours: 24 },
 ];
 
@@ -74,22 +86,33 @@ const blockEnd = (block: Pick<Block, "blockedUntil" | "liftedAt">) => block.lift
 export function ipBlockGuard(config: Config): RequestHandler {
   return async (req, res, next) => {
     if (config.NODE_ENV !== "production") return next();
-    const path = req.originalUrl.split("?")[0].replace(/^\/api\/v1/, "").replace(/\/$/, "");
+    const path = req.originalUrl.split("?")[0].toLowerCase().replace(/^\/api\/v1/, "").replace(/\/$/, "");
     const api = PROTECTED_APIS.find(item => item.method === req.method && item.paths.some(re => re.test(path)));
     if (!api) return next();
     try {
       const rule = (await rules()).get(api.key);
-      if (!rule?.enabled) return next();
       const address = ip(req), now = new Date();
+      // Record attempts before routing so rejected validation, OTP and CAPTCHA requests count too.
+      await attempts().insertOne({ _id: new ObjectId(), ip: address, api: api.key, createdAt: now });
+      if (!rule?.enabled) return next();
       const last = await blocks().find({ ip: address, api: api.key }).sort({ createdAt: -1 }).limit(1).next();
       let blockedUntil = last && blockEnd(last) > now ? blockEnd(last) : null;
       if (!blockedUntil) {
         const windowStart = new Date(now.getTime() - rule.blockHours * HOUR);
         const since = last && blockEnd(last) > windowStart ? blockEnd(last) : windowStart;
         const used = await attempts().countDocuments({ ip: address, api: api.key, createdAt: { $gt: since } });
-        if (used >= rule.maxAttempts) {
+        if (used > rule.maxAttempts) {
           blockedUntil = new Date(now.getTime() + rule.blockHours * HOUR);
-          await blocks().insertOne({ _id: new ObjectId(), ip: address, api: api.key, path: path.slice(0, 200), blockedUntil, attempts: used, isBlock: true, createdAt: now });
+          // Concurrent requests following the same block/unblock marker create one block record.
+          const blockId = new ObjectId(sha256(`ip-block:${api.key}:${address}:${last?._id.toHexString() ?? "initial"}`).slice(0, 24));
+          try {
+            await blocks().insertOne({ _id: blockId, ip: address, api: api.key, path: path.slice(0, 200), blockedUntil, attempts: used, isBlock: true, createdAt: now });
+          } catch (error) {
+            if (!(typeof error === "object" && error && "code" in error && error.code === 11000)) throw error;
+            const existing = await blocks().findOne({ _id: blockId });
+            if (!existing) throw error;
+            blockedUntil = blockEnd(existing);
+          }
         }
       }
       if (blockedUntil) {
@@ -98,9 +121,6 @@ export function ipBlockGuard(config: Config): RequestHandler {
         res.status(429).json({ success: false, code: "API_BLOCKED", message: `Too many attempts. ${api.label} is blocked for your network for the next ${hours} hour${hours === 1 ? "" : "s"}.`, retryAt: blockedUntil.toISOString() });
         return;
       }
-      res.on("finish", () => {
-        if (res.statusCode < 400) attempts().insertOne({ _id: new ObjectId(), ip: address, api: api.key, createdAt: new Date() }).catch(() => undefined);
-      });
     } catch {
       log.warn({ event: "ip_block_check_failed", api: api.key });
     }

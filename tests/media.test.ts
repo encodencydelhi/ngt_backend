@@ -20,6 +20,7 @@ for (const name of ["CLOUDINARY_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SEC
 const admin = "http://localhost:3003";
 const raw = () => randomBytes(32).toString("hex");
 const config = loadConfig({
+  WEBSITE_URL: "https://site.example",
   NODE_ENV: "test", HOST: "127.0.0.1", PORT: "8000", MONGO_URL: "mongodb://localhost/unused",
   ADMIN_ORIGIN: admin, CORS_ORIGINS: admin, TRUST_PROXY: "0", COOKIE_NAME: "ngt-test", COOKIE_SECURE: "false",
   COOKIE_SAME_SITE: "strict", ACCESS_TOKEN_KEY: raw(), DATA_ENCRYPTION_KEY: raw(),

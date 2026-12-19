@@ -18,6 +18,7 @@ import { createApp } from "../server.js";
 const publicOrigin = "http://localhost:3002";
 const adminOrigin = "http://localhost:3003";
 const config = loadConfig({
+  WEBSITE_URL: "https://site.example.test",
   NODE_ENV: "test", HOST: "127.0.0.1", PORT: "8000", MONGO_URL: "mongodb://localhost/unused",
   ADMIN_ORIGIN: adminOrigin, CORS_ORIGINS: publicOrigin + "," + adminOrigin, COOKIE_NAME: "ngt-boe-test",
   COOKIE_SECURE: "false", COOKIE_SAME_SITE: "strict", ACCESS_TOKEN_KEY: randomBytes(32).toString("hex"),

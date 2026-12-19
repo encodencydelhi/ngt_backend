@@ -1,23 +1,9 @@
 import type { IMediaPost } from "./model.ts";
 import { logger } from "./deps.ts";
-import { assertPublicHttpUrl } from "./ssrf.ts";
+import { safeFetch } from "./ssrf.ts";
 import { readPost, readPostsWhere, setPost } from "./store.ts";
 import { findDirectLink, UA } from "./sources.ts";
 import { copyPost } from "./copy.ts";
-
-/**
- * Keeping the Media pages' links alive.
- *
- *   Archive copy  every live item's page is saved on the Wayback Machine (web.archive.org, the public internet archive).
- *   Our copy      and also in our own storage (mediaFeed.copy.ts): text, pictures, the page itself, a screenshot and a
- *                 PDF. Only the admin sees it; the website shows the card and the archive's copy (copyright).
- *   Link check    once a day each live item's link is checked. Gone twice in a row (404 / 410, a removed YouTube video,
- *                 a site that no longer exists): the website opens the archive copy instead. With no archive copy the
- *                 item goes to "Waiting for review" with the reason, unless an admin already chose to keep it.
- *
- * Instagram, Facebook, LinkedIn and X pages cannot be read without a login: their links are "not checked" (an admin
- * checks them), but they are archived when the archive can save them.
- */
 
 export const LINK_GONE_REASON = "Original link removed by the publisher";
 
@@ -65,6 +51,21 @@ export const needsArchive = (p: IMediaPost) => !p.archiveUrl || /\/web\/\d+\/htt
 
 /* ───────────── archive ───────────── */
 
+export async function fetchMediaLink(url: string, timeout: number, fetchHop = safeFetch): Promise<Response> {
+  const deadline = Date.now() + timeout;
+  for (let hop = 0; hop <= 4; hop++) {
+    const budget = deadline - Date.now();
+    if (budget <= 0) throw new DOMException("Link check timed out", "TimeoutError");
+    const response = await fetchHop(url, { headers: { "User-Agent": UA, Accept: "text/html,*/*" }, timeoutMs: budget });
+    const location = response.headers.get("location");
+    if (!location || ![301, 302, 303, 307, 308].includes(response.status)) return response;
+    void response.body?.cancel().catch(() => undefined);
+    if (hop === 4) break;
+    url = new URL(location, url).href;
+  }
+  throw new Error("Too many redirects");
+}
+
 const snapshotOf = (location: string | null | undefined, url: string): string | undefined => {
   const stamp = location?.match(/\/web\/(\d{8,14})/)?.[1];
   return stamp ? `https://web.archive.org/web/${stamp}/${url}` : undefined;
@@ -73,7 +74,7 @@ const snapshotOf = (location: string | null | undefined, url: string): string | 
 /** The newest copy the archive already has (null when none) */
 async function existingSnapshot(url: string): Promise<string | undefined> {
   try {
-    const res = await fetch(`https://archive.org/wayback/available?${new URLSearchParams({ url })}`, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(20_000) });
+    const res = await fetchMediaLink(`https://archive.org/wayback/available?${new URLSearchParams({ url })}`, 20_000);
     if (!res.ok) return undefined;
     const body = (await res.json()) as { archived_snapshots?: { closest?: { available?: boolean; url?: string; status?: string } } };
     const closest = body.archived_snapshots?.closest;
@@ -86,8 +87,9 @@ async function existingSnapshot(url: string): Promise<string | undefined> {
 /** Asks the archive to save the page now ("Save Page Now"); its address, or the error in words */
 async function saveSnapshot(url: string): Promise<{ archiveUrl?: string; error?: string }> {
   try {
-    const res = await fetch(`https://web.archive.org/save/${url}`, { headers: { "User-Agent": UA }, redirect: "follow", signal: AbortSignal.timeout(120_000) });
+    const res = await fetchMediaLink(`https://web.archive.org/save/${url}`, 120_000);
     const found = snapshotOf(res.headers.get("content-location"), url) ?? snapshotOf(res.url, url);
+    void res.body?.cancel().catch(() => undefined);
     if (found) return { archiveUrl: found };
     if (res.status === 429) return { error: "The archive asked to wait (too many saves). It is tried again later." };
     if (res.status === 403 || res.status === 451) return { error: "This site does not let the archive save its pages." };
@@ -137,13 +139,13 @@ async function linkState(p: IMediaPost): Promise<LinkResult> {
     const key = process.env.YOUTUBE_API_KEY;
     try {
       if (key) {
-        const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?${new URLSearchParams({ part: "status", id: p.videoId, key })}`, { signal: AbortSignal.timeout(15_000) });
+        const res = await safeFetch(`https://www.googleapis.com/youtube/v3/videos?${new URLSearchParams({ part: "status", id: p.videoId, key })}`, { timeoutMs: 15_000 });
         if (!res.ok) return "unknown";
         const body = (await res.json()) as { items?: { status?: { privacyStatus?: string } }[] };
         const video = body.items?.[0];
         return !video || video.status?.privacyStatus === "private" ? "gone" : "ok";
       }
-      const res = await fetch(`https://www.youtube.com/oembed?${new URLSearchParams({ format: "json", url: `https://www.youtube.com/watch?v=${p.videoId}` })}`, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(15_000) });
+      const res = await fetchMediaLink(`https://www.youtube.com/oembed?${new URLSearchParams({ format: "json", url: `https://www.youtube.com/watch?v=${p.videoId}` })}`, 15_000);
       return res.ok ? "ok" : res.status === 404 ? "gone" : "unknown";
     } catch {
       return "unknown";
@@ -151,15 +153,10 @@ async function linkState(p: IMediaPost): Promise<LinkResult> {
   }
   if (LOGIN_WALLED.has(p.platform)) return "unknown";
   try {
-    await assertPublicHttpUrl(p.url);
-  } catch {
-    return "unknown";
-  }
-  try {
-    const res = await fetch(p.url, { headers: { "User-Agent": UA, Accept: "text/html,*/*" }, redirect: "follow", signal: AbortSignal.timeout(20_000) });
-    void res.body?.cancel().catch(() => undefined);
-    if (res.status === 404 || res.status === 410) return "gone";
-    return res.ok ? "ok" : "unknown";
+    const response = await fetchMediaLink(p.url, 20_000);
+    void response.body?.cancel().catch(() => undefined);
+    if (response.status === 404 || response.status === 410) return "gone";
+    return response.ok ? "ok" : "unknown";
   } catch (error) {
     // the site's name no longer exists at all
     const code = (error as { cause?: { code?: string } }).cause?.code;

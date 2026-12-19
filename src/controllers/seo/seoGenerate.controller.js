@@ -1,9 +1,11 @@
+import { log } from "../../secure/log.ts";
+import { loadConfig, websiteOrigin } from "../../secure/env.ts";
 import SitePage from "../../models/site_pages/sitePageModel.js";
 import AboutPage from "../../models/about_us/aboutPageModel.js";
 import { SITE_PAGE_DEFAULTS } from "../../models/site_pages/sitePageDefaults.js";
 
 /**
- * POST /api/v1/seo/generate (settings.update)
+ * POST /api/v1/seo/generate (seo.update)
  *
  * Writes a page's SEO from its own CMS content: meta title, description, keywords, H1, canonical,
  * Open Graph tags and JSON-LD. OpenAI writes the wording when OPENAI_API_KEY is set; without it, or when
@@ -11,15 +13,11 @@ import { SITE_PAGE_DEFAULTS } from "../../models/site_pages/sitePageDefaults.js"
  * Nothing is saved here: the admin reviews the result and saves it with the page.
  */
 
-const LIVE_ORIGIN = "https://namogange.org";
 // The SEO record's own limits (src/models/seo/seo.model.js): metaTitle 65, metaDescription 155
 const TITLE_MAX = 65;
 const DESCRIPTION_MAX = 155;
 const ORG_NAME = "Namo Gange Trust";
 const ALIASES = { home2: "home", aboutUs: "aboutUs" };
-
-const localOrigin = () =>
-  (process.env.PUBLIC_SITE_URL || process.env.WEBSITE_URL_LOCAL || "http://localhost:3002").replace(/\/+$/, "");
 
 const clip = (text, max) => {
   const value = String(text ?? "").replace(/\s+/g, " ").trim();
@@ -89,8 +87,8 @@ async function loadPage(rawPage) {
   };
 }
 
-async function writeWithOpenAI({ title, path, text, current }) {
-  const apiKey = process.env.OPENAI_API_KEY;
+async function writeWithOpenAI(config, { title, path, text, current }) {
+  const apiKey = config.OPENAI_API_KEY;
   if (!apiKey) return null;
   const system = [
     `You write search-engine metadata for one page of the ${ORG_NAME} website (a public charitable trust in India, est. 2015, working on wellness, environment and community service).`,
@@ -103,7 +101,7 @@ async function writeWithOpenAI({ title, path, text, current }) {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: process.env.OPENAI_MODEL || "gpt-6.2-sol",
+      model: config.OPENAI_MODEL || "gpt-6.2-sol",
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: system },
@@ -143,7 +141,7 @@ function writeFromContent({ title, text, seo }) {
 
 const STOP = new Set("with that this from your have will they their about into more what when where which while there these those been were also each other them then than only over such some very just like make made help helps through across every after before being does done".split(" "));
 
-export const generateSeo = async (req, res) => {
+export const generateSeo = async (req, res, next, config = loadConfig()) => {
   try {
     const envType = req.body?.envType === "local" ? "local" : "live";
     const page = await loadPage(req.body?.page);
@@ -158,14 +156,15 @@ export const generateSeo = async (req, res) => {
     let source = "content";
     let written = null;
     try {
-      written = await writeWithOpenAI({ title: page.title, path: page.path, text, current });
+      written = await writeWithOpenAI(config, { title: page.title, path: page.path, text, current });
       if (written) source = "openai";
     } catch (error) {
-      console.warn(`[seo/generate] OpenAI failed, using page content: ${error.message}`);
+      log.warn({ event: "seo_generation_fallback", err: error });
     }
     if (!written) written = writeFromContent({ title: page.title, text, seo: page.seo });
 
-    const origin = envType === "local" ? localOrigin() : LIVE_ORIGIN;
+    const liveOrigin = websiteOrigin(config);
+    const origin = envType === "local" && config.NODE_ENV !== "production" ? config.WEBSITE_URL_LOCAL ?? liveOrigin : liveOrigin;
     const canonicalUrl = `${origin}${page.path === "/" ? "" : page.path}` || origin;
     const ogImage = page.seo.ogImage || firstImage(page.sections) || "";
     const openGraphTags = [
@@ -184,7 +183,7 @@ export const generateSeo = async (req, res) => {
       url: canonicalUrl,
       ...(ogImage ? { primaryImageOfPage: ogImage } : {}),
       isPartOf: { "@type": "WebSite", name: ORG_NAME, url: origin },
-      publisher: { "@type": "NGO", name: ORG_NAME, url: LIVE_ORIGIN, foundingDate: "2015" },
+      publisher: { "@type": "NGO", name: ORG_NAME, url: liveOrigin, foundingDate: "2015" },
       breadcrumb: {
         "@type": "BreadcrumbList",
         itemListElement: [
@@ -209,6 +208,6 @@ export const generateSeo = async (req, res) => {
       },
     });
   } catch (error) {
-    return res.status(500).json({ success: false, message: error.message });
+    return next(error);
   }
 };
