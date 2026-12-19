@@ -83,6 +83,7 @@ const services: Record<string, string> = {
   ssbs: "/activities/missions/swachh-swasth-bharat-sankalp",
   ihex: "/event/indo-himalayan-expo",
   phwe: "/event/punjab-health-wellness-expo",
+  icoa: "/activities/missions/icoa",
 };
 const aliases: Record<string, string> = { ag: "aviral-ganga", ntf: "ngt-farms", as: "ann-sewa", ayushProvider: "ayush" };
 export const serviceCode = (prefix: string) => aliases[prefix] ?? prefix;
