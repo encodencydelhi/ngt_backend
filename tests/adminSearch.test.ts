@@ -140,3 +140,20 @@ test("global search finds phone, email, receipt, candidate and reference across 
   assert.equal(JSON.stringify(number.rows).includes("private-fixture"), false);
   assert.equal(JSON.stringify(number.rows).includes("encrypted-fixture"), false);
 });
+
+
+test("ICOA requests resolve to their scoped inbox for staff with contact read access", async () => {
+  const id = new ObjectId(), now = new Date();
+  await database().collection("ngt_public_intake").insertOne({
+    _id: id, kind: "contact", reference: "ICOA-TRD-FIXTURE", name: "ICOA Test Participant",
+    email: "icoa-search@example.invalid", mobile: "+0000000299", status: "NEW", createdAt: now, deletedAt: null,
+    data: { enquiryType: "International Council of AYUSH (ICOA)", requestType: "Industry & Trade Enquiry",
+      organisation: "ICOA Example Organisation", type: "International delegate", icosensitive: "private-fixture" },
+  });
+  for (const query of ["ICOA-TRD-FIXTURE", "icoa-search@example.invalid", "+0000000299", "ICOA Example Organisation", "International delegate"]) {
+    const { rows } = await allMatches(contactToken, query, "forms");
+    assert.ok(rows.some(row => row.href === "/icoa-submissions?open=" + id.toHexString()));
+    assert.doesNotMatch(JSON.stringify(rows), /private-fixture|icoa-search@example\.invalid/);
+  }
+  assert.equal((await search(emptyToken, { query: "ICOA-TRD-FIXTURE", category: "forms" })).status, 403);
+});

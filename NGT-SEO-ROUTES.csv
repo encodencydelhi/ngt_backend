@@ -3,6 +3,7 @@ Route template,Source,Proposed policy,Test URL,Expected HTTP,Actual HTTP,Expecte
 /activities/events,ngt_frontend/app/activities/events/page.tsx,Review public indexability,,,,,,,,,,,,,,,,Pending,,,,
 /activities/missions/aviral-ganga,ngt_frontend/app/activities/missions/aviral-ganga/page.tsx,Review public indexability,,,,,,,,,,,,,,,,Pending,,,,
 /activities/missions/ayush-mitra,ngt_frontend/app/activities/missions/ayush-mitra/page.tsx,Review public indexability,,,,,,,,,,,,,,,,Pending,,,,
+/activities/missions/icoa,ngt_frontend/app/activities/missions/icoa/page.tsx,Review public indexability,,,,,,,,,,,,,,,,Pending,,,,
 /activities/missions/indian-folk-tribal-art,ngt_frontend/app/activities/missions/indian-folk-tribal-art/page.tsx,Review public indexability,,,,,,,,,,,,,,,,Pending,,,,
 /activities/missions/meri-beti-mera-abhiman,ngt_frontend/app/activities/missions/meri-beti-mera-abhiman/page.tsx,Review public indexability,,,,,,,,,,,,,,,,Pending,,,,
 /activities/missions/moksha-sewa,ngt_frontend/app/activities/missions/moksha-sewa/page.tsx,Review public indexability,,,,,,,,,,,,,,,,Pending,,,,
