@@ -1,0 +1,275 @@
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { after, before, test } from "node:test";
+import jwt from "jsonwebtoken";
+import { ObjectId } from "mongodb";
+import mongoose from "mongoose";
+import { MongoMemoryServer } from "mongodb-memory-server";
+import { loadConfig } from "../src/secure/env.ts";
+import { visitorLetter } from "../src/secure/emailTemplates.ts";
+import { sendLetter } from "../src/secure/mail.ts";
+import { resolveMessageTemplateOverride } from "../src/secure/messageTemplates.ts";
+import { newTotp, packSecret, randomToken } from "../src/secure/crypto.ts";
+import { secureIndexes, sessions, staff } from "../src/secure/store.ts";
+// @ts-expect-error The Express entry point is JavaScript.
+import { createApp } from "../server.js";
+
+const publicOrigin = "http://localhost:3002";
+const adminOrigin = "http://localhost:3003";
+const config = loadConfig({
+  WEBSITE_URL: "https://site.example.test",
+  NODE_ENV: "test",
+  HOST: "127.0.0.1",
+  PORT: "8000",
+  MONGO_URL: "mongodb://localhost/unused",
+  ADMIN_ORIGIN: adminOrigin,
+  CORS_ORIGINS: `${publicOrigin},${adminOrigin}`,
+  TRUST_PROXY: "127.0.0.1",
+  COOKIE_NAME: "ngt-mt-test",
+  COOKIE_SECURE: "false",
+  COOKIE_SAME_SITE: "strict",
+  ACCESS_TOKEN_KEY: randomBytes(32).toString("hex"),
+  DATA_ENCRYPTION_KEY: randomBytes(32).toString("hex"),
+});
+
+let memory: MongoMemoryServer;
+let server: { close(): void; address(): { port: number } };
+let api: string;
+let token: string;
+let limitedToken: string;
+
+before(async () => {
+  memory = await MongoMemoryServer.create({ binary: { version: process.env.MONGOMS_VERSION || "8.0.10" } });
+  await mongoose.connect(memory.getUri("ngt_mt_test"));
+  await secureIndexes();
+  const sign = async (superAdmin: boolean, username: string) => {
+    const staffId = new ObjectId();
+    const sid = new ObjectId();
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 120_000);
+    await staff().insertOne({
+      _id: staffId,
+      first_name: "Template",
+      last_name: "Admin",
+      username,
+      email: `${username}@example.test`,
+      mobile: "+919123456702",
+      password: "unused",
+      status: "Active",
+      superAdmin,
+      encryptedTotp: packSecret(newTotp(), config.DATA_ENCRYPTION_KEY, staffId.toHexString()),
+      createdAt: now,
+    });
+    await sessions().insertOne({
+      _id: sid,
+      staffId,
+      credentialVersion: 0,
+      createdAt: now,
+      digest: randomToken(),
+      expiresAt,
+      idleUntil: expiresAt,
+      freshUntil: expiresAt,
+    });
+    return jwt.sign({ sid: sid.toHexString() }, Buffer.from(config.ACCESS_TOKEN_KEY, "hex"), {
+      subject: staffId.toHexString(),
+      algorithm: "HS256",
+      issuer: "ngt-staff",
+      audience: "ngt-admin",
+      expiresIn: 120,
+    });
+  };
+  token = await sign(true, "mt-super");
+  limitedToken = await sign(false, "mt-limited");
+  server = await new Promise((resolve) => {
+    const running = createApp(config).listen(0, "127.0.0.1", () => resolve(running));
+  });
+  api = `http://127.0.0.1:${server.address().port}/api/v1`;
+});
+
+after(async () => {
+  server?.close();
+  await mongoose.disconnect();
+  await memory?.stop();
+});
+
+function admin(path: string, method = "GET", body?: unknown, bearer = token) {
+  return fetch(api + path, {
+    method,
+    headers: { Authorization: `Bearer ${bearer}`, Origin: adminOrigin, "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
+
+test("unauthenticated and unprivileged requests are rejected", async () => {
+  const unauth = await fetch(`${api}/admin/message-templates`);
+  assert.equal(unauth.status, 401);
+
+  const forbidden = await admin("/admin/message-templates", "GET", undefined, limitedToken);
+  assert.equal(forbidden.status, 403);
+});
+
+test("lists built-in email and whatsapp templates plus services", async () => {
+  const listRes = await admin("/admin/message-templates");
+  assert.equal(listRes.status, 200);
+  const items = (await listRes.json()) as Array<{ key: string; channel: string; editsLive: boolean }>;
+  const keys = items.map((t) => t.key);
+  assert.equal(new Set(keys).size, keys.length, "All message template keys must be unique");
+  assert.ok(items.some((t) => t.channel === "email" && t.key === "website.contact.visitor"));
+  assert.ok(items.some((t) => t.channel === "whatsapp" && t.key === "wa.donation.receipt"));
+
+  const servicesRes = await admin("/admin/message-templates/services");
+  assert.equal(servicesRes.status, 200);
+  const services = (await servicesRes.json()) as Array<{ path: string; label: string }>;
+  assert.ok(services.some((s) => s.path === "/contact"));
+});
+
+test("creates, updates, previews, and deletes a custom template", async () => {
+  const createRes = await admin("/admin/message-templates", "POST", {
+    name: "Ganga Aarti Follow-up",
+    audience: "visitor",
+    servicePath: "/contact",
+  });
+  assert.equal(createRes.status, 201);
+  const created = (await createRes.json()) as { key: string; custom: boolean; name: string };
+  assert.equal(created.custom, true);
+  assert.equal(created.name, "Ganga Aarti Follow-up");
+
+  const updateRes = await admin(`/admin/message-templates/${encodeURIComponent(created.key)}`, "PUT", {
+    name: "Ganga Aarti Updated",
+    values: { subject: "Updated Subject {{reference}}", heading: "Aarti", intro: "Hello {{name}}" },
+  });
+  assert.equal(updateRes.status, 200);
+  const updated = (await updateRes.json()) as { name: string; edited: boolean; values: Record<string, string> };
+  assert.equal(updated.name, "Ganga Aarti Updated");
+  assert.equal(updated.edited, true);
+  assert.equal(updated.values.subject, "Updated Subject {{reference}}");
+
+  const previewRes = await admin(`/admin/message-templates/${encodeURIComponent(created.key)}/preview`, "POST", {
+    values: {
+      subject: "Draft {{name}}",
+      heading: "Draft Head",
+      intro: "Hi {{name}}",
+      heroImage: "https://res.cloudinary.com/demo/image/upload/sample.jpg",
+    },
+  });
+  assert.equal(previewRes.status, 200);
+  const preview = (await previewRes.json()) as { subject: string; html: string; text: string };
+  assert.equal(preview.subject, "Draft Aarav Sharma");
+  assert.ok(preview.html.includes("Draft Head"));
+  assert.ok(preview.html.includes("https://res.cloudinary.com/demo/image/upload/sample.jpg"));
+
+  const waCreateRes = await admin("/admin/message-templates", "POST", {
+    name: "Custom WA Alert",
+    audience: "visitor",
+    servicePath: "/contact",
+    channel: "whatsapp",
+    campaignName: "ngt_custom_wa",
+    body: "Namaste {{name}}, ref {{reference}}",
+  });
+  assert.equal(waCreateRes.status, 201);
+  const waCreated = (await waCreateRes.json()) as { key: string; channel: string; custom: boolean; campaignName: string };
+  assert.equal(waCreated.channel, "whatsapp");
+  assert.equal(waCreated.custom, true);
+  assert.equal(waCreated.campaignName, "ngt_custom_wa");
+  const waDelRes = await admin(`/admin/message-templates/${encodeURIComponent(waCreated.key)}`, "DELETE");
+  assert.equal(waDelRes.status, 200);
+
+  const resetCustomRes = await admin(`/admin/message-templates/${encodeURIComponent(created.key)}/reset`, "POST");
+  assert.equal(resetCustomRes.status, 400);
+
+  const deleteRes = await admin(`/admin/message-templates/${encodeURIComponent(created.key)}`, "DELETE");
+  assert.equal(deleteRes.status, 200);
+});
+
+test("updates and resets built-in template, blocks deleting built-in, and handles whatsapp preview/test", async () => {
+  const key = "website.contact.visitor";
+  const updateRes = await admin(`/admin/message-templates/${key}`, "PUT", {
+    values: { subject: "Custom Contact {{reference}}" },
+  });
+  assert.equal(updateRes.status, 200);
+  const updated = (await updateRes.json()) as { edited: boolean; values: Record<string, string> };
+  assert.equal(updated.edited, true);
+  assert.equal(updated.values.subject, "Custom Contact {{reference}}");
+
+  const deleteRes = await admin(`/admin/message-templates/${key}`, "DELETE");
+  assert.equal(deleteRes.status, 400);
+
+  const resetRes = await admin(`/admin/message-templates/${key}/reset`, "POST");
+  assert.equal(resetRes.status, 200);
+  const reset = (await resetRes.json()) as { edited: boolean };
+  assert.equal(reset.edited, false);
+
+  const waPreviewRes = await admin("/admin/message-templates/wa.contact.visitor/preview", "POST", {
+    body: "Hi {{name}} ref {{reference}}",
+  });
+  assert.equal(waPreviewRes.status, 200);
+  const waPreview = (await waPreviewRes.json()) as { text: string; sendsVia: string };
+  assert.equal(waPreview.text, "Hi Aarav Sharma ref NGT-CNT-2026-1042");
+  assert.equal(waPreview.sendsVia, "none");
+
+  const waTestRes = await admin("/admin/message-templates/wa.contact.visitor/test", "POST", {
+    to: "9876543210",
+  });
+  assert.equal(waTestRes.status, 503);
+});
+
+test("validates variables, heroImage host, unsafe script text, whatsapp params, and safe override fallback", async () => {
+  const badVar = await admin("/admin/message-templates/website.contact.visitor", "PUT", {
+    values: { subject: "Hello {{nmae}}" },
+  });
+  assert.equal(badVar.status, 400);
+
+  const badScript = await admin("/admin/message-templates/website.contact.visitor", "PUT", {
+    values: { intro: "<script>alert(1)</script>" },
+  });
+  assert.equal(badScript.status, 400);
+
+  const badHost = await admin("/admin/message-templates/website.contact.visitor", "PUT", {
+    values: { heroImage: "https://untrusted.example.com/pic.png" },
+  });
+  assert.equal(badHost.status, 400);
+
+  const badProto = await admin("/admin/message-templates/website.contact.visitor", "PUT", {
+    values: { heroImage: "http://res.cloudinary.com/demo/image/upload/sample.jpg" },
+  });
+  assert.equal(badProto.status, 400);
+
+  const goodImg = await admin("/admin/message-templates/website.contact.visitor", "PUT", {
+    values: { heroImage: "https://res.cloudinary.com/demo/image/upload/sample.jpg" },
+  });
+  assert.equal(goodImg.status, 200);
+
+  const badWaParams = await admin("/admin/message-templates/wa.contact.visitor", "PUT", {
+    params: ["{{name}}"],
+  });
+  assert.equal(badWaParams.status, 400);
+
+  const badCampaign = await admin("/admin/message-templates/wa.contact.visitor", "PUT", {
+    campaignName: "Invalid Campaign!",
+  });
+  assert.equal(badCampaign.status, 400);
+
+  const override = await resolveMessageTemplateOverride("website.contact.visitor");
+  assert.equal(override?.values?.heroImage, "https://res.cloudinary.com/demo/image/upload/sample.jpg");
+
+  const missingOverride = await resolveMessageTemplateOverride("non.existent.key");
+  assert.equal(missingOverride, null);
+
+  await admin("/admin/message-templates/website.contact.visitor/reset", "POST");
+
+  const letter = visitorLetter({
+    kind: "contact",
+    reference: "NGT-CNT-TEST-1",
+    name: "Aarav",
+    email: "aarav@example.test",
+    data: { enquiryType: "General" },
+    createdAt: new Date(),
+  });
+  assert.equal(letter.templateKey, "website.contact.visitor");
+
+  // Disable a non-required live template (website.contact.team) and verify sendLetter skips cleanly
+  const disableTeam = await admin("/admin/message-templates/website.contact.team", "PUT", { enabled: false });
+  assert.equal(disableTeam.status, 200);
+  await sendLetter(config, "team@example.test", { ...letter, templateKey: "website.contact.team" });
+  await admin("/admin/message-templates/website.contact.team/reset", "POST");
+});

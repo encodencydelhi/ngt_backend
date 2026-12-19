@@ -21,6 +21,7 @@ export interface EmailSpec {
   buttons?: EmailButton[];
   note?: string;
   signoff?: string;
+  heroImageUrl?: string;
 }
 
 const asset = (name: string) => readFileSync(new URL("./email-assets/" + name, import.meta.url));
@@ -31,9 +32,10 @@ const artwork = [
 // Both images live in the Trust's Cloudinary account under versioned, content-hashed names, so a website redesign or a
 // changed file can never break the artwork in emails already sent. Download mode embeds the same files (data: URLs).
 export const EMAIL_LOGO_URL = "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797316974/namo-gange/email-assets/ngt-logo-8ca6917197a8.png";
+export const EMAIL_DIYA_URL = "https://res.cloudinary.com/dq8fqakjf/image/upload/f_png/v1797317005/namo-gange/email-assets/ngt-diya-38a759774f36.png";
 const emailImages = [
   EMAIL_LOGO_URL,
-  "https://res.cloudinary.com/dq8fqakjf/image/upload/f_png/v1797317005/namo-gange/email-assets/ngt-diya-38a759774f36.png",
+  EMAIL_DIYA_URL,
 ] as const;
 /** Self-contained images for downloadable receipts (rendered to PDF in the browser). */
 const downloadImages = artwork.map(({ content, contentType }) => `data:${contentType};base64,${content.toString("base64")}`);
@@ -79,7 +81,8 @@ function button(item: EmailButton) {
 }
 
 export function renderEmail(spec: EmailSpec, mode: "email" | "download" = "email") {
-  const [logo, diya] = mode === "email" ? emailImages : downloadImages;
+  const [logo, defaultDiya] = mode === "email" ? emailImages : downloadImages;
+  const diya = spec.heroImageUrl?.trim() ? spec.heroImageUrl.trim() : defaultDiya;
   const refFields = (spec.reference.fields ?? []).map(row => row.filter(present)).filter(row => row.length);
   const html =
     `<!doctype html><html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"><head>` +
