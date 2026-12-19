@@ -107,16 +107,16 @@ function formsSource(permissions: Permission[]): Source | null {
   if (!kinds.length) return null;
   return { id: "ngt_public_intake", category: "forms", permissions: kinds.map(kind => FORMS[kind][0]), run: async (query, count, offset) => {
     const rows = await findRows("ngt_public_intake", query, {
-      text: ["name", "reference", "kind", "status", "data.enquiryType", "data.organisationName", "data.organizationName", "data.institutionName", "data.companyName", "data.farmerName", "data.city", "data.district", "data.state", "data.location", "data.formId", "data.formKey", "data.requestType", "data.service", "data.supportType", "data.preferredMission", "data.project", "data.title", "data.filmTitle", "data.pinCode", "data.message", "data.brief", "data.details", "data.schoolName", "data.department", "data.designation", "data.profession", "data.address", "notes", "ayush.providerReference", "tgmy.videoReference"],
+      text: ["name", "reference", "kind", "status", "data.enquiryType", "data.organisation", "data.organisationName", "data.organizationName", "data.institutionName", "data.companyName", "data.farmerName", "data.city", "data.district", "data.state", "data.location", "data.formId", "data.formKey", "data.requestType", "data.service", "data.supportType", "data.preferredMission", "data.project", "data.title", "data.filmTitle", "data.pinCode", "data.message", "data.brief", "data.details", "data.schoolName", "data.department", "data.designation", "data.profession", "data.address", "notes", "ayush.providerReference", "tgmy.videoReference"],
       email: ["email", "data.email", "data.workEmail"], phone: ["mobile", "data.mobile", "data.phone", "data.contactNumber", "data.whatsappNumber"],
-    }, { kind: 1, name: 1, reference: 1, email: 1, mobile: 1, status: 1, createdAt: 1, "data.enquiryType": 1, "data.organisationName": 1,
+    }, { kind: 1, name: 1, reference: 1, email: 1, mobile: 1, status: 1, createdAt: 1, "data.enquiryType": 1, "data.organisation": 1, "data.organisationName": 1,
       "data.institutionName": 1, "data.companyName": 1, "data.city": 1, "data.formId": 1, "data.requestType": 1, "data.service": 1, "data.supportType": 1 }, count, { ...live, kind: { $in: kinds } }, offset);
     return rows.map(row => {
       const data = obj(row.data), [, label, defaultPath] = FORMS[str(row.kind)];
       const topic = str(data.enquiryType), special = row.kind === "contact" ? CONTACT_TOPICS.get(topic) : undefined;
       return record(row, "forms", special ? topic : label, row.name, direct(special ?? defaultPath, idOf(row)), {
         reference: row.reference, email: row.email, phone: row.mobile, status: row.status,
-        detail: join(special ? data.formId ?? data.requestType : topic, data.organisationName ?? data.institutionName ?? data.companyName, data.city, data.service ?? data.supportType),
+        detail: join(special ? data.formId ?? data.requestType : topic, data.organisationName ?? data.organisation ?? data.institutionName ?? data.companyName, data.city, data.service ?? data.supportType),
       });
     });
   } };

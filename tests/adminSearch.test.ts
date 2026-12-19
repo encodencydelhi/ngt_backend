@@ -48,13 +48,14 @@ before(async () => {
   const createdAt = new Date();
   const common = { name: "GlobalSearchFixture Example", email: fixtureEmail, mobile: phone, status: "NEW", notes: "", version: 0, createdAt, updatedAt: createdAt, deletedAt: null, protectedPan: "encrypted-fixture" };
   await database().collection("ngt_public_intake").insertMany([
-    { ...common, _id: contactId, kind: "contact", reference: "SSBS-FIXTURE-001", data: { enquiryType: "Swachh & Swasth Bharat Sankalp", panMask: "masked-fixture" } },
+    { ...common, _id: contactId, kind: "contact", reference: "SSBS-FIXTURE-001", data: { enquiryType: "Swachh & Swasth Bharat Sankalp", requestType: "Propose a Community Activity", organisation: "Fixture Green Valley RWA", panMask: "masked-fixture" } },
     ...Array.from({ length: 32 }, (_, index) => ({ ...common, _id: new ObjectId(), kind: "contact", reference: `SEARCH-FIXTURE-${index + 10}`, data: { enquiryType: "General Enquiry" } })),
     { ...common, _id: new ObjectId(), kind: "volunteer", reference: "VOL-FIXTURE-001", data: {} },
     { ...common, _id: new ObjectId(), kind: "contact", reference: "ARCHIVED-FIXTURE", data: {}, deletedAt: new Date() },
   ]);
   await database().collection("ngt_donations").insertOne({ _id: donationId, donorName: "GlobalSearchFixture Donor", email: fixtureEmail, phone, amountPaise: 100000, missionTitle: "Fixture mission", activityTitle: "Fixture activity", deletedAt: null, createdAt, updatedAt: createdAt, status: "PENDING", accessDigest: "private-fixture" });
-  await database().collection("ngt_donation_payments").insertOne({ _id: "pay_fixture", donationId, receipt: "RECEIPT-FIXTURE", amountPaise: 100000, capturedAt: createdAt, kind: "one-time" });
+  // Razorpay payment ids are strings, as in donations.ts
+  await database().collection<{ _id: string; [field: string]: unknown }>("ngt_donation_payments").insertOne({ _id: "pay_fixture", donationId, receipt: "RECEIPT-FIXTURE", amountPaise: 100000, capturedAt: createdAt, kind: "one-time" });
   const candidateId = new ObjectId(), jobId = new ObjectId();
   await database().collection("ngt_career_candidates").insertOne({ _id: candidateId, name: "Fixture Candidate", email: fixtureEmail, phone, currentCompany: "Fixture Company", deletedAt: null, createdAt, updatedAt: createdAt, editKeyHash: "private-fixture" });
   await database().collection("ngt_career_jobs").insertOne({ _id: jobId, title: "Fixture Job", jobCode: "FIXTURE-JOB", department: "Fixture department", status: "ACTIVE", deletedAt: null, createdAt });
@@ -111,6 +112,12 @@ test("global search finds phone, email, receipt, candidate and reference across 
   assert.ok(receipt.rows.some(row => row.reference === "RECEIPT-FIXTURE" && row.href === `/donations?open=${donationId}`));
   const candidate = await allMatches(superToken, "fixture candidate", "careers");
   assert.ok(candidate.rows.some(row => row.href === "/applications-ai-response?open=NGT2026-999999"));
+  // Mission and expo forms keep the organisation in data.organisation (Swachh & Swasth Bharat, Aviral Ganga, BDWE, BOE)
+  const organisation = await allMatches(contactToken, "Fixture Green Valley", "forms");
+  assert.equal(organisation.rows.length, 1);
+  assert.equal(organisation.rows[0].href, `/swachh-swasth-bharat-submissions?open=${contactId}`);
+  assert.ok(organisation.rows[0].detail.includes("Fixture Green Valley RWA"));
+  assert.equal(JSON.stringify(organisation.rows).includes("masked-fixture"), false, "no PAN, not even masked, in a search preview");
   const detail = await fetch(base + `/forms/admin/contact/${contactId}`, { headers: { Authorization: `Bearer ${superToken}` } });
   assert.equal(detail.status, 200);
   assert.equal((await detail.json()).reference, "SSBS-FIXTURE-001");
