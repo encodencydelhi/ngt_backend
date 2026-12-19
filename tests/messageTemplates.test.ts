@@ -412,3 +412,54 @@ test("a worker combines the service theme with the form subject and safe visitor
   assert.ok(delivery.email?.html.includes("Thanks &lt;i&gt;Asha&lt;/i&gt;"));
   assert.equal((await copyDelivery("ica", "artist", "staffEmail", row.name, row.reference)).override, null);
 });
+
+test("deleting a custom template archives it: the record stays, readers skip it, and a second delete is refused", async () => {
+  const templates = mongoose.connection.db!.collection("ngt_message_templates");
+  const auditEvents = mongoose.connection.db!.collection("ngt_audit_events");
+  const created = (await (await admin("/admin/message-templates", "POST", { name: "Archive Check", audience: "visitor", servicePath: "/contact" })).json()) as { key: string };
+  const path = `/admin/message-templates/${encodeURIComponent(created.key)}`;
+  assert.equal((await fetch(api + path, { method: "DELETE", headers: { Origin: adminOrigin } })).status, 401);
+  assert.equal((await admin(path, "DELETE", undefined, limitedToken)).status, 403);
+
+  assert.equal((await admin(path, "DELETE")).status, 200);
+  const row = await templates.findOne({ _id: created.key as never });
+  assert.ok(row, "never hard-deleted");
+  assert.ok(row.deletedAt instanceof Date && row.deletedBy, "archived with deletedAt and deletedBy");
+  const list = (await (await admin("/admin/message-templates")).json()) as Array<{ key: string }>;
+  assert.ok(!list.some((item) => item.key === created.key), "an archived template is not listed");
+  assert.equal(await resolveMessageTemplateOverride(created.key), null);
+  assert.equal((await admin(path, "PUT", { name: "Back again" })).status, 404);
+  assert.equal((await admin(path, "DELETE")).status, 404);
+  const entry = await auditEvents.findOne({ action: "MESSAGE_TEMPLATE_DELETED", entityId: created.key });
+  assert.ok(entry?.userId, "the delete is audited with the staff member");
+});
+
+test("resetting a built-in template archives its override; a later edit starts again from the built-in copy", async () => {
+  const templates = mongoose.connection.db!.collection("ngt_message_templates");
+  const auditEvents = mongoose.connection.db!.collection("ngt_audit_events");
+  // Use an optional template so the test can disable delivery before reset.
+  const key = "website.contact.team";
+  const defaults = (await (await admin(`/admin/message-templates/${key}/reset`, "POST")).json()) as { values: Record<string, string> };
+  await admin(`/admin/message-templates/${key}`, "PUT", { values: { subject: "Before Reset {{reference}}" }, enabled: false });
+  assert.equal((await resolveMessageTemplateOverride(key))?.values?.subject, "Before Reset {{reference}}");
+
+  const reset = (await (await admin(`/admin/message-templates/${key}/reset`, "POST")).json()) as { edited: boolean; enabled: boolean; values: Record<string, string> };
+  assert.equal(reset.edited, false);
+  assert.equal(reset.enabled, true);
+  assert.equal(reset.values.subject, defaults.values.subject);
+  const archived = await templates.findOne({ _id: key as never });
+  assert.ok(archived?.deletedAt instanceof Date && archived.deletedBy, "the override is archived, not hard-deleted");
+  assert.equal(await resolveMessageTemplateOverride(key), null, "the built-in copy applies again");
+  const entry = await auditEvents.find({ action: "MESSAGE_TEMPLATE_RESET", entityId: key }).sort({ at: -1 }).limit(1).next();
+  assert.equal((entry?.before as { values?: Record<string, string> } | undefined)?.values?.subject, "Before Reset {{reference}}", "the audit keeps what was reset");
+
+  // An edit after the reset revives the record from the defaults: the old subject and the old "disabled" do not come back
+  const edited = (await (await admin(`/admin/message-templates/${key}`, "PUT", { values: { heading: "Fresh Heading" } })).json()) as { enabled: boolean; values: Record<string, string> };
+  assert.equal(edited.enabled, true);
+  assert.equal(edited.values.subject, defaults.values.subject);
+  assert.equal(edited.values.heading, "Fresh Heading");
+  const live = await templates.findOne({ _id: key as never });
+  assert.equal(live?.deletedAt, null);
+  assert.equal(await templates.countDocuments({ _id: key as never }), 1);
+  await admin(`/admin/message-templates/${key}/reset`, "POST");
+});

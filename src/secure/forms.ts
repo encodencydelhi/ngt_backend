@@ -1258,9 +1258,10 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     res.set("Cache-Control", "no-store").json({ screenerPassword: password });
   });
 
-  // Swachh & Swasth Bharat Donation Interest: the full PAN is never part of a record view (only data.panMask). Staff who can
-  // act on requests reveal it one audited action at a time, with the viewPan authenticator step-up when that is switched on.
-  router.post("/admin/swachh-swasth-bharat/submissions/:id/pan", ...auth.requirePermission("contact.update", "viewPan"), async (req, res) => {
+  // Swachh & Swasth Bharat Donation Interest: the full PAN is never part of a record view (only data.panMask). Only the
+  // donation team (donation.manage, the same permission as a donor's PAN in Donations) reveals it, one audited action at a
+  // time, with the viewPan authenticator step-up when that is switched on.
+  router.post("/admin/swachh-swasth-bharat/submissions/:id/pan", ...auth.requirePermission("donation.manage", "viewPan"), async (req, res) => {
     parse(empty, req.query);
     parse(z.strictObject({}), req.body ?? {});
     const { id } = parse(z.strictObject({ id: objectId }), req.params);

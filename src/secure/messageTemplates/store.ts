@@ -30,6 +30,7 @@ export async function resolveMessageTemplateOverride(key: string): Promise<Templ
     return cached.value;
   }
   try {
+    // an archived document (deleted custom template, reset override) is not an override: the built-in copy applies
     const doc = await messageTemplatesCollection().findOne({ _id: key, deletedAt: null });
     const value: TemplateOverride | null = doc
       ? {
