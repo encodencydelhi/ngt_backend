@@ -1,4 +1,5 @@
 import { log } from "./log.ts";
+import { messageTemplatesCollection } from "./messageTemplates/store.ts";
 // WhatsApp delivery through Opus (plain text), the same API Moksha Sewa and IHWE use.
 // Sending never throws: a WhatsApp failure must not fail the form, the payment or the caller.
 // The API key travels in the URL (that is how Opus takes it), so the URL is never logged.
@@ -79,6 +80,16 @@ export interface Media360TemplateRecord {
   id: string;
   name: string;
   status: string;
+  language?: string;
+  category?: string;
+  rejectedReason?: string;
+  rejectionReason?: string;
+}
+
+export async function resolveAppMedia360CampaignName(templateKey: string, defaultName: string): Promise<string | null> {
+  const doc = await messageTemplatesCollection().findOne({ _id: templateKey, channel: "whatsapp", deletedAt: null });
+  if (doc?.approvalStatus && doc.approvalStatus !== "approved") return null;
+  return doc?.campaignName || defaultName;
 }
 
 export async function listMedia360Templates(config: Config, label = "templates"): Promise<Media360TemplateRecord[]> {
@@ -120,7 +131,23 @@ export async function sendMedia360TemplateMessage(
     idempotencyKey: string;
   },
   label: string,
+  appTemplateKey?: string,
+  variableValues?: Record<string, string>,
 ): Promise<{ sent: boolean; retryable: boolean }> {
+  let parameters = payload.parameters;
+  if (appTemplateKey) {
+    const appTemplate = await messageTemplatesCollection().findOne({ _id: appTemplateKey, channel: "whatsapp", deletedAt: null });
+    if (appTemplate && appTemplate.approvalStatus !== "approved") return { sent: false, retryable: false };
+    if (appTemplate?.params?.length && variableValues) {
+      const mapped: Record<string, string> = {};
+      for (const [index, raw] of appTemplate.params.entries()) {
+        const value = raw.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_match, key: string) => variableValues[key] ?? "{{" + key + "}}");
+        if (!value.trim() || /\{\{\s*[a-zA-Z0-9_]+\s*\}\}/.test(value)) return { sent: false, retryable: false };
+        mapped[String(index + 1)] = value;
+      }
+      parameters = mapped;
+    }
+  }
   const to = toE164WhatsAppNumber(payload.to);
   if (!to) {
     log.warn({ event: "media360_invalid_number", label });
@@ -134,7 +161,7 @@ export async function sendMedia360TemplateMessage(
   }
   const res = await media360Request<{ id?: string; status?: string }>(config, "/whatsapp/messages", {
     method: "POST",
-    body: { ...payload, to },
+    body: { ...payload, parameters, to },
     label,
   });
   if (res.ok && res.data?.id) {
@@ -198,5 +225,7 @@ export function alertTeam(config: Config, text: string, label: string) {
     log.info({ event: "whatsapp_team_skipped", label, reason: "ADMIN_WHATSAPP_NUMBERS is not set" });
     return;
   }
-  for (const number of numbers) void sendWhatsApp(config, number, text, label + ":team");
+  for (const number of numbers) void import("./messageTemplates/delivery.ts").then(({ sendManaged }) =>
+    sendManaged(config, number, text, label + ":team", "wa.admin.alert", { message: text }),
+  );
 }

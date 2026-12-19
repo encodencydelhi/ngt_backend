@@ -137,7 +137,7 @@ async function work(config: Config) {
     );
     if (!row) return;
 
-    const delivery = await copyDelivery("bdwe", row.data.form, channel, row.name, row.reference);
+    const delivery = await copyDelivery("bdwe", row.data.form, channel, row.name, row.reference, channel !== "visitorWhatsApp" || row.data.whatsappOptIn === true);
     if (delivery.override?.enabled === false) {
       await intake().updateOne({ _id:row._id, [path+".state"]:"sending" }, { $set:{[path+".state"]:"skipped"} });
       return;

@@ -1,0 +1,445 @@
+{
+  "hero": {
+    "isActive": true,
+    "eyebrow": "Humanitarian Initiative",
+    "title": "Ann Sewa",
+    "subtitle": "Nourishment, Care and Dignity for All",
+    "description": "Together, we bring essential dry ration and care to households facing food insecurity through our community-led Ann Sewa Bag Programme.",
+    "image": "/missions/ann-sewa/hero.webp",
+    "imageAlt": "Volunteers hand a packed bag of dry ration to a woman beneath an Ann Sewa banner",
+    "logoImage": "/missions/ann-sewa/ann-sewa-logo.webp",
+    "logoImageAlt": "Ann Sewa logo",
+    "donateCtaLabel": "Donate",
+    "helpCtaLabel": "Request Ration Support",
+    "bagCtaLabel": "Get an Ann Sewa Bag",
+    "highlights": "Dry Ration Support\nDignity & Care\nCommunity Participation\nResponsible Giving"
+  },
+  "about": {
+    "isActive": true,
+    "eyebrow": "About Ann Sewa",
+    "heading": "Every household deserves the dignity of food.",
+    "lead": "Ann Sewa is a humanitarian initiative of Namo Gange Trust dedicated to helping vulnerable households meet their basic food needs. Together with donors, volunteers and partners, we collect and distribute essential dry ration with dignity.",
+    "points": "Essential dry ration support for households in need\nReceive and fill an Ann Sewa bag at your own pace\nRequest help or refer a household in need",
+    "image": "/missions/ann-sewa/household-bag-handover.webp",
+    "imageAlt": "Two volunteers hand a cloth bag to a smiling mother holding her child at her doorstep",
+    "primaryCtaLabel": "Get an Ann Sewa Bag",
+    "secondaryCtaLabel": "Request Ration Support"
+  },
+  "bagProgramme": {
+    "isActive": true,
+    "eyebrow": "Ann Sewa Bag Programme",
+    "heading": "One bag, many acts of kindness.",
+    "lead": "Our volunteer provides an empty Ann Sewa bag. Fill it with suitable dry ration whenever you wish, then call the number printed on the bag when it is full. A volunteer coordinates collection and the ration reaches families in need.",
+    "primaryCtaLabel": "Request an Empty Bag",
+    "secondaryCtaLabel": "Request Bag Collection",
+    "items": [
+      {
+        "title": "Receive an Empty Bag",
+        "text": "Request a bag; a volunteer arranges delivery to your home or organisation.",
+        "image": "/missions/ann-sewa/empty-bag-delivery.webp",
+        "imageAlt": "A volunteer hands a folded Ann Sewa bag to a woman at her front door"
+      },
+      {
+        "title": "Fill at Your Own Pace",
+        "text": "Add suitable, sealed dry ration as and when you wish. Give once or keep giving regularly.",
+        "image": "/missions/ann-sewa/filling-the-bag.webp",
+        "imageAlt": "A woman adds a sealed packet of grain to an Ann Sewa bag in her kitchen"
+      },
+      {
+        "title": "Call for Bag Collection",
+        "text": "When full, call the contact number printed on your bag or submit a pickup request.",
+        "image": "/missions/ann-sewa/bag-collection.webp",
+        "imageAlt": "A woman on a phone call hands a filled Ann Sewa bag to a volunteer"
+      },
+      {
+        "title": "Reach Families in Need",
+        "text": "A volunteer collects the bag; checked ration is distributed to eligible households.",
+        "image": "/missions/ann-sewa/bag-distribution.webp",
+        "imageAlt": "Volunteers hand a filled Ann Sewa bag to an elderly couple"
+      }
+    ]
+  },
+  "principles": {
+    "isActive": true,
+    "eyebrow": "Our Purpose",
+    "heading": "Compassion in action. Dignity at every step.",
+    "lead": "Our work is guided by four values that put families and their wellbeing at the centre.",
+    "items": [
+      {
+        "title": "Dignity First",
+        "text": "Treat every person with care, respect and privacy.",
+        "image": "/missions/ann-sewa/dignity-first.webp",
+        "imageAlt": "A volunteer shows an elderly woman the groceries packed in her ration bag"
+      },
+      {
+        "title": "Need-Based Support",
+        "text": "Prioritise households facing genuine food insecurity.",
+        "image": "/missions/ann-sewa/need-assessment.webp",
+        "imageAlt": "A volunteer takes notes on a clipboard"
+      },
+      {
+        "title": "Community Partnership",
+        "text": "Work with volunteers and local organisations.",
+        "image": "/missions/ann-sewa/volunteers-packing.webp",
+        "imageAlt": "Volunteers pack dry ration bags together at a long table"
+      },
+      {
+        "title": "Responsible Delivery",
+        "text": "Plan, check and document each distribution.",
+        "image": "/missions/ann-sewa/ration-store.webp",
+        "imageAlt": "Volunteers check packed grain beside shelves of dry ration stock"
+      }
+    ]
+  },
+  "beneficiaries": {
+    "isActive": true,
+    "eyebrow": "Who We Support",
+    "heading": "Reaching families when they need it most.",
+    "lead": "Support is subject to need assessment, available resources and local programme coverage.",
+    "primaryCtaLabel": "Refer a Family",
+    "items": [
+      {
+        "title": "Low-Income Families",
+        "text": "Households struggling to meet basic grocery needs.",
+        "image": "/missions/ann-sewa/household-bag-handover.webp",
+        "imageAlt": "Volunteers hand a cloth bag to a mother holding her child"
+      },
+      {
+        "title": "Elderly & Vulnerable",
+        "text": "Older people and individuals lacking reliable support.",
+        "image": "/missions/ann-sewa/elderly-support.webp",
+        "imageAlt": "A volunteer hands a cloth bag to an elderly couple"
+      },
+      {
+        "title": "Women-Led Households",
+        "text": "Families facing financial or social vulnerabilities.",
+        "image": "/missions/ann-sewa/dignity-first.webp",
+        "imageAlt": "A volunteer shows an elderly woman the groceries packed in her ration bag"
+      },
+      {
+        "title": "Families in Crisis",
+        "text": "Households affected by sudden hardship or disruption.",
+        "image": "/missions/ann-sewa/families-in-crisis.webp",
+        "imageAlt": "A volunteer hands a bag of ration to a woman at a distribution point"
+      }
+    ]
+  },
+  "ration": {
+    "isActive": true,
+    "eyebrow": "Essential Ration",
+    "heading": "Dry ration kits for everyday household needs.",
+    "lead": "Kit composition and quantities are determined by local needs, availability and approved programme guidelines.",
+    "primaryCtaLabel": "Donate",
+    "secondaryCtaLabel": "Request an Empty Bag",
+    "items": [
+      {
+        "title": "Rice & Wheat Flour",
+        "text": "Staple grains for daily household meals.",
+        "image": "/missions/ann-sewa/rice-and-flour.webp",
+        "imageAlt": "Bowls of rice, wheat flour, chickpeas and lentils"
+      },
+      {
+        "title": "Pulses & Legumes",
+        "text": "Common dry pulses for everyday cooking.",
+        "image": "/missions/ann-sewa/pulses-and-legumes.webp",
+        "imageAlt": "Sealed packets of dried pulses and legumes"
+      },
+      {
+        "title": "Cooking Essentials",
+        "text": "Sealed edible oil and basic pantry items, as available.",
+        "image": "/missions/ann-sewa/cooking-essentials.webp",
+        "imageAlt": "Shelves stacked with packed grain and bottles of cooking oil"
+      },
+      {
+        "title": "Packed Dry Supplies",
+        "text": "Clean, checked and securely packed groceries.",
+        "image": "/missions/ann-sewa/packed-supplies.webp",
+        "imageAlt": "A volunteer packs sealed bags of pulses into cloth ration bags"
+      }
+    ]
+  },
+  "journey": {
+    "isActive": true,
+    "eyebrow": "Our Delivery Approach",
+    "heading": "From a caring contribution to a family’s home.",
+    "lead": "Our volunteers coordinate collection, quality checks and responsible dry ration distribution with local communities and partners.",
+    "items": [
+      {
+        "title": "Identify & Verify",
+        "text": "Assess household circumstances and local coverage.",
+        "image": "/missions/ann-sewa/need-assessment.webp",
+        "imageAlt": "A volunteer takes notes on a clipboard"
+      },
+      {
+        "title": "Collect & Check",
+        "text": "Collect filled bags and other dry goods; check quality, packaging and expiry.",
+        "image": "/missions/ann-sewa/bag-collection.webp",
+        "imageAlt": "A woman on a phone call hands a filled Ann Sewa bag to a volunteer"
+      },
+      {
+        "title": "Pack & Coordinate",
+        "text": "Prepare suitable kits and plan distribution with volunteers.",
+        "image": "/missions/ann-sewa/packed-supplies.webp",
+        "imageAlt": "A volunteer packs sealed bags of pulses into cloth ration bags"
+      },
+      {
+        "title": "Distribute & Record",
+        "text": "Deliver essential dry ration to eligible families with dignity.",
+        "image": "/missions/ann-sewa/bag-distribution.webp",
+        "imageAlt": "Volunteers hand a filled Ann Sewa bag to an elderly couple"
+      }
+    ]
+  },
+  "request": {
+    "isActive": true,
+    "eyebrow": "Request Assistance",
+    "heading": "Reach out. We are here to listen.",
+    "lead": "If your household is facing difficulty obtaining basic groceries, or you know a family in need, share the details with our team. Requests are reviewed and assistance is subject to eligibility and available resources.",
+    "points": "Submit the household or referral details\nOur team reviews the information and may contact you\nConfirmed cases are coordinated with local programme teams",
+    "image": "/missions/ann-sewa/elderly-support.webp",
+    "imageAlt": "A volunteer hands a cloth bag to an elderly couple",
+    "primaryCtaLabel": "Request Support",
+    "secondaryCtaLabel": "Refer a Family"
+  },
+  "campaigns": {
+    "isActive": true,
+    "eyebrow": "Community Campaigns",
+    "heading": "Bring neighbours together for Ann Sewa.",
+    "lead": "Mobilise local participation through planned dry ration collection and distribution drives.",
+    "primaryCtaLabel": "Partner for a Drive",
+    "items": [
+      {
+        "title": "Community Ration Drives",
+        "text": "Organise neighbourhood dry grocery collections.",
+        "image": "/missions/ann-sewa/volunteers-with-bags.webp",
+        "imageAlt": "Volunteers walk together carrying cloth ration bags"
+      },
+      {
+        "title": "Awareness Outreach",
+        "text": "Connect local communities with ways to help.",
+        "image": "/missions/ann-sewa/need-assessment.webp",
+        "imageAlt": "A volunteer takes notes on a clipboard"
+      },
+      {
+        "title": "Festive Giving Drives",
+        "text": "Channel seasonal generosity towards dry ration support.",
+        "image": "/missions/ann-sewa/packed-supplies.webp",
+        "imageAlt": "A volunteer packs sealed bags of pulses into cloth ration bags"
+      },
+      {
+        "title": "Local Partner Drives",
+        "text": "Coordinate with community groups and institutions.",
+        "image": "/missions/ann-sewa/volunteers-packing.webp",
+        "imageAlt": "Volunteers pack dry ration bags together at a long table"
+      }
+    ]
+  },
+  "volunteer": {
+    "isActive": true,
+    "eyebrow": "Volunteer With Us",
+    "heading": "Be the link between donors and families in need.",
+    "lead": "Ann Sewa volunteers help deliver empty bags, coordinate filled-bag collection, check and distribute dry ration, and connect households with assistance.",
+    "primaryCtaLabel": "Become an Ann Sewa Volunteer",
+    "items": [
+      {
+        "title": "Bag Delivery & Collection",
+        "text": "Provide empty bags, arrange collection when the donor calls, and coordinate handover.",
+        "image": "/missions/ann-sewa/empty-bag-delivery.webp",
+        "imageAlt": "A volunteer hands a folded Ann Sewa bag to a woman at her front door"
+      },
+      {
+        "title": "Ration Checks & Packing",
+        "text": "Check packaging, expiry and suitability, then organise supplies.",
+        "image": "/missions/ann-sewa/packed-supplies.webp",
+        "imageAlt": "A volunteer packs sealed bags of pulses into cloth ration bags"
+      },
+      {
+        "title": "Community Outreach",
+        "text": "Connect donors and households with the programme.",
+        "image": "/missions/ann-sewa/need-assessment.webp",
+        "imageAlt": "A volunteer takes notes on a clipboard"
+      },
+      {
+        "title": "Distribution Support",
+        "text": "Help deliver ration respectfully and maintain appropriate records.",
+        "image": "/missions/ann-sewa/bag-distribution.webp",
+        "imageAlt": "Volunteers hand a filled Ann Sewa bag to an elderly couple"
+      }
+    ]
+  },
+  "csr": {
+    "isActive": true,
+    "eyebrow": "CSR & Institutional Partnerships",
+    "heading": "Make community giving part of your organisation.",
+    "lead": "Companies, institutions and community groups can support Ann Sewa with monetary donations, dry ration materials, sponsored bag programmes or employee volunteering.",
+    "points": "Sponsor ration kits or recurring collection drives\nOrganise employee participation and bag collection points\nAgree on responsible distribution, reporting and privacy requirements",
+    "image": "/missions/ann-sewa/volunteers-packing.webp",
+    "imageAlt": "Volunteers pack dry ration bags together at a long table",
+    "primaryCtaLabel": "Corporate / CSR Support"
+  },
+  "gallery": {
+    "isActive": true,
+    "eyebrow": "Ann Sewa in Focus",
+    "heading": "The many ways we can serve together.",
+    "lead": "From preparing essentials to community participation and respectful handover.",
+    "viewLabel": "View photo",
+    "items": [
+      {
+        "title": "Empty bag delivery",
+        "text": "Volunteers connect donors with the Ann Sewa bag programme.",
+        "image": "/missions/ann-sewa/empty-bag-delivery.webp",
+        "imageAlt": "A volunteer hands a folded Ann Sewa bag to a woman at her front door"
+      },
+      {
+        "title": "Ration contributions",
+        "text": "Fill the bag with suitable household staples.",
+        "image": "/missions/ann-sewa/filling-the-bag.webp",
+        "imageAlt": "A woman adds a sealed packet of grain to an Ann Sewa bag in her kitchen"
+      },
+      {
+        "title": "Bag collection",
+        "text": "Arrange collection when the bag is full.",
+        "image": "/missions/ann-sewa/bag-collection.webp",
+        "imageAlt": "A woman on a phone call hands a filled Ann Sewa bag to a volunteer"
+      },
+      {
+        "title": "Dignified distribution",
+        "text": "Checked dry ration reaches eligible families.",
+        "image": "/missions/ann-sewa/bag-distribution.webp",
+        "imageAlt": "Volunteers hand a filled Ann Sewa bag to an elderly couple"
+      }
+    ]
+  },
+  "faqs": {
+    "isActive": true,
+    "eyebrow": "Frequently Asked Questions",
+    "heading": "Your questions, answered.",
+    "lead": "Find out how to request ration support or contribute to the mission.",
+    "image": "/missions/ann-sewa/dignity-first.webp",
+    "imageAlt": "A volunteer shows an elderly woman the groceries packed in her ration bag",
+    "items": [
+      {
+        "question": "What is Ann Sewa?",
+        "answer": "Ann Sewa provides essential dry ration support. It does not distribute cooked meals under this programme."
+      },
+      {
+        "question": "How can I request ration support or refer a family?",
+        "answer": "Submit the ration support form for yourself or a family, with permission. Assistance depends on assessment and local availability."
+      },
+      {
+        "question": "How can I support Ann Sewa?",
+        "answer": "Select Donate to view the available contribution options and choose what suits you."
+      },
+      {
+        "question": "How do I receive an empty Ann Sewa bag?",
+        "answer": "Submit Request an Empty Bag. A volunteer coordinates delivery based on local coverage."
+      },
+      {
+        "question": "What happens when my Ann Sewa bag is full?",
+        "answer": "Call the contact number printed on the bag or submit Request Bag Collection. A volunteer coordinates collection."
+      },
+      {
+        "question": "Can I fill a bag or donate regularly at my own pace?",
+        "answer": "Yes. Give once, regularly, or whenever you wish. There is no fixed compulsory schedule."
+      },
+      {
+        "question": "Which groceries may I contribute?",
+        "answer": "Suitable sealed, non-expired dry groceries such as rice, flour, pulses and edible oil. Do not add cooked or perishable food."
+      },
+      {
+        "question": "Where does the donated ration go?",
+        "answer": "Volunteers coordinate collection, quality checks and distribution to households identified through need assessment."
+      },
+      {
+        "question": "How can I volunteer for Ann Sewa?",
+        "answer": "Use the volunteer registration link to express interest in bag delivery, collection, packing, outreach or distribution."
+      },
+      {
+        "question": "Can a company or organisation support Ann Sewa?",
+        "answer": "Yes. Companies may provide funds, materials, sponsor bag drives or organise employee volunteering through the CSR enquiry."
+      }
+    ]
+  },
+  "join": {
+    "isActive": true,
+    "eyebrow": "Be Part of Ann Sewa",
+    "heading": "Choose how you want to be part of Ann Sewa.",
+    "lead": "Refill a bag whenever you wish, volunteer your time or support through your organisation. If you need ration support, reach out to us.",
+    "points": "Support Ann Sewa or take part in a bag collection drive\nRequest an empty bag or arrange collection of a full bag\nVolunteer, refer a family or explore corporate support",
+    "image": "/missions/ann-sewa/volunteers-with-bags.webp",
+    "imageAlt": "Volunteers walk together carrying cloth ration bags",
+    "primaryCtaLabel": "Donate",
+    "secondaryCtaLabel": "Request Ration Support",
+    "tertiaryCtaLabel": "Volunteer With Us"
+  },
+  "donationChoice": {
+    "isActive": true,
+    "title": "Donate to Ann Sewa",
+    "intro": "Choose how you would like to contribute.",
+    "items": [
+      {
+        "form": "donate",
+        "title": "Donate Money",
+        "text": "Contribute financially, once or whenever you wish.",
+        "image": "/missions/ann-sewa/cooking-essentials.webp",
+        "imageAlt": "Shelves stacked with packed grain and bottles of cooking oil",
+        "ctaLabel": "Continue"
+      },
+      {
+        "form": "goods",
+        "title": "Donate Dry Ration / Material",
+        "text": "Offer suitable sealed dry ration directly, with collection or delivery coordination.",
+        "image": "/missions/ann-sewa/pulses-and-legumes.webp",
+        "imageAlt": "Sealed packets of dried pulses and legumes",
+        "ctaLabel": "Continue"
+      }
+    ]
+  },
+  "dialogs": {
+    "isActive": true,
+    "items": [
+      {
+        "form": "help",
+        "title": "Request / Refer Ration Support",
+        "intro": "Share basic household details. Assistance is subject to assessment and availability.",
+        "message": "We have received your ration support request. Our team may contact you to review the household’s needs. Submission does not guarantee assistance."
+      },
+      {
+        "form": "donate",
+        "title": "Donate Money for Ann Sewa",
+        "intro": "Choose an amount and how you would like to contribute. Online payments go through the secure payment gateway; cash contributions are coordinated by the Trust.",
+        "message": "Thank you for your monetary donation enquiry. Our team will contact you to arrange your cash contribution. No payment has been received."
+      },
+      {
+        "form": "goods",
+        "title": "Donate Dry Ration / Material",
+        "intro": "Offer suitable dry groceries directly, or discuss a regular material contribution.",
+        "message": "Thank you for offering dry ration. The team will review the items and confirm suitability and collection or delivery arrangements."
+      },
+      {
+        "form": "volunteer",
+        "title": "Become an Ann Sewa Volunteer",
+        "intro": "Tell us where and how you would like to help.",
+        "message": "Thank you for your willingness to serve. Our team will review your interest and contact you about suitable opportunities."
+      },
+      {
+        "form": "csr",
+        "title": "CSR & Community Partnership",
+        "intro": "Discuss a structured ration drive, sponsorship or partnership.",
+        "message": "Thank you for exploring a partnership with Ann Sewa. Our team will review your proposal and contact you to discuss next steps."
+      },
+      {
+        "form": "bag",
+        "title": "Request an Empty Ann Sewa Bag",
+        "intro": "Our volunteer will contact you to coordinate empty bag delivery based on local coverage.",
+        "message": "Thank you for requesting an Ann Sewa bag. Our volunteer team will contact you to coordinate the delivery of an empty bag. Fill it at your own pace."
+      },
+      {
+        "form": "pickup",
+        "title": "Request Filled Bag Collection",
+        "intro": "When the bag is full, call the number printed on it or submit the collection details below.",
+        "message": "We have received your filled-bag collection request. A volunteer will contact you to coordinate pickup, subject to local availability. Thank you for sharing dry ration."
+      }
+    ]
+  }
+}

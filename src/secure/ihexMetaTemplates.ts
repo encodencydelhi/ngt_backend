@@ -6,6 +6,7 @@ import {
   sendMedia360TemplateMessage,
   toE164WhatsAppNumber,
   upsertMedia360Contact,
+  resolveAppMedia360CampaignName,
 } from "./whatsapp.ts";
 
 export type IhexMessageId = "F01" | "F02" | "F03" | "F04" | "F05" | "F06" | "F07" | "F08" | "F09";
@@ -367,7 +368,10 @@ export async function sendIhexMedia360WhatsApp(
   );
   if (!contactOk) return { sent: false, retryable: true };
 
-  const templateId = await resolveApprovedTemplateId(config, spec.name);
+  const appTemplateKey = `wa.provider.${spec.name}`;
+  const campaignName = await resolveAppMedia360CampaignName(appTemplateKey, spec.name);
+  if (!campaignName) return { sent: false, retryable: false };
+  const templateId = await resolveApprovedTemplateId(config, campaignName);
   if (!templateId) {
     log.warn({ event: "media360_template_not_approved", template: spec.name });
     return { sent: false, retryable: true };
@@ -383,5 +387,7 @@ export async function sendIhexMedia360WhatsApp(
       idempotencyKey: `ihex-${params.reference}-${params.channel}`.slice(0, 100),
     },
     `ihex:${params.channel}`,
+    appTemplateKey,
+    values,
   );
 }

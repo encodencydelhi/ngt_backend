@@ -17,7 +17,7 @@ import { inspectPdf, virusScan } from "../fileScan.ts";
 import { siteSettings } from "../siteSettings.ts";
 import { pushNotification } from "../notifications.ts";
 import { sendLetter } from "../mail.ts";
-import { sendWhatsApp, alertTeam } from "../whatsapp.ts";
+import { alertTeam } from "../whatsapp.ts";
 import {
   analyses, applicationEvents, applications, candidates, careerConfig, careerEvents, careerFiles, careerOptions, jobs, jobDefaults, nextApplicationId,
   APPLICATION_STATUSES, CAREER_EVENT_TYPES, CAREER_OPTION_TYPES, DRAFT_STATUSES, HR_STATUSES, JOB_STATUSES, SUBMITTED_STATUSES,
@@ -626,7 +626,7 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
       notify.visitorEmail ? settle(sendLetter(config, candidate.email, candidateSubmittedLetter(facts))) : Promise.resolve(false),
       notify.teamEmail && teamAddress.length ? settle(sendLetter(config, teamAddress.join(","), teamSubmittedLetter(facts, adminOrigin))) : Promise.resolve(false),
     ]);
-    if (notify.visitorWhatsApp) void sendManaged(config,candidate.verifiedPhone,candidateSubmittedWhatsApp(facts,contactPhone),"career:candidate","wa.career.visitor",candidateSubmittedLetter(facts).templateVars!);
+    if (notify.visitorWhatsApp) void sendManaged(config,candidate.verifiedPhone,candidateSubmittedWhatsApp(facts,contactPhone),"career:candidate","wa.career.visitor",candidateSubmittedLetter(facts).templateVars!,undefined,{ optedIn: true });
     if (notify.teamWhatsApp) alertTeam(config, teamSubmittedWhatsApp(facts, adminOrigin), "career");
     res.json({ success: true, message: "Application submitted.", data: {
       applicationId: updated.applicationId, status: "SUBMITTED", submittedAt: now,
@@ -1057,7 +1057,9 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
       const notify = (await siteSettings(config)).notifications;
       if (letter && candidate.email && notify.visitorEmail) void sendLetter(config, candidate.email, letter).catch(() => undefined);
       const wa = candidateStatusWhatsApp(body.hrStatus, candidate.name ?? "Candidate", job.title, app.applicationId, contactPhone);
-      if (wa && candidate.verifiedPhone && notify.visitorWhatsApp) void sendWhatsApp(config, candidate.verifiedPhone, wa, "career:status");
+      if (wa && candidate.verifiedPhone && notify.visitorWhatsApp) void sendManaged(config, candidate.verifiedPhone, wa, "career:status", "wa.careers.status", {
+        name: candidate.name ?? "Candidate", jobTitle: job.title, applicationId: app.applicationId, status: body.hrStatus,
+      });
     }
     res.json({ application: { applicationId: updated.applicationId, hrStatus: updated.hrStatus, hrForward: updated.hrForward ?? null }, email,
       recipients: mailPlan ? { to: mailPlan.to, cc: mailPlan.cc, bcc: mailPlan.bcc } : null });

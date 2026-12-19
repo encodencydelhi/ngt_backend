@@ -316,7 +316,7 @@ test("custom wording only applies after activation to its own channel and audien
   assert.equal(await deliveryOverride("website.contact.visitor"), null);
 });
 
-test("festival previews use saved wording and preserve the email-only payment step", async () => {
+test("festival previews keep pending WhatsApp edits out of the approved preview", async () => {
   const path = "/admin/message-templates/";
   assert.equal((await admin(path + "wa.aff-05.visitor", "PUT", { enabled: true })).status, 400);
   assert.equal((await admin(path + "event.aff-01.email", "PUT", { values: { heading: "Film received" } })).status, 200);
@@ -326,7 +326,9 @@ test("festival previews use saved wording and preserve the email-only payment st
   );
   const preview = await (await admin("/admin/event-templates/AFF-01/preview")).json();
   assert.ok(preview.html.includes("Film received"));
-  assert.match(preview.whatsapp, /^Film received QA-ENQ-2027/);
+  assert.equal(preview.whatsappApprovalStatus, "pending");
+  assert.doesNotMatch(preview.whatsapp, /^Film received QA-ENQ-2027/);
+  assert.match(preview.whatsapp, /Arogya Film Festival entry/);
 });
 
 test("approved campaign respects saved parameter order and disabled templates skip delivery", async () => {
