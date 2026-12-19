@@ -51,6 +51,8 @@ import { isKathaKind, kathaAfterSubmit } from "./katha/ops.ts";
 export const kindSchema = z.enum(["contact", "csr", "support", "volunteer", "member", "campus", "career", "ayush", "ayushProvider", "tgmy", "tgmyEnquiry", "tgmyUpdate", "kathaUpdate", "kathaHosting", "kathaSewa"]);
 export type Kind = z.infer<typeof kindSchema>;
 const minute = 60_000, hour = minute * 60, day = hour * 24;
+const loopbackHosts = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+const turnstileTest = { secret: "1x0000000000000000000000000000000AA", token: "XXXX.DUMMY.TOKEN.XXXX", hostname: "example.com" };
 const optional = (max: number) => text(0, max).optional();
 const bot = z.strictObject({ formTicket: z.string().max(190), website: z.string().max(200).default(""), turnstileToken: z.string().max(2048).optional() });
 const empty = z.strictObject({});
@@ -326,7 +328,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     return !reason;
   }
 
-  async function captcha(req: Request, kind: Kind, value?: string) {
+  async function captcha(req: Request, kind: Kind, value?: string, validatedTicket?: string) {
     if (!config.TURNSTILE_SECRET) {
       if (config.NODE_ENV === "production") throw new HttpError(503, "Form verification is temporarily unavailable");
       return;
@@ -350,15 +352,25 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
         log.warn({ event: "turnstile_failed", kind, codes });
         throw new HttpError(400, "Form verification failed. Please try again.");
       }
-      if (!turnstileAccepted(config.NODE_ENV, verified, kind, new URL(origin(req)).hostname)) {
+      const hostname = new URL(origin(req)).hostname;
+      if (!turnstileAccepted(config.NODE_ENV, verified, kind, hostname)) {
         log.warn({ event: "turnstile_mismatch", kind, action: verified.action, hostname: verified.hostname });
         throw new HttpError(400, "Form verification failed");
       }
-      // Cloudflare's replay detection can be eventually consistent. Claim a verified token once
-      // across application instances before allowing any protected operation to continue.
+      // The official local test widget issues the same dummy token for every challenge. In that
+      // fixture, the validated signed ticket identifies the challenge. Live tokens are claimed globally.
+      const fixtureNonce = validatedTicket?.split(".")[1];
+      const localFixture = fixtureNonce
+        && config.NODE_ENV !== "production"
+        && loopbackHosts.has(config.HOST)
+        && loopbackHosts.has(hostname)
+        && config.TURNSTILE_SECRET === turnstileTest.secret
+        && value === turnstileTest.token
+        && verified.hostname === turnstileTest.hostname;
+      const claim = localFixture ? "turnstile:fixture:" + fixtureNonce : value;
       try {
         await database().collection<{ _id: string; expiresAt: Date }>("ngt_turnstile_tokens")
-          .insertOne({ _id: sha256(value), expiresAt: new Date(Date.now() + 10 * minute) });
+          .insertOne({ _id: sha256(claim), expiresAt: new Date(Date.now() + (localFixture ? hour : 10 * minute)) });
       } catch (error) {
         if (duplicate(error)) throw new HttpError(400, "Form verification already used. Please verify again.");
         throw error;
@@ -779,7 +791,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     await ensureOpen("contact");
     await limit(req, "ssbs:ip:hour", ip(req), 15, hour);
     await limit(req, "ssbs:ip:day", ip(req), 40, day);
-    await captcha(req, "contact", body.guard.turnstileToken);
+    await captcha(req, "contact", body.guard.turnstileToken, body.guard.formTicket);
     const settings = await siteSettings(config);
     const now = new Date();
     const _id = new ObjectId(), reference = await ssbsReference(input.form, now);

@@ -178,6 +178,59 @@ test("a retry with the same idempotency key returns the same record; a changed p
   assert.equal(changed.status, 409);
 });
 
+test("all five local forms accept Turnstile's dummy token with fresh tickets and reject a reused ticket", async context => {
+  const verifyUrl = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+  const dummyToken = "XXXX.DUMMY.TOKEN.XXXX";
+  const originalFetch = globalThis.fetch;
+  context.mock.method(globalThis, "fetch", async (input: string | URL | Request, options?: RequestInit) => {
+    if (String(input) !== verifyUrl) return originalFetch(input, options);
+    const body = new URLSearchParams(String(options?.body));
+    if (body.get("response") !== dummyToken) return Response.json({ success: false, "error-codes": ["invalid-input-response"] });
+    return Response.json({ success: true, hostname: "example.com" });
+  });
+  const service = await new Promise<import("node:http").Server>(resolve => {
+    const running = createApp({
+      ...config,
+      TURNSTILE_SECRET: "1x0000000000000000000000000000000AA",
+      TURNSTILE_VERIFY_URL: verifyUrl,
+    }).listen(0, "127.0.0.1", () => resolve(running));
+  });
+  try {
+    const address = service.address();
+    assert.ok(address && typeof address !== "string");
+    const localApi = "http://127.0.0.1:" + address.port + "/api/v1";
+    const tickets = await Promise.all(ssbsForms.map(async () => {
+      const response = await fetch(localApi + "/forms/contact/ticket", { headers: { Origin: publicOrigin } });
+      assert.equal(response.status, 200);
+      return (await response.json()).formTicket as string;
+    }));
+    await new Promise(resolve => setTimeout(resolve, 3100));
+
+    const post = (form: SsbsForm, formTicket: string, turnstileToken = dummyToken) => fetch(localApi + "/swachh-swasth-bharat/submissions", {
+      method: "POST",
+      headers: { Origin: publicOrigin, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        guard: { formTicket, turnstileToken },
+        fields: { form, idempotencyKey: randomUUID(), fields: valid[form] },
+      }),
+    });
+    assert.equal((await post("volunteer", tickets[0], "invalid-fixture-token")).status, 400);
+    for (const [index, form] of ssbsForms.entries()) {
+      const result = await post(form, tickets[index]);
+      assert.equal(result.status, 201, form);
+      const { data } = await result.json();
+      assert.equal(data.form, form);
+      assert.equal(await intake().countDocuments({ reference: data.reference }), 1);
+    }
+    const replay = await post("volunteer", tickets[0]);
+    assert.equal(replay.status, 400);
+    assert.match((await replay.json()).message, /verification already used/i);
+    assert.equal((await post("volunteer", tickets[0] + ".fixture")).status, 400);
+  } finally {
+    await new Promise<void>((resolve, reject) => service.close(error => error ? reject(error) : resolve()));
+  }
+});
+
 test("the mobile rule of the handoff: 10 to 15 digits with + ( ) - and spaces, stored with the country code", async () => {
   assert.equal(ssbsPhone("9876543210"), "+919876543210");
   assert.equal(ssbsPhone("098765 43210"), "+919876543210");
