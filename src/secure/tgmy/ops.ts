@@ -1,3 +1,4 @@
+import { sendManaged } from "../messageTemplates/delivery.ts";
 import { log } from "../log.ts";
 // The Grand Master of Yoga 2027 after the website forms (handoff tabs "Registration", "Enquiry", "QA and Launch").
 //  • Registration (kind "tgmy"): the entry is saved unpaid, then the ₹ fee is paid online (Razorpay) from the same browser
@@ -103,12 +104,16 @@ async function deliver(jobs: Array<[label: string, job: (() => Promise<unknown>)
  * mobile), each channel only if it is switched on in Settings → Notifications. Update requests send WhatsApp only to
  * people who ticked it.
  */
-async function toPerson(config: Config, row: Pick<Row, "email" | "mobile" | "kind" | "data">, message: m.Message, label: string, who: string, purpose: "transactional" | "optional" = "transactional") {
+async function toPerson(config: Config, row: Pick<Row, "email" | "mobile" | "kind" | "data" | "name" | "reference">, message: m.Message, label: string, who: string, purpose: "transactional" | "optional" = "transactional") {
   const { notifications } = await siteSettings(config);
   const whatsappAllowed = row.kind !== "tgmyUpdate" || row.data.whatsappOptIn === true;
+  if (label === "tgmy:registered") {
+    message.email.templateKey = "website.tgmy.visitor";
+    message.email.templateVars = {name:row.name,reference:row.reference};
+  }
   return deliver([
     ["Email to " + who, notifications.visitorEmail && row.email ? () => sendLetter(config, row.email, message.email, { purpose }) : false],
-    ["WhatsApp to " + who, notifications.visitorWhatsApp && row.mobile && whatsappAllowed ? () => sendWhatsApp(config, row.mobile!, message.whatsapp, label) : false],
+    ["WhatsApp to " + who, notifications.visitorWhatsApp && row.mobile && whatsappAllowed ? () => message.email.templateVars ? sendManaged(config,row.mobile!,message.whatsapp,label,"wa.tgmy.visitor",message.email.templateVars) : sendWhatsApp(config, row.mobile!, message.whatsapp, label) : false],
   ]);
 }
 

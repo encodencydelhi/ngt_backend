@@ -1,0 +1,109 @@
+import { deliveryOverride, serviceCode } from "./store.ts";
+import type { TemplateOverride } from "./types.ts";
+import { fill } from "./render.ts";
+import type { Config } from "../env.ts";
+import { listMedia360Templates, media360Configured, sendMedia360TemplateMessage, sendWhatsApp } from "../whatsapp.ts";
+
+export type Delivery = {
+  email?: { subject: string; text: string; html: string };
+  key: string;
+  override: TemplateOverride | null;
+  vars: Record<string, string>;
+};
+
+export async function copyDelivery(
+  prefix: string,
+  code: unknown,
+  channel: string,
+  name: string,
+  reference: string,
+): Promise<Delivery> {
+  const email = channel.endsWith("Email");
+  const team = channel.startsWith("staff");
+  const part = prefix + "." + String(code).toLowerCase() + "." + (team ? "staff" : "visitor");
+  const key = email ? "copy." + part + ".email" : "wa." + part;
+  const base = (email ? "website." : "wa.") + serviceCode(prefix) + (team ? ".team" : ".visitor");
+  const override = await deliveryOverride(key, base);
+  return { key, override, vars: { name: team ? "Team" : name, reference } };
+}
+
+// Copy only values already used by this audience's approved wording.
+export function bindVariables(context: Delivery | undefined, values: Record<string, unknown>, ...sources: string[]) {
+  if (!context) return;
+  for (const [, key] of sources.join(" ").matchAll(/\{\{\s*(\w+)\s*\}\}/g)) {
+    if (Object.hasOwn(values, key) && values[key] != null) context.vars[key] = String(values[key]);
+  }
+}
+
+export function whatsappText(d: Delivery, original: string) {
+  const text = d.override?.opusBody?.trim() || d.override?.body?.trim();
+  return text ? fill(text, d.vars) : original;
+}
+
+export async function sendConfigured(
+  config: Config,
+  to: string,
+  original: string,
+  d: Delivery,
+  label: string,
+  id: string,
+) {
+  let override = d.override;
+  if (override?.enabled === false) return false;
+  if (
+    d.key !== "wa.careers.otp" &&
+    media360Configured(config) &&
+    (override?.campaignName === undefined || !override.params)
+  ) {
+    const { campaignDefaults } = await import("../messageTemplates.ts");
+    const defaults = campaignDefaults(d.key);
+    if (defaults)
+      override = {
+        enabled: true,
+        ...override,
+        campaignName: override?.campaignName ?? defaults.campaignName,
+        params: override?.params ?? defaults.params,
+      };
+  }
+  if (d.key !== "wa.careers.otp" && override?.campaignName && media360Configured(config)) {
+    const campaign = override.campaignName.toLowerCase();
+    const templates = await listMedia360Templates(config, label);
+    const match = templates.find((t) => t.name?.toLowerCase() === campaign && t.status?.toLowerCase() === "approved");
+    if (!match?.id) {
+      if (d.override?.campaignName || !config.OPUS_API_KEY) return false;
+      const fallback = whatsappText(d, original);
+      return Boolean(fallback && !fallback.includes("{{")) && sendWhatsApp(config, to, fallback, label);
+    }
+    const parameters = Object.fromEntries(
+      (override.params ?? []).map((value, i) => [String(i + 1), fill(value, d.vars)]),
+    );
+    if (Object.values(parameters).some((v) => !v.trim() || v.includes("{{"))) return false;
+    return (
+      await sendMedia360TemplateMessage(
+        config,
+        { to, type: "template", templateId: match.id, parameters, idempotencyKey: id },
+        label,
+      )
+    ).sent;
+  }
+  const text = whatsappText(d, original);
+  if (!text || text.includes("{{")) return false;
+  return sendWhatsApp(config, to, text, label);
+}
+
+export async function sendManaged(
+  config: Config,
+  to: string,
+  text: string,
+  label: string,
+  key: string,
+  vars: Record<string, string>,
+  base?: string,
+) {
+  try {
+    const override = await deliveryOverride(key, base);
+    return await sendConfigured(config, to, text, { key, vars, override }, label, label + ":" + crypto.randomUUID());
+  } catch {
+    return false;
+  }
+}

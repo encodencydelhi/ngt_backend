@@ -1,3 +1,5 @@
+import { bindVariables, copyDelivery, type Delivery, sendConfigured } from "./messageTemplates/delivery.ts";
+import { teamAddress } from "./messageTemplates/store.ts";
 import { log } from "./log.ts";
 import type { ObjectId } from "mongodb";
 import type { Config } from "./env.ts";
@@ -6,7 +8,6 @@ import copy from "./mbmaMessageCopy.json" with { type: "json" };
 import { database } from "./store.ts";
 import { mail } from "./mail.ts";
 import { renderEventEmailHtml } from "./emailLayout.ts";
-import { sendWhatsApp } from "./whatsapp.ts";
 import { siteSettings } from "./siteSettings.ts";
 
 /**
@@ -17,7 +18,7 @@ import { siteSettings } from "./siteSettings.ts";
  */
 const channels = ["visitorEmail", "visitorWhatsApp", "staffEmail", "staffWhatsApp"] as const;
 type Channel = typeof channels[number];
-type Job = { state: "pending" | "sending" | "sent" | "review"; attempts: number; nextAt: Date; sentAt?: Date };
+type Job = { state: "pending" | "sending" | "sent" | "review" | "skipped"; attempts: number; nextAt: Date; sentAt?: Date };
 export type MbmaDelivery = Partial<Record<Channel, Job>>;
 type Settings = { visitorEmail: boolean; visitorWhatsApp: boolean; teamEmail: boolean; teamWhatsApp: boolean };
 type Row = {
@@ -33,9 +34,9 @@ function enabled(config: Config, settings: Settings) {
   const mailReady = Boolean(config.SMTP_HOST && config.SMTP_FROM);
   return {
     visitorEmail: settings.visitorEmail && mailReady,
-    visitorWhatsApp: settings.visitorWhatsApp && Boolean(config.OPUS_API_KEY),
+    visitorWhatsApp: settings.visitorWhatsApp && Boolean((config.OPUS_API_KEY || config.MEDIA360_API_KEY)),
     staffEmail: settings.teamEmail && mailReady && Boolean(staffEmail(config)),
-    staffWhatsApp: settings.teamWhatsApp && Boolean(config.OPUS_API_KEY) && Boolean(staffWhatsApp(config)),
+    staffWhatsApp: settings.teamWhatsApp && Boolean((config.OPUS_API_KEY || config.MEDIA360_API_KEY)) && Boolean(staffWhatsApp(config)),
   };
 }
 
@@ -61,7 +62,7 @@ export function initialMbmaDelivery(config: Config, settings: Settings, submissi
 }
 
 /** Fills one template. Returns null when a variable is missing, so an incomplete message is never sent. */
-export function buildMbmaMessage(row: Pick<Row, "_id" | "name" | "reference" | "data">, channel: Channel, config: Config) {
+export function buildMbmaMessage(row: Pick<Row, "_id" | "name" | "reference" | "data">, channel: Channel, config: Config, delivery?: Delivery) {
   const form = String(row.data.form) as MbmaForm;
   if (!mbmaForms.includes(form)) return null;
   const template = copy[form];
@@ -71,6 +72,7 @@ export function buildMbmaMessage(row: Pick<Row, "_id" | "name" | "reference" | "
     reference: row.reference,
     record_url: channel.startsWith("staff") ? recordUrl(config, row._id) : "",
   };
+  bindVariables(delivery,values,template[channel] ?? "", channel === "staffEmail" ? template.staffEmailSubject : channel === "visitorEmail" ? template.visitorEmailSubject : "");
   const body = template[channel];
   const subject = channel === "visitorEmail" ? template.visitorEmailSubject : channel === "staffEmail" ? template.staffEmailSubject : "";
   const tokens = [...(subject + "\n" + body).matchAll(/\{\{([a-z_]+)\}\}/g)];
@@ -90,7 +92,7 @@ export function buildMbmaMessage(row: Pick<Row, "_id" | "name" | "reference" | "
         reference: row.reference,
         bodyText: text,
         actionUrl: channel === "staffEmail" ? values.record_url || undefined : undefined,
-      })
+      }, delivery)
     : undefined;
   return { id: template[(channel + "Id") as `${Channel}Id`], subject: filledSubject, text, html };
 }
@@ -112,16 +114,22 @@ async function work(config: Config) {
     );
     if (!row) return;
 
-    const message = buildMbmaMessage(row, channel, config);
+    const delivery = await copyDelivery("mbma", row.data.form, channel, row.name, row.reference);
+    if (delivery.override?.enabled === false) {
+      await intake().updateOne({ _id:row._id, [path+".state"]:"sending" }, { $set:{[path+".state"]:"skipped"} });
+      return;
+    }
+    const original = buildMbmaMessage(row, channel, config, delivery);
+    const message = original && delivery.email && delivery.override?.values ? { ...original,...delivery.email } : original;
     let state: Job["state"] = "review";
     try {
       if (message) {
         if (channel === "visitorEmail" || channel === "staffEmail") {
-          await mail(config, channel === "visitorEmail" ? row.email : staffEmail(config)!, message.subject, message.text, { html: message.html, replyTo: "info@namogange.org" });
+          await mail(config, channel === "visitorEmail" ? row.email : teamAddress(delivery.override,staffEmail(config)!), message.subject, message.text, { html: message.html, replyTo: "info@namogange.org" });
           state = "sent";
         } else {
           const recipient = channel === "visitorWhatsApp" ? row.mobile : staffWhatsApp(config);
-          if (recipient && await sendWhatsApp(config, recipient, message.text, "mbma:" + message.id)) state = "sent";
+          if (recipient && await sendConfigured(config, recipient, message.text, delivery, "mbma:" + message.id, delivery.key+":"+row._id.toHexString())) state = "sent";
           else if (row.mbmaDelivery[channel]!.attempts < 3) state = "pending";
         }
       }

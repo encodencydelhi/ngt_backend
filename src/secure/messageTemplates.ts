@@ -1,13 +1,17 @@
+import { sendConfigured } from "./messageTemplates/delivery.ts";
+import { applyEmail, colourKeys, hexColour } from "./messageTemplates/render.ts";
+import { sanitizeRichHtml } from "./richHtml.ts";
 import { Router } from "express";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 import type { Config } from "./env.ts";
 import type { createAuth } from "./auth.ts";
 import { EMAIL_DIYA_URL, EMAIL_LOGO_URL, renderEmail } from "./emailLayout.ts";
-import { eventMessageList, sampleEventMessage } from "./eventMessages.ts";
+import { teamLetter, visitorLetter, type FormKind } from "./emailTemplates.ts";
+import { isEventMessageId, festivalMessages, eventMessageList, sampleEventMessage } from "./eventMessages.ts";
 import { HttpError, parse } from "./http.ts";
 import { mail } from "./mail.ts";
-import { clearMessageTemplateCache, messageTemplatesCollection as collection, resolveMessageTemplateOverride } from "./messageTemplates/store.ts";
+import { supportsCustom, clearMessageTemplateCache, messageTemplatesCollection as collection, resolveMessageTemplateOverride } from "./messageTemplates/store.ts";
 import type { EmailTemplateDef, StoredTemplateDoc, TemplateField, TemplateVariable, WhatsAppTemplateDef } from "./messageTemplates/types.ts";
 import {
   createTemplateSchema as createSchema,
@@ -23,12 +27,14 @@ import {
 } from "./messageTemplates/validation.ts";
 import { limit, ip } from "./rate.ts";
 import { audit } from "./store.ts";
-import { listMedia360Templates, media360Configured, sendMedia360TemplateMessage } from "./whatsapp.ts";
+import { listMedia360Templates, media360Configured } from "./whatsapp.ts";
 
 export { clearMessageTemplateCache, resolveMessageTemplateOverride };
 export type { EmailTemplateDef, TemplateField, TemplateVariable, WhatsAppTemplateDef };
 
 const REGISTRATION_SERVICES: { path: string; label: string }[] = [
+  { path: "/event/indo-himalayan-expo", label: "Indo Himalayan Expo" },
+  { path: "/event/punjab-health-wellness-expo", label: "Punjab Health & Wellness Expo" },
   { path: "/contact", label: "Contact Us" },
   { path: "/join/volunteer", label: "Volunteer Registration" },
   { path: "/join/memberForm", label: "Member Registration" },
@@ -101,7 +107,7 @@ const makeVisitorEmail = (
   servicePath: string,
   serviceLabel: string,
   sampleRef: string,
-  editsLive = false,
+  editsLive = true,
 ): EmailTemplateDef => ({
   key,
   channel: "email",
@@ -261,7 +267,7 @@ const BUILTIN_EMAIL_TEMPLATES: EmailTemplateDef[] = [
     group: "Website",
     trigger: "Sent after a participant registers for The Grand Master of Yoga 2027.",
     live: true,
-    editsLive: false,
+    editsLive: true,
     required: false,
     layout: "visitor",
     kind: "service",
@@ -286,7 +292,7 @@ const BUILTIN_EMAIL_TEMPLATES: EmailTemplateDef[] = [
     group: "Website",
     trigger: "Sent on exhibitor, delegate, speaker, or award submission on IHWE 2027.",
     live: true,
-    editsLive: false,
+    editsLive: true,
     required: false,
     layout: "visitor",
     kind: "service",
@@ -311,7 +317,7 @@ const BUILTIN_EMAIL_TEMPLATES: EmailTemplateDef[] = [
     group: "Website",
     trigger: "Sent when an exhibitor or visitor submits an Agritech Innovate India form.",
     live: true,
-    editsLive: false,
+    editsLive: true,
     required: false,
     layout: "visitor",
     kind: "service",
@@ -430,7 +436,7 @@ const BUILTIN_EMAIL_TEMPLATES: EmailTemplateDef[] = [
       { name: "code", label: "Enrollment Code", sample: "A1B2C3" },
     ],
     fields: visitorFields(
-      "Your authenticator enrollment code | {{email}}",
+      "Your authenticator enrollment code",
       "Set up your",
       "Dear {{name}},\n\nA super administrator issued an enrollment code for your account: {{code}} (valid for 15 minutes). Enter it on the sign-in page together with your email and password to set up your authenticator app.",
       "If you did not expect this, tell your administrator.\nWarm regards,\nAdmin Team, Namo Gange Trust",
@@ -454,7 +460,7 @@ const BUILTIN_EMAIL_TEMPLATES: EmailTemplateDef[] = [
       { name: "name", label: "Staff Name", sample: "Aarav Sharma" },
     ],
     fields: visitorFields(
-      "Your authenticator was reset | {{email}}",
+      "Your authenticator was reset",
       "Your authenticator",
       "Dear {{name}},\n\nA super administrator reset your authenticator and signed out your sessions. On your next sign-in you will scan a new QR code to set up your authenticator app again.",
       "If you did not ask for this, tell your administrator at once.\nWarm regards,\nAdmin Team, Namo Gange Trust",
@@ -479,7 +485,7 @@ const BUILTIN_EMAIL_TEMPLATES: EmailTemplateDef[] = [
       { name: "event", label: "Security Event", sample: "Authenticator enrolled" },
     ],
     fields: visitorFields(
-      "Security notice | {{email}}",
+      "Security notice",
       "A new device",
       "Dear {{name}},\n\n{{event}} on your Namo Gange Trust admin account. If this was you, no action is needed. If it was not, reset your password and tell your administrator at once.",
       "If this was not you, reset your password at once.\nWarm regards,\nAdmin Team, Namo Gange Trust",
@@ -732,7 +738,7 @@ const makeEventWhatsApp = (
   group: "Website",
   trigger: `Sent via WhatsApp after a ${eventLabel} submission.`,
   live: true,
-  editsLive: false,
+  editsLive: true,
   required: false,
   campaignName,
   campaignEnv,
@@ -756,7 +762,7 @@ const BUILTIN_WHATSAPP_TEMPLATES: WhatsAppTemplateDef[] = [
     group: "Website",
     trigger: "Sent via WhatsApp when a visitor opts in on the Contact Us form.",
     live: true,
-    editsLive: false,
+    editsLive: true,
     required: false,
     campaignName: "ngt_contact_ack",
     campaignEnv: "AISENSY_CONTACT_CAMPAIGN",
@@ -778,7 +784,7 @@ const BUILTIN_WHATSAPP_TEMPLATES: WhatsAppTemplateDef[] = [
     group: "Website",
     trigger: "Sent after a donation is captured when the donor opts into WhatsApp.",
     live: true,
-    editsLive: false,
+    editsLive: true,
     required: true,
     campaignName: "ngt_donation_receipt",
     campaignEnv: "AISENSY_DONATION_CAMPAIGN",
@@ -801,7 +807,7 @@ const BUILTIN_WHATSAPP_TEMPLATES: WhatsAppTemplateDef[] = [
     group: "Website",
     trigger: "Sent to volunteer applicants after submitting the Volunteer form.",
     live: true,
-    editsLive: false,
+    editsLive: true,
     required: false,
     campaignName: "ngt_volunteer_ack",
     campaignEnv: "AISENSY_VOLUNTEER_CAMPAIGN",
@@ -819,11 +825,11 @@ const BUILTIN_WHATSAPP_TEMPLATES: WhatsAppTemplateDef[] = [
   {
     key: "wa.events.all",
     channel: "whatsapp",
-    name: "Events & Missions — Enquiry Acknowledgement",
+    name: "IHWE — Enquiry Acknowledgement",
     group: "Website",
-    trigger: "Sent for IHWE, Agritech, TGMY, Ayush Mitra, Katha, and Mission enquiries.",
+    trigger: "Sent after an IHWE enquiry.",
     live: true,
-    editsLive: false,
+    editsLive: true,
     required: false,
     campaignName: "ngt_event_ack",
     campaignEnv: "AISENSY_EVENT_CAMPAIGN",
@@ -846,7 +852,7 @@ const BUILTIN_WHATSAPP_TEMPLATES: WhatsAppTemplateDef[] = [
     group: "Careers",
     trigger: "Sent when a user requests a mobile OTP on Careers, Support, or Intake forms.",
     live: true,
-    editsLive: false,
+    editsLive: true,
     required: true,
     campaignName: "ngt_otp_verification",
     campaignEnv: "AISENSY_OTP_CAMPAIGN",
@@ -854,7 +860,7 @@ const BUILTIN_WHATSAPP_TEMPLATES: WhatsAppTemplateDef[] = [
     recipientEditable: false,
     params: ["{{otp}}"],
     defaultParams: ["{{otp}}"],
-    bodyDefault: "Your Namo Gange Trust verification code is {{otp}}. Valid for 10 minutes. Do not share this code.",
+    bodyDefault: "Your Namo Gange Trust verification code is {{otp}}. Valid for 5 minutes. Do not share this code.",
     opusBodyDefault: null,
     variables: [{ name: "otp", label: "OTP Code", sample: "482910" }],
   },
@@ -870,7 +876,8 @@ const BUILTIN_WHATSAPP_TEMPLATES: WhatsAppTemplateDef[] = [
   makeEventWhatsApp("wa.aviral-ganga.visitor", "Aviral Ganga — WhatsApp Ack", "ngt_ag_ack", "AISENSY_AG_CAMPAIGN", "Aviral Ganga", "AG-2026-0140"),
   makeEventWhatsApp("wa.mbma.visitor", "Meri Beti Mera Abhiman — WhatsApp Ack", "ngt_mbma_ack", "AISENSY_MBMA_CAMPAIGN", "Meri Beti Mera Abhiman", "MBMA-2026-0192"),
   makeEventWhatsApp("wa.ngt-farms.visitor", "NGT Farms — WhatsApp Ack", "ngt_ntf_ack", "AISENSY_NTF_CAMPAIGN", "NGT Farms", "NTF-2026-0053"),
-  makeEventWhatsApp("wa.ica.visitor", "Indian Folk & Tribal Art — WhatsApp Ack", "ngt_ica_ack", "AISENSY_ICA_CAMPAIGN", "Indian Folk & Tribal Art (ICA)", "ICA-2026-0044"),
+  { ...makeEventWhatsApp("wa.ica.visitor", "Indian Folk & Tribal Art — WhatsApp Ack", "ngt_ica_ack", "AISENSY_ICA_CAMPAIGN", "Indian Folk & Tribal Art (ICA)", "ICA-2026-0044"),
+    live:false, editsLive:false, trigger:"Preview only. ICA collects email consent only." },
 ];
 
 type MessageCopyEntry = {
@@ -883,6 +890,7 @@ type MessageCopyEntry = {
 };
 
 const MESSAGE_COPY_SOURCES: Array<{ file: string; servicePath: string; serviceLabel: string; prefix: string }> = [
+  { file: "icaMessageCopy.json", servicePath: "/activities/missions/indian-folk-tribal-art", serviceLabel: "Indian Folk & Tribal Art", prefix: "ICA" },
   { file: "aviralGangaMessageCopy.json", servicePath: "/activities/missions/aviral-ganga", serviceLabel: "Aviral Ganga", prefix: "AG" },
   { file: "bdweMessageCopy.json", servicePath: "/event/bharat-development-welfare-expo", serviceLabel: "Bharat Development & Welfare Expo", prefix: "BDWE" },
   { file: "boeMessageCopy.json", servicePath: "/event/bharat-organic-expo", serviceLabel: "Bharat Organic Expo", prefix: "BOE" },
@@ -895,7 +903,7 @@ const MESSAGE_COPY_SOURCES: Array<{ file: string; servicePath: string; serviceLa
 ];
 
 /** Copy files whose worker reads the saved email template on every send, so an admin edit changes the next message */
-const LIVE_COPY_PREFIXES = new Set(["BDWE", "SSBS"]);
+const LIVE_COPY_PREFIXES = new Set(MESSAGE_COPY_SOURCES.map(source => source.prefix));
 
 const SAMPLE_VAR_VALUES: Record<string, { label: string; sample: string }> = {
   full_name: { label: "Full Name", sample: "Aarav Sharma" },
@@ -995,7 +1003,7 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
           group: "Website",
           trigger: `Sent via WhatsApp to visitor for ${src.serviceLabel} (${code}).`,
           live: true,
-          editsLive: false,
+          editsLive: true,
           required: false,
           campaignName: `ngt_${campaignSlug}_visitor`,
           campaignEnv: `MEDIA360_${src.prefix}_VISITOR`,
@@ -1018,7 +1026,7 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
           group: "Website",
           trigger: `Sent via WhatsApp to team for ${src.serviceLabel} (${code}).`,
           live: true,
-          editsLive: false,
+          editsLive: true,
           required: false,
           campaignName: `ngt_${campaignSlug}_staff`,
           campaignEnv: `MEDIA360_${src.prefix}_STAFF`,
@@ -1036,15 +1044,17 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
 
   for (const evt of eventMessageList()) {
     const sample = sampleEventMessage(evt.id as Parameters<typeof sampleEventMessage>[0]);
-    const vars = extractVariablesFromTexts([sample.letter.subject, ...sample.letter.spec.intro, sample.whatsapp]);
+    const raw = festivalMessages[evt.id as keyof typeof festivalMessages];
+    const vars = extractVariablesFromTexts([raw.subject, ...raw.body, raw.whatsapp, raw.greeting])
+      .map(v => ({ ...v, sample: sample.letter.templateVars?.[v.name] ?? v.sample }));
     emails.push({
       key: `event.${evt.id.toLowerCase()}.email`,
       channel: "email",
       name: `Arogya Film Festival (${evt.id}) — ${evt.name}`,
       group: "Website",
       trigger: evt.useWhen,
-      live: evt.automatic,
-      editsLive: false,
+      live: true,
+      editsLive: true,
       required: false,
       layout: "visitor",
       kind: "service",
@@ -1055,7 +1065,7 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
       fields: visitorFields(
         sample.letter.subject,
         sample.letter.spec.headline,
-        sample.letter.spec.intro.join("\n\n"),
+        raw.body.join("\n\n"),
         sample.letter.spec.signoff ?? "Namo Gange Trust, Arogya Film Festival Team",
       ),
     });
@@ -1064,9 +1074,9 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
       channel: "whatsapp",
       name: `Arogya Film Festival (${evt.id}) — ${evt.name} (WhatsApp)`,
       group: "Website",
-      trigger: evt.useWhen,
-      live: evt.automatic,
-      editsLive: false,
+      trigger: evt.id==="AFF-05" ? "Preview only. The payment link is sent by email." : evt.useWhen,
+      live: evt.id!=="AFF-05",
+      editsLive: evt.id!=="AFF-05",
       required: false,
       campaignName: `ngt_${evt.id.toLowerCase().replace(/-/g, "_")}`,
       campaignEnv: `AISENSY_${evt.id.replace(/-/g, "_")}`,
@@ -1074,8 +1084,8 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
       recipientEditable: false,
       params: vars.map((v) => `{{${v.name}}}`),
       defaultParams: vars.map((v) => `{{${v.name}}}`),
-      bodyDefault: sample.whatsapp,
-      opusBodyDefault: sample.whatsapp,
+      bodyDefault: raw.whatsapp,
+      opusBodyDefault: raw.whatsapp,
       variables: vars,
     });
   }
@@ -1086,6 +1096,11 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
 const LOADED_JSON_TEMPLATES = loadJsonMessageTemplates();
 const ALL_BUILTIN_EMAIL_TEMPLATES: EmailTemplateDef[] = [...BUILTIN_EMAIL_TEMPLATES, ...LOADED_JSON_TEMPLATES.emails];
 const ALL_BUILTIN_WHATSAPP_TEMPLATES: WhatsAppTemplateDef[] = [...BUILTIN_WHATSAPP_TEMPLATES, ...LOADED_JSON_TEMPLATES.whatsapps];
+
+export function campaignDefaults(key:string) {
+  const def = ALL_BUILTIN_WHATSAPP_TEMPLATES.find(t=>t.key===key);
+  return def && {campaignName:def.campaignName,params:def.params};
+}
 
 function buildEmailValues(def: EmailTemplateDef, doc?: StoredTemplateDoc): Record<string, string> {
   const values: Record<string, string> = {};
@@ -1112,7 +1127,7 @@ function materializeEmail(def: EmailTemplateDef, doc?: StoredTemplateDoc, custom
     editsLive: def.editsLive,
     required: def.required,
     variables: def.variables,
-    enabled: doc?.enabled ?? true,
+    enabled: doc?.custom ? Boolean(doc.bound && doc.enabled) : def.required || (doc?.enabled ?? true),
     edited,
     updatedAt: doc?.updatedAt ? doc.updatedAt.toISOString() : null,
     updatedBy: doc?.updatedBy ?? null,
@@ -1130,10 +1145,12 @@ function materializeEmail(def: EmailTemplateDef, doc?: StoredTemplateDoc, custom
 }
 
 function materializeWhatsApp(config: Config, def: WhatsAppTemplateDef, doc?: StoredTemplateDoc) {
-  const sendsVia = media360Configured(config) ? ("media360" as const) : ("none" as const);
+  const sendsVia = def.key!=="wa.careers.otp" && media360Configured(config) && Boolean(doc?.campaignName ?? def.campaignName)
+    ? ("media360" as const) : config.OPUS_API_KEY ? ("opus" as const) : ("none" as const);
   const edited = Boolean(
     doc &&
       (doc.enabled === false ||
+        (doc.params && JSON.stringify(doc.params)!==JSON.stringify(def.params)) ||
         (doc.campaignName && doc.campaignName !== def.campaignName) ||
         (doc.category && doc.category !== (def.category ?? "UTILITY")) ||
         (doc.headerImage !== undefined && doc.headerImage !== (def.headerImage ?? "")) ||
@@ -1149,7 +1166,7 @@ function materializeWhatsApp(config: Config, def: WhatsAppTemplateDef, doc?: Sto
     editsLive: def.editsLive,
     required: def.required,
     variables: def.variables,
-    enabled: doc?.enabled ?? true,
+    enabled: doc?.custom ? Boolean(doc.bound && doc.enabled) : def.required || (doc?.enabled ?? true),
     edited,
     updatedAt: doc?.updatedAt ? doc.updatedAt.toISOString() : null,
     updatedBy: doc?.updatedBy ?? null,
@@ -1180,8 +1197,8 @@ function customDefFromDoc(doc: StoredTemplateDoc): EmailTemplateDef {
     name: doc.name ?? "Custom Template",
     group: doc.group ?? "Website",
     trigger: `Custom ${audience} template for ${serviceLabel}.`,
-    live: true,
-    editsLive: false,
+    live: Boolean(doc.bound && doc.enabled),
+    editsLive: true,
     required: false,
     layout: audience === "team" ? "designed" : "visitor",
     kind: "service",
@@ -1213,13 +1230,13 @@ function customWhatsAppDefFromDoc(doc: StoredTemplateDoc): WhatsAppTemplateDef {
     name: doc.name ?? "Custom WhatsApp Template",
     group: doc.group ?? "Website",
     trigger: `Custom WhatsApp template for ${serviceLabel}.`,
-    live: true,
+    live: Boolean(doc.bound && doc.enabled),
     editsLive: true,
     required: false,
     campaignName: doc.campaignName ?? "ngt_custom_campaign",
     campaignEnv: "CUSTOM_WHATSAPP",
     recipient: doc.audience === "team" ? "Admin team mobile" : "Visitor mobile",
-    recipientEditable: true,
+    recipientEditable: false,
     params: doc.params ?? ["{{name}}", "{{reference}}"],
     defaultParams: ["{{name}}", "{{reference}}"],
     bodyDefault: body,
@@ -1232,7 +1249,7 @@ function customWhatsAppDefFromDoc(doc: StoredTemplateDoc): WhatsAppTemplateDef {
 }
 
 async function listAllTemplates(config: Config) {
-  const docs = await collection().find({}).toArray();
+  const docs = await collection().find({ deletedAt:null }).limit(5000).toArray();
   const byKey = new Map(docs.map((d) => [d._id, d]));
   const items = [
     ...ALL_BUILTIN_EMAIL_TEMPLATES.map((def) => materializeEmail(def, byKey.get(def.key), false)),
@@ -1243,18 +1260,18 @@ async function listAllTemplates(config: Config) {
   return items;
 }
 
-async function findTemplate(config: Config, key: string) {
+export async function findTemplate(config: Config, key: string) {
   const emailDef = ALL_BUILTIN_EMAIL_TEMPLATES.find((t) => t.key === key);
   if (emailDef) {
-    const doc = await collection().findOne({ _id: key });
+    const doc = await collection().findOne({ _id: key, deletedAt:null });
     return { kind: "email" as const, custom: false, def: emailDef, doc, item: materializeEmail(emailDef, doc ?? undefined, false) };
   }
   const waDef = ALL_BUILTIN_WHATSAPP_TEMPLATES.find((t) => t.key === key);
   if (waDef) {
-    const doc = await collection().findOne({ _id: key });
+    const doc = await collection().findOne({ _id: key, deletedAt:null });
     return { kind: "whatsapp" as const, custom: false, def: waDef, doc, item: materializeWhatsApp(config, waDef, doc ?? undefined) };
   }
-  const doc = await collection().findOne({ _id: key, custom: true });
+  const doc = await collection().findOne({ _id: key, custom: true, deletedAt:null });
   if (doc) {
     if (doc.channel === "whatsapp") {
       const def = customWhatsAppDefFromDoc(doc);
@@ -1264,6 +1281,17 @@ async function findTemplate(config: Config, key: string) {
     return { kind: "email" as const, custom: true, def, doc, item: materializeEmail(def, doc, true) };
   }
   throw new HttpError(404, "Message template not found");
+}
+
+function validateFields(values:Record<string,string>,fields:TemplateField[],config:Config) {
+  validateSafeText(values);
+  for (const [key,value] of Object.entries(values)) {
+    const field = fields.find(f=>f.key===key);
+    if (!field || value.length > (field.max ?? 4000)) throw new HttpError(400,"Invalid or oversized field: "+key);
+    if (field.type==="image") validateHeroImageUrl(value,config);
+    if (field.type==="emails" && value.split(/[,;\s]+/).filter(Boolean).some(v=>!z.string().email().safeParse(v).success)) throw new HttpError(400,"Invalid team email address.");
+    if (colourKeys.some(k=>k===key) && value && !hexColour.test(value)) throw new HttpError(400,"Use a six-digit hex colour.");
+  }
 }
 
 function renderEmailPreview(item: ReturnType<typeof materializeEmail>, overrideValues?: Record<string, string>) {
@@ -1278,24 +1306,48 @@ function renderEmailPreview(item: ReturnType<typeof materializeEmail>, overrideV
     .filter(Boolean);
   const sampleRef = item.variables.find((v) => v.name === "reference" || v.name === "receiptNumber")?.sample ?? "NGT-2026-0001";
   const sampleName = item.variables.find((v) => v.name === "name")?.sample ?? "Supporter";
-  const { html, text } = renderEmail(
-    {
-      title: subject,
-      preheader: subject,
-      department: item.serviceLabel ?? item.group,
-      eyebrow: item.serviceLabel ?? item.group,
-      headline: heading,
-      headlineAccent: vals.headlineAccent ?? "",
-      greeting: `Namaste ${sampleName},`,
-      intro: paragraphs.length ? paragraphs : [intro || ""],
-      reference: { label: "Reference", value: sampleRef },
-      note: outro || undefined,
-      signoff: "Namo Gange Trust · Admin Message Template Preview",
-      heroImageUrl: vals.heroImage || undefined,
-    },
-    "download",
-  );
-  return { subject, html, text };
+  const vars = Object.fromEntries(item.variables.map(v=>[v.name,v.sample]));
+  const form = item.key.split(".")[1];
+  const eventId = form?.toUpperCase() ?? "";
+  const record = {kind:form as FormKind, name:sampleName, reference:sampleRef, email:"sample@example.test",
+    createdAt:new Date("2026-01-01T10:00:00Z"), data:{enquiryType:"General"}};
+  const sample = item.key.startsWith("event.") && isEventMessageId(eventId) ? sampleEventMessage(eventId).letter :
+    item.key.startsWith("website.") && ["contact","volunteer","member","campus","support","csr","ayush","ayushProvider"].includes(form)
+      ? item.audience==="team" ? teamLetter(record,"https://admin.example.test") : visitorLetter(record)
+      : undefined;
+  const edits = Object.fromEntries(item.fields.filter(f=>vals[f.key] && vals[f.key]!==f.default).map(f=>[f.key,vals[f.key]]));
+  const draft = sample ? applyEmail({...sample,templateVars:vars},edits) : applyEmail({subject,templateVars:vars,spec:{
+    title:subject,preheader:subject,department:item.serviceLabel ?? item.group, eyebrow:item.serviceLabel ?? item.group,
+    headline:heading,headlineAccent:"", greeting:`Namaste ${sampleName},`,intro:paragraphs,
+    reference:{label:"Reference",value:sampleRef},note:outro,signoff:"Namo Gange Trust",
+  }},vals);
+  const {html,text} = renderEmail(draft.spec);
+  return { subject:draft.subject, html, text };
+}
+
+export function previewTemplate(config:Config, found:Awaited<ReturnType<typeof findTemplate>>, draft:z.infer<typeof previewSchema>) {
+    if (found.kind === "email") {
+      validateFields(draft.values ?? {},found.item.fields,config);
+      validateTemplateVariables(Object.values(draft.values ?? {}),found.item.variables);
+      return renderEmailPreview(found.item, draft.values);
+    }
+    validateTemplateVariables([draft.body ?? "",draft.opusBody ?? "",...(draft.params ?? [])],found.item.variables);
+    const rawBody = draft.body ?? found.item.body ?? "";
+    const rawOpus = draft.opusBody ?? found.item.opusBody ?? "";
+    const params = (draft.params ?? found.item.params).map((p, idx) => ({
+      slot: String(idx + 1),
+      variable: p.replace(/[{}]/g, "").trim(),
+      value: interpolate(p, found.item.variables),
+    }));
+    return {
+      campaignName: draft.campaignName ?? found.item.campaignName,
+      category: draft.category ?? found.item.category,
+      headerImage: draft.headerImage ?? found.item.headerImage,
+      params,
+      text: rawBody ? interpolate(rawBody, found.item.variables) : undefined,
+      opusText: rawOpus ? interpolate(rawOpus, found.item.variables) : undefined,
+      sendsVia: found.item.sendsVia,
+    };
 }
 
 export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typeof createAuth>) {
@@ -1308,7 +1360,9 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
 
   router.get("/admin/message-templates/services", ...auth.requirePermission("settings.read"), (req, res) => {
     parse(empty, req.query);
-    res.json(REGISTRATION_SERVICES);
+    res.json(REGISTRATION_SERVICES.map(service=>({...service,
+      triggers:["email","whatsapp"].flatMap(channel=>["visitor","team"].filter(a=>supportsCustom(service.path,channel,a)).map(a=>channel+"."+a)),
+    })));
   });
 
   router.get("/admin/message-templates/media360", ...auth.requirePermission("settings.read"), async (req, res) => {
@@ -1328,6 +1382,10 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
       validateHeroImageUrl(input.headerImage, config);
     }
     const service = REGISTRATION_SERVICES.find((s) => s.path === input.servicePath);
+    if (!service || !supportsCustom(service.path,input.channel,input.audience)) throw new HttpError(400,"No existing delivery trigger for this service and audience.");
+    if (input.campaignName && !/^[a-z0-9_]{2,120}$/.test(input.campaignName)) throw new HttpError(400,"Invalid campaign name.");
+    if (input.body) validateSafeText({body:input.body});
+    if (input.body) validateTemplateVariables([input.body], ["name","reference"].map(name=>({name,label:name,sample:name})));
     const slug = input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "template";
     const key = `custom.${input.channel === "whatsapp" ? "wa." : ""}${slug}.${Date.now().toString(36)}`;
     const now = new Date();
@@ -1341,7 +1399,8 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
       audience: input.audience,
       servicePath: input.servicePath,
       serviceLabel: service?.label ?? input.servicePath,
-      enabled: true,
+      enabled: false,
+      bound: false,
       values: {},
       ...(input.channel === "whatsapp"
         ? {
@@ -1356,6 +1415,7 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
       updatedAt: now,
       updatedBy: actor,
     };
+    if (doc.channel==="email") doc.values=buildEmailValues(customDefFromDoc(doc));
     await collection().insertOne(doc);
     clearMessageTemplateCache(key);
     await audit(req, "MESSAGE_TEMPLATE_CREATED", "message_template", key, undefined, { name: input.name, channel: input.channel, servicePath: input.servicePath });
@@ -1372,6 +1432,17 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
     const body = parse(updateSchema, req.body);
     const found = await findTemplate(config, key);
 
+    if (found.custom && !found.doc) throw new HttpError(404,"Unknown template.");
+    if (found.kind==="whatsapp" && body.values) throw new HttpError(400,"Use WhatsApp fields.");
+    if (found.kind==="email" && (body.body!==undefined || body.params || body.campaignName!==undefined || body.opusBody!==undefined)) throw new HttpError(400,"Use email fields.");
+    if (body.enabled && !found.item.editsLive) throw new HttpError(400,"This template has no delivery trigger.");
+    if (body.enabled === false && found.item.required) throw new HttpError(400,"Required templates cannot be disabled.");
+    if (found.custom && body.enabled && found.doc) {
+      const { servicePath, audience, channel } = found.doc;
+      if (!servicePath || !audience || !channel || !supportsCustom(servicePath,channel,audience)) throw new HttpError(400,"No delivery trigger for this service.");
+      const existing = await collection().findOne({custom:true, servicePath, audience, channel, bound:true, enabled:true, deletedAt:null, _id:{$ne:key}});
+      if (existing) throw new HttpError(409,"Turn off the current custom template for this service first.");
+    }
     // #1, #3, #6: Validate variables, heroImage URL, unsafe HTML, and WhatsApp params/campaign
     if (found.kind === "email" && body.values) {
       validateSafeText(body.values);
@@ -1384,8 +1455,18 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
       validateTemplateVariables(textFields, found.item.variables);
     }
     if (found.kind === "whatsapp") {
+      if (key==="wa.careers.otp" && (body.opusBody != null || (body.body !== undefined && (!body.body?.includes("{{otp}}") || /https?:|www\./i.test(body.body))))) throw new HttpError(400,"The verification code variable is required.");
       if (body.campaignName !== undefined && body.campaignName !== "" && !/^[a-z0-9_]{2,120}$/.test(body.campaignName)) {
         throw new HttpError(400, "WhatsApp campaignName must be lowercase letters, numbers, and underscores (2-120 chars).");
+      }
+      const campaign = body.campaignName ?? found.item.campaignName;
+      if (key!=="wa.careers.otp" && media360Configured(config) && (body.enabled || body.campaignName!==undefined)) {
+        if (!campaign && !config.OPUS_API_KEY) throw new HttpError(400,"Select an approved campaign.");
+        if (campaign) {
+          const available=await listMedia360Templates(config,"admin:message-templates");
+          if (!available.some(t=>t.id && t.name?.toLowerCase()===campaign && t.status?.toLowerCase()==="approved"))
+            throw new HttpError(400,"Select an approved Media360 campaign.");
+        }
       }
       if (body.headerImage !== undefined && body.headerImage !== "") {
         validateHeroImageUrl(body.headerImage, config);
@@ -1417,23 +1498,40 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
 
     const now = new Date();
     const actor = res.locals.actor?.name ?? "Admin";
-    const $set: Partial<StoredTemplateDoc> = { updatedAt: now, updatedBy: actor };
+    const $set: Partial<StoredTemplateDoc> = { deletedAt:null, updatedAt: now, updatedBy: actor };
     if (body.enabled !== undefined) $set.enabled = body.enabled;
     if (body.name !== undefined) $set.name = body.name;
-    if (body.values !== undefined) $set.values = body.values;
+    if (found.custom && body.enabled !== undefined) $set.bound = body.enabled;
+    if (body.values && found.kind === "email") {
+      const values = {...found.doc?.values};
+      validateFields(body.values,found.item.fields,config);
+      for (const field of found.item.fields) {
+        const value = body.values[field.key];
+        if (value === undefined) continue;
+        if (!value.trim() || (!found.custom && value === field.default)) delete values[field.key];
+        else values[field.key] = field.rich ? sanitizeRichHtml(value) : value;
+      }
+      $set.values = values;
+    }
     if (body.campaignName !== undefined) $set.campaignName = body.campaignName;
     if (body.category !== undefined) $set.category = body.category;
     if (body.headerImage !== undefined) $set.headerImage = body.headerImage;
-    if (body.recipient !== undefined) $set.recipient = body.recipient;
+    if (body.recipient !== undefined) throw new HttpError(400,"The recipient is determined by the trigger.");
     if (body.params !== undefined) $set.params = body.params;
     if (body.body !== undefined) $set.body = body.body;
     if (body.opusBody !== undefined) $set.opusBody = body.opusBody;
 
-    await collection().updateOne(
-      { _id: key },
-      { $set, $setOnInsert: { custom: found.custom, channel: found.kind } },
-      { upsert: true },
-    );
+    try {
+      const result = await collection().updateOne(
+        { _id:key, ...(found.custom ? { deletedAt:null, custom:true } : {}) },
+        { $set:{...$set,deletedBy:null}, $setOnInsert:{channel:found.kind} },
+        { upsert:!found.custom },
+      );
+      if (!result.matchedCount && !result.upsertedCount) throw new HttpError(409,"Template changed. Reload before saving.");
+    } catch (error) {
+      if (error && typeof error==="object" && "code" in error && error.code===11000) throw new HttpError(409,"A template for this trigger is already active.");
+      throw error;
+    }
     clearMessageTemplateCache(key);
     const afterItem = (await findTemplate(config, key)).item;
     const after = {
@@ -1461,7 +1559,7 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
     if (!found.custom) {
       throw new HttpError(400, "Built-in system templates cannot be deleted; disable or reset them instead.");
     }
-    await collection().deleteOne({ _id: key, custom: true });
+    await collection().updateOne({ _id:key, custom:true }, { $set:{deletedAt:new Date(),deletedBy:String(res.locals.actor._id), enabled:false, bound:false} });
     clearMessageTemplateCache(key);
     await audit(req, "MESSAGE_TEMPLATE_DELETED", "message_template", key);
     res.json(null);
@@ -1474,7 +1572,7 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
     if (found.custom) {
       throw new HttpError(400, "Custom templates cannot be reset to a built-in default.");
     }
-    await collection().deleteOne({ _id: key });
+    await collection().updateOne({ _id:key }, { $set:{deletedAt:new Date(),deletedBy:String(res.locals.actor._id)}, $unset:{values:"",campaignName:"",body:"",opusBody:"",enabled:"",name:"",category:"",headerImage:"",params:"",recipient:""} });
     clearMessageTemplateCache(key);
     await audit(req, "MESSAGE_TEMPLATE_RESET", "message_template", key);
     res.json((await findTemplate(config, key)).item);
@@ -1485,26 +1583,7 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
     const { key } = parse(keyParams, req.params);
     const draft = parse(previewSchema, req.body);
     const found = await findTemplate(config, key);
-    if (found.kind === "email") {
-      res.json(renderEmailPreview(found.item, draft.values));
-      return;
-    }
-    const rawBody = draft.body ?? found.item.body ?? "";
-    const rawOpus = draft.opusBody ?? found.item.opusBody ?? "";
-    const params = (draft.params ?? found.item.params).map((p, idx) => ({
-      slot: String(idx + 1),
-      variable: p.replace(/[{}]/g, "").trim(),
-      value: interpolate(p, found.item.variables),
-    }));
-    res.json({
-      campaignName: draft.campaignName ?? found.item.campaignName,
-      category: draft.category ?? found.item.category,
-      headerImage: draft.headerImage ?? found.item.headerImage,
-      params,
-      text: rawBody ? interpolate(rawBody, found.item.variables) : undefined,
-      opusText: rawOpus ? interpolate(rawOpus, found.item.variables) : undefined,
-      sendsVia: found.item.sendsVia,
-    });
+    res.json(previewTemplate(config,found,draft));
   });
 
   router.post("/admin/message-templates/:key/test", ...auth.requirePermission("settings.manage"), async (req, res) => {
@@ -1515,35 +1594,21 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
     const found = await findTemplate(config, key);
     if (found.kind === "email") {
       const to = parse(z.string().trim().email("Enter a valid recipient email address"), body.to);
+      validateFields(body.values ?? {},found.item.fields,config);
+      validateTemplateVariables(Object.values(body.values ?? {}),found.item.variables);
       const rendered = renderEmailPreview(found.item, body.values);
       await mail(config, to, `[TEST] ${rendered.subject}`, rendered.text, { html: rendered.html });
       res.json({ sent: true });
       return;
     }
-    if (!media360Configured(config)) {
-      throw new HttpError(503, "Media360 WhatsApp is not configured (MEDIA360_API_KEY missing).");
-    }
-    const remoteTemplates = await listMedia360Templates(config, `template-test:${key}`);
-    const match = remoteTemplates.find((t) => t.name?.toLowerCase() === found.item.campaignName.toLowerCase());
-    if (!match?.id) {
-      throw new HttpError(503, `Media360 template "${found.item.campaignName}" was not found. Sync or approve it in Media360 first.`);
-    }
-    const parameters: Record<string, string> = {};
-    found.item.variables.forEach((v, idx) => {
-      parameters[String(idx + 1)] = v.sample;
-    });
-    const result = await sendMedia360TemplateMessage(
-      config,
-      {
-        to: body.to,
-        type: "template",
-        templateId: match.id,
-        parameters,
-        idempotencyKey: `mt-test:${key}:${Date.now()}`,
-      },
-      `template-test:${key}`,
-    );
-    if (!result.sent) throw new HttpError(503, "Media360 WhatsApp test delivery failed.");
+    const item = found.item;
+    validateTemplateVariables([body.body ?? "",body.opusBody ?? "",...(body.params ?? [])],item.variables);
+    const vars = Object.fromEntries(item.variables.map(v=>[v.name,v.sample]));
+    const campaignName = body.campaignName ?? item.campaignName;
+    const test = {key,vars,override:{enabled:true,campaignName,params:body.params ?? item.params,
+      body:body.body ?? item.body,opusBody:body.opusBody ?? (body.body === undefined ? item.opusBody : undefined)}};
+    const sent = await sendConfigured(config,body.to,"",test,"template-test:"+key,"mt-test:"+crypto.randomUUID());
+    if (!sent) throw new HttpError(503,"Test delivery failed. Check the provider, approved campaign and parameters.");
     res.json({ sent: true });
   });
 

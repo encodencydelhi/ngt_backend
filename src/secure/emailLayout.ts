@@ -1,3 +1,5 @@
+import { applyEmail } from "./messageTemplates/render.ts";
+import type { Delivery } from "./messageTemplates/delivery.ts";
 // One layout for every NGT email and downloadable receipt (design: visitor_preview.html / team_preview.html).
 // Tables, inline styles and expanded font properties only, so Outlook (Word engine), Gmail, Apple Mail and
 // Yahoo render it the same. Every dynamic value passes through esc().
@@ -7,6 +9,8 @@ export type Field = [label: string, value: string | number | undefined | null];
 export interface EmailSection { title: string; rows: Field[][]; long?: Field[] }
 export interface EmailButton { label: string; href: string; tone?: "primary" | "outline" }
 export interface EmailSpec {
+  formattedIntro?: string[];
+  formattedNote?: string;
   title: string;
   preheader: string;
   department: string;
@@ -129,7 +133,7 @@ export function renderEmail(spec: EmailSpec, mode: "email" | "download" = "email
     `<table ${TABLE} width="100%" bgcolor="${card}" style="width:100%;max-width:640px;background:${card};border-top:4px solid ${accentBorder};">` +
     // header
     `<tr><td class="header-pad" style="padding:12px 26px;"><table ${TABLE} width="100%" style="width:100%;"><tr>` +
-    `<td valign="middle" width="44%"><img src="${logoUrl}" width="134" height="56" alt="Namo Gange Trust" style="display:block;width:100%;max-width:134px;height:auto;border:0;"></td>` +
+    `<td valign="middle" width="44%"><img src="${esc(logoUrl)}" width="134" height="56" alt="Namo Gange Trust" style="display:block;width:100%;max-width:134px;height:auto;border:0;"></td>` +
     `<td valign="middle" align="right" width="56%"><div style="${font(10, 15, "bold")}color:${accent};">NAMO GANGE TRUST</div>` +
     `<div style="${font(13, 18, "bold")}color:${text};">${esc(spec.department.toUpperCase())}</div></td></tr></table></td></tr>` +
     // hero
@@ -139,11 +143,11 @@ export function renderEmail(spec: EmailSpec, mode: "email" | "download" = "email
     `<h1 style="margin:0;${font(34, 39, "bold", SERIF)}color:${heading};">${esc(spec.headline)}<br><em style="font-weight:normal;color:${eyebrow};">${esc(spec.headlineAccent)}</em></h1>` +
     `<p lang="hi" style="margin:13px 0 0;color:${eyebrow};${font(15, 22, "normal", HINDI)}">सेवा ही साधना है</p></td>` +
     `<td class="stack hero-image" width="42%" valign="middle" align="center" bgcolor="${hero}" style="background:${hero};padding:22px 26px 22px 6px;">` +
-    `<img src="${diya}" width="210" height="151" alt="A lit diya beside the Ganga at dawn" style="display:block;margin:0 auto;width:100%;max-width:210px;height:auto;border:1px solid #6B4A2E;border-radius:8px;"></td></tr></table></td></tr>` +
+    `<img src="${esc(diya)}" width="210" height="151" alt="A lit diya beside the Ganga at dawn" style="display:block;margin:0 auto;width:100%;max-width:210px;height:auto;border:1px solid #6B4A2E;border-radius:8px;"></td></tr></table></td></tr>` +
     // body
     `<tr><td class="body-pad" style="padding:23px 27px 25px;">` +
     `<p style="margin:0 0 8px;color:${text};${font(17, 26, "bold")}">${esc(spec.greeting)}</p>` +
-    spec.intro.map(text => `<p style="margin:0 0 15px;color:${muted};${font(16, 25, "normal")}">${esc(text)}</p>`).join("") +
+    spec.intro.map((text,index) => `<p style="margin:0 0 15px;color:${muted};${font(16, 25, "normal")}">${spec.formattedIntro?.[index] ?? esc(text)}</p>`).join("") +
     // reference box
     `<table ${TABLE} width="100%" bgcolor="${card}" style="width:100%;background:${card};border:1px solid ${border};border-left:4px solid ${accentBorder};">` +
     `<tr><td style="padding:12px 14px;"><div style="color:${accent};${font(11, 16, "bold")}">${esc(spec.reference.label.toUpperCase())}</div>` +
@@ -163,7 +167,7 @@ export function renderEmail(spec: EmailSpec, mode: "email" | "download" = "email
     (spec.next ? `<h2 style="margin:19px 0 7px;color:${text};${font(22, 27, "bold", SERIF)}">${esc(spec.next.title)}</h2>` +
       `<p style="margin:0 0 17px;color:${muted};${font(16, 25, "normal")}">${esc(spec.next.text)}</p>` : "") +
     (spec.buttons?.length && mode === "email" ? spacer(15) + `<table ${TABLE}><tr>${spec.buttons.map(b => button(b, accent)).join(`<td class="btn-gap" width="10" style="width:10px;font-size:1px;line-height:1px;">&nbsp;</td>`)}</tr></table>` + spacer(8) : "") +
-    (spec.note ? `<p style="margin:0 0 15px;color:${muted};${font(14, 22, "normal")}">${esc(spec.note)}</p>` : "") +
+    (spec.note ? `<p style="margin:0 0 15px;color:${muted};${font(14, 22, "normal")}">${spec.formattedNote ?? esc(spec.note)}</p>` : "") +
     (spec.signoff ? `<p style="margin:0 0 2px;color:${muted};${font(15, 23, "normal")}">With gratitude and sewa bhaav,</p>` +
       `<p style="margin:0;color:${text};${font(16, 25, "bold")}">${esc(spec.signoff)}</p>` +
       `<p style="margin:0;color:${muted};${font(15, 23, "normal")}">Namo Gange Trust</p>` : "") +
@@ -195,7 +199,10 @@ export interface EventEmailMeta {
 }
 
 /** Renders plain-text event copy into the standard IHWE-styled NGT email layout. */
-export function renderEventEmailHtml(meta: EventEmailMeta): string {
+export function renderEventEmailHtml(meta: EventEmailMeta, delivery?: Delivery): string {
+  return renderEventEmail(meta,delivery).html;
+}
+export function renderEventEmail(meta: EventEmailMeta, delivery?: Delivery) {
   const blocks = meta.bodyText.trim().split(/\n\s*\n/).map(b => b.trim()).filter(Boolean);
   const greeting = blocks[0] ?? "Hello,";
   const last = blocks.length > 2 ? blocks[blocks.length - 1] : "";
@@ -205,7 +212,7 @@ export function renderEventEmailHtml(meta: EventEmailMeta): string {
     : meta.department + " Team";
   const safeUrl = meta.actionUrl && /^https?:\/\//i.test(meta.actionUrl) ? meta.actionUrl : "";
 
-  return renderEmail({
+  const spec: EmailSpec = {
     title: meta.subject,
     preheader: `${meta.department} · ${meta.headline} · ${meta.reference}`,
     department: meta.department,
@@ -219,7 +226,15 @@ export function renderEventEmailHtml(meta: EventEmailMeta): string {
     ...(meta.heroImageUrl?.trim() ? { heroImageUrl: meta.heroImageUrl.trim() } : {}),
     ...(safeUrl ? { buttons: [{ label: meta.actionLabel || "Open submission", href: safeUrl }] } : {}),
     signoff: signoff || meta.department + " Team",
-  }).html;
+  };
+  return renderDelivery(spec,delivery);
+}
+
+export function renderDelivery(spec:EmailSpec,delivery?:Delivery) {
+  const edited=applyEmail({subject:spec.title,spec, templateVars:delivery?.vars},delivery?.override?.values);
+  const rendered = {subject:edited.subject,...renderEmail(edited.spec)};
+  if (delivery) delivery.email=rendered;
+  return rendered;
 }
 
 /** Plain-text alternative: improves deliverability and is what text-only clients show. */

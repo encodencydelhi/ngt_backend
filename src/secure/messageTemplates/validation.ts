@@ -74,7 +74,7 @@ export function validateHeroImageUrl(url: string, config: Config) {
   } catch {
     throw new HttpError(400, "Hero image must be a valid HTTPS URL.");
   }
-  if (parsed.protocol !== "https:") {
+  if (parsed.username || parsed.password || parsed.protocol !== "https:") {
     throw new HttpError(400, "Hero image URL must use HTTPS.");
   }
   if (!allowedHosts(config).has(parsed.hostname.toLowerCase())) {

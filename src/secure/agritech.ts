@@ -15,14 +15,18 @@ import { audit, database, live } from "./store.ts";
 import type { PrivateContentType } from "./uploads.ts";
 import { email, name, objectId, pagination, text } from "./validation.ts";
 import definitions from "./agritechForms.json" with { type: "json" };
+import { siteSettings } from "./siteSettings.ts";
+import { sendManaged } from "./messageTemplates/delivery.ts";
+import { deliveryOverride, teamAddress } from "./messageTemplates/store.ts";
+import { renderEventEmail } from "./emailLayout.ts";
 // @ts-expect-error Existing mail templates are shared with the legacy event.
-import { buildStaffAgritechEmail, buildVisitorAgritechEmail } from "../utils/agritechMailer.js";
+import { buildStaffAgritechEmail, buildVisitorAgritechEmail, buildVisitorAgritechWhatsApp } from "../utils/agritechMailer.js";
 
 const statuses = ["New", "In Review", "Contacted", "Closed"] as const;
 type Status = typeof statuses[number];
 const emailChannels = ["visitor", "staff"] as const;
 type EmailChannel = typeof emailChannels[number];
-type EmailJob = { state: "pending" | "sending" | "sent" | "review"; attempts: number; nextAt: Date };
+type EmailJob = { state: "pending" | "sending" | "sent" | "review" | "skipped"; attempts: number; nextAt: Date };
 const emailLeaseMs = 5 * 60_000;
 const staffAddress = (config: Config) => config.AGRITECH_TEAM_EMAIL ?? config.SMTP_USER ?? config.FORM_NOTIFY_EMAIL;
 const canDeliver = (config: Config) => Boolean(config.SMTP_HOST && config.SMTP_FROM);
@@ -169,9 +173,17 @@ export async function processAgritechEmail(config: Config) {
 
     let state: EmailJob["state"] = "review";
     try {
-      const message = channel === "visitor" ? buildVisitorAgritechEmail(record) : buildStaffAgritechEmail(record, config.ADMIN_ORIGIN);
-      await mail(config, channel === "visitor" ? record.email : team!, message.subject, message.text, { html: message.html });
-      state = "sent";
+      const key = "website.agritech."+(channel==="visitor"?"visitor":"team");
+      const override=await deliveryOverride(key);
+      if (override?.enabled===false) state="skipped";
+      else {
+        const base = channel === "visitor" ? buildVisitorAgritechEmail(record) : buildStaffAgritechEmail(record, config.ADMIN_ORIGIN);
+        const vars={name:record.contactName,reference:record.referenceNumber};
+        const message=override?.values ? renderEventEmail({subject:base.subject,department:"Agritech Innovate India",eyebrow:"Agritech 2027",
+          headline:base.subject,headlineAccent:"",reference:record.referenceNumber,bodyText:base.text}, {key,vars,override}) : base;
+        await mail(config, channel === "visitor" ? record.email : teamAddress(override,team!), message.subject, message.text, { html: message.html });
+        state = "sent";
+      }
     } catch (error) {
       // An explicit temporary SMTP rejection confirms the recipient did not accept the message.
       const code = error && typeof error === "object" && "responseCode" in error ? Number(error.responseCode) : 0;
@@ -257,6 +269,11 @@ export function createAgritech(config: Config, auth: ReturnType<typeof createAut
     await audit(req, "AGRITECH_SUBMITTED", "agritech", _id.toHexString(), undefined, { reference: row.referenceNumber }).catch(() => {
       log.warn({ event: "agritech_submission_audit_unavailable", enquiryId: _id });
     });
+    if (row.whatsappOptIn && row.mobile) {
+      void siteSettings(config).then(settings=>settings.notifications.visitorWhatsApp && sendManaged(config,row.mobile,
+        buildVisitorAgritechWhatsApp(row).text,"agritech:visitor","wa.agritech.visitor",{name:row.contactName,reference:row.referenceNumber}))
+        .catch(()=>log.warn({event:"agritech_whatsapp_unavailable",enquiryId:_id}));
+    }
     res.status(201).json({ success: true, data: publicReceipt(row) });
   });
 

@@ -1,3 +1,4 @@
+import { sendManaged } from "../messageTemplates/delivery.ts";
 import { Router, type Request, type RequestHandler } from "express";
 import { ObjectId, type Filter } from "mongodb";
 import multer from "multer";
@@ -620,12 +621,12 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
     const hr = await hrSettings();
     const hrTo = hr.notifyHr ? hr.recipients.filter(r => r.active && r.type === "to").map(r => r.email) : [];
     const teamAddress = hrTo.length ? hrTo : config.FORM_NOTIFY_EMAIL ? [config.FORM_NOTIFY_EMAIL] : [];
-    const settle = (p: Promise<unknown>) => Promise.race([p.then(() => true, () => false), new Promise<boolean>(resolve => setTimeout(() => resolve(false), 15_000))]);
+    const settle = (p: Promise<unknown>) => Promise.race([p.then(result => result !== false, () => false), new Promise<boolean>(resolve => setTimeout(() => resolve(false), 15_000))]);
     const [candidateMail, hrMail] = await Promise.all([
       notify.visitorEmail ? settle(sendLetter(config, candidate.email, candidateSubmittedLetter(facts))) : Promise.resolve(false),
       notify.teamEmail && teamAddress.length ? settle(sendLetter(config, teamAddress.join(","), teamSubmittedLetter(facts, adminOrigin))) : Promise.resolve(false),
     ]);
-    if (notify.visitorWhatsApp) void sendWhatsApp(config, candidate.verifiedPhone, candidateSubmittedWhatsApp(facts, contactPhone), "career:candidate");
+    if (notify.visitorWhatsApp) void sendManaged(config,candidate.verifiedPhone,candidateSubmittedWhatsApp(facts,contactPhone),"career:candidate","wa.career.visitor",candidateSubmittedLetter(facts).templateVars!);
     if (notify.teamWhatsApp) alertTeam(config, teamSubmittedWhatsApp(facts, adminOrigin), "career");
     res.json({ success: true, message: "Application submitted.", data: {
       applicationId: updated.applicationId, status: "SUBMITTED", submittedAt: now,

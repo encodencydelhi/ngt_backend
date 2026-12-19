@@ -60,6 +60,9 @@ export interface WhatsAppTemplateDef {
 
 export type StoredTemplateDoc = {
   _id: string;
+  deletedAt?: Date | null;
+  deletedBy?: string | null;
+  bound?: boolean;
   custom?: boolean;
   channel?: "email" | "whatsapp";
   name?: string;
@@ -81,6 +84,7 @@ export type StoredTemplateDoc = {
 };
 
 export type TemplateOverride = {
+  params?: string[];
   enabled: boolean;
   values?: Record<string, string>;
   campaignName?: string;

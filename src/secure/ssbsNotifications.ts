@@ -1,3 +1,4 @@
+import { bindVariables, copyDelivery, type Delivery, sendConfigured } from "./messageTemplates/delivery.ts";
 import { log } from "./log.ts";
 import type { ObjectId } from "mongodb";
 import type { Config } from "./env.ts";
@@ -6,9 +7,7 @@ import copy from "./ssbsMessageCopy.json" with { type: "json" };
 import { database } from "./store.ts";
 import { mail } from "./mail.ts";
 import { renderEventEmailHtml } from "./emailLayout.ts";
-import { resolveMessageTemplateOverride } from "./messageTemplates/store.ts";
 import type { TemplateOverride } from "./messageTemplates/types.ts";
-import { sendWhatsApp } from "./whatsapp.ts";
 import { siteSettings } from "./siteSettings.ts";
 import { intakeEmail } from "./formRules.ts";
 
@@ -57,9 +56,9 @@ function enabled(config: Config, settings: Settings) {
   const mailReady = Boolean(config.SMTP_HOST && config.SMTP_FROM);
   return {
     visitorEmail: settings.visitorEmail && mailReady,
-    visitorWhatsApp: settings.visitorWhatsApp && Boolean(config.OPUS_API_KEY),
+    visitorWhatsApp: settings.visitorWhatsApp && Boolean((config.OPUS_API_KEY || config.MEDIA360_API_KEY)),
     staffEmail: settings.teamEmail && mailReady && Boolean(staffEmail(config)),
-    staffWhatsApp: settings.teamWhatsApp && Boolean(config.OPUS_API_KEY) && Boolean(staffWhatsApp(config)),
+    staffWhatsApp: settings.teamWhatsApp && Boolean((config.OPUS_API_KEY || config.MEDIA360_API_KEY)) && Boolean(staffWhatsApp(config)),
   };
 }
 
@@ -118,7 +117,7 @@ function emailBody(text: string, staff: boolean) {
   return [...body, ...contact, staff ? "NGT Website Notifications" : "Swachh & Swasth Bharat Sankalp Team"].join("\n\n");
 }
 
-export function buildSsbsMessage(row: Pick<Row, "_id" | "name" | "reference" | "data">, channel: Channel, config: Config, override?: TemplateOverride | null) {
+export function buildSsbsMessage(row: Pick<Row, "_id" | "name" | "reference" | "data">, channel: Channel, config: Config, override?: TemplateOverride | null, delivery?: Delivery) {
   const form = String(row.data.form) as SsbsForm;
   if (!ssbsForms.includes(form)) return null;
   const template = templates[form];
@@ -137,6 +136,7 @@ export function buildSsbsMessage(row: Pick<Row, "_id" | "name" | "reference" | "
     pan_status: panMask ? "Received" : "",
     ...Object.fromEntries(requestFields.map(key => [key, clean(row.data[key])])),
   };
+  bindVariables(delivery,values,template[channel] ?? "", channel === "staffEmail" ? template.staffEmailSubject : channel === "visitorEmail" ? template.visitorEmailSubject : "");
   const edited = isEmail ? override?.values : undefined;
   const body = edited?.intro?.trim() || template[channel];
   if (!body) return null;
@@ -160,7 +160,7 @@ export function buildSsbsMessage(row: Pick<Row, "_id" | "name" | "reference" | "
     heroImageUrl: edited?.heroImage?.trim() || undefined,
     actionUrl: staff ? values.staff_link || undefined : undefined,
     actionLabel: staff ? "Open secure record" : undefined,
-  });
+  }, delivery);
   return { id, subject: filledSubject, text, html };
 }
 
@@ -188,26 +188,27 @@ async function work(config: Config) {
       );
       if (!row) return;
 
-      const form = String(row.data.form) as SsbsForm;
+      const delivery = await copyDelivery("ssbs", row.data.form, channel, row.name, row.reference);
+      if (delivery.override?.enabled === false) {
+        await intake().updateOne({ _id:row._id, [path+".state"]:"sending" }, { $set:{[path+".state"]:"skipped"} });
+        return;
+      }
+      const original = buildSsbsMessage(row, channel, config, null, delivery);
+      const message = original && delivery.email && delivery.override?.values ? { ...original,...delivery.email } : original;
       const isEmail = channel === "visitorEmail" || channel === "staffEmail";
-      const override = isEmail && ssbsForms.includes(form) ? await resolveMessageTemplateOverride(ssbsEmailTemplateKey(form, channel)) : null;
       let state: Job["state"] = "review";
-      if (override && !override.enabled) {
-        state = "skipped";
-        log.info({ event: "ssbs_template_disabled", channel, formId: row._id });
-      } else {
-        const message = buildSsbsMessage(row, channel, config, override);
+      {
         try {
           if (message) {
             if (isEmail) {
-              const to = channel === "visitorEmail" ? [row.email] : teamRecipients(config, override);
+              const to = channel === "visitorEmail" ? [row.email] : teamRecipients(config, delivery.override);
               if (to.length) {
                 await mail(config, to, message.subject, message.text, { html: message.html, replyTo: "info@namogange.org" });
                 state = "sent";
               }
             } else {
               const recipient = channel === "visitorWhatsApp" ? row.mobile : staffWhatsApp(config);
-              if (recipient && (await sendWhatsApp(config, recipient, message.text, "ssbs:" + message.id))) state = "sent";
+              if (recipient && (await sendConfigured(config, recipient, message.text, delivery, "ssbs:" + message.id, delivery.key+":"+row._id.toHexString()))) state = "sent";
               else if (row.ssbsDelivery[channel]!.attempts < 3) state = "pending";
             }
           }
