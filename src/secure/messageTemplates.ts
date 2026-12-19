@@ -49,6 +49,7 @@ const REGISTRATION_SERVICES: { path: string; label: string }[] = [
   { path: "/activities/missions/meri-beti-mera-abhiman", label: "Meri Beti Mera Abhiman" },
   { path: "/activities/missions/ngt-farms", label: "NGT Farms" },
   { path: "/activities/missions/indian-folk-tribal-art", label: "Indian Folk & Tribal Art (ICA)" },
+  { path: "/activities/missions/swachh-swasth-bharat-sankalp", label: "Swachh & Swasth Bharat Sankalp" },
 ];
 
 const visitorFields = (subject: string, heading: string, intro: string, outro: string): TemplateField[] => [
@@ -515,8 +516,13 @@ const MESSAGE_COPY_SOURCES: Array<{ file: string; servicePath: string; serviceLa
   { file: "ihexMessageCopy.json", servicePath: "/event/indo-himalayan-expo", serviceLabel: "Indo Himalayan Expo", prefix: "IHEX" },
   { file: "mbmaMessageCopy.json", servicePath: "/activities/missions/meri-beti-mera-abhiman", serviceLabel: "Meri Beti Mera Abhiman", prefix: "MBMA" },
   { file: "ngtFarmsMessageCopy.json", servicePath: "/activities/missions/ngt-farms", serviceLabel: "NGT Farms", prefix: "NTF" },
+  // The SSBS worker reads the saved email templates (subject, body, heading, recipients) on every send: edits go live
+  { file: "ssbsMessageCopy.json", servicePath: "/activities/missions/swachh-swasth-bharat-sankalp", serviceLabel: "Swachh & Swasth Bharat Sankalp", prefix: "SSBS" },
   { file: "phweMessageCopy.json", servicePath: "/event/punjab-health-wellness-expo", serviceLabel: "Punjab Health & Wellness Expo", prefix: "PHWE" },
 ];
+
+/** Copy files whose worker reads the saved email template on every send, so an admin edit changes the next message */
+const LIVE_COPY_PREFIXES = new Set(["BDWE", "SSBS"]);
 
 const SAMPLE_VAR_VALUES: Record<string, { label: string; sample: string }> = {
   full_name: { label: "Full Name", sample: "Aarav Sharma" },
@@ -533,6 +539,9 @@ const SAMPLE_VAR_VALUES: Record<string, { label: string; sample: string }> = {
   payment_link: { label: "Payment Link", sample: "https://namogange.org/pay" },
   receipt_number: { label: "Receipt Number", sample: "NGT-REC-2026-019" },
   submission_link: { label: "Submission Link", sample: "https://namogange.org/submit" },
+  // Swachh & Swasth Bharat Donation Interest above INR 2,100: emails show the masked PAN, WhatsApp only its status
+  pan: { label: "PAN (masked)", sample: "ABCDE****F" },
+  pan_status: { label: "PAN Status", sample: "Received" },
 };
 
 function extractVariablesFromTexts(texts: string[]): TemplateVariable[] {
@@ -572,7 +581,7 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
           group: "Website",
           trigger: `Sent to visitor for ${src.serviceLabel} (${code}).`,
           live: true,
-          editsLive: src.prefix === "BDWE",
+          editsLive: LIVE_COPY_PREFIXES.has(src.prefix),
           required: false,
           layout: "visitor",
           kind: "service",
@@ -592,7 +601,7 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
           group: "Website",
           trigger: `Sent to team for ${src.serviceLabel} (${code}).`,
           live: true,
-          editsLive: src.prefix === "BDWE",
+          editsLive: LIVE_COPY_PREFIXES.has(src.prefix),
           required: false,
           layout: "designed",
           kind: "service",

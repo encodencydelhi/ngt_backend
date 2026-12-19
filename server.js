@@ -21,6 +21,7 @@ import { phweDeliveryIndexes, startPhweNotifications } from "./src/secure/phweNo
 import { mbmaDeliveryIndexes, startMbmaNotifications } from "./src/secure/mbmaNotifications.ts";
 import { ngtFarmsDeliveryIndexes, startNgtFarmsNotifications } from "./src/secure/ngtFarmsNotifications.ts";
 import { icaDeliveryIndexes, startIcaNotifications } from "./src/secure/icaNotifications.ts";
+import { ssbsDeliveryIndexes, startSsbsNotifications } from "./src/secure/ssbsNotifications.ts";
 import { agDeliveryIndexes, startAviralGangaNotifications } from "./src/secure/aviralGangaNotifications.ts";
 import { bdweDeliveryIndexes, startBdweNotifications } from "./src/secure/bdweNotifications.ts";
 import { createIhweIntake } from "./src/secure/ihweIntake.ts";
@@ -236,6 +237,7 @@ export async function start() {
   if (config.MBMA_NOTIFICATIONS_ENABLED) await mbmaDeliveryIndexes();
   if (config.NGTF_NOTIFICATIONS_ENABLED) await ngtFarmsDeliveryIndexes();
   if (config.ICA_NOTIFICATIONS_ENABLED) await icaDeliveryIndexes();
+  if (config.SSBS_NOTIFICATIONS_ENABLED) await ssbsDeliveryIndexes();
   if (config.AG_NOTIFICATIONS_ENABLED) await agDeliveryIndexes();
   if (config.BDWE_NOTIFICATIONS_ENABLED) await bdweDeliveryIndexes();
   warmPosts();
@@ -256,6 +258,7 @@ export async function start() {
     startMbmaNotifications(config),
     startNgtFarmsNotifications(config),
     startIcaNotifications(config),
+    startSsbsNotifications(config),
     startAviralGangaNotifications(config),
     startBdweNotifications(config),
     startAgritechNotifications(config),

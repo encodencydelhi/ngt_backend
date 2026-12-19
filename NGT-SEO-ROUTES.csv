@@ -6,6 +6,7 @@ Route template,Source,Proposed policy,Test URL,Expected HTTP,Actual HTTP,Expecte
 /activities/missions/indian-folk-tribal-art,ngt_frontend/app/activities/missions/indian-folk-tribal-art/page.tsx,Review public indexability,,,,,,,,,,,,,,,,Pending,,,,
 /activities/missions/meri-beti-mera-abhiman,ngt_frontend/app/activities/missions/meri-beti-mera-abhiman/page.tsx,Review public indexability,,,,,,,,,,,,,,,,Pending,,,,
 /activities/missions/ngt-farms,ngt_frontend/app/activities/missions/ngt-farms/page.tsx,Review public indexability,,,,,,,,,,,,,,,,Pending,,,,
+/activities/missions/swachh-swasth-bharat-sankalp,ngt_frontend/app/activities/missions/swachh-swasth-bharat-sankalp/page.tsx,Review public indexability,,,,,,,,,,,,,,,,Pending,,,,
 /activities/missions,ngt_frontend/app/activities/missions/page.tsx,Review public indexability,,,,,,,,,,,,,,,,Pending,,,,
 /auth/login,ngt_frontend/app/auth/login/page.tsx,Exclude from index and sitemap,,,,,,,,,,,,,,,,Pending,,,,
 /auth/profile,ngt_frontend/app/auth/profile/page.tsx,Exclude from index and sitemap,,,,,,,,,,,,,,,,Pending,,,,

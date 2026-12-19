@@ -1,0 +1,382 @@
+{
+  "seo": {
+    "metaTitle": "Swachh & Swasth Bharat Sankalp | Namo Gange Trust",
+    "metaDescription": "Join Swachh & Swasth Bharat Sankalp by Namo Gange Trust: park development, plantation, riverbank and pond cleaning, Main Hoon Mali and environmental awareness.",
+    "metaKeywords": "Swachh & Swasth Bharat Sankalp, Main Hoon Mali, Green Sankalp, plantation drive, riverbank cleaning, pond cleaning, park development, environmental awareness, Namo Gange Trust",
+    "canonicalUrl": "https://namogange.org/activities/missions/swachh-swasth-bharat-sankalp",
+    "ogTitle": "Swachh & Swasth Bharat Sankalp | Namo Gange Trust",
+    "ogDescription": "Cleaner spaces. Greener communities. Healthier Bharat. Take the Green Sankalp, volunteer, propose a community activity or partner through CSR.",
+    "ogImage": "/missions/swachh-swasth-bharat-sankalp/hero.webp",
+    "h1Tag": "Swachh & Swasth Bharat Sankalp",
+    "breadcrumbName": "Swachh & Swasth Bharat Sankalp",
+    "robotsIndex": true,
+    "robotsFollow": true,
+    "schemaMarkup": "",
+    "canonicalTag": "",
+    "openGraphTags": ""
+  },
+  "sections": {
+    "hero": {
+      "kicker": "Nature & Environment · Namo Gange Trust",
+      "title": "Swachh & Swasth",
+      "titleAccent": "Bharat Sankalp",
+      "subtitle": "Cleaner spaces. Greener communities. Healthier Bharat.",
+      "description": "Join Namo Gange Trust in restoring parks, nurturing trees, cleaning riverbanks and ponds, and inspiring responsible action through year-round awareness.",
+      "pledgeCtaLabel": "Take the Sankalp",
+      "volunteerCtaLabel": "Become a Volunteer",
+      "csrCtaLabel": "CSR Partnership",
+      "hindiLine": "स्वच्छ भारत। हरित भारत। हमारा सामूहिक संकल्प।",
+      "image": "/missions/swachh-swasth-bharat-sankalp/hero.webp",
+      "imageAlt": "A family plants and waters young saplings together in a green park beside a lake"
+    },
+    "quickLinks": {
+      "items": [
+        { "title": "Restore the environment", "text": "Explore field activities", "ctaTarget": "#engagement" },
+        { "title": "Spread awareness", "text": "Camps, contests and campaigns", "ctaTarget": "#solutions" },
+        { "title": "Become a gardener", "text": "Main Hoon Mali", "ctaTarget": "#journey" }
+      ]
+    },
+    "about": {
+      "eyebrow": "About the Campaign",
+      "heading": "Restoring nature. Inspiring responsible citizens.",
+      "description": "Swachh & Swasth Bharat Sankalp is Namo Gange Trust’s ongoing Nature & Environment initiative for cleaner neighbourhoods, greener spaces and shared environmental responsibility.",
+      "secondDescription": "Citizens, schools, communities and institutions join park and green-belt development, plantation, riverbank and pond cleaning. Camps, seminars, painting contests, street theatre, short films and digital campaigns turn awareness into action.",
+      "thirdDescription": "Encourage communities to protect plantations, prevent litter and care for improved spaces.",
+      "quote": "“A healthier Bharat begins with the environment we care for every day.”",
+      "ctaLabel": "Explore our work",
+      "ctaTarget": "#engagement",
+      "image": "/missions/swachh-swasth-bharat-sankalp/about.webp",
+      "imageAlt": "Three generations of a family plant a sapling together while volunteers tidy a green park beside a pond"
+    },
+    "purpose": {
+      "eyebrow": "Our Purpose",
+      "heading": "A cleaner, greener future for Bharat.",
+      "description": "We unite environmental restoration, citizen responsibility and creative education to build a cleaner, greener Bharat.",
+      "items": [
+        {
+          "title": "Our Vision",
+          "text": "A future where parks, green belts and water-body surroundings are valued as shared community assets.",
+          "points": "Cleaner public spaces and greenery\nA culture of citizen responsibility\nAwareness across generations",
+          "image": "/missions/swachh-swasth-bharat-sankalp/green-park.webp",
+          "imageAlt": "A well-kept public park with tree-lined walkways and people out for a walk"
+        },
+        {
+          "title": "Our Mission",
+          "text": "Mobilise society through practical environmental work and continuous awareness.",
+          "points": "Develop and care for parks and trees\nResponsible riverbank and pond cleaning\nEngage schools, families and institutions",
+          "image": "/missions/swachh-swasth-bharat-sankalp/sapling-care.webp",
+          "imageAlt": "Volunteers plant a sapling and fit a protective tree guard around it"
+        },
+        {
+          "title": "Our Commitment",
+          "text": "Make environmental work a lasting commitment, not a one-day initiative.",
+          "points": "Choose suitable plants and nurture them\nSafe, authorised activities\nLocal ownership and follow-up",
+          "image": "/missions/swachh-swasth-bharat-sankalp/project-planning.webp",
+          "imageAlt": "Residents and volunteers plan a local green project around a site map"
+        }
+      ]
+    },
+    "objectives": {
+      "eyebrow": "Our Core Objectives",
+      "heading": "Protect nature. Improve shared spaces.",
+      "description": "Four connected objectives guide our work, with attention to plant suitability, permissions, responsible disposal and community upkeep.",
+      "items": [
+        {
+          "title": "Park & green development",
+          "text": "Create clean, attractive and welcoming neighbourhood spaces.",
+          "points": "Site preparation and landscaping\nPark and green-belt planting\nCommunity participation and upkeep",
+          "image": "/missions/swachh-swasth-bharat-sankalp/park-development.webp",
+          "imageAlt": "Volunteers plant and water saplings along a park walkway"
+        },
+        {
+          "title": "Plantation & tree care",
+          "text": "Plant trees and nurture their survival through sustained care.",
+          "points": "Select locally suitable plants\nWater, protect and monitor growth\nHome and community planting",
+          "image": "/missions/swachh-swasth-bharat-sankalp/sapling-care.webp",
+          "imageAlt": "Volunteers plant a sapling and fit a protective tree guard around it"
+        },
+        {
+          "title": "Riverbank protection",
+          "text": "Protect riverbanks through authorised cleanup and suitable plantation.",
+          "points": "Collect and segregate litter\nPreserve vegetation and soil\nResponsible waste disposal",
+          "image": "/missions/swachh-swasth-bharat-sankalp/riverbank-cleanup.webp",
+          "imageAlt": "Volunteers with litter pickers collect waste on a grassy riverbank"
+        },
+        {
+          "title": "Pond cleaning",
+          "text": "Improve pond surroundings and prevent waste dumping.",
+          "points": "Collect litter from safe dry banks\nPromote responsible disposal\nCoordinate specialised restoration",
+          "image": "/missions/swachh-swasth-bharat-sankalp/pond-edge-cleanup.webp",
+          "imageAlt": "Volunteers clear litter from the dry bank of a village pond"
+        }
+      ]
+    },
+    "activities": {
+      "eyebrow": "Field Activities",
+      "heading": "From pledges to practical action.",
+      "description": "Activities respond to local needs and permissions, bringing volunteers, residents and institutions together for safe, practical work.",
+      "items": [
+        {
+          "title": "Park & green development",
+          "text": "Restore green spaces and connect planting with long-term care.",
+          "points": "Assess the site; prepare soil and planting areas\nPlant, water and protect suitable species\nInvolve residents in maintenance",
+          "image": "/missions/swachh-swasth-bharat-sankalp/park-development.webp",
+          "imageAlt": "Volunteers plant and water saplings along a park walkway",
+          "secondImage": "/missions/swachh-swasth-bharat-sankalp/sapling-care.webp",
+          "secondImageAlt": "Volunteers plant a sapling and fit a protective tree guard around it",
+          "ctaLabel": "Propose a Green Project",
+          "activity": "Park development"
+        },
+        {
+          "title": "Riverbank cleaning & plantation",
+          "text": "Clean riverbank areas and protect suitable local vegetation.",
+          "points": "Supervised litter collection from safe ground\nSegregate waste for responsible disposal\nPlant in approved areas",
+          "image": "/missions/swachh-swasth-bharat-sankalp/riverbank-plantation.webp",
+          "imageAlt": "Volunteers plant saplings and gather litter along a riverbank",
+          "secondImage": "/missions/swachh-swasth-bharat-sankalp/riverbank-cleanup.webp",
+          "secondImageAlt": "Volunteers with litter pickers collect waste on a grassy riverbank",
+          "ctaLabel": "Join a Riverbank Drive",
+          "activity": "Riverbank cleaning & plantation"
+        },
+        {
+          "title": "Pond cleaning",
+          "text": "Improve pond edges with communities and prevent recurring waste.",
+          "points": "Identify safe, accessible banks\nRemove litter using protective equipment\nEncourage stewardship; refer technical work to specialists",
+          "image": "/missions/swachh-swasth-bharat-sankalp/pond-cleaning.webp",
+          "imageAlt": "Residents in gloves collect litter around the edge of a pond",
+          "secondImage": "/missions/swachh-swasth-bharat-sankalp/pond-edge-cleanup.webp",
+          "secondImageAlt": "Volunteers clear litter from the dry bank of a village pond",
+          "ctaLabel": "Propose a Pond Drive",
+          "activity": "Pond cleaning"
+        }
+      ]
+    },
+    "awareness": {
+      "eyebrow": "Continuous Awareness Drives",
+      "heading": "Environmental awareness that inspires action.",
+      "description": "Continuous education and participation turn environmental awareness into everyday habits through local platforms, creative activities and inspiring stories.",
+      "ctaLabel": "Invite an Awareness Drive",
+      "activity": "Awareness camp",
+      "image": "/missions/swachh-swasth-bharat-sankalp/awareness-camp.webp",
+      "imageAlt": "A volunteer speaks to residents at an outdoor environmental awareness camp",
+      "secondImage": "/missions/swachh-swasth-bharat-sankalp/school-seminar.webp",
+      "secondImageAlt": "A teacher presents tree and water posters to students at a school seminar",
+      "thirdImage": "/missions/swachh-swasth-bharat-sankalp/painting-contest.webp",
+      "thirdImageAlt": "Students paint green landscapes at a school painting contest",
+      "fourthImage": "/missions/swachh-swasth-bharat-sankalp/street-theatre.webp",
+      "fourthImageAlt": "A street theatre group performs an environmental Nukkad Natak for a crowd",
+      "fifthImage": "/missions/swachh-swasth-bharat-sankalp/short-film.webp",
+      "fifthImageAlt": "A small crew films a short awareness video beside a young plant",
+      "sixthImage": "/missions/swachh-swasth-bharat-sankalp/students-filming.webp",
+      "sixthImageAlt": "Students review a storyboard while filming an environmental message",
+      "items": [
+        { "title": "Awareness camps & seminars", "text": "Discuss clean spaces, waste segregation, plant care and water conservation; promote practical family habits." },
+        { "title": "School painting contests", "text": "Students create environmental art, share ideas with teachers and families, and translate learning into action." },
+        { "title": "Nukkad Natak & short films", "text": "Street theatre and short films engage citizens on litter prevention, plantation and conservation." },
+        { "title": "Digital media campaigns", "text": "Share simple environmental messages responsibly and invite citizens to take the Main Hoon Mali birthday pledge." }
+      ]
+    },
+    "mainHoonMali": {
+      "eyebrow": "Signature Digital Awareness Campaign",
+      "heading": "Main Hoon Mali",
+      "tagline": "Plant a sapling on your birthday. Nurture it for one year.",
+      "description": "Main Hoon Mali invites you to plant a suitable sapling at home on your birthday and personally nurture it for twelve months. The true gift is helping it thrive.",
+      "ctaLabel": "Take the Birthday Plantation Sankalp",
+      "image": "/missions/swachh-swasth-bharat-sankalp/birthday-planting.webp",
+      "imageAlt": "A young man plants a birthday sapling in his garden as his family watches",
+      "secondImage": "/missions/swachh-swasth-bharat-sankalp/birthday-watering.webp",
+      "secondImageAlt": "A mother and child water a young potted plant together",
+      "items": [
+        { "title": "Choose a plant and plant it on your birthday", "text": "Choose a suitable home, garden or potted plant. Provide healthy soil, space and sunlight." },
+        { "title": "Take responsibility for a full year", "text": "Water as needed, protect it, check for pests and track growth with monthly photos or a care diary." },
+        { "title": "Celebrate progress and inspire others", "text": "On your next birthday, reflect on its growth and inspire friends, family and neighbours to pledge." }
+      ]
+    },
+    "pledge": {
+      "heading": "My promise for a cleaner and greener Bharat.",
+      "description": "I pledge to care for the trees I plant, protect parks, riverbanks and ponds, keep my surroundings clean and inspire others to take responsibility for nature.",
+      "ctaLabel": "Take the Green Sankalp",
+      "image": "/missions/swachh-swasth-bharat-sankalp/pledge-banner.webp",
+      "imageAlt": "Children and adults plant a sapling together"
+    },
+    "volunteer": {
+      "eyebrow": "Volunteer With Us",
+      "heading": "Your time can help nature thrive.",
+      "description": "Your time and skills can help communities build greener spaces through outdoor work, creative education or outreach from home. Opportunities depend on project needs and safety.",
+      "volunteerCtaLabel": "Become a Volunteer",
+      "activityCtaLabel": "Propose an Activity",
+      "image": "/missions/swachh-swasth-bharat-sankalp/park-cleanup.webp",
+      "imageAlt": "Volunteers clean up litter in a neighbourhood park",
+      "secondImage": "/missions/swachh-swasth-bharat-sankalp/sapling-care.webp",
+      "secondImageAlt": "Volunteers plant a sapling and fit a protective tree guard around it",
+      "thirdImage": "/missions/swachh-swasth-bharat-sankalp/riverbank-cleanup.webp",
+      "thirdImageAlt": "Volunteers with litter pickers collect waste on a grassy riverbank",
+      "fourthImage": "/missions/swachh-swasth-bharat-sankalp/pond-edge-cleanup.webp",
+      "fourthImageAlt": "Volunteers clear litter from the dry bank of a village pond",
+      "fifthImage": "/missions/swachh-swasth-bharat-sankalp/awareness-camp.webp",
+      "fifthImageAlt": "A volunteer speaks to residents at an outdoor environmental awareness camp",
+      "sixthImage": "/missions/swachh-swasth-bharat-sankalp/students-filming.webp",
+      "sixthImageAlt": "Students review a storyboard while filming an environmental message",
+      "items": [
+        { "title": "Plantation & park development", "text": "Help prepare sites, plant, protect trees, water and maintain green spaces." },
+        { "title": "Riverbank & pond cleaning", "text": "Join authorised, supervised litter collection on safe dry ground; follow site guidance and disposal rules." },
+        { "title": "Awareness & creative engagement", "text": "Assist contests, camps, presentations, street theatre, filming and storytelling." },
+        { "title": "Digital & community outreach", "text": "Share Main Hoon Mali messages, coordinate local participation and encourage plant care." }
+      ]
+    },
+    "community": {
+      "eyebrow": "Collective Responsibility",
+      "heading": "Bring your community into the campaign.",
+      "description": "Schools, colleges, RWAs and social institutions share responsibility for lasting environmental change.",
+      "items": [
+        {
+          "title": "Schools & Colleges",
+          "text": "Teach environmental responsibility through hands-on, creative learning.",
+          "points": "Painting contests, seminars and camps\nNature-themed theatre, films and digital content\nSupervised planting and plant care",
+          "image": "/missions/swachh-swasth-bharat-sankalp/painting-contest.webp",
+          "imageAlt": "Students paint green landscapes at a school painting contest",
+          "secondImage": "/missions/swachh-swasth-bharat-sankalp/school-seminar.webp",
+          "secondImageAlt": "A teacher presents tree and water posters to students at a school seminar",
+          "ctaLabel": "School Partnership",
+          "form": "activity",
+          "activity": "School painting contest"
+        },
+        {
+          "title": "Local Communities & RWAs",
+          "text": "Identify local priorities and involve neighbours in sustainable action.",
+          "points": "Park improvement and plantation drives\nRegular upkeep of shared greenery\nApproved cleanups and litter-prevention awareness",
+          "image": "/missions/swachh-swasth-bharat-sankalp/community-plantation.webp",
+          "imageAlt": "Neighbours of all ages plant saplings together",
+          "secondImage": "/missions/swachh-swasth-bharat-sankalp/sapling-care.webp",
+          "secondImageAlt": "Volunteers plant a sapling and fit a protective tree guard around it",
+          "ctaLabel": "Community Enquiry",
+          "form": "activity",
+          "activity": ""
+        },
+        {
+          "title": "Institutions & Social Groups",
+          "text": "Contribute expertise, volunteer time, access and resources.",
+          "points": "Co-design creative educational programmes\nSupport storytelling and outreach\nCoordinate supervised projects",
+          "image": "/missions/swachh-swasth-bharat-sankalp/street-theatre.webp",
+          "imageAlt": "A street theatre group performs an environmental Nukkad Natak for a crowd",
+          "secondImage": "/missions/swachh-swasth-bharat-sankalp/students-filming.webp",
+          "secondImageAlt": "Students review a storyboard while filming an environmental message",
+          "ctaLabel": "Collaborate with Us",
+          "form": "csr",
+          "activity": ""
+        }
+      ]
+    },
+    "csr": {
+      "eyebrow": "CSR & Institutional Partnerships",
+      "heading": "Partner for lasting local impact.",
+      "description": "Companies, institutions and social organisations can collaborate on local environmental priorities. Discuss feasibility, project scope, permissions, responsibilities and progress measures jointly.",
+      "csrCtaLabel": "Discuss CSR Partnership",
+      "emailCtaLabel": "Email the Trust",
+      "emailHref": "mailto:info@namogange.org",
+      "image": "/missions/swachh-swasth-bharat-sankalp/project-planning.webp",
+      "imageAlt": "Residents and volunteers plan a local green project around a site map",
+      "secondImage": "/missions/swachh-swasth-bharat-sankalp/sapling-care.webp",
+      "secondImageAlt": "Volunteers plant a sapling and fit a protective tree guard around it",
+      "thirdImage": "/missions/swachh-swasth-bharat-sankalp/riverbank-cleanup.webp",
+      "thirdImageAlt": "Volunteers with litter pickers collect waste on a grassy riverbank",
+      "fourthImage": "/missions/swachh-swasth-bharat-sankalp/pond-edge-cleanup.webp",
+      "fourthImageAlt": "Volunteers clear litter from the dry bank of a village pond",
+      "fifthImage": "/missions/swachh-swasth-bharat-sankalp/school-seminar.webp",
+      "fifthImageAlt": "A teacher presents tree and water posters to students at a school seminar",
+      "sixthImage": "/missions/swachh-swasth-bharat-sankalp/painting-contest.webp",
+      "sixthImageAlt": "Students paint green landscapes at a school painting contest",
+      "items": [
+        { "title": "Green development & sustained plant care", "text": "Park improvement, suitable plantation, tree protection, watering and care plans." },
+        { "title": "Riverbank & pond surroundings", "text": "Authorised cleanup, responsible disposal and locally appropriate plantation." },
+        { "title": "Awareness & employee volunteering", "text": "Support education, painting contests, seminars, theatre, films and digital outreach. Agree deliverables and follow-up before implementation." }
+      ]
+    },
+    "support": {
+      "eyebrow": "Support the Campaign",
+      "heading": "Your support can help nature flourish.",
+      "description": "Your interest can support plantation, plant protection, park improvement, authorised cleaning, environmental education and ongoing care.",
+      "cardTitle": "Contribute to the Sankalp",
+      "cardText": "Choose an intended amount to express your support.",
+      "amounts": "500\n1000\n2500\n5000",
+      "defaultAmount": "1000",
+      "customAmountLabel": "Custom amount (₹)",
+      "submitCtaLabel": "Submit Donation Interest",
+      "contactCtaLabel": "Contact the Trust",
+      "contactHref": "mailto:info@namogange.org?subject=Donation%20enquiry%20-%20Swachh%20%26%20Swasth%20Bharat",
+      "notice": "Payment is not collected here. The Trust will share verified contribution details after review.",
+      "items": [
+        { "title": "Community plantation", "image": "/missions/swachh-swasth-bharat-sankalp/community-plantation.webp", "imageAlt": "Neighbours of all ages plant saplings together" },
+        { "title": "Tree protection & care", "image": "/missions/swachh-swasth-bharat-sankalp/sapling-care.webp", "imageAlt": "Volunteers plant a sapling and fit a protective tree guard around it" },
+        { "title": "Riverbank cleaning", "image": "/missions/swachh-swasth-bharat-sankalp/riverbank-cleanup.webp", "imageAlt": "Volunteers with litter pickers collect waste on a grassy riverbank" },
+        { "title": "Environmental education", "image": "/missions/swachh-swasth-bharat-sankalp/school-seminar.webp", "imageAlt": "A teacher presents tree and water posters to students at a school seminar" }
+      ]
+    },
+    "gallery": {
+      "eyebrow": "Campaign Inspiration",
+      "heading": "The change we want to see.",
+      "description": "Explore the environmental change we seek: greener neighbourhoods, cleaner riverbanks and safer pond surroundings. Select an image for a closer view.",
+      "featureTitle": "A cleaner, greener Bharat",
+      "featureImage": "/missions/swachh-swasth-bharat-sankalp/riverside-garden.webp",
+      "featureImageAlt": "Volunteers care for trees and flower beds in a riverside garden",
+      "viewLabel": "View image",
+      "note": "AI-generated campaign visuals showing intended environmental activities.",
+      "items": [
+        { "title": "Park development & plantation", "text": "Develop and care for shared green spaces.", "image": "/missions/swachh-swasth-bharat-sankalp/park-development.webp", "imageAlt": "Creating and caring for greener parks" },
+        { "title": "Riverbank cleaning & plantation", "text": "Clean responsibly and protect riverbank vegetation.", "image": "/missions/swachh-swasth-bharat-sankalp/riverbank-plantation.webp", "imageAlt": "Responsible riverbank cleaning and sapling care" },
+        { "title": "Pond cleaning", "text": "Remove litter and encourage community stewardship.", "image": "/missions/swachh-swasth-bharat-sankalp/pond-cleaning.webp", "imageAlt": "Protecting ponds and their surroundings" }
+      ]
+    },
+    "faqs": {
+      "eyebrow": "Frequently Asked Questions",
+      "heading": "Your questions, answered.",
+      "description": "Answers about environmental activities, birthday pledges, school participation, volunteering and partnerships.",
+      "ctaLabel": "Contact the Trust",
+      "ctaHref": "mailto:info@namogange.org",
+      "image": "/missions/swachh-swasth-bharat-sankalp/school-seminar.webp",
+      "imageAlt": "A teacher presents tree and water posters to students at a school seminar",
+      "items": [
+        { "question": "What is Swachh & Swasth Bharat Sankalp?", "answer": "Namo Gange Trust’s ongoing environmental initiative combines park and green development, plantation and tree care, riverbank and pond cleaning, and awareness." },
+        { "question": "What activities does the Trust undertake?", "answer": "Park development, plantation, upkeep, riverbank and pond cleaning, awareness camps, seminars, school painting contests, Nukkad Natak, short films and digital campaigns." },
+        { "question": "What is Main Hoon Mali?", "answer": "Main Hoon Mali encourages everyone to plant a suitable sapling at home on their birthday and personally nurture it for one year." },
+        { "question": "How do I take the birthday plantation Sankalp?", "answer": "Select Main Hoon Mali in the Sankalp form, enter your details, affirm your commitment, then plant a suitable birthday sapling and nurture it for twelve months." },
+        { "question": "Can schools and colleges participate?", "answer": "Yes. Schools and colleges may propose painting contests, seminars, camps, street plays, short films or supervised plantation. The Trust reviews suitability and arrangements." },
+        { "question": "Can our RWA propose a local environmental project?", "answer": "Yes. Submit community, location, proposed work and date. The Trust reviews feasibility, permissions and responsibilities." },
+        { "question": "Can I volunteer for riverbank or pond cleaning?", "answer": "Yes, for supervised, authorised drives, subject to site safety and permissions. Do not enter water or handle hazardous waste." },
+        { "question": "Can organisations collaborate through CSR?", "answer": "Yes. Use the CSR Partnership form for plantation, park development, cleaning, outreach or employee engagement. Collaboration requires review." },
+        { "question": "Can I support the campaign financially?", "answer": "Yes. Register donation interest, not a payment or receipt. Verified contribution channels follow review." },
+        { "question": "How can I contact Namo Gange Trust?", "answer": "For enquiries about projects, participation or partnership, email info@namogange.org or call +91 96549 00525." }
+      ]
+    },
+    "join": {
+      "heading": "Let us build a cleaner, greener Bharat together.",
+      "description": "Every planted tree, cleaner neighbourhood and informed citizen contributes to a healthier environment. Take your Sankalp, offer your time, or support a community project.",
+      "pledgeCtaLabel": "Take the Sankalp",
+      "donationCtaLabel": "Support Our Work",
+      "image": "/missions/swachh-swasth-bharat-sankalp/green-park.webp",
+      "imageAlt": "A well-kept public park with tree-lined walkways and people out for a walk"
+    },
+    "forms": {
+      "submittingLabel": "Sending…",
+      "successTitle": "Thank you for your interest!",
+      "pledgeSuccessTitle": "Thank you for taking the Sankalp!",
+      "successText": "Your enquiry has been recorded. Our team will review it and contact you.",
+      "pledgeSuccessText": "Your pledge has been recorded. Thank you for caring for nature.",
+      "referenceLabel": "Your reference",
+      "copyLabel": "Copy",
+      "copiedLabel": "Copied",
+      "keepText": "Please keep this reference for any follow-up with the Trust.",
+      "donationNote": "This is an enquiry only. No payment has been collected and no donation receipt has been issued.",
+      "continueLabel": "Continue to Campaign",
+      "closeLabel": "Close",
+      "notice": "We use these details only to respond to this request, as explained in our",
+      "items": [
+        { "form": "volunteer", "intro": "Tell us how you would like to contribute. The Trust can review your interest and coordinate suitable opportunities." },
+        { "form": "activity", "intro": "Share your school, resident group or organisation’s proposed activity for review." },
+        { "form": "csr", "intro": "Tell us about your organisation and the kind of collaboration you wish to explore." },
+        { "form": "donation", "intro": "Register your interest in supporting this campaign. This is not a payment or donation receipt." },
+        { "form": "pledge", "intro": "Choose your commitment to protect nature. For Main Hoon Mali, pledge to plant a sapling at home on your birthday and care for it for one full year." }
+      ]
+    }
+  }
+}
