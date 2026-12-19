@@ -5,6 +5,33 @@ Read this whole file before you change anything in this repo, whether you are an
 - If a task needs something these rules forbid, do not do it and do not work around the rule. Say which rule blocks it.
 - If you are unsure whether something is safe, treat it as unsafe.
 
+## Required engineering practices
+
+These rules apply to every developer, reviewer and agent. Keep this section synchronized across all three NGT repositories.
+
+### Code quality and compatibility
+
+- Trace the affected flow from its entry point through the API, storage and callers. Reuse existing components, helpers, schemas and service boundaries when they support the required behavior.
+- Keep changes scoped and readable. Use descriptive names, focused functions and explicit types at boundaries. Prefer narrowing unknown data with validation over assertions or compiler and lint suppressions. Preserve unrelated edits and avoid unrelated formatting.
+- Preserve supported contracts and existing records. Check callers before changing field names, defaults, response shapes, status values, URLs or shared assets. Coordinate contract changes across the affected repositories and record rollout order when versions can run together.
+- Justify new dependencies in the PR and update the lockfile with the dependency change. Review the package's maintenance and audit results under the repository's existing dependency policy.
+
+### Validation and security
+
+- Define the supported types, required and optional fields, normalization, ranges, allowed values and size limits for every changed input boundary. Specify how omitted, empty and null values differ. Verify representative valid, invalid and boundary values.
+- Keep client validation aligned with the backend contract. The backend owns authoritative validation, identity, permissions, prices and state transitions. Apply business rules and record scope on the server even when the UI already checks them.
+- Keep existing authentication, authorization, abuse controls, audit trails and publication rules in the normal request path. Review changes to access, personal data, uploads, external calls or payment flows with the affected owner.
+- Treat forms, route parameters, imported files, CMS content, provider data and API responses as untrusted input. Use the existing validators and rendering boundaries. Return safe, actionable errors and expose only the fields each caller needs.
+- Use synthetic test data and redact evidence. Keep credentials, OTPs, personal identifiers and private payloads out of new URLs, logs and shared evidence. Handle existing signed links and sessions under the repository-specific rules. Use configured origins and approved clients.
+
+### Verification and PR evidence
+
+- Test through the normal entry point. Cover the success path and realistic failures for the changed behavior. Add or update regression coverage for bugs and changes to access, validation, payment, publication or cross-repository contracts.
+- Confirm **who can act, what can fail and what happens on retry** for each affected write. Include permission-denied, duplicate, stale or interrupted operations when applicable. Keep local verification on synthetic fixtures or authorized test environments.
+- Run the repository checks under [Before you call a task done](#before-you-call-a-task-done). Record the commands and outcomes once in the PR. Cite baseline failures separately and resolve regressions introduced by the change. Include a reason for checks that do not apply.
+- Link related PRs and note contract changes, rollout order, data migration or recovery steps, and the owner of any release verification. Attach redacted API or browser evidence where behavior changed.
+- Reviewers verify the applicable checklist and evidence before approval. Use existing CI checks for repeatable gates and put recurring defects under automated regression coverage where practical. An advisory CI step still requires review of its outcome.
+
 ## Global admin search
 
 - Every new admin page, module, form, submission type, event, mission or other staff-readable record must be integrated with global header search as part of the same feature. Update the searchable navigation, aliases, record source, and the link that opens the correct page or record. Reuse `ngt_admin/components/layout/navigationSearch.ts`, `ngt_admin/components/layout/TopbarSearch.tsx`, and `ngt_backend/src/secure/adminSearch.ts` as the existing integration points.
@@ -145,6 +172,22 @@ export function createNotes(_config: Config, auth: ReturnType<typeof createAuth>
 - Sensitive values (PAN, ID numbers) are encrypted with `packSecret` and `unpackSecret` from `crypto.ts`, masked in lists, and shown only with the `viewPan` step-up.
 - Never put personal data in logs, error messages, URLs, test fixtures that look real, or commit messages.
 
+## Business validation and API contracts
+
+- Define every write contract explicitly. Validate cross-field rules, ownership, state prerequisites, allowed status transitions and expected types before writing. Set defaults intentionally and handle old records missing newer fields.
+- Cap resource use at the boundary, including request bodies, batch sizes, uploads, list limits and third-party calls. Allowlist sort and filter options and verify indexes for changed queries. Use a stable ordering for pagination.
+- Preserve existing response shapes and status semantics for supported callers. Review changes with frontend and admin owners. Check error mapping, legacy clients and operational impact before changing a contract.
+- Use an explicit clock and time zone where dates affect business rules. Check period boundaries, expiry, inclusive or exclusive limits and amount units. For budgets and retention, verify the complete period and the eligible record states.
+
+## Reliability of writes, payments and delivery
+
+- Guard concurrent writes with conditional status or version checks, atomic operations and appropriate unique indexes. Decide which actions require idempotency and test repeated requests and stale updates.
+- Keep related updates consistent when an operation can fail midway. Use the project's durability patterns for multi-step state changes, audit records and delivery jobs. Document recovery for partial writes and verify retries leave one consistent result.
+- Validate provider events against the server-owned order or application and its expected amount, currency and state. Cover duplicate and out-of-order deliveries, a failure during processing, and late success against an expired record. Complete webhook processing only when the required state change or durable retry has been recorded.
+- Record receipt and other required retryable delivery work durably with the underlying state change where applicable. Apply purpose-aware delivery preferences to optional and essential mail and verify failed delivery, retry, restart and duplicate handling.
+- Review archival, backfill and migration predicates with synthetic edge cases and a scoped dry run where supported. Check that pending reconciliation and newly successful payments remain eligible for processing. Document compatible rollout and recovery steps.
+- Collect safe operational signals for background work and integrations. Use event names, request or opaque record IDs and bounded error categories. Include basic visibility into retries and terminal failures when adding a worker.
+
 ## Data rules
 
 - **Never hard delete.** Do not use `deleteOne`, `deleteMany`, `findOneAndDelete`, `remove` or `drop`. To archive, set `deletedAt` and `deletedBy`; to restore, set them back to `null`. Read with the `live` filter from `store.ts`. The guard test enforces this.
@@ -165,7 +208,7 @@ export function createNotes(_config: Config, auth: ReturnType<typeof createAuth>
 - **WhatsApp** messages are plain text with no emoji, sent through `whatsapp.ts`.
 - **Email** goes through `sendLetter` in `mail.ts` with the shared email layout.
 - The **admin bell** uses `pushNotification` in `notifications.ts`.
-- A delivery failure must never fail the form or the payment. Log it and carry on.
+- Keep notification delivery separate from the confirmed form or payment state. Preserve durable retry work for required delivery and record failures with safe operational logs.
 
 ## Logging and secrets
 
@@ -222,7 +265,7 @@ When it fails, fix your code. **Never edit the guard to make it pass.** Change i
 
   An archive route also gets a test proving the row still exists.
 - **A new public route** gets tests for its rate limit, for bad input, and, for a GET, for reading changing nothing and returning no inactive or internal data.
-- **A security fix** comes with a test that fails without the fix.
+- **A security fix** comes with a test that fails without the fix. For changes to payment, retry, upload, retention or session flows, cover the related success and failure paths from the engineering checklist.
 - Never delete, skip or weaken an existing test to make a change pass. Fix a flaky test instead of retrying it.
 
 ## Git and teamwork
