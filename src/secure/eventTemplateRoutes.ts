@@ -25,7 +25,7 @@ export function createEventTemplateRoutes(auth: ReturnType<typeof createAuth>) {
     const letter = applyEmail(sample.letter,email?.values);
     const whatsapp = whatsappText({key,vars:letter.templateVars!,override:wa},sample.whatsapp);
     const { html, text } = renderEmail(letter.spec, "download");
-    res.json({ subject: letter.subject, html, text, whatsapp });
+    res.json({ subject: letter.subject, html, text, whatsapp, whatsappApprovalStatus: wa?.approvalStatus ?? "approved" });
   });
   return router;
 }

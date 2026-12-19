@@ -20,8 +20,8 @@ import { ip, limit } from "./rate.ts";
 import { HttpError, parse } from "./http.ts";
 import { audit, auditAny, database, type Staff, type SystemAuditContext } from "./store.ts";
 import { sendLetter } from "./mail.ts";
-import { sendWhatsApp } from "./whatsapp.ts";
 import { contactPhone, siteSettings } from "./siteSettings.ts";
+import { sendManaged } from "./messageTemplates/delivery.ts";
 import { objectId, text } from "./validation.ts";
 import * as message from "./ayushMessages.ts";
 
@@ -149,7 +149,7 @@ export function createAyushOps(config: Config, auth: ReturnType<typeof createAut
   const email = (to: string, letter: Letter) => to ? () => sendLetter(config, to, letter) : false;
   // WhatsApp only to people who agreed to it on their form (sending rules of the message examples)
   const whatsapp = (row: Row, text: string, label: string, allowed: boolean) =>
-    allowed && row.mobile && row.data.whatsappOptIn === true ? () => sendWhatsApp(config, row.mobile!, text, label) : false;
+    allowed && row.mobile && row.data.whatsappOptIn === true ? () => sendManaged(config, row.mobile!, text, label, "wa.ayush.visitor", { name: row.name, reference: row.reference }, undefined, { optedIn: true }) : false;
 
   /* ================= Booking: service requests ================= */
 

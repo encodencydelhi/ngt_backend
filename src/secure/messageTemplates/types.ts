@@ -79,6 +79,15 @@ export type StoredTemplateDoc = {
   params?: string[];
   body?: string | null;
   opusBody?: string | null;
+  approvalStatus?: "pending" | "approved" | "rejected";
+  approvalRequestedAt?: Date | null;
+  approvalRequestedBy?: string | null;
+  reviewedAt?: Date | null;
+  reviewedBy?: string | null;
+  rejectionReason?: string | null;
+  language?: string;
+  purpose?: "transactional" | "marketing";
+  history?: { at: Date; by: string; action: string; snapshot: Record<string, unknown> }[];
   updatedAt?: Date | null;
   updatedBy?: string | null;
   /** Archived: a deleted custom template, or a built-in override that was reset. Readers skip it; it is never hard-deleted. */
@@ -95,4 +104,6 @@ export type TemplateOverride = {
   headerImage?: string;
   body?: string | null;
   opusBody?: string | null;
+  approvalStatus?: "pending" | "approved" | "rejected";
+  purpose?: "transactional" | "marketing";
 };

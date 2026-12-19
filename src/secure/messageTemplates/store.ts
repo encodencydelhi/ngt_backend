@@ -42,6 +42,8 @@ export async function resolveMessageTemplateOverride(key: string): Promise<Templ
           headerImage: doc.headerImage,
           body: doc.body,
           opusBody: doc.opusBody,
+          approvalStatus: doc.approvalStatus ?? "approved",
+          purpose: doc.purpose ?? (doc.category === "MARKETING" ? "marketing" : "transactional"),
         }
       : null;
     overrideCache.set(key, { expiresAt: Date.now() + CACHE_TTL_MS, value });
@@ -113,6 +115,9 @@ export function teamAddress(override: TemplateOverride | null, fallback: string 
 export async function deliveryOverride(key: string, base?: string): Promise<TemplateOverride | null> {
   const primary = await resolveMessageTemplateOverride(key);
   const general = base && base !== key ? await resolveMessageTemplateOverride(base) : null;
+  if (key.startsWith("wa.") && (primary?.approvalStatus && primary.approvalStatus !== "approved" || general?.approvalStatus && general.approvalStatus !== "approved")) {
+    return { enabled: false, approvalStatus: primary?.approvalStatus === "rejected" || general?.approvalStatus === "rejected" ? "rejected" : "pending" };
+  }
   if (primary?.enabled === false || general?.enabled === false) return { enabled: false };
   const specific = Object.fromEntries(Object.entries(primary ?? {}).filter(([, v]) => v !== undefined));
   const result = general ? { ...general, ...specific, values: { ...general.values, ...primary?.values } } : primary;
@@ -126,7 +131,7 @@ export async function deliveryOverride(key: string, base?: string): Promise<Temp
       { custom: true, bound: true, enabled: true, deletedAt: null, servicePath: path, channel, audience },
       { sort: { updatedAt: -1 } },
     );
-    if (doc)
+  if (doc)
       return {
         enabled: true,
         values: { ...result?.values, ...doc.values },
@@ -134,6 +139,8 @@ export async function deliveryOverride(key: string, base?: string): Promise<Temp
         opusBody: doc.opusBody,
         campaignName: doc.campaignName,
         params: doc.params,
+        approvalStatus: doc.approvalStatus ?? "pending",
+        purpose: doc.purpose ?? (doc.category === "MARKETING" ? "marketing" : "transactional"),
       };
   } catch {
     log.warn({ event: "template_binding_unavailable", key });
