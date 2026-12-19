@@ -45,6 +45,7 @@ const schema = z.object({
   RAZORPAY_KEY_ID: optional,
   RAZORPAY_KEY_SECRET: optional,
   RAZORPAY_WEBHOOK_SECRET: optional,
+  ICOA_PAYMENTS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
   RAZORPAY_MONTHLY_COUNT: z.coerce.number().int().min(1).max(120).default(12),
   TURNSTILE_SECRET: optional,
   TURNSTILE_INVISIBLE_SECRET: optional,

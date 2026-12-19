@@ -1,0 +1,399 @@
+{
+  "membership": {
+    "key": "membership",
+    "prefix": "ICOA-MEM",
+    "name": "ICOA Membership Application",
+    "desc": "Lifetime membership fee: ₹2,000 (one-time). Complete your application, then proceed to online payment.",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Full name",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "email",
+        "label": "Email address",
+        "type": "email",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "phone",
+        "label": "Mobile number (with country code)",
+        "type": "tel",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "country",
+        "label": "Country",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "city",
+        "label": "City / State",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "category",
+        "label": "Membership category",
+        "type": "select",
+        "required": true,
+        "options": [
+          "AYUSH Student",
+          "AYUSH Doctor / Practitioner",
+          "AYUSH Professional",
+          "Researcher / Educator",
+          "AYUSH Industry Participant"
+        ]
+      },
+      {
+        "key": "discipline",
+        "label": "AYUSH discipline",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Ayurveda",
+          "Yoga & Naturopathy",
+          "Unani",
+          "Siddha",
+          "Sowa-Rigpa",
+          "Homoeopathy",
+          "Interdisciplinary / Other"
+        ]
+      },
+      {
+        "key": "organisation",
+        "label": "College / Institution / Organisation",
+        "type": "text",
+        "required": false,
+        "options": []
+      },
+      {
+        "key": "message",
+        "label": "How would you like to contribute to AYUSH?",
+        "type": "textarea",
+        "required": false,
+        "options": []
+      }
+    ],
+    "next": "Complete the ₹2,000 one-time lifetime membership payment. Membership confirmation follows payment verification."
+  },
+  "partnership": {
+    "key": "partnership",
+    "prefix": "ICOA-PAR",
+    "name": "Research & Partnership Enquiry",
+    "desc": "Share your research interests or proposed institutional collaboration with ICOA.",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Full name",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "email",
+        "label": "Email address",
+        "type": "email",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "phone",
+        "label": "Mobile number (with country code)",
+        "type": "tel",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "country",
+        "label": "Country",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "city",
+        "label": "City / State",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "organisation",
+        "label": "Institution / Organisation",
+        "type": "text",
+        "required": false,
+        "options": []
+      },
+      {
+        "key": "role",
+        "label": "Role / Designation",
+        "type": "text",
+        "required": false,
+        "options": []
+      },
+      {
+        "key": "type",
+        "label": "Area of collaboration",
+        "type": "select",
+        "required": true,
+        "options": [
+          "AYUSH Research",
+          "Academic collaboration",
+          "Research publication / knowledge exchange",
+          "Training partnership",
+          "Institutional cooperation",
+          "Other"
+        ]
+      },
+      {
+        "key": "message",
+        "label": "Research interest / proposed scope",
+        "type": "textarea",
+        "required": true,
+        "options": []
+      }
+    ],
+    "next": "The ICOA team will review your research or collaboration proposal and discuss suitable next steps."
+  },
+  "learning": {
+    "key": "learning",
+    "prefix": "ICOA-LRN",
+    "name": "Member Support Request",
+    "desc": "Request training, job or career assistance, or help with an AYUSH-related concern. Do not include confidential medical records.",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Full name",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "email",
+        "label": "Email address",
+        "type": "email",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "phone",
+        "label": "Mobile number (with country code)",
+        "type": "tel",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "country",
+        "label": "Country",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "city",
+        "label": "City / State",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "discipline",
+        "label": "AYUSH discipline",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Ayurveda",
+          "Yoga & Naturopathy",
+          "Unani",
+          "Siddha",
+          "Sowa-Rigpa",
+          "Homoeopathy",
+          "Interdisciplinary / Other"
+        ]
+      },
+      {
+        "key": "type",
+        "label": "Support required",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Training & skill development",
+          "Job / career assistance",
+          "AYUSH-related issue support",
+          "Professional guidance",
+          "Research guidance",
+          "Other"
+        ]
+      },
+      {
+        "key": "member_id",
+        "label": "ICOA membership number (if available)",
+        "type": "text",
+        "required": false,
+        "options": []
+      },
+      {
+        "key": "message",
+        "label": "Describe your request",
+        "type": "textarea",
+        "required": true,
+        "options": []
+      }
+    ],
+    "next": "The ICOA team will review your request for training, career assistance or AYUSH issue support and contact you regarding relevant assistance."
+  },
+  "trade": {
+    "key": "trade",
+    "prefix": "ICOA-TRD",
+    "name": "Industry & Trade Enquiry",
+    "desc": "Share your organisation and networking objectives. This does not constitute an event booking or trade agreement.",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Full name",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "email",
+        "label": "Email address",
+        "type": "email",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "phone",
+        "label": "Mobile number (with country code)",
+        "type": "tel",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "country",
+        "label": "Country",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "city",
+        "label": "City / State",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "organisation",
+        "label": "Organisation name",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "type",
+        "label": "Participant type",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Buyer",
+          "Seller / Manufacturer",
+          "Distributor",
+          "Industry association",
+          "International delegate",
+          "Other"
+        ]
+      },
+      {
+        "key": "category",
+        "label": "Product / service category",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "message",
+        "label": "Networking objective",
+        "type": "textarea",
+        "required": true,
+        "options": []
+      }
+    ],
+    "next": "The team may review your request and communicate relevant networking opportunities if available."
+  },
+  "general": {
+    "key": "general",
+    "prefix": "ICOA-ENQ",
+    "name": "General ICOA Enquiry",
+    "desc": "Tell us what you would like to know about ICOA.",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Full name",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "email",
+        "label": "Email address",
+        "type": "email",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "phone",
+        "label": "Mobile number (with country code)",
+        "type": "tel",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "country",
+        "label": "Country",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "city",
+        "label": "City / State",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "type",
+        "label": "Enquiry topic",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Institutional information",
+          "Membership",
+          "Member support",
+          "AYUSH research",
+          "Partnerships",
+          "Industry networking",
+          "Other"
+        ]
+      },
+      {
+        "key": "message",
+        "label": "Your enquiry",
+        "type": "textarea",
+        "required": true,
+        "options": []
+      }
+    ],
+    "next": "The team may review your enquiry and contact you with relevant information."
+  }
+}

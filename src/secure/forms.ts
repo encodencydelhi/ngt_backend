@@ -1,3 +1,5 @@
+import { icoaConsent, icoaFeePaise, icoaPaymentToken, icoaPath, icoaSubmission, icoaTopic, icoaWhatsAppConsent } from "./icoaIntake.ts";
+import { notifyIcoa } from "./icoaNotifications.ts";
 import { sendManaged } from "./messageTemplates/delivery.ts";
 import { log } from "./log.ts";
 import { Router, type Request } from "express";
@@ -8,6 +10,7 @@ import { type Config, websiteOrigin } from "./env.ts";
 import type { Permission, createAuth } from "./auth.ts";
 import { compareSecret, packSecret, randomToken, readableReference, sha256, unpackSecret } from "./crypto.ts";
 import { hmac } from "./donations.ts";
+import { razorpay } from "./razorpay.ts";
 import { HttpError, parse } from "./http.ts";
 import { capitalizeIntakeName, intakeGmail, intakeLettersOnlyName } from "./formRules.ts";
 import { name, normalize, email, mobile, objectId, opaqueToken, pagination, pincode, text, totp, isWorldPhone, worldPhone } from "./validation.ts";
@@ -212,6 +215,7 @@ type FormRow = {
   mbmaDelivery?: MbmaDelivery;
   ngtfRequest?: string; ngtfPayload?: string;
   ngtfDelivery?: NgtFarmsDelivery;
+  icoaRequest?: string; icoaPayload?: string;
   icaRequest?: string; icaPayload?: string;
   icaDelivery?: IcaDelivery;
   annSewaRequest?: string; annSewaPayload?: string;
@@ -244,6 +248,7 @@ export async function formIndexes() {
     forms().createIndex({ phweRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ mbmaRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ ngtfRequest: 1 }, { unique: true, sparse: true }),
+    forms().createIndex({ icoaRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ icaRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ annSewaRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ ssbsRequest: 1 }, { unique: true, sparse: true }),
@@ -315,7 +320,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   function show(row: FormRow, detail = false) {
     return { id: row._id, reference: row.reference, name: row.name, email: row.email, mobile: row.mobile,
       status: row.status, notes: row.notes, version: row.version, createdAt: row.createdAt, deletedAt: row.deletedAt,
-      ...((row.data?.enquiryType === icaTopic || row.data?.enquiryType === ssbsTopic || row.data?.enquiryType === annSewaTopic) && { requestType: row.data.requestType }),
+      ...((row.data?.enquiryType === icaTopic || row.data?.enquiryType === icoaTopic || row.data?.enquiryType === ssbsTopic || row.data?.enquiryType === annSewaTopic) && { requestType: row.data.requestType }),
       ...(detail && { data: (row.boeDelivery || row.ihexDelivery || row.phweDelivery || row.mbmaDelivery || row.ngtfDelivery || row.ssbsDelivery || row.agDelivery || row.bdweDelivery)
         ? { ...row.data, ...Object.fromEntries(Object.entries(row.boeDelivery ?? row.ihexDelivery ?? row.phweDelivery ?? row.mbmaDelivery ?? row.ngtfDelivery ?? row.ssbsDelivery ?? row.agDelivery ?? row.bdweDelivery ?? {})
           .map(([channel, delivery]) => [channel + "Delivery", delivery.state])) }
@@ -511,6 +516,69 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     void pushNotification({
       type: "ENQUIRY", title: "New IHEX 2027 " + input.requestType, team: ihexTopic, message: reference,
       link: ihexInbox + "?open=" + _id.toHexString(), permission: "contact.read", entity: { collection: "forms", id: _id },
+    });
+    respond(row, true);
+  });
+
+  router.post("/icoa/submissions", async (req, res) => {
+    parse(empty, req.query);
+    if (!req.is("application/json")) throw new HttpError(415, "Send the form as JSON");
+    const body = parse(z.strictObject({ guard: bot, fields: z.unknown() }), req.body);
+    if (!timed(req, "contact", body.guard.formTicket, body.guard.website)) { res.sendStatus(204); return; }
+
+    const submitted = icoaSubmission.safeParse(body.fields);
+    if (!submitted.success) {
+      const fieldErrors = [...new Set(submitted.error.issues.flatMap(({ path }) =>
+        path[0] === "values" && typeof path[1] === "string" ? [path[1]] : path[0] === "consent" ? ["consent"] : [],
+      ))];
+      res.status(400).json({ success: false, message: "Check the information in the form and try again.", fieldErrors });
+      return;
+    }
+    const { form, idempotencyKey, definition, name, email, mobile, data, whatsappOptIn } = submitted.data;
+    const icoaRequest = hmac(key, "icoa:request:" + idempotencyKey);
+    const icoaPayload = hmac(key, JSON.stringify([form, name, email, mobile, data, whatsappOptIn]));
+    const membership = form === "membership";
+    function respond(row: FormRow, created: boolean) {
+      if (row.deletedAt || row.icoaPayload !== icoaPayload) throw new HttpError(409, "Start a new form to submit these details.");
+      res.status(created ? 201 : 200).json({ data: { reference: row.reference, form,
+        ...(membership && { token: icoaPaymentToken(config, row.reference), amountPaise: icoaFeePaise,
+          onlineAvailable: config.ICOA_PAYMENTS_ENABLED && razorpay(config).configured }),
+      } });
+    }
+    const prior = await forms().findOne({ icoaRequest });
+    if (prior) { respond(prior, false); return; }
+
+    await ensureOpen("contact");
+    await limit(req, "icoa:submission:hour", ip(req), 15, hour);
+    await limit(req, "icoa:submission:day", ip(req), 40, day);
+    await captcha(req, "contact", body.guard.turnstileToken);
+    const _id = new ObjectId(), now = new Date();
+    const reference = readableReference(definition.prefix, _id.toHexString(), now).slice(4);
+    const row: FormRow = {
+      _id, kind: "contact", reference, name, email, mobile, icoaRequest, icoaPayload,
+      data: { ...data, form, enquiryType: icoaTopic, requestType: definition.name, sourcePage: icoaPath, consent: true,
+        consentAt: now.toISOString(), consentVersion: "icoa-v1", consentWording: icoaConsent, whatsappOptIn,
+        ...(whatsappOptIn && { whatsappConsentAt: now.toISOString(), whatsappConsentVersion: "icoa-wa-v1", whatsappConsentWording: icoaWhatsAppConsent }),
+        ...(membership && { paymentStatus: "NOT_STARTED", membershipStatus: "APPLICATION_RECEIVED" }),
+      },
+      status: "NEW", notes: "", version: 0, createdAt: now, updatedAt: now, deletedAt: null,
+    };
+    try { await forms().insertOne(row); }
+    catch (error) {
+      if (!duplicate(error)) throw error;
+      const existing = await forms().findOne({ icoaRequest });
+      if (!existing) throw error;
+      respond(existing, false);
+      return;
+    }
+    await audit(req, "ICOA_SUBMISSION_CREATED", "contact", _id.toHexString(), undefined, { form, reference });
+    notifyIcoa(config, row, {
+      subject: ({
+        membership: "ICOA membership application received", partnership: "Research and partnership enquiry received",
+        learning: "Member support request received", trade: "Industry and trade enquiry received", general: "General ICOA enquiry received",
+      })[form],
+      next: membership ? "Your application has been saved. Membership is activated after verified payment of the one-time lifetime fee." : definition.next,
+      membership, teamTitle: "New " + definition.name,
     });
     respond(row, true);
   });
@@ -1394,7 +1462,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   });
 
   const topicFor = (kind: Kind) => kind === "contact"
-    ? z.enum([...contactTopics, ...awardsContactTopics, ...bkrContactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, ngtFarmsTopic, aviralGangaTopic, bdweTopic, icaTopic, ssbsTopic, annSewaTopic]).optional()
+    ? z.enum([...contactTopics, ...awardsContactTopics, ...bkrContactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, ngtFarmsTopic, aviralGangaTopic, bdweTopic, icaTopic, icoaTopic, ssbsTopic, annSewaTopic]).optional()
     : z.never().optional();
 
   for (const kind of csrfActions) {
@@ -1403,14 +1471,14 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       const query = parse(z.strictObject({ ...pagination, archived: z.enum(["true", "false"]).default("false"),
         status: z.enum(["NEW", "IN_PROGRESS", "CLOSED"]).optional(), topic: topicFor(kind) }), req.query);
       const filter = { kind, deletedAt: query.archived === "true" ? { $type: "date" as const } : null, ...(query.status && { status: query.status }),
-        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic, boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, ssbsTopic, annSewaTopic] } }) };
+        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic, boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, icoaTopic, ssbsTopic, annSewaTopic] } }) };
       const [total, items] = await Promise.all([forms().countDocuments(filter),
         forms().find(filter).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray()]);
       res.json({ total, items: items.map(item => show(item)) });
     });
     router.get(prefix + "/export", ...auth.requirePermission((kind + ".export") as Permission, "exportData"), async (req, res) => {
       const query = parse(z.strictObject({ ...pagination, topic: topicFor(kind) }), req.query);
-      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, ssbsTopic, annSewaTopic] } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
+      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, icoaTopic, ssbsTopic, annSewaTopic] } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
       await audit(req, "FORM_EXPORTED", kind, undefined, undefined, { count: items.length });
       res.attachment(kind + ".csv").type("text/csv").send(["Reference,Name,Email,Phone,Status",
         ...items.map(item => [item.reference, item.name, item.email, item.mobile, item.status].map(csvCell).join(","))].join("\r\n"));
