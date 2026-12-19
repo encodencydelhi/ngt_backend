@@ -17,6 +17,8 @@ export const createTemplateSchema = z.strictObject({
   category: z.enum(["UTILITY", "MARKETING", "AUTHENTICATION"]).optional(),
   headerImage: z.string().trim().max(500).optional(),
   body: z.string().max(4000).optional(),
+  language: z.string().trim().min(2).max(20).optional(),
+  purpose: z.enum(["transactional", "marketing"]).optional(),
 });
 
 export const updateTemplateSchema = z.strictObject({
@@ -30,6 +32,8 @@ export const updateTemplateSchema = z.strictObject({
   params: z.array(z.string().max(200)).max(20).optional(),
   body: z.string().max(4000).nullable().optional(),
   opusBody: z.string().max(4000).nullable().optional(),
+  language: z.string().trim().min(2).max(20).optional(),
+  purpose: z.enum(["transactional", "marketing"]).optional(),
 });
 
 export const previewTemplateSchema = z.strictObject({
@@ -40,6 +44,9 @@ export const previewTemplateSchema = z.strictObject({
   params: z.array(z.string().max(200)).max(20).optional(),
   body: z.string().max(4000).optional(),
   opusBody: z.string().max(4000).optional(),
+  language: z.string().trim().min(2).max(20).optional(),
+  purpose: z.enum(["transactional", "marketing"]).optional(),
+  optedIn: z.boolean().optional(),
 });
 
 export const testTemplateSchema = previewTemplateSchema.extend({

@@ -9,6 +9,7 @@ export type Delivery = {
   key: string;
   override: TemplateOverride | null;
   vars: Record<string, string>;
+  optedIn?: boolean;
 };
 
 export async function copyDelivery(
@@ -17,6 +18,7 @@ export async function copyDelivery(
   channel: string,
   name: string,
   reference: string,
+  optedIn = false,
 ): Promise<Delivery> {
   const email = channel.endsWith("Email");
   const team = channel.startsWith("staff");
@@ -24,7 +26,7 @@ export async function copyDelivery(
   const key = email ? "copy." + part + ".email" : "wa." + part;
   const base = (email ? "website." : "wa.") + serviceCode(prefix) + (team ? ".team" : ".visitor");
   const override = await deliveryOverride(key, base);
-  return { key, override, vars: { name: team ? "Team" : name, reference } };
+  return { key, override, vars: { name: team ? "Team" : name, reference }, optedIn };
 }
 
 // Copy only values already used by this audience's approved wording.
@@ -50,6 +52,8 @@ export async function sendConfigured(
 ) {
   let override = d.override;
   if (override?.enabled === false) return false;
+  if (d.key.startsWith("wa.") && override?.approvalStatus && override.approvalStatus !== "approved") return false;
+  if (d.key.startsWith("wa.") && override?.purpose === "marketing" && d.optedIn !== true) return false;
   if (
     d.key !== "wa.careers.otp" &&
     media360Configured(config) &&
@@ -69,7 +73,7 @@ export async function sendConfigured(
     const campaign = override.campaignName.toLowerCase();
     const templates = await listMedia360Templates(config, label);
     const match = templates.find((t) => t.name?.toLowerCase() === campaign && t.status?.toLowerCase() === "approved");
-    if (!match?.id) {
+      if (!match?.id) {
       if (d.override?.campaignName || !config.OPUS_API_KEY) return false;
       const fallback = whatsappText(d, original);
       return Boolean(fallback && !fallback.includes("{{")) && sendWhatsApp(config, to, fallback, label);
@@ -83,6 +87,7 @@ export async function sendConfigured(
         config,
         { to, type: "template", templateId: match.id, parameters, idempotencyKey: id },
         label,
+        d.key,
       )
     ).sent;
   }
@@ -99,10 +104,12 @@ export async function sendManaged(
   key: string,
   vars: Record<string, string>,
   base?: string,
+  options: { optedIn?: boolean; purpose?: "transactional" | "marketing" } = {},
 ) {
   try {
+    if (options.purpose === "marketing" && options.optedIn !== true) return false;
     const override = await deliveryOverride(key, base);
-    return await sendConfigured(config, to, text, { key, vars, override }, label, label + ":" + crypto.randomUUID());
+    return await sendConfigured(config, to, text, { key, vars, override, optedIn: options.optedIn }, label, label + ":" + crypto.randomUUID());
   } catch {
     return false;
   }

@@ -17,7 +17,7 @@ import type { Permission, createAuth } from "../auth.ts";
 import { HttpError, parse } from "../http.ts";
 import { audit, database, type Staff } from "../store.ts";
 import { sendLetter } from "../mail.ts";
-import { alertTeam, sendWhatsApp } from "../whatsapp.ts";
+import { alertTeam } from "../whatsapp.ts";
 import { siteSettings } from "../siteSettings.ts";
 import { objectId, text } from "../validation.ts";
 import * as m from "./messages.ts";
@@ -68,7 +68,7 @@ async function toVisitor(config: Config, row: Row, message: m.Message, label: st
   }
   return deliver([
     ["Email to visitor", notifications.visitorEmail && byEmail && row.email ? () => sendLetter(config, row.email, message.email) : false],
-    ["WhatsApp to visitor", notifications.visitorWhatsApp && byWhatsApp && row.mobile ? () => message.email.templateVars ? sendManaged(config,row.mobile!,message.whatsapp,label,"wa.katha.visitor",message.email.templateVars) : sendWhatsApp(config, row.mobile!, message.whatsapp, label) : false],
+    ["WhatsApp to visitor", notifications.visitorWhatsApp && byWhatsApp && row.mobile ? () => sendManaged(config,row.mobile!,message.whatsapp,label,"wa.katha.visitor",message.email.templateVars ?? { name: row.name, reference: row.reference },undefined,{ optedIn: byWhatsApp }) : false],
   ]);
 }
 

@@ -271,7 +271,7 @@ export function createAgritech(config: Config, auth: ReturnType<typeof createAut
     });
     if (row.whatsappOptIn && row.mobile) {
       void siteSettings(config).then(settings=>settings.notifications.visitorWhatsApp && sendManaged(config,row.mobile,
-        buildVisitorAgritechWhatsApp(row).text,"agritech:visitor","wa.agritech.visitor",{name:row.contactName,reference:row.referenceNumber}))
+        buildVisitorAgritechWhatsApp(row).text,"agritech:visitor","wa.agritech.visitor",{name:row.contactName,reference:row.referenceNumber},undefined,{ optedIn: true }))
         .catch(()=>log.warn({event:"agritech_whatsapp_unavailable",enquiryId:_id}));
     }
     res.status(201).json({ success: true, data: publicReceipt(row) });

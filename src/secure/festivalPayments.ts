@@ -139,7 +139,7 @@ export function createFestivalPayments(config: Config) {
         log.warn({ event: "festival_registration_email_unavailable", formId: row._id });
       }
     }
-    if (notifications.visitorWhatsApp && row.mobile && row.data.whatsappOptIn === true) void sendManaged(config,row.mobile,message.whatsapp,"festival:registration-paid","wa.aff-06.visitor",message.letter.templateVars!,"wa.aff.visitor");
+    if (notifications.visitorWhatsApp && row.mobile && row.data.whatsappOptIn === true) void sendManaged(config,row.mobile,message.whatsapp,"festival:registration-paid","wa.aff-06.visitor",message.letter.templateVars!,"wa.aff.visitor",{ optedIn: true });
     const alert = festivalTeamAlert(updated, config.ADMIN_ORIGIN.replace(/\/$/, "") + "/film-festival-submissions?open=" + row._id.toHexString());
     if (notifications.teamEmail && config.FORM_NOTIFY_EMAIL) {
       sendLetter(config, config.FORM_NOTIFY_EMAIL, alert.letter).catch(() => log.warn({ event: "form_email_unavailable", audience: "team", formId: row._id }));

@@ -23,6 +23,16 @@ Read this whole file before you change anything in this repo, whether you are an
 - [ ] Nothing is hard-deleted, and no GET request writes to the database.
 - [ ] The commit message says what changed and why.
 
+## Code quality and security gates
+
+- Keep changes minimal, typed, and consistent with `src/secure` patterns. Do not add `any`, unjustified casts, `@ts-ignore`, disabled lint rules, dead code, duplicated validation, or swallowed exceptions to silence diagnostics.
+- Parse every external input at the route boundary with strict Zod schemas. Revalidate invariants at service boundaries where callers can bypass routes. Allowlist output fields; escape HTML and sanitize rich text before storage/rendering.
+- Apply least privilege, record ownership checks inside database filters, rate limits, idempotency, audit entries, and CSRF/origin protections where applicable. UI restrictions are never a security boundary.
+- Treat database values, provider replies, uploaded content, webhook bodies, and AI output as untrusted. Use safe outbound-fetch helpers, timeouts, bounded payloads, and explicit provider response validation.
+- Fail closed for authorization, consent, approval, payment verification, unsafe input, and secret-dependent operations. Keep notification failures non-fatal to form/payment flows where the contract requires it, while recording a redacted operational event.
+- Never return or log secrets, credentials, OTPs, PAN/Aadhaar, full contact details, signed URLs, or raw provider errors. Use safe error messages and redacted structured logs.
+- Review concurrency, retry, replay, archive/restore, and stale-cache behavior for every stateful change. Do not weaken guardrails or tests to make a change pass; fix the regression or document a narrowly scoped exception for review.
+
 ## How the project is laid out
 
 - `server.js` is the entry point (JavaScript). It wires everything in this order: request id, helmet, request log, health checks (`/healthz`, `/readyz`), CORS, the Razorpay webhook, the global rate limit, the IP block, the CMS upload router, the 100kb JSON limit, `rejectUnsafeKeys`, the secure routers, **the gate**, and last the legacy CMS routers.
@@ -166,6 +176,15 @@ export function createNotes(_config: Config, auth: ReturnType<typeof createAuth>
 - **Email** goes through `sendLetter` in `mail.ts` with the shared email layout.
 - The **admin bell** uses `pushNotification` in `notifications.ts`.
 - A delivery failure must never fail the form or the payment. Log it and carry on.
+
+## Email and WhatsApp template contract
+
+- Every operational email or WhatsApp message added or changed for a page, form, event, campaign, or workflow must have a corresponding entry in the admin catalog at `/message-templates`, integrated across backend, admin, and (when relevant) frontend in the same feature. Live copy must not be stranded in feature code. Add the trigger, audience, validated variables, preview, and explicit delivery behavior.
+- All HTML email goes through `sendLetter` and the shared branded renderer (`emailLayout.ts`, `messageTemplates/render.ts`). New email templates must follow the responsive visual structure of existing event emails and provide a text alternative. Do not bypass the shared renderer with hand-built HTML in a route.
+- New WhatsApp templates and material copy/provider changes start with app approval status `Pending`. Only a Superadmin may approve; enforce role/permission in the backend, record reviewer and timestamp, and audit the transition. Provider-side `APPROVED` (Meta/Media360) is a separate requirement and never substitutes for app Superadmin approval.
+- Enforce approval in the central server-side delivery boundary used by every automatic, manual, scheduled, and test-send path. Pending/rejected templates fail closed and must never fall back to hard-coded copy or another provider. For an edited approved template, either preserve an immutable approved revision as the live version while the new revision is pending, or block sends until approval; never send unreviewed edits. A UI status check alone is insufficient.
+- Every enabled sender must resolve to an editable catalog entry; prevent orphan live sends and stale/mismatched trigger, audience, or variable mappings. Do not allow an admin to create an unreviewed WhatsApp template that can be sent immediately.
+- Add regression tests for Superadmin-only approval (401/403/success/audit as applicable), status transitions, pending/rejected send denial across provider and fallback paths, approved send success, catalog coverage, and email HTML/text rendering. Before sign-off, inspect all send paths touched and confirm the catalog preview matches actual delivery output. Keep existing non-fatal notification behavior on delivery failures.
 
 ## Logging and secrets
 

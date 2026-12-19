@@ -1162,7 +1162,8 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     if (visitorWhatsApp && visitorText && row.mobile && !declined) void sendManaged(
       config,row.mobile,visitorText,"form:"+row.kind+":visitor",
       eventReceipt ? "wa."+letter.templateKey!.split(".")[1]+".visitor" : ihwe ? "wa.events.all" : "wa."+(row.kind==="ayushProvider" ? "ayush" : row.kind)+".visitor",
-      {name:row.name,reference:row.reference,eventName:"IHWE 2027",...letter.templateVars},eventReceipt ? "wa.aff.visitor" : ihwe ? "wa.ihwe.visitor" : undefined);
+      {name:row.name,reference:row.reference,eventName:"IHWE 2027",...letter.templateVars},eventReceipt ? "wa.aff.visitor" : ihwe ? "wa.ihwe.visitor" : undefined,
+      { optedIn: row.data.whatsappOptIn === true });
   }
 
   const publicRoutes: Array<[string, Kind]> = [["/contact-enquiry", "contact"], ["/csr-partnerships/create", "csr"], ["/support/create", "support"], ["/volunteers/create", "volunteer"],
@@ -1310,7 +1311,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       try { sent.email = (await sendLetter(config, row.email, message.letter)) !== false; }
       catch { log.warn({ event: "festival_decision_email_unavailable", formId: row._id }); }
     }
-    if (row.mobile && row.data.whatsappOptIn === true) sent.whatsapp = await sendManaged(config,row.mobile,message.whatsapp,"festival:decision","wa."+message.letter.templateKey!.split(".")[1]+".visitor",message.letter.templateVars!,"wa.aff.visitor").catch(() => false);
+    if (row.mobile && row.data.whatsappOptIn === true) sent.whatsapp = await sendManaged(config,row.mobile,message.whatsapp,"festival:decision","wa."+message.letter.templateKey!.split(".")[1]+".visitor",message.letter.templateVars!,"wa.aff.visitor",{ optedIn: true }).catch(() => false);
     res.json({ ...show(updated, true), sent });
   });
 
