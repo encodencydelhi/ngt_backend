@@ -1,0 +1,417 @@
+{
+  "seo": {
+    "metaTitle": "Moksha Sewa – Dignified Last-Rites Assistance | Namo Gange Trust",
+    "metaDescription": "Moksha Sewa is Namo Gange Trust’s charitable last-rites assistance for eligible families, people without family support and authorised unclaimed cases in Delhi NCR. 24×7 helpline 92201 47229.",
+    "metaKeywords": "Moksha Sewa, last rites assistance, free cremation support, unclaimed body sewa, Delhi NCR, humanitarian services, Namo Gange Trust",
+    "canonicalUrl": "https://namogange.org/activities/missions/moksha-sewa",
+    "ogTitle": "Moksha Sewa – A Dignified Farewell for Every Life | Namo Gange Trust",
+    "ogDescription": "Compassionate, charitable last-rites assistance for eligible families, people without family support and authorised unclaimed cases. Request free sewa, call the 24×7 helpline or donate on mokshasewa.org.",
+    "ogImage": "/missions/moksha-sewa/hero.webp",
+    "h1Tag": "Moksha Sewa",
+    "breadcrumbName": "Moksha Sewa",
+    "robotsIndex": true,
+    "robotsFollow": true,
+    "schemaMarkup": "",
+    "canonicalTag": "",
+    "openGraphTags": ""
+  },
+  "sections": {
+    "hero": {
+      "kicker": "Humanitarian Services / Namo Gange Trust",
+      "title": "Moksha",
+      "titleAccent": "Sewa",
+      "subtitle": "A Dignified Farewell for Every Life.",
+      "description": "Compassionate, charitable last-rites assistance for eligible families, people without family support and authorised unclaimed cases.",
+      "requestCtaLabel": "Request Free Sewa",
+      "requestCtaHref": "https://mokshasewa.org/request-help",
+      "callCtaLabel": "Call 92201 47229",
+      "callCtaHref": "tel:+919220147229",
+      "donateCtaLabel": "Donate now",
+      "donateCtaHref": "https://mokshasewa.org/donation",
+      "highlights": "Delhi NCR\n24×7 helpline\nFree for eligible cases",
+      "image": "/missions/moksha-sewa/hero.webp",
+      "imageAlt": "A young woman sits with an elderly woman on the river ghats, listening with care"
+    },
+    "quickLinks": {
+      "items": [
+        {
+          "title": "Need assistance?",
+          "text": "Speak to the helpline, any time",
+          "ctaHref": "tel:+919220147229"
+        },
+        {
+          "title": "Check eligibility",
+          "text": "Understand who the programme serves",
+          "ctaHref": "https://mokshasewa.org/request-help"
+        },
+        {
+          "title": "Donate to Moksha Sewa",
+          "text": "Continue to the official donation page",
+          "ctaHref": "https://mokshasewa.org/donation"
+        }
+      ]
+    },
+    "about": {
+      "eyebrow": "About Moksha Sewa",
+      "heading": "A final journey with dignity, care and respect",
+      "description": "The loss of a loved one can leave a family facing grief, difficult decisions and practical or financial hardship. Moksha Sewa is a humanitarian initiative of Namo Gange Trust created to help eligible people receive essential final-journey support.",
+      "secondDescription": "We connect verified cases with compassionate assistance, respecting individual traditions and the dignity of every life. Families, institutions, competent authorities and local service partners all have an important role in making this support possible.",
+      "note": "Discover the programme and its services on the official Moksha Sewa website.",
+      "servicesCtaLabel": "Explore services",
+      "servicesCtaHref": "https://mokshasewa.org/services",
+      "websiteCtaLabel": "Visit Moksha Sewa",
+      "websiteCtaHref": "https://mokshasewa.org",
+      "image": "/missions/moksha-sewa/about.webp",
+      "imageAlt": "A volunteer offers essential materials to a family"
+    },
+    "eligibility": {
+      "eyebrow": "Who We Help",
+      "heading": "Support for those who need it most",
+      "description": "Moksha Sewa considers each case individually, based on eligibility, authorisation and available resources.",
+      "image": "/missions/moksha-sewa/eligibility.webp",
+      "imageAlt": "A family meeting a compassionate coordinator",
+      "items": [
+        {
+          "title": "Families facing financial hardship",
+          "text": "Essential last-rites expenses can be difficult to manage. Eligible families can seek charitable assistance.",
+          "ctaLabel": "Check eligibility",
+          "ctaHref": "https://mokshasewa.org/request-help"
+        },
+        {
+          "title": "People without family support",
+          "text": "If no relative or support network is able to arrange the final rites, approach the official team for guidance.",
+          "ctaLabel": "Request guidance",
+          "ctaHref": "https://mokshasewa.org/request-help"
+        },
+        {
+          "title": "Authorised unclaimed cases",
+          "text": "Assistance is considered only after the competent authority completes its process and provides the required authorisation.",
+          "ctaLabel": "Case guidance",
+          "ctaHref": "https://mokshasewa.org/unclaimed-body-sewa"
+        }
+      ]
+    },
+    "services": {
+      "eyebrow": "Our Sewa",
+      "heading": "Essential support for the final journey",
+      "description": "Assistance is coordinated according to the verified needs of each eligible case.",
+      "note": "Free for eligible, approved cases. No specific service or dispatch time is guaranteed.",
+      "ctaLabel": "Request Free Sewa",
+      "ctaHref": "https://mokshasewa.org/request-help",
+      "image": "/missions/moksha-sewa/services.webp",
+      "imageAlt": "Essential ritual materials and flowers prepared for a dignified farewell",
+      "items": [
+        {
+          "title": "Final journey transport",
+          "text": "Help arrange respectful transport from the appropriate location to the cremation facility, subject to availability."
+        },
+        {
+          "title": "Cremation coordination",
+          "text": "Coordinate essential arrangements at the cremation ground and liaise with approved service partners."
+        },
+        {
+          "title": "Ritual essentials & guidance",
+          "text": "Assist with essential materials and guidance in keeping with the family’s cultural and religious preferences."
+        },
+        {
+          "title": "Practical family support",
+          "text": "Guide families on next steps, case coordination and the required documentation."
+        }
+      ]
+    },
+    "unclaimed": {
+      "eyebrow": "Unclaimed Body Sewa",
+      "heading": "No one should be forgotten",
+      "description": "Every life deserves a dignified farewell, including a person who dies without family support or someone able to claim them. Moksha Sewa supports the competent authorities with eligible, formally authorised cases.",
+      "ctaLabel": "Authorised referral",
+      "ctaHref": "https://mokshasewa.org/unclaimed-body-sewa",
+      "image": "/missions/moksha-sewa/unclaimed.webp",
+      "imageAlt": "A hospital representative and a service coordinator discussing a case",
+      "items": [
+        {
+          "text": "Proceed only after the relevant authority completes the necessary formalities and authorises assistance."
+        },
+        {
+          "text": "Coordinate essential transport, materials and final rites through approved channels."
+        },
+        {
+          "text": "Handle identifying information and records sensitively, respecting confidentiality and permissions."
+        }
+      ]
+    },
+    "process": {
+      "eyebrow": "How Sewa Works",
+      "heading": "From request to a dignified farewell",
+      "description": "The official team guides eligible cases through a responsible, documented process.",
+      "note": "For an urgent need, contact the helpline directly.",
+      "ctaLabel": "Request help",
+      "ctaHref": "https://mokshasewa.org/request-help",
+      "image": "/missions/moksha-sewa/process.webp",
+      "imageAlt": "Two coordinators reviewing case documents",
+      "items": [
+        {
+          "title": "Request assistance",
+          "text": "Call the helpline or use the official request page. Explain the situation and the assistance needed."
+        },
+        {
+          "title": "Review eligibility",
+          "text": "The team reviews needs, eligibility, available resources and required information."
+        },
+        {
+          "title": "Authorise & coordinate",
+          "text": "Required permissions are obtained before approved arrangements are coordinated."
+        },
+        {
+          "title": "Complete & record",
+          "text": "The programme coordinates approved assistance with care and maintains accountable records."
+        }
+      ]
+    },
+    "serviceArea": {
+      "eyebrow": "Service Area & Helpline",
+      "heading": "Help is available in Delhi NCR",
+      "description": "For urgent guidance, call the 24×7 helpline. For online assistance, continue to the official Moksha Sewa website. The team confirms eligibility, locality and availability.",
+      "callCtaLabel": "Call 92201 47229",
+      "callCtaHref": "tel:+919220147229",
+      "onlineCtaLabel": "Request help online",
+      "onlineCtaHref": "https://mokshasewa.org/request-help",
+      "image": "/missions/moksha-sewa/service-area.webp",
+      "imageAlt": "A white transport vehicle outside a quiet facility"
+    },
+    "commitment": {
+      "eyebrow": "Trust & Transparency",
+      "heading": "Dignity, responsibility and trust",
+      "description": "Humanitarian assistance must be delivered with sensitivity, fairness and accountability.",
+      "image": "/missions/moksha-sewa/commitment.webp",
+      "imageAlt": "A volunteer listening with care to an elderly woman",
+      "items": [
+        {
+          "title": "Respect without discrimination",
+          "text": "Every eligible person deserves equal dignity, regardless of economic circumstances, background or belief."
+        },
+        {
+          "title": "Responsible authorisation",
+          "text": "Case information and required permissions are reviewed before resources or services are committed."
+        },
+        {
+          "title": "Privacy & sensitivity",
+          "text": "Family and beneficiary details are treated with care; records and images are handled responsibly."
+        },
+        {
+          "title": "Accountable sewa",
+          "text": "Approved resources are used for verified needs, with appropriate records and oversight."
+        }
+      ]
+    },
+    "donation": {
+      "eyebrow": "Give in Sewa",
+      "heading": "Your kindness can make a difference",
+      "description": "Contributions help support the essential requirements of eligible humanitarian cases.",
+      "note": "Contribute through the official donation portal.",
+      "donateCtaLabel": "Donate now",
+      "donateCtaHref": "https://mokshasewa.org/donation",
+      "enquiryCtaLabel": "Donation enquiry",
+      "enquiryCtaHref": "https://mokshasewa.org/contact",
+      "image": "/missions/moksha-sewa/about.webp",
+      "imageAlt": "A volunteer providing essential materials to a family",
+      "items": [
+        {
+          "title": "Final journey transport",
+          "text": "Support approved transport needs when a family cannot arrange the journey."
+        },
+        {
+          "title": "Cremation essentials",
+          "text": "Help with basic arrangements for eligible cases according to verified needs."
+        },
+        {
+          "title": "Ritual materials",
+          "text": "Contribute towards essential supplies required for dignified final rites."
+        },
+        {
+          "title": "Ground support",
+          "text": "Strengthen volunteer coordination, practical assistance and responsible case records."
+        }
+      ]
+    },
+    "volunteer": {
+      "eyebrow": "Volunteer with Moksha Sewa",
+      "heading": "Give your time where it matters most",
+      "description": "At a difficult moment, even a small act of practical support can relieve the burden on a family. Volunteer with Moksha Sewa to strengthen local assistance, awareness and responsible coordination.",
+      "secondDescription": "Your role is based on your skills, availability and the guidance of the Moksha Sewa team.",
+      "ctaLabel": "Register as Volunteer",
+      "ctaHref": "https://mokshasewa.org/volunteer/register",
+      "image": "/missions/moksha-sewa/volunteer.webp",
+      "imageAlt": "Volunteers preparing essential relief supplies together",
+      "items": [
+        {
+          "text": "Connect eligible families to the official support team and explain where to seek help."
+        },
+        {
+          "text": "Assist with approved supplies, community awareness and local coordination."
+        },
+        {
+          "text": "Support follow-up and records while maintaining privacy and dignity."
+        }
+      ]
+    },
+    "partnerships": {
+      "eyebrow": "Partner in Sewa",
+      "heading": "Build a compassionate network",
+      "description": "Institutions, CSR supporters and service providers can connect directly with Moksha Sewa to explore responsible collaboration.",
+      "image": "/missions/moksha-sewa/unclaimed.webp",
+      "imageAlt": "A hospital representative and a service coordinator discussing collaboration",
+      "items": [
+        {
+          "title": "Corporate & CSR partners",
+          "text": "Explore support for eligible humanitarian assistance, resources and agreed reporting.",
+          "ctaLabel": "CSR partnership",
+          "ctaHref": "https://mokshasewa.org/csr"
+        },
+        {
+          "title": "Hospitals & institutions",
+          "text": "Discuss verified referrals and coordination with the official team.",
+          "ctaLabel": "Institutional partnership",
+          "ctaHref": "https://mokshasewa.org/partnership"
+        },
+        {
+          "title": "Vendors & service partners",
+          "text": "Transport providers, ritual professionals and suppliers can connect with the team for vendor onboarding.",
+          "ctaLabel": "Vendor registration",
+          "ctaHref": "https://mokshasewa.org/partnership"
+        }
+      ]
+    },
+    "ourWork": {
+      "eyebrow": "Our Work & Updates",
+      "heading": "Discover the work behind the mission",
+      "description": "Explore official Moksha Sewa galleries, programme videos and media updates.",
+      "image": "/missions/moksha-sewa/our-work.webp",
+      "imageAlt": "The ghats at sunset, with the river and architecture illuminated",
+      "items": [
+        {
+          "title": "Photo gallery",
+          "text": "Discover the programme through the official gallery and approved visual updates shared by Moksha Sewa.",
+          "ctaLabel": "View photo gallery",
+          "ctaHref": "https://mokshasewa.org/mokshagallery"
+        },
+        {
+          "title": "Videos & awareness",
+          "text": "Watch programme videos to understand the needs of eligible families and how responsible assistance is coordinated.",
+          "ctaLabel": "Explore videos",
+          "ctaHref": "https://mokshasewa.org/mokshavediogallery"
+        },
+        {
+          "title": "Media & press",
+          "text": "Read public coverage and official news about the mission, community engagement and outreach efforts.",
+          "ctaLabel": "Explore media",
+          "ctaHref": "https://mokshasewa.org/media"
+        }
+      ]
+    },
+    "helpCentre": {
+      "eyebrow": "Help & Information",
+      "heading": "Find the right support, directly",
+      "description": "All online requests, registrations and enquiries are handled on mokshasewa.org.",
+      "image": "/missions/moksha-sewa/eligibility.webp",
+      "imageAlt": "A coordinator discussing next steps with a family",
+      "items": [
+        {
+          "title": "Immediate assistance",
+          "text": "Call the 24×7 helpline to discuss urgent needs and receive guidance on the next steps.",
+          "ctaLabel": "Call helpline",
+          "ctaHref": "tel:+919220147229"
+        },
+        {
+          "title": "Online assistance",
+          "text": "Open the official request page to share the requirements for review by the Moksha Sewa team.",
+          "ctaLabel": "Official request form",
+          "ctaHref": "https://mokshasewa.org/request-help"
+        },
+        {
+          "title": "Authority referrals",
+          "text": "Find the official guidance for cases with the necessary authorisation from competent authorities.",
+          "ctaLabel": "Referral guidance",
+          "ctaHref": "https://mokshasewa.org/unclaimed-body-sewa"
+        },
+        {
+          "title": "General enquiries",
+          "text": "Contact the official team for service information, availability and other programme-related questions.",
+          "ctaLabel": "Send an enquiry",
+          "ctaHref": "https://mokshasewa.org/contact"
+        }
+      ]
+    },
+    "faqs": {
+      "eyebrow": "Frequently Asked Questions",
+      "heading": "Your questions, answered.",
+      "description": "Find clear answers about eligibility, service availability, authorised cases and ways to support the mission.",
+      "requestCtaLabel": "Request Free Sewa",
+      "requestCtaHref": "https://mokshasewa.org/request-help",
+      "callCtaLabel": "Call the helpline",
+      "callCtaHref": "tel:+919220147229",
+      "image": "/missions/moksha-sewa/faq.webp",
+      "imageAlt": "A priest offering respectful ritual guidance",
+      "items": [
+        {
+          "question": "What is Moksha Sewa?",
+          "answer": "Moksha Sewa is the humanitarian programme of Namo Gange Trust. It coordinates essential last-rites assistance for eligible people and families, including authorised unclaimed cases."
+        },
+        {
+          "question": "Is the assistance free?",
+          "answer": "Approved humanitarian cases receive assistance without a service charge, based on eligibility, permissions and available resources. It is not a commercial funeral package."
+        },
+        {
+          "question": "Who can request assistance?",
+          "answer": "A family member, authorised adult, hospital representative or competent authority may approach the team. The case is reviewed before assistance is approved."
+        },
+        {
+          "question": "Where is the programme available?",
+          "answer": "The current service region is Delhi NCR. Please confirm support for your exact locality, timing and needs through the 24×7 helpline."
+        },
+        {
+          "question": "What support may be arranged?",
+          "answer": "Transport for the final journey, cremation coordination, ritual essentials, guidance and practical on-ground support may be arranged according to the approved case requirements."
+        },
+        {
+          "question": "What if a person is unclaimed or unidentified?",
+          "answer": "Inform the appropriate authority. Moksha Sewa can coordinate only after the competent authority completes its process and provides the required authorisation."
+        },
+        {
+          "question": "Can I request immediate help?",
+          "answer": "Call 92201 47229 at any hour. The helpline will guide you on the next steps and available support. No dispatch time is guaranteed."
+        },
+        {
+          "question": "Does Moksha Sewa respect different traditions?",
+          "answer": "Yes. The programme is committed to dignity, non-discrimination and respect for the cultural and religious preferences of eligible families."
+        },
+        {
+          "question": "How can I donate, volunteer or register as a vendor?",
+          "answer": "Visit the official donation, volunteer or partnership page. Vendor and service-provider enquiries are handled by the Moksha Sewa partnership team."
+        },
+        {
+          "question": "Is Moksha Sewa the same as Moksha Voyage?",
+          "answer": "No. Moksha Sewa is the Trust’s charitable programme for eligible cases. Moksha Voyage is a separate paid final-journey coordination initiative."
+        }
+      ]
+    },
+    "join": {
+      "eyebrow": "Join the Mission",
+      "heading": "Together, we can uphold dignity",
+      "description": "Whether you contribute resources, volunteer your time or collaborate as a partner, your support can help the programme reach eligible people who need a dignified final journey.",
+      "donateCtaLabel": "Donate now",
+      "donateCtaHref": "https://mokshasewa.org/donation",
+      "volunteerCtaLabel": "Become a volunteer",
+      "volunteerCtaHref": "https://mokshasewa.org/volunteer/register",
+      "partnerCtaLabel": "Partner with us",
+      "partnerCtaHref": "https://mokshasewa.org/partnership",
+      "image": "/missions/moksha-sewa/join.webp",
+      "imageAlt": "A peaceful sunrise beside the river ghats"
+    },
+    "helpBar": {
+      "label": "24×7 help",
+      "phone": "92201 47229",
+      "ctaLabel": "Call now",
+      "ctaHref": "tel:+919220147229"
+    }
+  }
+}
