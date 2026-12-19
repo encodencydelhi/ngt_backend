@@ -5,6 +5,8 @@ import copy from "./bdweMessageCopy.json" with { type: "json" };
 import { database } from "./store.ts";
 import { mail } from "./mail.ts";
 import { renderEventEmailHtml } from "./emailLayout.ts";
+import { resolveMessageTemplateOverride } from "./messageTemplates/store.ts";
+import type { TemplateOverride } from "./messageTemplates/types.ts";
 import { sendWhatsApp } from "./whatsapp.ts";
 import { siteSettings } from "./siteSettings.ts";
 import { log } from "./log.ts";
@@ -61,8 +63,17 @@ export function initialBdweDelivery(config: Config, settings: Settings, submissi
     .map(channel => [channel, { state: "pending", attempts: 0, nextAt: now }]));
 }
 
+export function bdweEmailTemplateKey(form: BdweForm, channel: "visitorEmail" | "staffEmail"): string {
+  return `copy.bdwe.${form.toLowerCase()}.${channel === "visitorEmail" ? "visitor" : "staff"}.email`;
+}
+
 /** Fills one template. Returns null when a variable is missing, so an incomplete message is never sent. */
-export function buildBdweMessage(row: Pick<Row, "_id" | "name" | "reference" | "data">, channel: Channel, config: Config) {
+export function buildBdweMessage(
+  row: Pick<Row, "_id" | "name" | "reference" | "data">,
+  channel: Channel,
+  config: Config,
+  override?: TemplateOverride | null,
+) {
   const form = String(row.data.form) as BdweForm;
   if (!bdweForms.includes(form)) return null;
   const template = copy[form];
@@ -72,24 +83,37 @@ export function buildBdweMessage(row: Pick<Row, "_id" | "name" | "reference" | "
     reference_number: row.reference,
     crm_record_url: channel.startsWith("staff") ? recordUrl(config, row._id) : "",
   };
-  const body = template[channel];
-  const subject = channel === "visitorEmail" ? template.visitorEmailSubject : channel === "staffEmail" ? template.staffEmailSubject : "";
+  const isEmail = channel === "visitorEmail" || channel === "staffEmail";
+  const vals = isEmail ? override?.values : undefined;
+  const body = (vals?.intro?.trim() ? vals.intro : template[channel]);
+  const subject = channel === "visitorEmail"
+    ? (vals?.subject?.trim() ? vals.subject : template.visitorEmailSubject)
+    : channel === "staffEmail"
+      ? (vals?.subject?.trim() ? vals.subject : template.staffEmailSubject)
+      : "";
   const tokens = [...(subject + "\n" + body).matchAll(/\{\{([a-z_]+)\}\}/g)];
   if (tokens.some(([, key]) => !values[key]?.trim() || /\{\{|\}\}/.test(values[key]))) return null;
   const fill = (value: string) => value.replace(/\{\{([a-z_]+)\}\}/g, (_, key: string) => values[key]);
   const filledSubject = fill(subject).replace(/[\r\n]/g, " ");
   const text = fill(body);
-  const isEmail = channel === "visitorEmail" || channel === "staffEmail";
-  const headline = (channel === "visitorEmail" ? filledSubject.split(" | ")[1] : filledSubject.split(" | ")[0]) || "Bharat Development & Welfare Expo";
+  const defaultHeadline = (channel === "visitorEmail" ? filledSubject.split(" | ")[1] : filledSubject.split(" | ")[0]) || "Bharat Development & Welfare Expo";
+  const headline = vals?.heading?.trim() ? fill(vals.heading.trim()) : defaultHeadline;
+  const headlineAccent = vals?.headlineAccent !== undefined
+    ? fill(vals.headlineAccent)
+    : (channel === "staffEmail" ? row.reference : "Namo Gange Trust");
+  const note = vals?.outro?.trim() ? fill(vals.outro.trim()) : undefined;
+  const heroImageUrl = vals?.heroImage?.trim() || undefined;
   const html = isEmail
     ? renderEventEmailHtml({
         subject: filledSubject,
         department: "Bharat Development & Welfare Expo",
         eyebrow: channel === "staffEmail" ? "Internal · BDWE Desk" : "Bharat Development & Govt. Welfare Schemes Expo",
         headline,
-        headlineAccent: channel === "staffEmail" ? row.reference : "Namo Gange Trust",
+        headlineAccent,
         reference: row.reference,
         bodyText: text,
+        note,
+        heroImageUrl,
         actionUrl: channel === "staffEmail" ? values.crm_record_url || undefined : undefined,
       })
     : undefined;
@@ -113,7 +137,17 @@ async function work(config: Config) {
     );
     if (!row) return;
 
-    const message = buildBdweMessage(row, channel, config);
+    const form = String(row.data.form) as BdweForm;
+    const isEmail = channel === "visitorEmail" || channel === "staffEmail";
+    const templateKey = isEmail && bdweForms.includes(form) ? bdweEmailTemplateKey(form, channel) : null;
+    const override = templateKey ? await resolveMessageTemplateOverride(templateKey) : null;
+    if (override && !override.enabled) {
+      log.info({ event: "message_template_disabled", templateKey, formId: row._id });
+      await intake().updateOne({ _id: row._id, [path + ".state"]: "sending" }, { $set: { [path + ".state"]: "sent", [path + ".sentAt"]: new Date() } });
+      return;
+    }
+
+    const message = buildBdweMessage(row, channel, config, override);
     let state: Job["state"] = "review";
     try {
       if (message) {

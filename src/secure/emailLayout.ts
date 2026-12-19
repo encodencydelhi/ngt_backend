@@ -159,6 +159,8 @@ export interface EventEmailMeta {
   headlineAccent: string;
   reference: string;
   bodyText: string;
+  note?: string;
+  heroImageUrl?: string;
   actionUrl?: string;
   actionLabel?: string;
 }
@@ -184,6 +186,8 @@ export function renderEventEmailHtml(meta: EventEmailMeta): string {
     greeting,
     intro,
     reference: { label: "Reference number", value: meta.reference },
+    ...(meta.note?.trim() ? { note: meta.note.trim() } : {}),
+    ...(meta.heroImageUrl?.trim() ? { heroImageUrl: meta.heroImageUrl.trim() } : {}),
     ...(safeUrl ? { buttons: [{ label: meta.actionLabel || "Open submission", href: safeUrl }] } : {}),
     signoff: signoff || meta.department + " Team",
   }).html;
