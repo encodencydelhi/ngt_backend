@@ -12,11 +12,16 @@ const editableLists = {
   faqs: { label: "Questions and answers", addLabel: "Add question", max: 20, uniqueField: "question" },
 };
 
+// Photo mosaics use image, secondImage and thirdImage, each with its own optional alt text
+const isImageKey = (key) => /^(?:image|\w+Image)$/.test(key);
+const isAltKey = (key) => /^(?:imageAlt|\w+ImageAlt)$/.test(key);
+
 function field(key) {
   if (key === "form") return { key, options: formKeys, required: true };
-  if (key === "image") return { key, required: true };
-  const max = key === "highlightBullets" ? 600 : bodyFields.has(key) || /^description\d+$/.test(key) ? 900 : 250;
-  return { key, max, required: key !== "imageAlt" };
+  if (isImageKey(key)) return { key, required: true };
+  // "points" holds one bullet per line
+  const max = key === "points" ? 600 : bodyFields.has(key) || /^description\d+$/.test(key) ? 900 : 250;
+  return { key, max, required: !isAltKey(key) };
 }
 
 function listDefinition(key, items) {
