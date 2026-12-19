@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { z } from "zod";
 import type { Config } from "./env.ts";
 import type { createAuth } from "./auth.ts";
-import { EMAIL_DIYA_URL, renderEmail } from "./emailLayout.ts";
+import { EMAIL_DIYA_URL, EMAIL_LOGO_URL, renderEmail } from "./emailLayout.ts";
 import { eventMessageList, sampleEventMessage } from "./eventMessages.ts";
 import { HttpError, parse } from "./http.ts";
 import { mail } from "./mail.ts";
@@ -53,19 +53,45 @@ const REGISTRATION_SERVICES: { path: string; label: string }[] = [
 
 const visitorFields = (subject: string, heading: string, intro: string, outro: string): TemplateField[] => [
   { key: "heroImage", label: "Hero / Diya Artwork", section: "Artwork", default: "", type: "image", builtIn: EMAIL_DIYA_URL, max: 500, rich: false },
+  { key: "logoUrl", label: "Trust Logo URL", section: "Artwork", default: EMAIL_LOGO_URL, type: "image", max: 500, rich: false },
   { key: "subject", label: "Email Subject", section: "Header", default: subject, max: 180, essential: true, rich: false },
   { key: "heading", label: "Banner Heading", section: "Header", default: heading, max: 120, rich: false },
   { key: "headlineAccent", label: "Accent Subheading", section: "Header", default: "सेवा ही साधना है", max: 120, rich: false },
   { key: "intro", label: "Opening Message", section: "Body", default: intro, multiline: true, max: 1200, essential: true, rich: true },
   { key: "outro", label: "Closing Note", section: "Footer", default: outro, multiline: true, max: 600, rich: true },
+  { key: "accentColor", label: "Accent Colour (rust brand)", section: "Theme", default: "#A94328", max: 20, rich: false },
+  { key: "bgColor", label: "Page Background", section: "Theme", default: "#F1E9DE", max: 20, rich: false },
+  { key: "cardBg", label: "Card Background", section: "Theme", default: "#FFFDFA", max: 20, rich: false },
+  { key: "heroBg", label: "Hero Banner Background", section: "Theme", default: "#111D2D", max: 20, rich: false },
+  { key: "footerBg", label: "Footer Background", section: "Theme", default: "#101928", max: 20, rich: false },
+  { key: "borderColor", label: "Light Border Colour", section: "Theme", default: "#E3D7C8", max: 20, rich: false },
+  { key: "accentBorderColor", label: "Accent Border Colour", section: "Theme", default: "#A94328", max: 20, rich: false },
+  { key: "textColor", label: "Primary Text Colour", section: "Theme", default: "#192538", max: 20, rich: false },
+  { key: "mutedColor", label: "Muted Text Colour", section: "Theme", default: "#50596B", max: 20, rich: false },
+  { key: "headingColor", label: "Heading Colour (on dark)", section: "Theme", default: "#FFFFFF", max: 20, rich: false },
+  { key: "eyebrowColor", label: "Eyebrow / Kicker Colour", section: "Theme", default: "#F3C890", max: 20, rich: false },
+  { key: "footerTextColor", label: "Footer Muted Text Colour", section: "Theme", default: "#CBD5E1", max: 20, rich: false },
 ];
 
 const teamFields = (subject: string, heading: string, intro: string): TemplateField[] => [
   { key: "heroImage", label: "Hero / Banner Artwork", section: "Artwork", default: "", type: "image", builtIn: EMAIL_DIYA_URL, max: 500, rich: false },
+  { key: "logoUrl", label: "Trust Logo URL", section: "Artwork", default: EMAIL_LOGO_URL, type: "image", max: 500, rich: false },
   { key: "subject", label: "Email Subject", section: "Header", default: subject, max: 180, essential: true, rich: false },
   { key: "heading", label: "Alert Heading", section: "Header", default: heading, max: 120, rich: false },
   { key: "intro", label: "Summary Intro", section: "Body", default: intro, multiline: true, max: 1000, essential: true, rich: true },
   { key: "notifyEmails", label: "Team Notification Emails", section: "Recipients", default: "", type: "emails", max: 500, rich: false },
+  { key: "accentColor", label: "Accent Colour (rust brand)", section: "Theme", default: "#A94328", max: 20, rich: false },
+  { key: "bgColor", label: "Page Background", section: "Theme", default: "#F1E9DE", max: 20, rich: false },
+  { key: "cardBg", label: "Card Background", section: "Theme", default: "#FFFDFA", max: 20, rich: false },
+  { key: "heroBg", label: "Hero Banner Background", section: "Theme", default: "#111D2D", max: 20, rich: false },
+  { key: "footerBg", label: "Footer Background", section: "Theme", default: "#101928", max: 20, rich: false },
+  { key: "borderColor", label: "Light Border Colour", section: "Theme", default: "#E3D7C8", max: 20, rich: false },
+  { key: "accentBorderColor", label: "Accent Border Colour", section: "Theme", default: "#A94328", max: 20, rich: false },
+  { key: "textColor", label: "Primary Text Colour", section: "Theme", default: "#192538", max: 20, rich: false },
+  { key: "mutedColor", label: "Muted Text Colour", section: "Theme", default: "#50596B", max: 20, rich: false },
+  { key: "headingColor", label: "Heading Colour (on dark)", section: "Theme", default: "#FFFFFF", max: 20, rich: false },
+  { key: "eyebrowColor", label: "Eyebrow / Kicker Colour", section: "Theme", default: "#F3C890", max: 20, rich: false },
+  { key: "footerTextColor", label: "Footer Muted Text Colour", section: "Theme", default: "#CBD5E1", max: 20, rich: false },
 ];
 
 const makeVisitorEmail = (
@@ -326,6 +352,353 @@ const BUILTIN_EMAIL_TEMPLATES: EmailTemplateDef[] = [
       "Thank You for Applying to Namo Gange Trust",
       "Dear {{name}},\n\nWe have received your application for {{role}} (Reference: {{reference}}). Our HR team will review your profile and update you.",
       "HR Team, Namo Gange Trust",
+    ),
+  },
+  {
+    key: "admin.staff.invite",
+    channel: "email",
+    name: "Staff Invitation — Account Setup",
+    group: "Website",
+    trigger: "Sent to a new staff member to set up their admin account and password.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "visitor",
+    kind: null,
+    audience: "team",
+    servicePath: null,
+    serviceLabel: "Admin Access",
+    variables: [
+      { name: "name", label: "Staff Name", sample: "Aarav Sharma" },
+      { name: "email", label: "Sign-in Email", sample: "aarav@namogange.org" },
+      { name: "employeeId", label: "Staff ID", sample: "NGT-STAFF-001" },
+      { name: "roleName", label: "Role", sample: "Programme Coordinator" },
+      { name: "code", label: "One-time Setup Code", sample: "A1B2C3" },
+      { name: "validity", label: "Code Validity", sample: "48 hours" },
+    ],
+    fields: visitorFields(
+      "Your Namo Gange Trust admin account is ready | {{employeeId}}",
+      "Welcome to",
+      "Dear {{name}},\n\nAn administrator has created your Namo Gange Trust admin account. Your one-time setup code is {{code}} (valid for {{validity}}). Use it to choose your own password and set up your authenticator app.",
+      "If you did not expect this email, ignore it and nothing will change.\nWarm regards,\nAdmin Team, Namo Gange Trust",
+    ),
+  },
+  {
+    key: "admin.staff.reset",
+    channel: "email",
+    name: "Staff Password Reset",
+    group: "Website",
+    trigger: "Sent to a staff member who requested a password reset for their admin account.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "visitor",
+    kind: null,
+    audience: "team",
+    servicePath: null,
+    serviceLabel: "Admin Access",
+    variables: [
+      { name: "name", label: "Staff Name", sample: "Aarav Sharma" },
+      { name: "code", label: "One-time Reset Code", sample: "A1B2C3" },
+      { name: "minutes", label: "Code Validity (minutes)", sample: "15" },
+      { name: "email", label: "Sign-in Email", sample: "aarav@namogange.org" },
+    ],
+    fields: visitorFields(
+      "Reset your Namo Gange Trust admin password | {{email}}",
+      "Reset your",
+      "Dear {{name}},\n\nWe received a request to reset the password for your admin account. Your one-time reset code is {{code}} (valid for {{minutes}} minutes). Use it to choose a new password.",
+      "If you did not ask for this, ignore this email. Your password will not change.\nWarm regards,\nAdmin Team, Namo Gange Trust",
+    ),
+  },
+  {
+    key: "admin.staff.enroll",
+    channel: "email",
+    name: "Staff Authenticator Enrollment",
+    group: "Website",
+    trigger: "Sent to a staff member when a super administrator issues an authenticator enrollment code.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "visitor",
+    kind: null,
+    audience: "team",
+    servicePath: null,
+    serviceLabel: "Admin Access",
+    variables: [
+      { name: "name", label: "Staff Name", sample: "Aarav Sharma" },
+      { name: "code", label: "Enrollment Code", sample: "A1B2C3" },
+    ],
+    fields: visitorFields(
+      "Your authenticator enrollment code | {{email}}",
+      "Set up your",
+      "Dear {{name}},\n\nA super administrator issued an enrollment code for your account: {{code}} (valid for 15 minutes). Enter it on the sign-in page together with your email and password to set up your authenticator app.",
+      "If you did not expect this, tell your administrator.\nWarm regards,\nAdmin Team, Namo Gange Trust",
+    ),
+  },
+  {
+    key: "admin.staff.totp.reset",
+    channel: "email",
+    name: "Staff Authenticator Reset",
+    group: "Website",
+    trigger: "Sent to a staff member when a super administrator resets their authenticator.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "visitor",
+    kind: null,
+    audience: "team",
+    servicePath: null,
+    serviceLabel: "Admin Access",
+    variables: [
+      { name: "name", label: "Staff Name", sample: "Aarav Sharma" },
+    ],
+    fields: visitorFields(
+      "Your authenticator was reset | {{email}}",
+      "Your authenticator",
+      "Dear {{name}},\n\nA super administrator reset your authenticator and signed out your sessions. On your next sign-in you will scan a new QR code to set up your authenticator app again.",
+      "If you did not ask for this, tell your administrator at once.\nWarm regards,\nAdmin Team, Namo Gange Trust",
+    ),
+  },
+  {
+    key: "admin.staff.security.alert",
+    channel: "email",
+    name: "Staff Security Alert",
+    group: "Website",
+    trigger: "Sent to a staff member when two-step verification is enabled or a new device signs in to their admin account.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "visitor",
+    kind: null,
+    audience: "team",
+    servicePath: null,
+    serviceLabel: "Admin Access",
+    variables: [
+      { name: "name", label: "Staff Name", sample: "Aarav Sharma" },
+      { name: "event", label: "Security Event", sample: "Authenticator enrolled" },
+    ],
+    fields: visitorFields(
+      "Security notice | {{email}}",
+      "A new device",
+      "Dear {{name}},\n\n{{event}} on your Namo Gange Trust admin account. If this was you, no action is needed. If it was not, reset your password and tell your administrator at once.",
+      "If this was not you, reset your password at once.\nWarm regards,\nAdmin Team, Namo Gange Trust",
+    ),
+  },
+  {
+    key: "website.donation.team",
+    channel: "email",
+    name: "Donation Received — Team Alert",
+    group: "Website",
+    trigger: "Sent to the NGT team when a Razorpay donation payment is captured.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "designed",
+    kind: "service",
+    audience: "team",
+    servicePath: "/donate",
+    serviceLabel: "Donations & 80G Receipts",
+    variables: [
+      { name: "name", label: "Donor Name", sample: "Rohan Mehta" },
+      { name: "amount", label: "Donation Amount", sample: "₹2,100" },
+      { name: "receiptNumber", label: "Receipt Number", sample: "NGT-80G-2026-0419" },
+    ],
+    fields: teamFields(
+      "Donation received: {{amount}} from {{name}} | {{receiptNumber}}",
+      "A new offering",
+      "May Maa Ganga guide us in serving with care. {{name}} donated {{amount}} (Receipt {{receiptNumber}}).",
+    ),
+  },
+  {
+    key: "website.volunteer.team",
+    channel: "email",
+    name: "Volunteer Application — Team Alert",
+    group: "Website",
+    trigger: "Sent to the NGT team when a new volunteer application arrives.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "designed",
+    kind: "service",
+    audience: "team",
+    servicePath: "/join/volunteer",
+    serviceLabel: "Volunteer Registration",
+    variables: [
+      { name: "name", label: "Applicant Name", sample: "Priya Verma" },
+      { name: "reference", label: "Reference ID", sample: "NGT-VOL-2026-0812" },
+    ],
+    fields: teamFields(
+      "New volunteer application: {{name}} | {{reference}}",
+      "A new volunteer",
+      "May Maa Ganga guide us in serving with care. {{name}} applied to volunteer.",
+    ),
+  },
+  {
+    key: "website.csr.team",
+    channel: "email",
+    name: "CSR Partnership — Team Alert",
+    group: "Website",
+    trigger: "Sent to the NGT team when a new CSR partnership enquiry arrives.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "designed",
+    kind: "service",
+    audience: "team",
+    servicePath: "/join/csr",
+    serviceLabel: "CSR Partnerships",
+    variables: [
+      { name: "name", label: "Contact Name", sample: "Vikram Malhotra" },
+      { name: "reference", label: "Reference ID", sample: "NGT-CSR-2026-0049" },
+    ],
+    fields: teamFields(
+      "New partnership enquiry: {{name}} | {{reference}}",
+      "A new opportunity",
+      "May Maa Ganga guide us in serving with care. {{name}} sent a partnership enquiry.",
+    ),
+  },
+  {
+    key: "website.support.team",
+    channel: "email",
+    name: "Supporter Registration — Team Alert",
+    group: "Website",
+    trigger: "Sent to the NGT team when a new supporter registration arrives.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "designed",
+    kind: "service",
+    audience: "team",
+    servicePath: "/support",
+    serviceLabel: "Support Requests",
+    variables: [
+      { name: "name", label: "Supporter Name", sample: "Aarav Sharma" },
+      { name: "reference", label: "Reference ID", sample: "NGT-SUP-2026-0314" },
+    ],
+    fields: teamFields(
+      "New supporter registration: {{name}} | {{reference}}",
+      "A new supporter",
+      "May Maa Ganga guide us in serving with care. {{name}} registered as an individual supporter.",
+    ),
+  },
+  {
+    key: "website.member.team",
+    channel: "email",
+    name: "Member Application — Team Alert",
+    group: "Website",
+    trigger: "Sent to the NGT team when a new membership application arrives.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "designed",
+    kind: "service",
+    audience: "team",
+    servicePath: "/join/memberForm",
+    serviceLabel: "Member Registration",
+    variables: [
+      { name: "name", label: "Applicant Name", sample: "Neha Kapoor" },
+      { name: "reference", label: "Reference ID", sample: "NGT-MEM-2026-0211" },
+    ],
+    fields: teamFields(
+      "New membership application: {{name}} | {{reference}}",
+      "A new member",
+      "May Maa Ganga guide us in serving with care. {{name}} applied for membership.",
+    ),
+  },
+  {
+    key: "website.campus.team",
+    channel: "email",
+    name: "Campus Engagement — Team Alert",
+    group: "Website",
+    trigger: "Sent to the NGT team when a new campus engagement request arrives.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "designed",
+    kind: "service",
+    audience: "team",
+    servicePath: "/join/campus",
+    serviceLabel: "Student & Campus Engagement",
+    variables: [
+      { name: "name", label: "Requester Name", sample: "Aarav Sharma" },
+      { name: "reference", label: "Reference ID", sample: "NGT-CMP-2026-0155" },
+    ],
+    fields: teamFields(
+      "New campus engagement request: {{name}} | {{reference}}",
+      "A campus ready",
+      "May Maa Ganga guide us in serving with care. {{name}} sent a campus engagement request.",
+    ),
+  },
+  {
+    key: "website.career.team",
+    channel: "email",
+    name: "Job Application — Team Alert",
+    group: "Website",
+    trigger: "Sent to the NGT team when a new job application arrives.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "designed",
+    kind: "service",
+    audience: "team",
+    servicePath: "/careers",
+    serviceLabel: "Careers & Job Applications",
+    variables: [
+      { name: "name", label: "Candidate Name", sample: "Neha Kapoor" },
+      { name: "reference", label: "Application ID", sample: "NGT-JOB-2026-0087" },
+    ],
+    fields: teamFields(
+      "New job application: {{name}} | {{reference}}",
+      "A new candidate",
+      "May Maa Ganga guide us in serving with care. {{name}} applied for a role from the Careers page.",
+    ),
+  },
+  {
+    key: "website.ayush.team",
+    channel: "email",
+    name: "Ayush Mitra Service Request — Team Alert",
+    group: "Website",
+    trigger: "Sent to the NGT team when a new Ayush Mitra service request arrives.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "designed",
+    kind: "service",
+    audience: "team",
+    servicePath: "/activities/missions/ayush-mitra",
+    serviceLabel: "Ayush Mitra",
+    variables: [
+      { name: "name", label: "Requester Name", sample: "Dr. Kavita Joshi" },
+      { name: "reference", label: "Reference ID", sample: "NGT-AYU-2026-0301" },
+    ],
+    fields: teamFields(
+      "New Ayush Mitra service request: {{name}} | {{reference}}",
+      "Someone is looking",
+      "May Maa Ganga guide us in serving with care. A new Ayush Mitra service request has been received.",
+    ),
+  },
+  {
+    key: "website.ayushProvider.team",
+    channel: "email",
+    name: "Ayush Mitra Provider Application — Team Alert",
+    group: "Website",
+    trigger: "Sent to the NGT team when a new Ayush Mitra provider application arrives.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "designed",
+    kind: "service",
+    audience: "team",
+    servicePath: "/activities/missions/ayush-mitra",
+    serviceLabel: "Ayush Mitra",
+    variables: [
+      { name: "name", label: "Provider Name", sample: "Dr. Kavita Joshi" },
+      { name: "reference", label: "Application ID", sample: "NGT-AYP-2026-0301" },
+    ],
+    fields: teamFields(
+      "New provider application: {{name}} | {{reference}}",
+      "A new provider",
+      "May Maa Ganga guide us in serving with care. {{name}} has applied to join Ayush Mitra as a provider.",
     ),
   },
   makeVisitorEmail("website.member.visitor", "Member Registration — Confirmation", "/join/memberForm", "Member Registration", "NGT-MEM-2026-0211", true),
@@ -753,6 +1126,8 @@ function materializeWhatsApp(config: Config, def: WhatsAppTemplateDef, doc?: Sto
     doc &&
       (doc.enabled === false ||
         (doc.campaignName && doc.campaignName !== def.campaignName) ||
+        (doc.category && doc.category !== (def.category ?? "UTILITY")) ||
+        (doc.headerImage !== undefined && doc.headerImage !== (def.headerImage ?? "")) ||
         (doc.body !== undefined && doc.body !== def.bodyDefault) ||
         (doc.opusBody !== undefined && doc.opusBody !== def.opusBodyDefault)),
   );
@@ -772,6 +1147,8 @@ function materializeWhatsApp(config: Config, def: WhatsAppTemplateDef, doc?: Sto
     channel: "whatsapp" as const,
     campaignName: doc?.campaignName ?? def.campaignName,
     campaignEnv: def.campaignEnv,
+    category: doc?.category ?? def.category ?? "UTILITY",
+    headerImage: doc?.headerImage ?? def.headerImage ?? "",
     recipient: doc?.recipient ?? def.recipient,
     recipientEditable: def.recipientEditable,
     params: doc?.params ?? def.params,
@@ -938,6 +1315,9 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
   router.post("/admin/message-templates", ...auth.requirePermission("settings.manage"), async (req, res) => {
     parse(empty, req.query);
     const input = parse(createSchema, req.body);
+    if (input.channel === "whatsapp" && input.headerImage) {
+      validateHeroImageUrl(input.headerImage, config);
+    }
     const service = REGISTRATION_SERVICES.find((s) => s.path === input.servicePath);
     const slug = input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "template";
     const key = `custom.${input.channel === "whatsapp" ? "wa." : ""}${slug}.${Date.now().toString(36)}`;
@@ -957,6 +1337,8 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
       ...(input.channel === "whatsapp"
         ? {
             campaignName: input.campaignName || `ngt_${slug.replace(/-/g, "_")}`,
+            category: input.category ?? "UTILITY",
+            headerImage: input.headerImage ?? "",
             body: input.body || `Namaste {{name}}, thank you for connecting with ${service?.label ?? input.name}. Reference: {{reference}}.`,
             opusBody: input.body || `Namaste {{name}}, thank you for connecting with ${service?.label ?? input.name}. Ref: {{reference}}.`,
             params: ["{{name}}", "{{reference}}"],
@@ -996,6 +1378,9 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
       if (body.campaignName !== undefined && body.campaignName !== "" && !/^[a-z0-9_]{2,120}$/.test(body.campaignName)) {
         throw new HttpError(400, "WhatsApp campaignName must be lowercase letters, numbers, and underscores (2-120 chars).");
       }
+      if (body.headerImage !== undefined && body.headerImage !== "") {
+        validateHeroImageUrl(body.headerImage, config);
+      }
       if (body.params !== undefined && found.def.defaultParams.length > 0 && body.params.length !== found.def.defaultParams.length) {
         throw new HttpError(400, `WhatsApp campaign requires exactly ${found.def.defaultParams.length} parameter(s) (received ${body.params.length}).`);
       }
@@ -1011,7 +1396,14 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
       name: found.item.name,
       ...(found.kind === "email"
         ? { values: found.item.values }
-        : { campaignName: found.item.campaignName, params: found.item.params, body: found.item.body, opusBody: found.item.opusBody }),
+        : {
+            campaignName: found.item.campaignName,
+            category: found.item.category,
+            headerImage: found.item.headerImage,
+            params: found.item.params,
+            body: found.item.body,
+            opusBody: found.item.opusBody,
+          }),
     };
 
     const now = new Date();
@@ -1021,6 +1413,8 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
     if (body.name !== undefined) $set.name = body.name;
     if (body.values !== undefined) $set.values = body.values;
     if (body.campaignName !== undefined) $set.campaignName = body.campaignName;
+    if (body.category !== undefined) $set.category = body.category;
+    if (body.headerImage !== undefined) $set.headerImage = body.headerImage;
     if (body.recipient !== undefined) $set.recipient = body.recipient;
     if (body.params !== undefined) $set.params = body.params;
     if (body.body !== undefined) $set.body = body.body;
@@ -1038,7 +1432,14 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
       name: afterItem.name,
       ...(afterItem.channel === "email"
         ? { values: afterItem.values }
-        : { campaignName: afterItem.campaignName, params: afterItem.params, body: afterItem.body, opusBody: afterItem.opusBody }),
+        : {
+            campaignName: afterItem.campaignName,
+            category: afterItem.category,
+            headerImage: afterItem.headerImage,
+            params: afterItem.params,
+            body: afterItem.body,
+            opusBody: afterItem.opusBody,
+          }),
     };
     await audit(req, "MESSAGE_TEMPLATE_UPDATED", "message_template", key, before, after);
     res.json(afterItem);
@@ -1088,6 +1489,8 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
     }));
     res.json({
       campaignName: draft.campaignName ?? found.item.campaignName,
+      category: draft.category ?? found.item.category,
+      headerImage: draft.headerImage ?? found.item.headerImage,
       params,
       text: rawBody ? interpolate(rawBody, found.item.variables) : undefined,
       opusText: rawOpus ? interpolate(rawOpus, found.item.variables) : undefined,

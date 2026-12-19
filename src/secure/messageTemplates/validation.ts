@@ -14,6 +14,8 @@ export const createTemplateSchema = z.strictObject({
   servicePath: z.string().trim().min(1).max(200),
   channel: z.enum(["email", "whatsapp"]).default("email"),
   campaignName: z.string().trim().max(120).optional(),
+  category: z.enum(["UTILITY", "MARKETING", "AUTHENTICATION"]).optional(),
+  headerImage: z.string().trim().max(500).optional(),
   body: z.string().max(4000).optional(),
 });
 
@@ -22,6 +24,8 @@ export const updateTemplateSchema = z.strictObject({
   name: z.string().trim().min(2).max(120).optional(),
   values: z.record(z.string(), z.string().max(4000)).optional(),
   campaignName: z.string().trim().max(120).optional(),
+  category: z.enum(["UTILITY", "MARKETING", "AUTHENTICATION"]).optional(),
+  headerImage: z.string().trim().max(500).optional(),
   recipient: z.string().trim().max(120).optional(),
   params: z.array(z.string().max(200)).max(20).optional(),
   body: z.string().max(4000).nullable().optional(),
@@ -31,6 +35,8 @@ export const updateTemplateSchema = z.strictObject({
 export const previewTemplateSchema = z.strictObject({
   values: z.record(z.string(), z.string().max(4000)).optional(),
   campaignName: z.string().max(120).optional(),
+  category: z.enum(["UTILITY", "MARKETING", "AUTHENTICATION"]).optional(),
+  headerImage: z.string().trim().max(500).optional(),
   params: z.array(z.string().max(200)).max(20).optional(),
   body: z.string().max(4000).optional(),
   opusBody: z.string().max(4000).optional(),

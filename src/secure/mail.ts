@@ -108,18 +108,31 @@ export async function sendLetter(
         if (vals) {
           const vars = letter.templateVars ?? {};
           const fill = (v: string) => interpolateTemplate(v, vars);
-          if (vals.subject?.trim()) subject = fill(vals.subject.trim());
-          const paragraphs = vals.intro?.trim()
-            ? fill(vals.intro).split(/\n{2,}/).map(p => p.trim()).filter(Boolean)
-            : undefined;
-          spec = {
-            ...spec,
-            ...(vals.heading?.trim() ? { headline: fill(vals.heading.trim()) } : {}),
-            ...(vals.headlineAccent !== undefined ? { headlineAccent: fill(vals.headlineAccent) } : {}),
-            ...(paragraphs?.length ? { intro: paragraphs } : {}),
-            ...(vals.outro?.trim() ? { note: fill(vals.outro.trim()) } : {}),
-            ...(vals.heroImage?.trim() ? { heroImageUrl: vals.heroImage.trim() } : {}),
-          };
+        if (vals.subject?.trim()) subject = fill(vals.subject.trim());
+        const paragraphs = vals.intro?.trim()
+          ? fill(vals.intro).split(/\n{2,}/).map(p => p.trim()).filter(Boolean)
+          : undefined;
+        spec = {
+          ...spec,
+          ...(vals.heading?.trim() ? { headline: fill(vals.heading.trim()) } : {}),
+          ...(vals.headlineAccent !== undefined ? { headlineAccent: fill(vals.headlineAccent) } : {}),
+          ...(paragraphs?.length ? { intro: paragraphs } : {}),
+          ...(vals.outro?.trim() ? { note: fill(vals.outro.trim()) } : {}),
+          ...(vals.heroImage?.trim() ? { heroImageUrl: vals.heroImage.trim() } : {}),
+          ...(vals.logoUrl?.trim() ? { logoUrl: vals.logoUrl.trim() } : {}),
+          ...(vals.accentColor?.trim() ? { accentColor: vals.accentColor.trim() } : {}),
+          ...(vals.bgColor?.trim() ? { bgColor: vals.bgColor.trim() } : {}),
+          ...(vals.cardBg?.trim() ? { cardBg: vals.cardBg.trim() } : {}),
+          ...(vals.heroBg?.trim() ? { heroBg: vals.heroBg.trim() } : {}),
+          ...(vals.footerBg?.trim() ? { footerBg: vals.footerBg.trim() } : {}),
+          ...(vals.borderColor?.trim() ? { borderColor: vals.borderColor.trim() } : {}),
+          ...(vals.accentBorderColor?.trim() ? { accentBorderColor: vals.accentBorderColor.trim() } : {}),
+          ...(vals.textColor?.trim() ? { textColor: vals.textColor.trim() } : {}),
+          ...(vals.mutedColor?.trim() ? { mutedColor: vals.mutedColor.trim() } : {}),
+          ...(vals.headingColor?.trim() ? { headingColor: vals.headingColor.trim() } : {}),
+          ...(vals.eyebrowColor?.trim() ? { eyebrowColor: vals.eyebrowColor.trim() } : {}),
+          ...(vals.footerTextColor?.trim() ? { footerTextColor: vals.footerTextColor.trim() } : {}),
+        };
         }
       }
     } catch (err) {

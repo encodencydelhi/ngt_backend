@@ -27,6 +27,8 @@ export async function resolveMessageTemplateOverride(key: string): Promise<Templ
           enabled: doc.enabled ?? true,
           values: doc.values,
           campaignName: doc.campaignName,
+          category: doc.category,
+          headerImage: doc.headerImage,
           body: doc.body,
           opusBody: doc.opusBody,
         }

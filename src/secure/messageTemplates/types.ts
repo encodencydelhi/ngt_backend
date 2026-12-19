@@ -46,6 +46,8 @@ export interface WhatsAppTemplateDef {
   required: boolean;
   campaignName: string;
   campaignEnv: string;
+  category?: "UTILITY" | "MARKETING" | "AUTHENTICATION";
+  headerImage?: string;
   recipient: string;
   recipientEditable: boolean;
   params: string[];
@@ -68,6 +70,8 @@ export type StoredTemplateDoc = {
   enabled?: boolean;
   values?: Record<string, string>;
   campaignName?: string;
+  category?: "UTILITY" | "MARKETING" | "AUTHENTICATION";
+  headerImage?: string;
   recipient?: string;
   params?: string[];
   body?: string | null;
@@ -80,6 +84,8 @@ export type TemplateOverride = {
   enabled: boolean;
   values?: Record<string, string>;
   campaignName?: string;
+  category?: "UTILITY" | "MARKETING" | "AUTHENTICATION";
+  headerImage?: string;
   body?: string | null;
   opusBody?: string | null;
 };
