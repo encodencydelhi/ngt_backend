@@ -4,6 +4,7 @@ import {
   sendMedia360TemplateMessage,
   toE164WhatsAppNumber,
   upsertMedia360Contact,
+  resolveAppMedia360CampaignName,
 } from "./whatsapp.ts";
 
 export type AgMessageId = "AG-VOL" | "AG-DRV" | "AG-CSR" | "AG-DON" | "AG-PLG";
@@ -189,12 +190,17 @@ export async function sendAviralGangaMedia360WhatsApp(
   );
   if (!contactOk) return { sent: false, retryable: true };
 
-  const templateId = await resolveApprovedTemplateId(config, spec.name);
+  const appTemplateKey = `wa.provider.${spec.name}`;
+  const campaignName = await resolveAppMedia360CampaignName(appTemplateKey, spec.name);
+  if (!campaignName) return { sent: false, retryable: false };
+  const templateId = await resolveApprovedTemplateId(config, campaignName);
   if (!templateId) return { sent: false, retryable: true };
 
   return sendMedia360TemplateMessage(
     config,
     { to, type: "template", templateId, parameters, idempotencyKey: `ag-${params.reference}-${params.channel}`.slice(0, 100) },
     `ag:${params.channel}`,
+    appTemplateKey,
+    values,
   );
 }

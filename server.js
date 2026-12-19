@@ -1,3 +1,4 @@
+import { createIcoaPayments, icoaPaymentIndexes } from "./src/secure/icoaPayments.ts";
 // LOAD ENV FIRST — MUST BE FIRST LINE 
 import "dotenv/config";
 import { log } from "./src/secure/log.ts";
@@ -21,6 +22,7 @@ import { phweDeliveryIndexes, startPhweNotifications } from "./src/secure/phweNo
 import { mbmaDeliveryIndexes, startMbmaNotifications } from "./src/secure/mbmaNotifications.ts";
 import { ngtFarmsDeliveryIndexes, startNgtFarmsNotifications } from "./src/secure/ngtFarmsNotifications.ts";
 import { icaDeliveryIndexes, startIcaNotifications } from "./src/secure/icaNotifications.ts";
+import { annSewaDeliveryIndexes, startAnnSewaNotifications } from "./src/secure/annSewaNotifications.ts";
 import { ssbsDeliveryIndexes, startSsbsNotifications } from "./src/secure/ssbsNotifications.ts";
 import { agDeliveryIndexes, startAviralGangaNotifications } from "./src/secure/aviralGangaNotifications.ts";
 import { bdweDeliveryIndexes, startBdweNotifications } from "./src/secure/bdweNotifications.ts";
@@ -99,8 +101,9 @@ export function createApp(config, deps = {}) {
   const tgmy = createTgmyOps(config, auth);
   // Arogya Film Festival 2027: the filmmaker registration fee (own orders and receipts; paid through the common Razorpay webhook)
   const festival = createFestivalPayments(config);
+  const icoa = createIcoaPayments(config);
   // Donations own the account's single Razorpay webhook; the fees above settle their own orders through it
-  const payments = createDonations(config, auth, [ayush.onPayment, tgmy.onPayment, festival.onPayment], [ayush.onRefund, tgmy.onRefund, festival.onRefund]);
+  const payments = createDonations(config, auth, [ayush.onPayment, tgmy.onPayment, festival.onPayment, icoa.onPayment], [ayush.onRefund, tgmy.onRefund, festival.onRefund, icoa.onRefund]);
   app.locals.startDonationReconciliation = payments.startDonationReconciliation;
   app.locals.startDonationReceiptWorker = payments.startDonationReceiptWorker;
   app.locals.startWebhookRetryWorker = payments.startWebhookRetryWorker;
@@ -156,6 +159,7 @@ export function createApp(config, deps = {}) {
   app.use("/api/v1", ayush.router);
   app.use("/api/v1", tgmy.router);
   app.use("/api/v1", festival.router);
+  app.use("/api/v1", icoa.router);
   app.use("/api/v1", katha.router);
   app.use("/api/v1", createCareers(config, auth, intake));
   app.use("/api/v1", createIpLimits(auth));
@@ -232,13 +236,14 @@ export async function start() {
     socketTimeoutMS: config.MONGO_SOCKET_TIMEOUT_MS,
     maxPoolSize: config.MONGO_MAX_POOL_SIZE,
   });
-  await Promise.all([secureIndexes(), adminSearchIndexes(), agritechIndexes(), editorialIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(config.ADMIN_NOTIFICATION_TTL_DAYS), careerIndexes(), ipLimitIndexes(), ayushIndexes(), tgmyIndexes(), kathaIndexes(), festivalPaymentIndexes(), deliveryWebhookIndexes()]);
+  await Promise.all([secureIndexes(), adminSearchIndexes(), agritechIndexes(), editorialIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(config.ADMIN_NOTIFICATION_TTL_DAYS), careerIndexes(), ipLimitIndexes(), ayushIndexes(), tgmyIndexes(), kathaIndexes(), festivalPaymentIndexes(), icoaPaymentIndexes(), deliveryWebhookIndexes()]);
   if (config.BOE_NOTIFICATIONS_ENABLED) await boeDeliveryIndexes();
   if (config.IHEX_NOTIFICATIONS_ENABLED) await ihexDeliveryIndexes();
   if (config.PHWE_NOTIFICATIONS_ENABLED) await phweDeliveryIndexes();
   if (config.MBMA_NOTIFICATIONS_ENABLED) await mbmaDeliveryIndexes();
   if (config.NGTF_NOTIFICATIONS_ENABLED) await ngtFarmsDeliveryIndexes();
   if (config.ICA_NOTIFICATIONS_ENABLED) await icaDeliveryIndexes();
+  if (config.ANN_SEWA_NOTIFICATIONS_ENABLED) await annSewaDeliveryIndexes();
   if (config.SSBS_NOTIFICATIONS_ENABLED) await ssbsDeliveryIndexes();
   if (config.AG_NOTIFICATIONS_ENABLED) await agDeliveryIndexes();
   if (config.BDWE_NOTIFICATIONS_ENABLED) await bdweDeliveryIndexes();
@@ -260,6 +265,7 @@ export async function start() {
     startMbmaNotifications(config),
     startNgtFarmsNotifications(config),
     startIcaNotifications(config),
+    startAnnSewaNotifications(config),
     startSsbsNotifications(config),
     startAviralGangaNotifications(config),
     startBdweNotifications(config),

@@ -23,7 +23,7 @@ import { ip, limit } from "../rate.ts";
 import { HttpError, parse } from "../http.ts";
 import { audit, auditAny, database, type Staff, type SystemAuditContext } from "../store.ts";
 import { sendLetter } from "../mail.ts";
-import { alertTeam, sendWhatsApp } from "../whatsapp.ts";
+import { alertTeam } from "../whatsapp.ts";
 import { siteSettings } from "../siteSettings.ts";
 import { objectId, text } from "../validation.ts";
 import * as m from "./messages.ts";
@@ -113,7 +113,7 @@ async function toPerson(config: Config, row: Pick<Row, "email" | "mobile" | "kin
   }
   return deliver([
     ["Email to " + who, notifications.visitorEmail && row.email ? () => sendLetter(config, row.email, message.email, { purpose }) : false],
-    ["WhatsApp to " + who, notifications.visitorWhatsApp && row.mobile && whatsappAllowed ? () => message.email.templateVars ? sendManaged(config,row.mobile!,message.whatsapp,label,"wa.tgmy.visitor",message.email.templateVars) : sendWhatsApp(config, row.mobile!, message.whatsapp, label) : false],
+    ["WhatsApp to " + who, notifications.visitorWhatsApp && row.mobile && whatsappAllowed ? () => sendManaged(config,row.mobile!,message.whatsapp,label,"wa.tgmy.visitor",message.email.templateVars ?? { name: row.name, reference: row.reference },undefined,{ optedIn: row.data.whatsappOptIn === true }) : false],
   ]);
 }
 

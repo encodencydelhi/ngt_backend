@@ -1,0 +1,62 @@
+{
+  "host": {
+    "visitorWhatsAppId": "BKR-HST-VW",
+    "visitorWhatsApp": "Namo Gange Namaskar, {{adult_contact_name}}. Thank you for your interest in hosting a theme-based painting competition with Bachchon Ki Rangshala, an initiative of Namo Gange Trust. Your enquiry reference is {{reference}}. The programme team will review the proposal and contact the institution to discuss the theme, date and arrangements. For assistance: info@namogange.org. — Team Namo Gange Trust",
+    "visitorEmailId": "BKR-HST-VE",
+    "visitorEmailSubject": "Bachchon Ki Rangshala | Host a Painting Competition — {{reference}}",
+    "visitorEmail": "Dear {{adult_contact_name}},\n\nNamo Gange Namaskar. Thank you for your interest in hosting a theme-based painting competition through Bachchon Ki Rangshala. Your enquiry has been received.\n\nReference: {{reference}}\nEnquiry type: Host a Painting Competition\n\nThe programme team will review the proposal and contact the institution to discuss the theme, date and arrangements.\n\nPlease quote the reference when contacting our team.\n\nWarm regards,\nTeam Namo Gange Trust\ninfo@namogange.org",
+    "staffWhatsAppId": "BKR-HST-SW",
+    "staffWhatsApp": "New Bachchon Ki Rangshala enquiry: Host a Painting Competition. Ref: {{reference}}. Review and follow up on institution and proposed topic. Open secure record: {{secure_record_url}}. — NGT Programme Desk",
+    "staffEmailId": "BKR-HST-SE",
+    "staffEmailSubject": "New BKR enquiry | Host a Painting Competition | {{reference}}",
+    "staffEmail": "Dear Host coordination team,\n\nA new Bachchon Ki Rangshala enquiry has been saved.\nReference: {{reference}}\nEnquiry type: Host a Painting Competition\n\nReview the authenticated record, check the adult contact and consent, assign an owner, and follow up regarding institution and proposed topic. Record link: {{secure_record_url}}\n\nPlease update the enquiry status after follow-up.\nNGT Programme Desk"
+  },
+  "participation": {
+    "visitorWhatsAppId": "BKR-PAR-VW",
+    "visitorWhatsApp": "Namo Gange Namaskar, {{adult_contact_name}}. Thank you for your interest in student participation with Bachchon Ki Rangshala, an initiative of Namo Gange Trust. Your enquiry reference is {{reference}}. The team will share relevant participation opportunities and any competition-specific eligibility and guardian permission requirements. For assistance: info@namogange.org. — Team Namo Gange Trust",
+    "visitorEmailId": "BKR-PAR-VE",
+    "visitorEmailSubject": "Bachchon Ki Rangshala | Student Participation Enquiry — {{reference}}",
+    "visitorEmail": "Dear {{adult_contact_name}},\n\nNamo Gange Namaskar. Thank you for your interest in student participation through Bachchon Ki Rangshala. Your enquiry has been received.\n\nReference: {{reference}}\nEnquiry type: Student Participation Enquiry\n\nThe team will share relevant participation opportunities and any competition-specific eligibility and guardian permission requirements.\n\nPlease quote the reference when contacting our team.\n\nWarm regards,\nTeam Namo Gange Trust\ninfo@namogange.org",
+    "staffWhatsAppId": "BKR-PAR-SW",
+    "staffWhatsApp": "New Bachchon Ki Rangshala enquiry: Student Participation Enquiry. Ref: {{reference}}. Review and follow up on available competition and eligibility. Open secure record: {{secure_record_url}}. — NGT Programme Desk",
+    "staffEmailId": "BKR-PAR-SE",
+    "staffEmailSubject": "New BKR enquiry | Student Participation Enquiry | {{reference}}",
+    "staffEmail": "Dear Participation coordination team,\n\nA new Bachchon Ki Rangshala enquiry has been saved.\nReference: {{reference}}\nEnquiry type: Student Participation Enquiry\n\nReview the authenticated record, check the adult contact and consent, assign an owner, and follow up regarding available competition and eligibility. Record link: {{secure_record_url}}\n\nPlease update the enquiry status after follow-up.\nNGT Programme Desk"
+  },
+  "volunteer": {
+    "visitorWhatsAppId": "BKR-VOL-VW",
+    "visitorWhatsApp": "Namo Gange Namaskar, {{adult_contact_name}}. Thank you for your interest in volunteering for the initiative with Bachchon Ki Rangshala, an initiative of Namo Gange Trust. Your enquiry reference is {{reference}}. The team will review your interest and discuss suitable roles, safeguarding and event requirements. For assistance: info@namogange.org. — Team Namo Gange Trust",
+    "visitorEmailId": "BKR-VOL-VE",
+    "visitorEmailSubject": "Bachchon Ki Rangshala | Become a Volunteer — {{reference}}",
+    "visitorEmail": "Dear {{adult_contact_name}},\n\nNamo Gange Namaskar. Thank you for your interest in volunteering for the initiative through Bachchon Ki Rangshala. Your enquiry has been received.\n\nReference: {{reference}}\nEnquiry type: Become a Volunteer\n\nThe team will review your interest and discuss suitable roles, safeguarding and event requirements.\n\nPlease quote the reference when contacting our team.\n\nWarm regards,\nTeam Namo Gange Trust\ninfo@namogange.org",
+    "staffWhatsAppId": "BKR-VOL-SW",
+    "staffWhatsApp": "New Bachchon Ki Rangshala enquiry: Become a Volunteer. Ref: {{reference}}. Review and follow up on suitable adult volunteer role and safeguarding. Open secure record: {{secure_record_url}}. — NGT Programme Desk",
+    "staffEmailId": "BKR-VOL-SE",
+    "staffEmailSubject": "New BKR enquiry | Become a Volunteer | {{reference}}",
+    "staffEmail": "Dear Volunteer coordination team,\n\nA new Bachchon Ki Rangshala enquiry has been saved.\nReference: {{reference}}\nEnquiry type: Become a Volunteer\n\nReview the authenticated record, check the adult contact and consent, assign an owner, and follow up regarding suitable adult volunteer role and safeguarding. Record link: {{secure_record_url}}\n\nPlease update the enquiry status after follow-up.\nNGT Programme Desk"
+  },
+  "csr": {
+    "visitorWhatsAppId": "BKR-CSR-VW",
+    "visitorWhatsApp": "Namo Gange Namaskar, {{adult_contact_name}}. Thank you for your interest in a CSR or institutional partnership with Bachchon Ki Rangshala, an initiative of Namo Gange Trust. Your enquiry reference is {{reference}}. The partnerships team will contact you to discuss scope, permissions and proposed support. For assistance: info@namogange.org. — Team Namo Gange Trust",
+    "visitorEmailId": "BKR-CSR-VE",
+    "visitorEmailSubject": "Bachchon Ki Rangshala | CSR & Institutional Partnership — {{reference}}",
+    "visitorEmail": "Dear {{adult_contact_name}},\n\nNamo Gange Namaskar. Thank you for your interest in a CSR or institutional partnership through Bachchon Ki Rangshala. Your enquiry has been received.\n\nReference: {{reference}}\nEnquiry type: CSR & Institutional Partnership\n\nThe partnerships team will contact you to discuss scope, permissions and proposed support.\n\nPlease quote the reference when contacting our team.\n\nWarm regards,\nTeam Namo Gange Trust\ninfo@namogange.org",
+    "staffWhatsAppId": "BKR-CSR-SW",
+    "staffWhatsApp": "New Bachchon Ki Rangshala enquiry: CSR & Institutional Partnership. Ref: {{reference}}. Review and follow up on partnership scope and proposed support. Open secure record: {{secure_record_url}}. — NGT Programme Desk",
+    "staffEmailId": "BKR-CSR-SE",
+    "staffEmailSubject": "New BKR enquiry | CSR & Institutional Partnership | {{reference}}",
+    "staffEmail": "Dear CSR and partnerships team,\n\nA new Bachchon Ki Rangshala enquiry has been saved.\nReference: {{reference}}\nEnquiry type: CSR & Institutional Partnership\n\nReview the authenticated record, check the adult contact and consent, assign an owner, and follow up regarding partnership scope and proposed support. Record link: {{secure_record_url}}\n\nPlease update the enquiry status after follow-up.\nNGT Programme Desk"
+  },
+  "support": {
+    "visitorWhatsAppId": "BKR-DON-VW",
+    "visitorWhatsApp": "Namo Gange Namaskar, {{adult_contact_name}}. Thank you for your interest in supporting the initiative with Bachchon Ki Rangshala, an initiative of Namo Gange Trust. Your enquiry reference is {{reference}}. The team will share approved contribution options and applicable receipt information. This is not a payment confirmation. For assistance: info@namogange.org. — Team Namo Gange Trust",
+    "visitorEmailId": "BKR-DON-VE",
+    "visitorEmailSubject": "Bachchon Ki Rangshala | Support Bachchon Ki Rangshala — {{reference}}",
+    "visitorEmail": "Dear {{adult_contact_name}},\n\nNamo Gange Namaskar. Thank you for your interest in supporting the initiative through Bachchon Ki Rangshala. Your enquiry has been received.\n\nReference: {{reference}}\nEnquiry type: Support Bachchon Ki Rangshala\n\nThe team will share approved contribution options and applicable receipt information. This is not a payment confirmation.\n\nPlease quote the reference when contacting our team.\n\nWarm regards,\nTeam Namo Gange Trust\ninfo@namogange.org",
+    "staffWhatsAppId": "BKR-DON-SW",
+    "staffWhatsApp": "New Bachchon Ki Rangshala enquiry: Support Bachchon Ki Rangshala. Ref: {{reference}}. Review and follow up on approved contribution options. Open secure record: {{secure_record_url}}. — NGT Programme Desk",
+    "staffEmailId": "BKR-DON-SE",
+    "staffEmailSubject": "New BKR enquiry | Support Bachchon Ki Rangshala | {{reference}}",
+    "staffEmail": "Dear Support and donation enquiry team,\n\nA new Bachchon Ki Rangshala enquiry has been saved.\nReference: {{reference}}\nEnquiry type: Support Bachchon Ki Rangshala\n\nReview the authenticated record, check the adult contact and consent, assign an owner, and follow up regarding approved contribution options. Record link: {{secure_record_url}}\n\nPlease update the enquiry status after follow-up.\nNGT Programme Desk"
+  }
+}

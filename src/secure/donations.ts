@@ -260,7 +260,7 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     }
     if (channel === "donorWhatsApp") {
       if (!record.phone) return true;
-      return sendManaged(config,record.phone,donationVisitorWhatsApp(data, contactPhone(settings, config)),"donation:donor","wa.donation.receipt",donationVisitorLetter(data).templateVars!);
+      return sendManaged(config,record.phone,donationVisitorWhatsApp(data, contactPhone(settings, config)),"donation:donor","wa.donation.receipt",donationVisitorLetter(data).templateVars!,undefined,{ optedIn: record.whatsappOptIn === true });
     }
     const results = await Promise.all(config.ADMIN_WHATSAPP_NUMBERS.map(number => sendManaged(config,number,donationTeamWhatsApp(data, config.ADMIN_ORIGIN),"donation:team","wa.donation.team",donationTeamLetter(data,config.ADMIN_ORIGIN).templateVars!)));
     return results.every(Boolean);

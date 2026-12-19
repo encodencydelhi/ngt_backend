@@ -45,6 +45,7 @@ const schema = z.object({
   RAZORPAY_KEY_ID: optional,
   RAZORPAY_KEY_SECRET: optional,
   RAZORPAY_WEBHOOK_SECRET: optional,
+  ICOA_PAYMENTS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
   RAZORPAY_MONTHLY_COUNT: z.coerce.number().int().min(1).max(120).default(12),
   TURNSTILE_SECRET: optional,
   TURNSTILE_INVISIBLE_SECRET: optional,
@@ -86,6 +87,8 @@ const schema = z.object({
   // On by default like Aviral Ganga; mail still needs SMTP. The staff email falls back to FORM_NOTIFY_EMAIL.
   ICA_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("true").transform(value => value === "true"),
   ICA_STAFF_EMAIL: optional.pipe(z.email().optional()),
+  ANN_SEWA_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("true").transform(value => value === "true"),
+  ANN_SEWA_STAFF_EMAIL: optional.pipe(z.email().optional()),
   // Swachh & Swasth Bharat Sankalp: visitor acknowledgements and team alerts (src/secure/ssbsNotifications.ts). On by default
   // like ICA; mail still needs SMTP and WhatsApp needs OPUS_API_KEY. Team email falls back to FORM_NOTIFY_EMAIL, and the
   // team template in Admin → Message Templates can name its own recipients.
@@ -96,6 +99,10 @@ const schema = z.object({
   BDWE_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
   BDWE_STAFF_EMAIL: optional.pipe(z.email().optional()),
   BDWE_STAFF_WHATSAPP: optional.pipe(z.string().regex(/^\+[1-9]\d{7,14}$/).optional()),
+  // Bachchon Ki Rangshala mission enquiries (src/secure/bkrNotifications.ts); staff email falls back to FORM_NOTIFY_EMAIL
+  BKR_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
+  BKR_STAFF_EMAIL: optional.pipe(z.email().optional()),
+  BKR_STAFF_WHATSAPP: optional.pipe(z.string().regex(/^\+[1-9]\d{7,14}$/).optional()),
   AG_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("true").transform(value => value === "true"),
   AG_STAFF_EMAIL: optional.pipe(z.email().optional()),
   AG_STAFF_WHATSAPP: optional.pipe(z.string().regex(/^\+[1-9]\d{7,14}$/).optional()),

@@ -1,4 +1,5 @@
 import { log } from "./log.ts";
+import { messageTemplatesCollection } from "./messageTemplates/store.ts";
 // WhatsApp delivery through Opus (plain text), the same API Moksha Sewa and IHWE use.
 // Sending never throws: a WhatsApp failure must not fail the form, the payment or the caller.
 // The API key travels in the URL (that is how Opus takes it), so the URL is never logged.
@@ -21,6 +22,16 @@ export const whatsappConfigured = (config: Config) =>
   Boolean(config.OPUS_API_KEY || config.MEDIA360_API_KEY);
 
 export const media360Configured = (config: Config) => Boolean(config.MEDIA360_API_KEY);
+
+/** The last answer each provider gave this process (none until its first call since start), shown in Message Templates */
+export type ProviderHealth = { ok: boolean; at: string; reason: "invalid_key" | "rejected" | "unreachable" | null };
+const providerHealth: { opus?: ProviderHealth; media360?: ProviderHealth } = {};
+export const whatsappProviderHealth = () => ({ opus: providerHealth.opus ?? null, media360: providerHealth.media360 ?? null });
+function recordHealth(provider: "opus" | "media360", reason: ProviderHealth["reason"]) {
+  providerHealth[provider] = { ok: reason === null, at: new Date().toISOString(), reason };
+}
+/** A refused key, by HTTP status or by the provider's own message (Opus answers 200 with {"msg":"Invalid API Key"}) */
+const keyRefused = (status: number, message: unknown) => status === 401 || status === 403 || /invalid\s*api\s*key|unauthori[sz]ed/i.test(String(message ?? ""));
 
 /** Formats a phone string to Media360 E.164 format (+919876543210). */
 export function toE164WhatsAppNumber(phone: string) {
@@ -51,11 +62,14 @@ async function media360Request<T>(
     const data = (await response.json().catch(() => null)) as T | null;
     if (!response.ok) {
       log.warn({ event: "media360_http_error", label: options.label, httpStatus: response.status });
+      recordHealth("media360", keyRefused(response.status, null) ? "invalid_key" : "rejected");
       return { ok: false, status: response.status, data };
     }
+    recordHealth("media360", null);
     return { ok: true, status: response.status, data };
   } catch {
     log.warn({ event: "media360_unreachable", label: options.label });
+    recordHealth("media360", "unreachable");
     return { ok: false, status: 0, data: null };
   }
 }
@@ -79,6 +93,16 @@ export interface Media360TemplateRecord {
   id: string;
   name: string;
   status: string;
+  language?: string;
+  category?: string;
+  rejectedReason?: string;
+  rejectionReason?: string;
+}
+
+export async function resolveAppMedia360CampaignName(templateKey: string, defaultName: string): Promise<string | null> {
+  const doc = await messageTemplatesCollection().findOne({ _id: templateKey, channel: "whatsapp", deletedAt: null });
+  if (doc?.approvalStatus && doc.approvalStatus !== "approved") return null;
+  return doc?.campaignName || defaultName;
 }
 
 export async function listMedia360Templates(config: Config, label = "templates"): Promise<Media360TemplateRecord[]> {
@@ -120,7 +144,23 @@ export async function sendMedia360TemplateMessage(
     idempotencyKey: string;
   },
   label: string,
+  appTemplateKey?: string,
+  variableValues?: Record<string, string>,
 ): Promise<{ sent: boolean; retryable: boolean }> {
+  let parameters = payload.parameters;
+  if (appTemplateKey) {
+    const appTemplate = await messageTemplatesCollection().findOne({ _id: appTemplateKey, channel: "whatsapp", deletedAt: null });
+    if (appTemplate && appTemplate.approvalStatus !== "approved") return { sent: false, retryable: false };
+    if (appTemplate?.params?.length && variableValues) {
+      const mapped: Record<string, string> = {};
+      for (const [index, raw] of appTemplate.params.entries()) {
+        const value = raw.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_match, key: string) => variableValues[key] ?? "{{" + key + "}}");
+        if (!value.trim() || /\{\{\s*[a-zA-Z0-9_]+\s*\}\}/.test(value)) return { sent: false, retryable: false };
+        mapped[String(index + 1)] = value;
+      }
+      parameters = mapped;
+    }
+  }
   const to = toE164WhatsAppNumber(payload.to);
   if (!to) {
     log.warn({ event: "media360_invalid_number", label });
@@ -134,7 +174,7 @@ export async function sendMedia360TemplateMessage(
   }
   const res = await media360Request<{ id?: string; status?: string }>(config, "/whatsapp/messages", {
     method: "POST",
-    body: { ...payload, to },
+    body: { ...payload, parameters, to },
     label,
   });
   if (res.ok && res.data?.id) {
@@ -178,15 +218,20 @@ export async function sendWhatsApp(config: Config, phone: string, text: string, 
       // Opus answers with JSON; HTTP 200 with a status of false, failed, error or 0 still means nothing was sent.
       const status = String(data?.status ?? data?.Status ?? data?.success ?? "").toLowerCase();
       if (!response.ok || !data || ["false", "failed", "fail", "error", "0"].includes(status)) {
-        log.warn({ event: "whatsapp_not_sent", label, to: masked(number), httpStatus: response.status });
+        const refused = keyRefused(response.status, data?.msg ?? data?.message);
+        log.warn({ event: "whatsapp_not_sent", label, to: masked(number), httpStatus: response.status, ...(refused && { reason: "invalid_key" }) });
+        recordHealth("opus", refused ? "invalid_key" : "rejected");
         return false;
       }
       log.info({ event: "whatsapp_sent", label, to: masked(number) });
+      recordHealth("opus", null);
       return true;
     }
+    recordHealth("opus", "rejected");
     return false;
   } catch {
     log.warn({ event: "whatsapp_unreachable", label, to: masked(number) });
+    recordHealth("opus", "unreachable");
     return false;
   }
 }
@@ -198,5 +243,7 @@ export function alertTeam(config: Config, text: string, label: string) {
     log.info({ event: "whatsapp_team_skipped", label, reason: "ADMIN_WHATSAPP_NUMBERS is not set" });
     return;
   }
-  for (const number of numbers) void sendWhatsApp(config, number, text, label + ":team");
+  for (const number of numbers) void import("./messageTemplates/delivery.ts").then(({ sendManaged }) =>
+    sendManaged(config, number, text, label + ":team", "wa.admin.alert", { message: text }),
+  );
 }
