@@ -61,6 +61,13 @@ export const campusProgrammes = ["Workshops & Talks", "Awareness Campaigns", "Co
 const contactTopics = ["Volunteering", "Donations & Support", "CSR or partnerships", "Moksha Sewa / Last-rites assistance", "Media & Press", "General Enquiry"] as const;
 const awardsContactTopics = ["Award Nomination Enquiry", "Award Attendance Enquiry", "Award Sponsorship Enquiry",
   "Award Partnership Enquiry", "Award Media Enquiry", "Awards Archive Enquiry", "General Awards Enquiry"] as const;
+const bkrContactTopics = [
+  "Bachchon Ki Rangshala — Host a Competition",
+  "Bachchon Ki Rangshala — Student Participation",
+  "Bachchon Ki Rangshala — Volunteer",
+  "Bachchon Ki Rangshala — CSR Partnership",
+  "Bachchon Ki Rangshala — Support Initiative",
+] as const;
 const contactFields = { name, email, message: text(2, 2000) };
 const campusCommon = { email, city: text(2, 120), phone: mobile.optional(), details: optional(2000), consent: z.literal(true) };
 // Shrimad Bhagwat Katha (handoff "Form Fields"): phone numbers are 8–15 digits once spaces, dots, dashes and brackets are
@@ -78,6 +85,7 @@ export const kathaSupport = ["Volunteer Sewa", "Local Event Support", "Instituti
 const schemas = {
   contact: z.discriminatedUnion("enquiryType", [
     z.strictObject({ ...contactFields, enquiryType: z.enum(contactTopics), phone: mobile.optional(), consent: z.boolean().optional() }),
+    z.strictObject({ ...contactFields, enquiryType: z.enum(bkrContactTopics), phone: mobile, consent: z.boolean().optional() }),
     z.strictObject({
       message: contactFields.message,
       enquiryType: z.enum(awardsContactTopics),
@@ -356,12 +364,17 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       }
       // Cloudflare's replay detection can be eventually consistent. Claim a verified token once
       // across application instances before allowing any protected operation to continue.
-      try {
-        await database().collection<{ _id: string; expiresAt: Date }>("ngt_turnstile_tokens")
-          .insertOne({ _id: sha256(value), expiresAt: new Date(Date.now() + 10 * minute) });
-      } catch (error) {
-        if (duplicate(error)) throw new HttpError(400, "Form verification already used. Please verify again.");
-        throw error;
+      // Cloudflare's always-pass local testing key always returns the same dummy token, so allow
+      // repeated submissions in non-production environments when using that test token only.
+      const isTurnstileTestToken = config.NODE_ENV !== "production" && value === "XXXX.DUMMY.TOKEN.XXXX";
+      if (!isTurnstileTestToken) {
+        try {
+          await database().collection<{ _id: string; expiresAt: Date }>("ngt_turnstile_tokens")
+            .insertOne({ _id: sha256(value), expiresAt: new Date(Date.now() + 10 * minute) });
+        } catch (error) {
+          if (duplicate(error)) throw new HttpError(400, "Form verification already used. Please verify again.");
+          throw error;
+        }
       }
     } catch (error) {
       if (error instanceof HttpError) throw error;
@@ -1315,7 +1328,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   });
 
   const topicFor = (kind: Kind) => kind === "contact"
-    ? z.enum([...contactTopics, ...awardsContactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, ngtFarmsTopic, aviralGangaTopic, bdweTopic, icaTopic, ssbsTopic]).optional()
+    ? z.enum([...contactTopics, ...awardsContactTopics, ...bkrContactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, ngtFarmsTopic, aviralGangaTopic, bdweTopic, icaTopic, ssbsTopic]).optional()
     : z.never().optional();
 
   for (const kind of csrfActions) {

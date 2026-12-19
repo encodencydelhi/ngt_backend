@@ -9,8 +9,8 @@
     "primaryCtaLabel": "Host a Competition",
     "secondaryCtaLabel": "Participation Enquiry",
     "tertiaryCtaLabel": "CSR Partnership",
-    "image": "/missions/bachchon-ki-rangshala/hero.jpg",
-    "imageAlt": "Indian schoolgirls holding up a colourful Earth and environment painting inside a classroom",
+    "image": "/missions/bachchon-ki-rangshala/reference/hero.webp",
+    "imageAlt": "Schoolgirl holding a landscape painting in class",
     "items": [
       {
         "title": "Host a painting competition",
@@ -38,12 +38,12 @@
     "paragraph3": "Prizes and certificates encourage creativity, confidence and positive messages at home, on campus and in the community.",
     "ctaLabel": "Explore Our Themes",
     "ctaHref": "#themes",
-    "mainImage": "/missions/bachchon-ki-rangshala/water-awareness.jpg",
+    "mainImage": "/missions/bachchon-ki-rangshala/reference/water-awareness.webp",
     "mainImageAlt": "Teacher presenting water conservation artwork in classroom",
-    "leftImage": "/missions/bachchon-ki-rangshala/nature-group.jpg",
-    "leftImageAlt": "Students painting nature and rivers together",
-    "rightImage": "/missions/bachchon-ki-rangshala/learning-girl.jpg",
-    "rightImageAlt": "Student smiling proudly with her Earth conservation painting"
+    "leftImage": "/missions/bachchon-ki-rangshala/reference/learning-girl.webp",
+    "leftImageAlt": "Student presenting her landscape painting",
+    "rightImage": "/missions/bachchon-ki-rangshala/reference/nature-group.webp",
+    "rightImageAlt": "Students painting nature and rivers together"
   },
   "purpose": {
     "isActive": true,
@@ -54,19 +54,19 @@
       {
         "title": "Our Vision",
         "description": "Build a socially conscious generation that values holistic health, nature, Indian culture, gender equality and compassion. Encourage students to practise these values in everyday life.",
-        "image": "/missions/bachchon-ki-rangshala/women-equality.jpg",
+        "image": "/missions/bachchon-ki-rangshala/reference/women-equality.webp",
         "imageAlt": "Schoolchildren displaying awareness paintings on equality, compassion and yoga"
       },
       {
         "title": "Our Mission",
         "description": "Bring Namo Gange Trust’s five missions into schools and colleges through themed painting contests, relatable discussions and creative expression.",
-        "image": "/missions/bachchon-ki-rangshala/nature-group.jpg",
+        "image": "/missions/bachchon-ki-rangshala/reference/nature-group.webp",
         "imageAlt": "Students collaborating on vibrant nature and river paintings at school desks"
       },
       {
         "title": "Our Commitment",
         "description": "Recognise originality with prizes and certificates. Ensure inclusive, age-appropriate participation, safe supervision and responsible use of students’ artwork.",
-        "image": "/missions/bachchon-ki-rangshala/awards-certificates.jpg",
+        "image": "/missions/bachchon-ki-rangshala/reference/awards-certificates.webp",
         "imageAlt": "Teacher presenting appreciation certificates to smiling schoolgirls"
       }
     ]
@@ -76,11 +76,11 @@
     "eyebrow": "SOCIAL AWARENESS THROUGH ART",
     "heading": "Every painting has a purpose.",
     "ctaLabel": "Invite the Programme",
-    "mainImage": "/missions/bachchon-ki-rangshala/water-awareness.jpg",
+    "mainImage": "/missions/bachchon-ki-rangshala/reference/water-awareness.webp",
     "mainImageAlt": "Students listening during water awareness painting session",
-    "leftImage": "/missions/bachchon-ki-rangshala/health-yoga.jpg",
+    "leftImage": "/missions/bachchon-ki-rangshala/reference/health-yoga.webp",
     "leftImageAlt": "Students painting yoga poses and healthy habits",
-    "rightImage": "/missions/bachchon-ki-rangshala/moksha-elders.jpg",
+    "rightImage": "/missions/bachchon-ki-rangshala/reference/moksha-elders.webp",
     "rightImageAlt": "Boy painting care and respect for elders",
     "items": [
       { "text": "Introduce the chosen mission through an age-appropriate session, connecting it with choices at home, on campus and in the community." },
@@ -99,31 +99,31 @@
       {
         "title": "Health & Holistic Wellness",
         "description": "Yoga, Ayurveda awareness, hygiene, exercise and healthy habits. Topics: Healthy Habits, Healthy Bharat; Yoga for a Balanced Life; Say No to Substance Misuse.",
-        "image": "/missions/bachchon-ki-rangshala/health-yoga.jpg",
+        "image": "/missions/bachchon-ki-rangshala/reference/health-yoga.webp",
         "imageAlt": "Students painting yoga poses and healthy lifestyle icons"
       },
       {
         "title": "Nature & Environment",
         "description": "River and water conservation, cleanliness, waste reduction, biodiversity and plantation. Topics: Save Ganga; Every Drop Counts; A Greener Campus.",
-        "image": "/missions/bachchon-ki-rangshala/nature-group.jpg",
+        "image": "/missions/bachchon-ki-rangshala/reference/nature-group.webp",
         "imageAlt": "Students painting green hills, rivers and trees together"
       },
       {
         "title": "Kala & Sanskriti",
         "description": "Indian folk and tribal arts, crafts, dance, theatre and living heritage. Topics: Colours of Indian Culture; Preserve Our Heritage; Unity in Diversity.",
-        "image": "/missions/bachchon-ki-rangshala/kala-college.jpg",
+        "image": "/missions/bachchon-ki-rangshala/reference/kala-college.webp",
         "imageAlt": "College students creating traditional Indian folk and peacock artworks"
       },
       {
         "title": "Women Empowerment",
         "description": "Girls’ education, equal opportunities, respect, safety and dignity. Topics: Meri Beti Mera Abhimaan; Educate Every Girl; Equal Dreams, Equal Opportunities.",
-        "image": "/missions/bachchon-ki-rangshala/women-equality.jpg",
+        "image": "/missions/bachchon-ki-rangshala/reference/women-equality.webp",
         "imageAlt": "Students displaying framed paintings on education and equality"
       },
       {
         "title": "Moksha Sewa & Human Values",
         "description": "Compassion, dignity, respect for elders, helping people in need and sewa. Topics: Humanity First; Respect Our Elders; The Joy of Sewa.",
-        "image": "/missions/bachchon-ki-rangshala/moksha-elders.jpg",
+        "image": "/missions/bachchon-ki-rangshala/reference/moksha-elders.webp",
         "imageAlt": "Student painting a compassionate scene caring for an elderly grandmother"
       }
     ]
@@ -139,43 +139,43 @@
         "num": "01",
         "title": "Connect with institutions",
         "description": "An authorised school or college coordinator proposes a venue, participant group and dates.",
-        "image": "/missions/bachchon-ki-rangshala/kala-college.jpg",
-        "imageAlt": "Students gathered around an art workshop table"
+        "image": "/missions/bachchon-ki-rangshala/reference/mentor-guidance.webp",
+        "imageAlt": "Mentors helping students paint at school"
       },
       {
         "num": "02",
         "title": "Select a topic",
         "description": "NGT and the host agree on the theme, age group, format and rules.",
-        "image": "/missions/bachchon-ki-rangshala/water-awareness.jpg",
+        "image": "/missions/bachchon-ki-rangshala/reference/water-awareness.webp",
         "imageAlt": "Teacher presenting water conservation artwork to students"
       },
       {
         "num": "03",
         "title": "Build awareness",
         "description": "Facilitators explain the social message through real-life examples and discussion.",
-        "image": "/missions/bachchon-ki-rangshala/health-yoga.jpg",
+        "image": "/missions/bachchon-ki-rangshala/reference/health-yoga.webp",
         "imageAlt": "Paintings illustrating holistic wellness and healthy habits"
       },
       {
         "num": "04",
         "title": "Create original artwork",
         "description": "Students create original artwork within the agreed theme, materials and time limit.",
-        "image": "/missions/bachchon-ki-rangshala/nature-group.jpg",
-        "imageAlt": "Students painting original nature compositions at classroom desks"
+        "image": "/missions/bachchon-ki-rangshala/reference/kala-college.webp",
+        "imageAlt": "Students creating traditional folk paintings"
       },
       {
         "num": "05",
         "title": "Review and recognise",
         "description": "The team evaluates entries against announced criteria and arranges recognition.",
-        "image": "/missions/bachchon-ki-rangshala/awards-certificates.jpg",
+        "image": "/missions/bachchon-ki-rangshala/reference/awards-certificates.webp",
         "imageAlt": "Teacher awarding certificates to participating students"
       },
       {
         "num": "06",
         "title": "Inspire and share",
         "description": "Recognise participants and share selected artwork with appropriate consent.",
-        "image": "/missions/bachchon-ki-rangshala/learning-girl.jpg",
-        "imageAlt": "Student proudly holding her Earth conservation painting"
+        "image": "/missions/bachchon-ki-rangshala/reference/learning-girl.webp",
+        "imageAlt": "Student proudly presenting her landscape painting"
       }
     ]
   },
@@ -190,9 +190,9 @@
         "description": "Schools introduce values through relatable topics such as clean water, respect and healthy habits. Teachers coordinate age groups, materials, supervision and guardian permissions. Students can also explain the message behind their paintings.",
         "ctaLabel": "Invite NGT to a School",
         "iamPreset": "School Teacher / Coordinator",
-        "leftImage": "/missions/bachchon-ki-rangshala/water-awareness.jpg",
+        "leftImage": "/missions/bachchon-ki-rangshala/reference/water-awareness.webp",
         "leftImageAlt": "Teacher introducing water conservation painting in school",
-        "rightImage": "/missions/bachchon-ki-rangshala/nature-group.jpg",
+        "rightImage": "/missions/bachchon-ki-rangshala/reference/nature-group.webp",
         "rightImageAlt": "School students collaborating on nature art"
       },
       {
@@ -200,10 +200,10 @@
         "description": "Colleges encourage young adults to explore social challenges and propose creative solutions. Faculty and campus clubs coordinate events, discussions and responsible sharing. Students can help carry the message beyond the campus.",
         "ctaLabel": "Invite NGT to a College",
         "iamPreset": "College Faculty / Club Representative",
-        "leftImage": "/missions/bachchon-ki-rangshala/kala-college.jpg",
+        "leftImage": "/missions/bachchon-ki-rangshala/reference/kala-college.webp",
         "leftImageAlt": "College students painting traditional folk motifs",
-        "rightImage": "/missions/bachchon-ki-rangshala/mentor-guidance.jpg",
-        "rightImageAlt": "Mentor guiding students during an art session"
+        "rightImage": "/missions/bachchon-ki-rangshala/reference/college-session.webp",
+        "rightImageAlt": "College students drawing during a painting competition"
       }
     ]
   },
@@ -213,9 +213,9 @@
     "heading": "Every student deserves a fair opportunity.",
     "description": "Follow the announced theme, age group, materials and time limits. Create original, respectful artwork. Judging may consider relevance, originality, clarity and creative expression. Award categories are event-specific. For minors, coordinate through an authorised adult or institution.",
     "ctaLabel": "Participation Enquiry",
-    "leftImage": "/missions/bachchon-ki-rangshala/nature-group.jpg",
+    "leftImage": "/missions/bachchon-ki-rangshala/reference/nature-group.webp",
     "leftImageAlt": "Students creating original paintings during competition",
-    "rightImage": "/missions/bachchon-ki-rangshala/health-yoga.jpg",
+    "rightImage": "/missions/bachchon-ki-rangshala/reference/health-yoga.webp",
     "rightImageAlt": "Healthy lifestyle and yoga theme artwork"
   },
   "awards": {
@@ -226,12 +226,12 @@
     "paragraph2": "The organising team announces awards, certificates and judging criteria. Evaluation may consider relevance, originality, clarity and creative expression. Details will be shared for each competition.",
     "paragraph3": "With consent, recognised artwork may be exhibited or shared in awareness campaigns. Learning and encouragement matter more than winning.",
     "ctaLabel": "Support Awards & Certificates",
-    "mainImage": "/missions/bachchon-ki-rangshala/awards-certificates.jpg",
+    "mainImage": "/missions/bachchon-ki-rangshala/reference/awards-certificates.webp",
     "mainImageAlt": "Teacher handing certificates to happy schoolgirls",
-    "leftImage": "/missions/bachchon-ki-rangshala/women-equality.jpg",
-    "leftImageAlt": "Three schoolchildren holding framed certificates and paintings",
-    "rightImage": "/missions/bachchon-ki-rangshala/learning-girl.jpg",
-    "rightImageAlt": "Smiling student holding her completed artwork"
+    "leftImage": "/missions/bachchon-ki-rangshala/reference/women-equality.webp",
+    "leftImageAlt": "Schoolchildren presenting their artwork",
+    "rightImage": "/missions/bachchon-ki-rangshala/reference/winners.webp",
+    "rightImageAlt": "Students holding certificates and artwork beside their teacher"
   },
   "upcoming": {
     "isActive": true,
@@ -242,11 +242,11 @@
     "paragraph3": "The programme team reviews enquiries. An enquiry does not confirm a seat or event booking.",
     "primaryCtaLabel": "Participation Enquiry",
     "secondaryCtaLabel": "Host a Competition",
-    "mainImage": "/missions/bachchon-ki-rangshala/kala-college.jpg",
+    "mainImage": "/missions/bachchon-ki-rangshala/reference/kala-college.webp",
     "mainImageAlt": "College students painting folk motifs during competition",
-    "leftImage": "/missions/bachchon-ki-rangshala/learning-girl.jpg",
+    "leftImage": "/missions/bachchon-ki-rangshala/reference/learning-girl.webp",
     "leftImageAlt": "Student presenting her completed painting",
-    "rightImage": "/missions/bachchon-ki-rangshala/mentor-guidance.jpg",
+    "rightImage": "/missions/bachchon-ki-rangshala/reference/mentoring.webp",
     "rightImageAlt": "Mentor encouraging young artists in classroom"
   },
   "impact": {
@@ -258,25 +258,25 @@
       {
         "title": "Social awareness",
         "description": "Students connect social issues with everyday choices and express their understanding through original artwork and discussion.",
-        "image": "/missions/bachchon-ki-rangshala/nature-group.jpg",
+        "image": "/missions/bachchon-ki-rangshala/reference/nature-group.webp",
         "imageAlt": "Schoolchildren painting environmental themes together"
       },
       {
         "title": "Student confidence",
         "description": "Participants develop confidence, exchange perspectives and receive encouragement through prizes and certificates.",
-        "image": "/missions/bachchon-ki-rangshala/learning-girl.jpg",
-        "imageAlt": "Smiling student displaying her Earth conservation painting"
+        "image": "/missions/bachchon-ki-rangshala/reference/learning-girl.webp",
+        "imageAlt": "Student holding a landscape painting"
       },
       {
         "title": "Institutional engagement",
         "description": "Teachers and institutions extend awareness through classroom dialogue, approved artwork exhibitions and follow-up activities.",
-        "image": "/missions/bachchon-ki-rangshala/mentor-guidance.jpg",
+        "image": "/missions/bachchon-ki-rangshala/reference/mentor-guidance.webp",
         "imageAlt": "Teacher mentoring school students in classroom"
       },
       {
         "title": "Community action",
         "description": "Artwork and stories shared with permission can inspire positive action among families and communities.",
-        "image": "/missions/bachchon-ki-rangshala/moksha-elders.jpg",
+        "image": "/missions/bachchon-ki-rangshala/reference/moksha-elders.webp",
         "imageAlt": "Boy painting care and respect for elders"
       }
     ]
@@ -291,21 +291,21 @@
         "id": "learning-through-painting",
         "title": "Learning through painting",
         "description": "Students translate social issues into colour, shape and original expression.",
-        "image": "/missions/bachchon-ki-rangshala/learning-girl.jpg",
+        "image": "/missions/bachchon-ki-rangshala/reference/learning-preview.webp",
         "imageAlt": "Schoolgirl smiling proudly with her Earth and nature painting"
       },
       {
         "id": "celebrating-young-artists",
         "title": "Celebrating young artists",
         "description": "Recognition encourages young artists to explore meaningful social messages.",
-        "image": "/missions/bachchon-ki-rangshala/women-equality.jpg",
+        "image": "/missions/bachchon-ki-rangshala/reference/artists-preview.webp",
         "imageAlt": "Three young students holding appreciation certificates and paintings"
       },
       {
         "id": "art-with-a-social-message",
         "title": "Art with a social message",
         "description": "Artwork reflects conservation, culture, equality, healthy habits and respect.",
-        "image": "/missions/bachchon-ki-rangshala/art-collage.jpg",
+        "image": "/missions/bachchon-ki-rangshala/reference/art-collage.webp",
         "imageAlt": "Board displaying framed student paintings covering social awareness themes"
       }
     ]
@@ -315,11 +315,11 @@
     "eyebrow": "VOLUNTEER WITH US",
     "heading": "Your time can make a difference.",
     "ctaLabel": "Become a Volunteer",
-    "mainImage": "/missions/bachchon-ki-rangshala/mentor-guidance.jpg",
+    "mainImage": "/missions/bachchon-ki-rangshala/reference/mentor-guidance.webp",
     "mainImageAlt": "Volunteer mentor assisting schoolchildren painting",
-    "leftImage": "/missions/bachchon-ki-rangshala/water-awareness.jpg",
+    "leftImage": "/missions/bachchon-ki-rangshala/reference/water-awareness.webp",
     "leftImageAlt": "Facilitator leading water awareness session",
-    "rightImage": "/missions/bachchon-ki-rangshala/awards-certificates.jpg",
+    "rightImage": "/missions/bachchon-ki-rangshala/reference/awards-certificates.webp",
     "rightImageAlt": "Teacher presenting student participation certificates",
     "items": [
       { "text": "Competition coordination: assist with schedules, materials, participant flow and approved arrangements." },
@@ -339,9 +339,9 @@
         "description": "Partner with NGT to sponsor themed contests, awareness kits, materials, awards and approved documentation. Agree on scope, participants, safeguarding and reporting. Both partners agree on implementation responsibilities.",
         "ctaLabel": "CSR Partnership",
         "form": "csr",
-        "leftImage": "/missions/bachchon-ki-rangshala/mentor-guidance.jpg",
+        "leftImage": "/missions/bachchon-ki-rangshala/reference/mentor-guidance.webp",
         "leftImageAlt": "Mentor helping schoolgirls paint",
-        "rightImage": "/missions/bachchon-ki-rangshala/kala-college.jpg",
+        "rightImage": "/missions/bachchon-ki-rangshala/reference/kala-college.webp",
         "rightImageAlt": "College students creating traditional art"
       },
       {
@@ -349,10 +349,10 @@
         "description": "Support art supplies, certificates, prizes, awareness materials or coordination. The Trust will discuss suitable contributions and documentation.",
         "ctaLabel": "Support the Initiative",
         "form": "support",
-        "leftImage": "/missions/bachchon-ki-rangshala/awards-certificates.jpg",
+        "leftImage": "/missions/bachchon-ki-rangshala/reference/awards-certificates.webp",
         "leftImageAlt": "Teacher presenting certificates to students",
-        "rightImage": "/missions/bachchon-ki-rangshala/women-equality.jpg",
-        "rightImageAlt": "Students holding framed awards and artwork"
+        "rightImage": "/missions/bachchon-ki-rangshala/reference/learning-girl.webp",
+        "rightImageAlt": "Schoolgirl displaying her landscape painting"
       }
     ]
   },
@@ -363,11 +363,11 @@
     "subtitle": "Learn how schools, students, volunteers and partners can take part.",
     "primaryCtaLabel": "Host a Competition",
     "secondaryCtaLabel": "Participation Enquiry",
-    "mainImage": "/missions/bachchon-ki-rangshala/health-yoga.jpg",
+    "mainImage": "/missions/bachchon-ki-rangshala/reference/health-yoga.webp",
     "mainImageAlt": "Students painting yoga and wellness themes",
-    "topImage": "/missions/bachchon-ki-rangshala/women-equality.jpg",
-    "topImageAlt": "Students holding framed appreciation certificates",
-    "bottomImage": "/missions/bachchon-ki-rangshala/moksha-elders.jpg",
+    "topImage": "/missions/bachchon-ki-rangshala/reference/women-equality.webp",
+    "topImageAlt": "Children holding paintings about equality and wellness",
+    "bottomImage": "/missions/bachchon-ki-rangshala/reference/moksha-elders.webp",
     "bottomImageAlt": "Boy painting compassion for elders",
     "items": [
       {
