@@ -115,7 +115,7 @@ export async function publicFeed(limit = 120) {
 
 /* ───────────── admin: items ───────────── */
 
-export async function listPosts(q: { status?: string; kind?: string; section?: string; origin?: string; search?: string; duplicates?: boolean; noPicture?: boolean; page?: number; limit?: number }) {
+export async function listPosts(q: { id?: string; status?: string; kind?: string; section?: string; origin?: string; search?: string; duplicates?: boolean; noPicture?: boolean; page?: number; limit?: number }) {
   const settings = await readFeedSettings();
   const posts = await readPosts();
   // the same story twice: each repeat points to the item kept (hidden ones are left out: already dealt with)
@@ -144,6 +144,7 @@ export async function listPosts(q: { status?: string; kind?: string; section?: s
   }
   const needle = q.search?.trim().toLowerCase();
   const filtered = inScreen
+    .filter(p => !q.id || String(p._id) === q.id)
     .filter((p) => !q.duplicates || p.duplicateOf)
     .filter((p) => !q.noPicture || noPicture(p))
     .filter((p) => !needle || `${p.title} ${p.rawTitle ?? ""} ${p.sourceName ?? ""} ${p.url}`.toLowerCase().includes(needle))

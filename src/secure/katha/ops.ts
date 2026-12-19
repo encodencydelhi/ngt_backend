@@ -1,3 +1,4 @@
+import { sendManaged } from "../messageTemplates/delivery.ts";
 import { log } from "../log.ts";
 // Shrimad Bhagwat Katha after the website forms (handoff "Bhagwat Katha-Developer Handoff.xlsx", tabs "Form Fields" and
 // "Popup Flows"; message wording in ./messages.ts).
@@ -61,9 +62,13 @@ async function toVisitor(config: Config, row: Row, message: m.Message, label: st
   const channel = str(row.data.channel);
   const byEmail = row.kind === "kathaUpdate" ? channel === "Email" : true;
   const byWhatsApp = row.kind === "kathaUpdate" ? channel === "WhatsApp" : true;
+  if (label === "katha:" + row.kind) {
+    message.email.templateKey = "website.katha.visitor";
+    message.email.templateVars = {name:row.name,reference:row.reference};
+  }
   return deliver([
     ["Email to visitor", notifications.visitorEmail && byEmail && row.email ? () => sendLetter(config, row.email, message.email) : false],
-    ["WhatsApp to visitor", notifications.visitorWhatsApp && byWhatsApp && row.mobile ? () => sendWhatsApp(config, row.mobile!, message.whatsapp, label) : false],
+    ["WhatsApp to visitor", notifications.visitorWhatsApp && byWhatsApp && row.mobile ? () => message.email.templateVars ? sendManaged(config,row.mobile!,message.whatsapp,label,"wa.katha.visitor",message.email.templateVars) : sendWhatsApp(config, row.mobile!, message.whatsapp, label) : false],
   ]);
 }
 

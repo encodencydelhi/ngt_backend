@@ -1,0 +1,102 @@
+{
+  "volunteer": {
+    "title": "Become a Campaign Volunteer",
+    "intro": "Tell us how you would like to contribute. The Trust can review your interest and coordinate suitable opportunities.",
+    "prefix": "VOL",
+    "queue": "Volunteer coordination",
+    "submitLabel": "Submit Enquiry",
+    "consent": "contact",
+    "formScreen": "17",
+    "confirmScreen": "18",
+    "fields": [
+      { "key": "name", "label": "Full name", "control": "text", "required": true },
+      { "key": "phone", "label": "Mobile number", "control": "tel", "required": true },
+      { "key": "email", "label": "Email address", "control": "email", "required": true },
+      { "key": "city", "label": "City / State", "control": "text", "required": true },
+      { "key": "interest", "label": "Volunteering interest", "control": "select", "required": true,
+        "options": ["Park & green development", "Plantation & tree care", "Riverbank cleaning & plantation", "Pond cleaning", "Awareness camps & seminars", "School painting contests", "Nukkad Natak & short films", "Digital media / Main Hoon Mali", "Community coordination"] },
+      { "key": "availability", "label": "Availability", "control": "select", "required": true,
+        "options": ["Weekdays", "Weekends", "Flexible"] },
+      { "key": "note", "label": "Relevant skills / message", "control": "textarea", "required": false }
+    ]
+  },
+  "activity": {
+    "title": "Propose a Community Activity",
+    "intro": "Share your school, resident group or organisation’s proposed activity for review.",
+    "prefix": "ACT",
+    "queue": "Community activities",
+    "submitLabel": "Submit Enquiry",
+    "consent": "contact",
+    "formScreen": "19",
+    "confirmScreen": "20",
+    "fields": [
+      { "key": "name", "label": "Contact person", "control": "text", "required": true },
+      { "key": "organisation", "label": "Organisation / group name", "control": "text", "required": true },
+      { "key": "email", "label": "Email address", "control": "email", "required": true },
+      { "key": "phone", "label": "Mobile number", "control": "tel", "required": true },
+      { "key": "city", "label": "Proposed location / city", "control": "text", "required": true },
+      { "key": "type", "label": "Activity type", "control": "select", "required": true,
+        "options": ["Park development", "Plantation", "Riverbank cleaning & plantation", "Pond cleaning", "Green development", "Awareness camp", "School painting contest", "Seminar", "Nukkad Natak", "Short film", "Digital media campaign / Main Hoon Mali", "Other"] },
+      { "key": "date", "label": "Preferred date", "control": "date", "required": false },
+      { "key": "participants", "label": "Estimated participants", "control": "number", "required": false },
+      { "key": "note", "label": "Activity details", "control": "textarea", "required": true }
+    ]
+  },
+  "csr": {
+    "title": "CSR & Partnership Enquiry",
+    "intro": "Tell us about your organisation and the kind of collaboration you wish to explore.",
+    "prefix": "CSR",
+    "queue": "CSR & partnerships",
+    "submitLabel": "Submit Enquiry",
+    "consent": "contact",
+    "formScreen": "21",
+    "confirmScreen": "22",
+    "fields": [
+      { "key": "name", "label": "Contact person", "control": "text", "required": true },
+      { "key": "organisation", "label": "Organisation name", "control": "text", "required": true },
+      { "key": "role", "label": "Designation", "control": "text", "required": true },
+      { "key": "phone", "label": "Mobile number", "control": "tel", "required": true },
+      { "key": "email", "label": "Official email", "control": "email", "required": true },
+      { "key": "city", "label": "City / State", "control": "text", "required": true },
+      { "key": "interest", "label": "Partnership interest", "control": "select", "required": true,
+        "options": ["Park & green development", "Plantation & tree care", "Riverbank cleaning & plantation", "Pond cleaning", "Awareness campaigns", "Employee volunteering", "Other"] },
+      { "key": "note", "label": "Proposed scope / message", "control": "textarea", "required": true }
+    ]
+  },
+  "donation": {
+    "title": "Campaign Donation Interest",
+    "intro": "Register your interest in supporting this campaign. This is not a payment or donation receipt.",
+    "prefix": "DON",
+    "queue": "Donation interest",
+    "submitLabel": "Submit Donation Interest",
+    "consent": "contact",
+    "formScreen": "23",
+    "confirmScreen": "24",
+    "fields": [
+      { "key": "name", "label": "Full name", "control": "text", "required": true },
+      { "key": "phone", "label": "Mobile number", "control": "tel", "required": true },
+      { "key": "email", "label": "Email address", "control": "email", "required": true },
+      { "key": "city", "label": "City / State", "control": "text", "required": false },
+      { "key": "amount", "label": "Intended amount (INR)", "control": "number", "required": true },
+      { "key": "pan", "label": "PAN", "control": "pan", "required": false },
+      { "key": "note", "label": "Message (optional)", "control": "textarea", "required": false }
+    ]
+  },
+  "pledge": {
+    "title": "Take the Green Sankalp",
+    "intro": "Choose your commitment to protect nature. For Main Hoon Mali, pledge to plant a sapling at home on your birthday and care for it for one full year.",
+    "prefix": "PLG",
+    "queue": "Green Sankalp",
+    "submitLabel": "Submit Sankalp",
+    "consent": "pledge",
+    "formScreen": "25",
+    "confirmScreen": "26",
+    "fields": [
+      { "key": "name", "label": "Full name", "control": "text", "required": true },
+      { "key": "city", "label": "City / State", "control": "text", "required": true },
+      { "key": "email", "label": "Email address", "control": "email", "required": false },
+      { "key": "commitment", "label": "Choose your Sankalp", "control": "select", "required": true,
+        "options": ["General Green Sankalp", "Main Hoon Mali: Birthday Plantation"] }
+    ]
+  }
+}

@@ -18,6 +18,8 @@ export interface StaffInvite { name: string; email: string; employeeId: string; 
 
 export function staffInviteLetter(data: StaffInvite, adminOrigin: string): Letter {
   return {
+    templateKey: "admin.staff.invite",
+    templateVars: { name: data.name, email: data.email, employeeId: data.employeeId, roleName: data.roleName, code: data.code, validity: validity(data.hours) },
     subject: "Your Namo Gange Trust admin account is ready",
     spec: {
       title: "Admin account invitation | Namo Gange Trust",
@@ -56,6 +58,8 @@ export function staffInviteLetter(data: StaffInvite, adminOrigin: string): Lette
 
 export function staffResetLetter(name: string, code: string, minutes: number, adminOrigin: string, email?: string): Letter {
   return {
+    templateKey: "admin.staff.reset",
+    templateVars: { name, code, minutes: String(minutes), email: email ?? "" },
     subject: "Reset your Namo Gange Trust admin password",
     spec: {
       title: "Password reset | Namo Gange Trust",
@@ -78,6 +82,8 @@ export function staffResetLetter(name: string, code: string, minutes: number, ad
 
 export function staffEnrollmentLetter(name: string, code: string, adminOrigin: string): Letter {
   return {
+    templateKey: "admin.staff.enroll",
+    templateVars: { name, code },
     subject: "Your authenticator enrollment code",
     spec: {
       title: "Authenticator enrollment | Namo Gange Trust",
@@ -95,6 +101,8 @@ export function staffEnrollmentLetter(name: string, code: string, adminOrigin: s
 
 export function staffTotpResetLetter(name: string, adminOrigin: string): Letter {
   return {
+    templateKey: "admin.staff.totp.reset",
+    templateVars: { name },
     subject: "Your authenticator was reset",
     spec: {
       title: "Authenticator reset | Namo Gange Trust",
@@ -113,6 +121,8 @@ export function staffTotpResetLetter(name: string, adminOrigin: string): Letter 
 export function staffSecurityAlertLetter(name: string, kind: "enrolled" | "new-device", adminOrigin: string): Letter {
   const enrolled = kind === "enrolled";
   return {
+    templateKey: "admin.staff.security.alert",
+    templateVars: { name, event: enrolled ? "Authenticator enrolled" : "New device sign-in" },
     subject: enrolled ? "Authenticator set up on your admin account" : "New device signed in to your admin account",
     spec: {
       title: "Security notice | Namo Gange Trust",

@@ -20,11 +20,14 @@ import { ihexDeliveryIndexes, startIhexNotifications } from "./src/secure/ihexNo
 import { phweDeliveryIndexes, startPhweNotifications } from "./src/secure/phweNotifications.ts";
 import { mbmaDeliveryIndexes, startMbmaNotifications } from "./src/secure/mbmaNotifications.ts";
 import { ngtFarmsDeliveryIndexes, startNgtFarmsNotifications } from "./src/secure/ngtFarmsNotifications.ts";
+import { icaDeliveryIndexes, startIcaNotifications } from "./src/secure/icaNotifications.ts";
+import { ssbsDeliveryIndexes, startSsbsNotifications } from "./src/secure/ssbsNotifications.ts";
 import { agDeliveryIndexes, startAviralGangaNotifications } from "./src/secure/aviralGangaNotifications.ts";
 import { bdweDeliveryIndexes, startBdweNotifications } from "./src/secure/bdweNotifications.ts";
 import { createIhweIntake } from "./src/secure/ihweIntake.ts";
 import { createForms, formIndexes, turnstileSelfCheck } from "./src/secure/forms.ts";
 import { createEventTemplateRoutes } from "./src/secure/eventTemplateRoutes.ts";
+import { createMessageTemplateRoutes } from "./src/secure/messageTemplates.ts";
 import { createDonations, donationIndexes } from "./src/secure/donations.ts";
 import { createAuth } from "./src/secure/auth.ts";
 import { createStaffRouter } from "./src/secure/staff.ts";
@@ -34,6 +37,7 @@ import { careerIndexes } from "./src/secure/careers/store.ts";
 import { createIpLimits, ipBlockGuard, ipLimitIndexes } from "./src/secure/ipLimits.ts";
 import { createMedia } from "./src/secure/media/routes.ts";
 import { createNotifications, notificationIndexes } from "./src/secure/notifications.ts";
+import { createAdminSearch, adminSearchIndexes } from "./src/secure/adminSearch.ts";
 import { mediaIndexes, warmPosts } from "./src/secure/media/store.ts";
 import { startMediaFeedSchedule } from "./src/secure/media/sync.ts";
 import { ip, limit } from "./src/secure/rate.ts";
@@ -144,8 +148,10 @@ export function createApp(config, deps = {}) {
   // Media & Press: website feed, visitor counts and Admin → Media Feed (media.* permissions)
   app.use("/api/v1", createMedia(config, auth).router);
   app.use("/api/v1", createNotifications(auth).router);
+  app.use("/api/v1", createAdminSearch(auth));
   app.use("/api/v1", deliveryWebhooks.unsubRouter);
   app.use("/api/v1", createEventTemplateRoutes(auth));
+  app.use("/api/v1", createMessageTemplateRoutes(config, auth));
   // Ayush Mitra: provider assignment, registration payment and activation (Admin → Ayush Mitra Requests / Providers)
   app.use("/api/v1", ayush.router);
   app.use("/api/v1", tgmy.router);
@@ -226,12 +232,14 @@ export async function start() {
     socketTimeoutMS: config.MONGO_SOCKET_TIMEOUT_MS,
     maxPoolSize: config.MONGO_MAX_POOL_SIZE,
   });
-  await Promise.all([secureIndexes(), agritechIndexes(), editorialIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(config.ADMIN_NOTIFICATION_TTL_DAYS), careerIndexes(), ipLimitIndexes(), ayushIndexes(), tgmyIndexes(), kathaIndexes(), festivalPaymentIndexes(), deliveryWebhookIndexes()]);
+  await Promise.all([secureIndexes(), adminSearchIndexes(), agritechIndexes(), editorialIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(config.ADMIN_NOTIFICATION_TTL_DAYS), careerIndexes(), ipLimitIndexes(), ayushIndexes(), tgmyIndexes(), kathaIndexes(), festivalPaymentIndexes(), deliveryWebhookIndexes()]);
   if (config.BOE_NOTIFICATIONS_ENABLED) await boeDeliveryIndexes();
   if (config.IHEX_NOTIFICATIONS_ENABLED) await ihexDeliveryIndexes();
   if (config.PHWE_NOTIFICATIONS_ENABLED) await phweDeliveryIndexes();
   if (config.MBMA_NOTIFICATIONS_ENABLED) await mbmaDeliveryIndexes();
   if (config.NGTF_NOTIFICATIONS_ENABLED) await ngtFarmsDeliveryIndexes();
+  if (config.ICA_NOTIFICATIONS_ENABLED) await icaDeliveryIndexes();
+  if (config.SSBS_NOTIFICATIONS_ENABLED) await ssbsDeliveryIndexes();
   if (config.AG_NOTIFICATIONS_ENABLED) await agDeliveryIndexes();
   if (config.BDWE_NOTIFICATIONS_ENABLED) await bdweDeliveryIndexes();
   warmPosts();
@@ -251,6 +259,8 @@ export async function start() {
     startPhweNotifications(config),
     startMbmaNotifications(config),
     startNgtFarmsNotifications(config),
+    startIcaNotifications(config),
+    startSsbsNotifications(config),
     startAviralGangaNotifications(config),
     startBdweNotifications(config),
     startAgritechNotifications(config),

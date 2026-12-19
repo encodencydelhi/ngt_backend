@@ -1,3 +1,4 @@
+import { sendManaged } from "./messageTemplates/delivery.ts";
 import { log } from "./log.ts";
 // Arogya Film Festival 2027: the ₹2,500 filmmaker registration fee (handoff "Form Flows" F01–F02, "Launch QA" L02).
 //  • The registration is saved unpaid by the forms module (POST /arogya-film-festival/registrations), which answers with
@@ -24,7 +25,7 @@ import { pushNotification } from "./notifications.ts";
 import { ip, limit } from "./rate.ts";
 import { siteSettings } from "./siteSettings.ts";
 import { audit, auditAny, database, type SystemAuditContext } from "./store.ts";
-import { alertTeam, sendWhatsApp } from "./whatsapp.ts";
+import { alertTeam } from "./whatsapp.ts";
 
 type Row = {
   _id: ObjectId; kind: string; reference: string; name: string; email: string; mobile?: string; data: Record<string, unknown>;
@@ -138,7 +139,7 @@ export function createFestivalPayments(config: Config) {
         log.warn({ event: "festival_registration_email_unavailable", formId: row._id });
       }
     }
-    if (notifications.visitorWhatsApp && row.mobile && row.data.whatsappOptIn === true) void sendWhatsApp(config, row.mobile, message.whatsapp, "festival:registration-paid");
+    if (notifications.visitorWhatsApp && row.mobile && row.data.whatsappOptIn === true) void sendManaged(config,row.mobile,message.whatsapp,"festival:registration-paid","wa.aff-06.visitor",message.letter.templateVars!,"wa.aff.visitor");
     const alert = festivalTeamAlert(updated, config.ADMIN_ORIGIN.replace(/\/$/, "") + "/film-festival-submissions?open=" + row._id.toHexString());
     if (notifications.teamEmail && config.FORM_NOTIFY_EMAIL) {
       sendLetter(config, config.FORM_NOTIFY_EMAIL, alert.letter).catch(() => log.warn({ event: "form_email_unavailable", audience: "team", formId: row._id }));

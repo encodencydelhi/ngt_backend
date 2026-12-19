@@ -1,0 +1,62 @@
+{
+  "volunteer": {
+    "visitorWhatsAppId": "SSBS-01",
+    "visitorWhatsApp": "Dear {{name}},\nThank you for expressing your interest in volunteering for Swachh & Swasth Bharat Sankalp.\nReference: {{reference}}\nVolunteering interest: {{interest}}\nAvailability: {{availability}}\nCity / State: {{city}}\nOur team will review your interest and contact you about suitable opportunities. Participation depends on local project needs, permissions and safety.\nNamo Gange Trust",
+    "visitorEmailId": "SSBS-02",
+    "visitorEmailSubject": "Volunteer enquiry received | {{reference}}",
+    "visitorEmail": "Dear {{name}},\nThank you for expressing your interest in volunteering for Swachh & Swasth Bharat Sankalp.\nReference: {{reference}}\nVolunteering interest: {{interest}}\nAvailability: {{availability}}\nCity / State: {{city}}\nOur team will review your interest and contact you about suitable opportunities. Participation depends on local project needs, permissions and safety.\nWarm regards,\nNamo Gange Trust\ninfo@namogange.org | +91 96549 00525",
+    "staffWhatsAppId": "SSBS-03",
+    "staffWhatsApp": "New volunteer enquiry | {{reference}}\nContact: {{name}}\nVolunteering interest: {{interest}}\nAvailability: {{availability}}\nCity / State: {{city}}\nOpen the enquiry: {{staff_link}}\nReview interest and availability, identify relevant activity, and coordinate contact.",
+    "staffEmailId": "SSBS-04",
+    "staffEmailSubject": "New Volunteer enquiry | {{reference}}",
+    "staffEmail": "A new submission has been received.\nReference: {{reference}}\nContact: {{name}}\nVolunteering interest: {{interest}}\nAvailability: {{availability}}\nCity / State: {{city}}\nReview and update the secure record: {{staff_link}}\nReview interest and availability, identify relevant activity, and coordinate contact.\nNamo Gange Trust"
+  },
+  "activity": {
+    "visitorWhatsAppId": "SSBS-05",
+    "visitorWhatsApp": "Dear {{name}},\nThank you for proposing a community activity under Swachh & Swasth Bharat Sankalp.\nReference: {{reference}}\nOrganisation / group: {{organisation}}\nActivity: {{type}}\nProposed location: {{city}}\nOur team will review feasibility, permissions, resources and safety before confirming any activity or date.\nNamo Gange Trust",
+    "visitorEmailId": "SSBS-06",
+    "visitorEmailSubject": "Community activity proposal received | {{reference}}",
+    "visitorEmail": "Dear {{name}},\nThank you for proposing a community activity under Swachh & Swasth Bharat Sankalp.\nReference: {{reference}}\nOrganisation / group: {{organisation}}\nActivity: {{type}}\nProposed location: {{city}}\nOur team will review feasibility, permissions, resources and safety before confirming any activity or date.\nWarm regards,\nNamo Gange Trust\ninfo@namogange.org | +91 96549 00525",
+    "staffWhatsAppId": "SSBS-07",
+    "staffWhatsApp": "New community activity proposal | {{reference}}\nContact: {{name}}\nOrganisation / group: {{organisation}}\nActivity: {{type}}\nProposed location: {{city}}\nOpen the enquiry: {{staff_link}}\nReview the activity details, proposed date and estimated participants; confirm feasibility and permissions before scheduling.",
+    "staffEmailId": "SSBS-08",
+    "staffEmailSubject": "New Community activity proposal | {{reference}}",
+    "staffEmail": "A new submission has been received.\nReference: {{reference}}\nContact: {{name}}\nOrganisation / group: {{organisation}}\nActivity: {{type}}\nProposed location: {{city}}\nReview and update the secure record: {{staff_link}}\nReview the activity details, proposed date and estimated participants; confirm feasibility and permissions before scheduling.\nNamo Gange Trust"
+  },
+  "csr": {
+    "visitorWhatsAppId": "SSBS-09",
+    "visitorWhatsApp": "Dear {{name}},\nThank you for your interest in collaborating with Namo Gange Trust through Swachh & Swasth Bharat Sankalp.\nReference: {{reference}}\nOrganisation: {{organisation}}\nDesignation: {{role}}\nPartnership interest: {{interest}}\nCity / State: {{city}}\nOur team will review your proposed scope and discuss suitable partnership opportunities. No project or funding commitment is confirmed at this stage.\nNamo Gange Trust",
+    "visitorEmailId": "SSBS-10",
+    "visitorEmailSubject": "CSR & partnership enquiry received | {{reference}}",
+    "visitorEmail": "Dear {{name}},\nThank you for your interest in collaborating with Namo Gange Trust through Swachh & Swasth Bharat Sankalp.\nReference: {{reference}}\nOrganisation: {{organisation}}\nDesignation: {{role}}\nPartnership interest: {{interest}}\nCity / State: {{city}}\nOur team will review your proposed scope and discuss suitable partnership opportunities. No project or funding commitment is confirmed at this stage.\nWarm regards,\nNamo Gange Trust\ninfo@namogange.org | +91 96549 00525",
+    "staffWhatsAppId": "SSBS-11",
+    "staffWhatsApp": "New csr & partnership enquiry | {{reference}}\nContact: {{name}}\nOrganisation: {{organisation}}\nDesignation: {{role}}\nPartnership interest: {{interest}}\nCity / State: {{city}}\nOpen the enquiry: {{staff_link}}\nReview proposed scope, organisation and contact details; arrange a discussion and agree deliverables only after approvals.",
+    "staffEmailId": "SSBS-12",
+    "staffEmailSubject": "New CSR & partnership enquiry | {{reference}}",
+    "staffEmail": "A new submission has been received.\nReference: {{reference}}\nContact: {{name}}\nOrganisation: {{organisation}}\nDesignation: {{role}}\nPartnership interest: {{interest}}\nCity / State: {{city}}\nReview and update the secure record: {{staff_link}}\nReview proposed scope, organisation and contact details; arrange a discussion and agree deliverables only after approvals.\nNamo Gange Trust"
+  },
+  "donation": {
+    "visitorWhatsAppId": "SSBS-13",
+    "visitorWhatsApp": "Dear {{name}},\nThank you for expressing your interest in supporting Swachh & Swasth Bharat Sankalp.\nReference: {{reference}}\nIntended contribution: INR {{amount}}\nPAN: {{pan_status}} (stored securely, used only for the receipt of a verified contribution)\nThis is an enquiry only. No payment has been collected, and no donation receipt has been issued. The Trust will share verified contribution details after review.\nNamo Gange Trust",
+    "visitorEmailId": "SSBS-14",
+    "visitorEmailSubject": "Donation interest received | {{reference}}",
+    "visitorEmail": "Dear {{name}},\nThank you for expressing your interest in supporting Swachh & Swasth Bharat Sankalp.\nReference: {{reference}}\nIntended contribution: INR {{amount}}\nPAN: {{pan}} (stored securely, used only for the receipt of a verified contribution)\nThis is an enquiry only. No payment has been collected, and no donation receipt has been issued. The Trust will share verified contribution details after review.\nWarm regards,\nNamo Gange Trust\ninfo@namogange.org | +91 96549 00525",
+    "staffWhatsAppId": "SSBS-15",
+    "staffWhatsApp": "New donation interest | {{reference}}\nContact: {{name}}\nIntended contribution: INR {{amount}}\nPAN: {{pan_status}} (open the secure record to view it)\nOpen the enquiry: {{staff_link}}\nReview intended amount; share Trust-authorised contribution instructions only after verification. Do not mark paid or issue a receipt from this enquiry.",
+    "staffEmailId": "SSBS-16",
+    "staffEmailSubject": "New Donation interest | {{reference}}",
+    "staffEmail": "A new submission has been received.\nReference: {{reference}}\nContact: {{name}}\nIntended contribution: INR {{amount}}\nPAN: {{pan}} (masked; the full PAN opens only in the secure record)\nReview and update the secure record: {{staff_link}}\nReview intended amount; share Trust-authorised contribution instructions only after verification. Do not mark paid or issue a receipt from this enquiry.\nNamo Gange Trust"
+  },
+  "pledge": {
+    "visitorWhatsAppReservedId": "SSBS-17",
+    "visitorWhatsAppReserved": "Dear {{name}},\nThank you for taking the Green Sankalp and committing to a cleaner, greener Bharat.\nReference: {{reference}}\nYour Sankalp: {{commitment}}\nCity / State: {{city}}\nIf you selected Main Hoon Mali, plant a suitable sapling at home on your birthday and nurture it for one full year. Please continue to care for nature and inspire others.\nNamo Gange Trust",
+    "visitorEmailId": "SSBS-18",
+    "visitorEmailSubject": "Green Sankalp recorded | {{reference}}",
+    "visitorEmail": "Dear {{name}},\nThank you for taking the Green Sankalp and committing to a cleaner, greener Bharat.\nReference: {{reference}}\nYour Sankalp: {{commitment}}\nCity / State: {{city}}\nIf you selected Main Hoon Mali, plant a suitable sapling at home on your birthday and nurture it for one full year. Please continue to care for nature and inspire others.\nWarm regards,\nNamo Gange Trust\ninfo@namogange.org | +91 96549 00525",
+    "staffWhatsAppId": "SSBS-19",
+    "staffWhatsApp": "New green sankalp | {{reference}}\nContact: {{name}}\nYour Sankalp: {{commitment}}\nCity / State: {{city}}\nOpen the enquiry: {{staff_link}}\nRecord the selected commitment. Send acknowledgement by email only if supplied. Do not attempt user WhatsApp without a separately verified opt-in number.",
+    "staffEmailId": "SSBS-20",
+    "staffEmailSubject": "New Green Sankalp | {{reference}}",
+    "staffEmail": "A new submission has been received.\nReference: {{reference}}\nContact: {{name}}\nYour Sankalp: {{commitment}}\nCity / State: {{city}}\nReview and update the secure record: {{staff_link}}\nRecord the selected commitment. Send acknowledgement by email only if supplied. Do not attempt user WhatsApp without a separately verified opt-in number.\nNamo Gange Trust"
+  }
+}

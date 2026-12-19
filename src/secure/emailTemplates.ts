@@ -8,7 +8,13 @@ export interface FormRecord {
   kind: FormKind; reference: string; name: string; email: string; mobile?: string;
   data: Record<string, unknown>; createdAt: Date; fileIds?: unknown[]; adminPath?: string;
 }
-export interface Letter { subject: string; spec: EmailSpec; replyTo?: string }
+export interface Letter {
+  subject: string;
+  spec: EmailSpec;
+  replyTo?: string;
+  templateKey?: string;
+  templateVars?: Record<string, string>;
+}
 
 const blessingVisitor = "May Maa Ganga’s grace guide our efforts to serve with compassion and dignity.";
 const blessingTeam = "May Maa Ganga guide us in serving with care.";
@@ -329,6 +335,8 @@ function firstName(record: FormRecord) {
 export function visitorLetter(record: FormRecord): Letter {
   const c = copy[record.kind], d = record.data;
   return {
+    templateKey: record.kind === "ayushProvider" ? "website.ayush.visitor" : record.kind === "career" ? "careers.application.received" : `website.${record.kind}.visitor`,
+    templateVars: { name: firstName(record), reference: record.reference, role: str(d.jobTitle) || str(d.role) },
     subject: c.visitor.subject?.(d, record) ?? "We’ve received your " + c.noun + " | " + record.reference,
     spec: {
       title: c.visitor.eyebrow + " | Namo Gange Trust",
@@ -346,7 +354,20 @@ export function visitorLetter(record: FormRecord): Letter {
 /** Notification for the Trust team, with every submitted detail and quick actions. */
 export function teamLetter(record: FormRecord, adminOrigin: string): Letter {
   const c = copy[record.kind], d = record.data;
+  const teamKeys: Record<FormKind, string> = {
+    contact: "website.contact.team",
+    volunteer: "website.volunteer.team",
+    csr: "website.csr.team",
+    support: "website.support.team",
+    member: "website.member.team",
+    campus: "website.campus.team",
+    career: "website.career.team",
+    ayush: "website.ayush.team",
+    ayushProvider: "website.ayushProvider.team",
+  };
   return {
+    templateKey: teamKeys[record.kind],
+    templateVars: { name: firstName(record), reference: record.reference },
     subject: c.team.subject(d, record),
     // Ayush Mitra forms make email optional: without one, the team calls the mobile number instead
     replyTo: record.email || undefined,
@@ -378,6 +399,12 @@ export interface DonationLetterData {
 /** Donor receipt: emailed after a confirmed payment and offered as the PDF download. */
 export function donationVisitorLetter(data: DonationLetterData): Letter {
   return {
+    templateKey: "website.donation.receipt",
+    templateVars: {
+      name: data.donorName.trim() || "Friend",
+      amount: formatInr(data.amountPaise),
+      receiptNumber: data.receipt, reference: data.receipt,
+    },
     subject: "Your donation receipt | " + data.receipt,
     spec: {
       title: "Donation receipt | Namo Gange Trust",
@@ -399,6 +426,8 @@ export function donationVisitorLetter(data: DonationLetterData): Letter {
 
 export function donationTeamLetter(data: DonationLetterData, adminOrigin: string): Letter {
   return {
+    templateKey: "website.donation.team",
+    templateVars: { name: data.donorName.trim() || "Friend", amount: formatInr(data.amountPaise), receiptNumber: data.receipt, reference:data.receipt },
     subject: "Donation received: " + formatInr(data.amountPaise) + " from " + data.donorName + " | " + data.receipt,
     replyTo: data.email,
     spec: {

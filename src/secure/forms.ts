@@ -1,3 +1,4 @@
+import { sendManaged } from "./messageTemplates/delivery.ts";
 import { log } from "./log.ts";
 import { Router, type Request } from "express";
 import { ObjectId } from "mongodb";
@@ -14,7 +15,7 @@ import { ip, limit } from "./rate.ts";
 import { audit, database } from "./store.ts";
 import { mail, sendLetter } from "./mail.ts";
 import { campusType, formatInr, teamLetter, visitorLetter, type FormRecord } from "./emailTemplates.ts";
-import { alertTeam, sendWhatsApp, whatsappConfigured } from "./whatsapp.ts";
+import { alertTeam, whatsappConfigured } from "./whatsapp.ts";
 import { formTeamWhatsApp, formVisitorWhatsApp, otpWhatsApp } from "./whatsappMessages.ts";
 import { contactPhone, siteSettings } from "./siteSettings.ts";
 import { pushNotification, type NotificationType } from "./notifications.ts";
@@ -36,6 +37,10 @@ import { initialMbmaDelivery, type MbmaDelivery } from "./mbmaNotifications.ts";
 import { ngtFarmsConsent, ngtFarmsConsentVersion, ngtFarmsInbox, ngtFarmsPath, ngtFarmsReference, ngtFarmsTopic, parseNgtFarmsSubmission } from "./ngtFarmsIntake.ts";
 import { initialNgtFarmsDelivery, type NgtFarmsDelivery } from "./ngtFarmsNotifications.ts";
 import { icaConsent, icaInbox, icaTopic, parseIcaSubmission } from "./icaIntake.ts";
+import { initialIcaDelivery, type IcaDelivery } from "./icaNotifications.ts";
+import { parseSsbsSubmission, ssbsConsentVersion, ssbsInbox, ssbsPath, ssbsReference, ssbsTopic, ssbsWhatsAppConsent } from "./ssbsIntake.ts";
+import { initialSsbsDelivery, type SsbsDelivery } from "./ssbsNotifications.ts";
+import { ssbsPanMask } from "./ssbsRules.ts";
 import { aviralGangaConsent, aviralGangaConsentVersion, aviralGangaInbox, aviralGangaTopic, parseAviralGangaSubmission } from "./aviralGangaIntake.ts";
 import { dispatchAviralGangaNotifications, initialAgDelivery, type AgDelivery } from "./aviralGangaNotifications.ts";
 import { bdweConsent, bdweConsentVersion, bdweDisplayName, bdweFileAllowed, bdweInbox, bdweMultipart, bdweReference, bdweTopic, bdweWhatsAppConsent, parseBdweSubmission } from "./bdweIntake.ts";
@@ -183,6 +188,8 @@ type FormRow = {
   deletedAt: Date | null; deletedBy?: ObjectId | null; updatedBy?: ObjectId; emailProofDigest?: string; mobileProofDigest?: string;
   fileIds?: ObjectId[];
   encryptedScreenerPassword?: string;
+  /** Swachh & Swasth Bharat Donation Interest above the PAN limit: the PAN, encrypted; the record keeps only data.panMask */
+  protectedPan?: string;
   boeRequest?: string; boePayload?: string; boePhoneDate?: string; boeEmailDate?: string;
   boeDelivery?: BoeDelivery;
   ihexRequest?: string; ihexPayload?: string;
@@ -194,6 +201,9 @@ type FormRow = {
   ngtfRequest?: string; ngtfPayload?: string;
   ngtfDelivery?: NgtFarmsDelivery;
   icaRequest?: string; icaPayload?: string;
+  icaDelivery?: IcaDelivery;
+  ssbsRequest?: string; ssbsPayload?: string;
+  ssbsDelivery?: SsbsDelivery;
   agRequest?: string; agPayload?: string;
   agDelivery?: AgDelivery;
   bdweRequest?: string; bdwePayload?: string;
@@ -221,6 +231,7 @@ export async function formIndexes() {
     forms().createIndex({ mbmaRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ ngtfRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ icaRequest: 1 }, { unique: true, sparse: true }),
+    forms().createIndex({ ssbsRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ agRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ bdweRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ boePhoneDate: 1 }, { unique: true, sparse: true }),
@@ -252,7 +263,7 @@ export async function deliverPublicOtp(config: Config, kind: "email" | "mobile",
     return;
   }
   if (!whatsappConfigured(config)) throw new HttpError(503, "WhatsApp verification is not configured");
-  if (!await sendWhatsApp(config, address, otpWhatsApp(code), "otp")) throw new HttpError(503, "WhatsApp verification temporarily unavailable");
+  if (!await sendManaged(config,address,otpWhatsApp(code),"otp","wa.careers.otp",{otp:code})) throw new HttpError(503, "WhatsApp verification temporarily unavailable");
 }
 
 /**
@@ -289,11 +300,11 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   function show(row: FormRow, detail = false) {
     return { id: row._id, reference: row.reference, name: row.name, email: row.email, mobile: row.mobile,
       status: row.status, notes: row.notes, version: row.version, createdAt: row.createdAt, deletedAt: row.deletedAt,
-      ...(row.data?.enquiryType === icaTopic && { requestType: row.data.requestType }),
-      ...(detail && { data: (row.boeDelivery || row.ihexDelivery || row.phweDelivery || row.mbmaDelivery || row.ngtfDelivery || row.agDelivery || row.bdweDelivery)
-        ? { ...row.data, ...Object.fromEntries(Object.entries(row.boeDelivery ?? row.ihexDelivery ?? row.phweDelivery ?? row.mbmaDelivery ?? row.ngtfDelivery ?? row.agDelivery ?? row.bdweDelivery ?? {})
+      ...((row.data?.enquiryType === icaTopic || row.data?.enquiryType === ssbsTopic) && { requestType: row.data.requestType }),
+      ...(detail && { data: (row.boeDelivery || row.ihexDelivery || row.phweDelivery || row.mbmaDelivery || row.ngtfDelivery || row.ssbsDelivery || row.agDelivery || row.bdweDelivery)
+        ? { ...row.data, ...Object.fromEntries(Object.entries(row.boeDelivery ?? row.ihexDelivery ?? row.phweDelivery ?? row.mbmaDelivery ?? row.ngtfDelivery ?? row.ssbsDelivery ?? row.agDelivery ?? row.bdweDelivery ?? {})
           .map(([channel, delivery]) => [channel + "Delivery", delivery.state])) }
-        : row.data, files: row.fileIds ?? [], ...(row.encryptedScreenerPassword && { hasScreenerPassword: true }) }) };
+        : row.data, files: row.fileIds ?? [], ...(row.encryptedScreenerPassword && { hasScreenerPassword: true }), ...(row.protectedPan && { hasPan: true }) }) };
   }
 
   function origin(req: Request) {
@@ -501,6 +512,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     await limit(req, "ica:ip:day", ip(req), 40, day);
     await captcha(req, "contact", body.guard.turnstileToken);
 
+    const settings = await siteSettings(config);
     const _id = new ObjectId(), now = new Date();
     const reference = readableReference("ICA-" + definition.prefix, _id.toHexString(), now);
     const row: FormRow = {
@@ -509,6 +521,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
         ...fields, form, requestType: definition.title, enquiryType: icaTopic,
         consentAt: now.toISOString(), consentVersion: "ica-v1", consentWording: icaConsent,
       },
+      icaDelivery: initialIcaDelivery(config, settings.notifications, { email: email ?? "", data }, now),
       status: "NEW", notes: "", version: 0, createdAt: now, updatedAt: now, deletedAt: null,
     };
     try { await forms().insertOne(row); }
@@ -739,6 +752,65 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     void pushNotification({
       type: "ENQUIRY", title: "New NGT Farms request: " + input.requestType, team: ngtFarmsTopic, message: reference,
       link: ngtFarmsInbox + "?open=" + _id.toHexString(), permission: "contact.read", entity: { collection: "forms", id: _id },
+    });
+    respond(row, true);
+  });
+
+  // Swachh & Swasth Bharat Sankalp (/activities/missions/swachh-swasth-bharat-sankalp): the five forms of the approved
+  // handoff (src/secure/ssbsIntake.ts). Validated and saved first; only then is the server reference SSBS-FORM-YYYY-NNNNNN
+  // (atomic per-form sequence) returned, shown on the confirmation, stored on the record and used in every message. A retry
+  // with the same idempotency key returns the same record, so a double click or a lost response never creates a second
+  // request or a second set of messages. A failed submission sends nothing.
+  router.post("/swachh-swasth-bharat/submissions", async (req, res) => {
+    parse(empty, req.query);
+    if (!req.is("application/json")) throw new HttpError(415, "Send the form as JSON");
+    const body = parse(z.strictObject({ guard: bot, fields: z.unknown() }), req.body);
+    if (!timed(req, "contact", body.guard.formTicket, body.guard.website)) { res.sendStatus(204); return; }
+    const input = parseSsbsSubmission(body.fields);
+    const ssbsRequest = hmac(key, "ssbs:request:" + input.idempotencyKey);
+    // the PAN is part of the fingerprint (as an HMAC only), so a retry with a different PAN is a new submission, not the same one
+    const ssbsPayload = hmac(key, JSON.stringify(input.pan ? [input.form, input.data, input.pan] : [input.form, input.data]));
+    const respond = (row: FormRow, created: boolean) => {
+      if (row.ssbsPayload !== ssbsPayload) throw new HttpError(409, "This submission has already been used. Start a new form.");
+      res.status(created ? 201 : 200).json({ success: true, data: { reference: row.reference, form: row.data.form } });
+    };
+    const prior = await forms().findOne({ ssbsRequest });
+    if (prior) { respond(prior, false); return; }
+    await ensureOpen("contact");
+    await limit(req, "ssbs:ip:hour", ip(req), 15, hour);
+    await limit(req, "ssbs:ip:day", ip(req), 40, day);
+    await captcha(req, "contact", body.guard.turnstileToken);
+    const settings = await siteSettings(config);
+    const now = new Date();
+    const _id = new ObjectId(), reference = await ssbsReference(input.form, now);
+    const row: FormRow = {
+      _id, kind: "contact", reference, name: input.name, email: input.email, mobile: input.mobile, ssbsRequest, ssbsPayload,
+      // Donation Interest above the PAN limit: the PAN is stored only encrypted (bound to this record) and shown masked
+      ...(input.pan && { protectedPan: packSecret(input.pan, config.DATA_ENCRYPTION_KEY, "ssbs-pan:" + _id.toHexString()) }),
+      data: {
+        ...input.data, form: input.form, enquiryType: ssbsTopic, requestType: input.requestType, queue: input.queue,
+        ...(input.pan && { panMask: ssbsPanMask(input.pan) }),
+        sourcePage: ssbsPath,
+        ...(input.sourceCta && { sourceCta: input.sourceCta }),
+        consentAt: now.toISOString(), consentVersion: ssbsConsentVersion, consentWording: input.consentWording,
+        ...(input.data.whatsappOptIn === true && { whatsappConsentWording: ssbsWhatsAppConsent }),
+      },
+      ssbsDelivery: initialSsbsDelivery(config, settings.notifications, { email: input.email, mobile: input.mobile, data: input.data }, now),
+      status: "NEW", notes: "", version: 0, createdAt: now, updatedAt: now, deletedAt: null,
+    };
+    try { await forms().insertOne(row); }
+    catch (error) {
+      if (!duplicate(error)) throw error;
+      // the same request arrived twice at once: answer with the one that was saved
+      const existing = await forms().findOne({ ssbsRequest });
+      if (existing) { respond(existing, false); return; }
+      throw error;
+    }
+    await audit(req, "FORM_SUBMITTED", "contact", _id.toHexString(), undefined, { reference });
+    // Bell alert for staff who can read contact enquiries: reference and form only, no contact details
+    void pushNotification({
+      type: "ENQUIRY", title: "New Swachh & Swasth Bharat request: " + input.requestType, team: ssbsTopic, message: reference,
+      link: ssbsInbox + "?open=" + _id.toHexString(), permission: "contact.read", entity: { collection: "forms", id: _id },
     });
     respond(row, true);
   });
@@ -1065,6 +1137,10 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       recipient_name: row.name, enquiry_id: row.reference, support_link: festivalSupportLink(),
     }) : undefined;
     const letter = ihwe?.applicantLetter ?? eventReceipt?.letter ?? visitorLetter(record);
+    if (ihwe) {
+      letter.templateKey = "website.ihwe.visitor";
+      letter.templateVars = {name:row.name,reference:row.reference};
+    }
     // Ayush Mitra providers can pay the registration fee later from their acknowledgement email
     if (row.kind === "ayushProvider" && config.WEBSITE_URL) {
       const link = config.WEBSITE_URL.replace(/\/$/, "") + "/activities/missions/ayush-mitra?pay=" + encodeURIComponent(row.reference) + "&t=" + ayushPayToken(config, row.reference);
@@ -1083,7 +1159,10 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     const visitorText = ihwe?.applicantWhatsapp ?? eventReceipt?.whatsapp ?? formVisitorWhatsApp(record, contactPhone(settings, config));
     // Ayush Mitra asks "updates on WhatsApp?" on the form, so its confirmation goes only to those who ticked it
     const declined = (festival || row.kind === "ayush" || row.kind === "ayushProvider") && row.data.whatsappOptIn !== true;
-    if (visitorWhatsApp && visitorText && row.mobile && !declined) void sendWhatsApp(config, row.mobile, visitorText, "form:" + row.kind + ":visitor");
+    if (visitorWhatsApp && visitorText && row.mobile && !declined) void sendManaged(
+      config,row.mobile,visitorText,"form:"+row.kind+":visitor",
+      eventReceipt ? "wa."+letter.templateKey!.split(".")[1]+".visitor" : ihwe ? "wa.events.all" : "wa."+(row.kind==="ayushProvider" ? "ayush" : row.kind)+".visitor",
+      {name:row.name,reference:row.reference,eventName:"IHWE 2027",...letter.templateVars},eventReceipt ? "wa.aff.visitor" : ihwe ? "wa.ihwe.visitor" : undefined);
   }
 
   const publicRoutes: Array<[string, Kind]> = [["/contact-enquiry", "contact"], ["/csr-partnerships/create", "csr"], ["/support/create", "support"], ["/volunteers/create", "volunteer"],
@@ -1179,6 +1258,21 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     res.set("Cache-Control", "no-store").json({ screenerPassword: password });
   });
 
+  // Swachh & Swasth Bharat Donation Interest: the full PAN is never part of a record view (only data.panMask). Only the
+  // donation team (donation.manage, the same permission as a donor's PAN in Donations) reveals it, one audited action at a
+  // time, with the viewPan authenticator step-up when that is switched on.
+  router.post("/admin/swachh-swasth-bharat/submissions/:id/pan", ...auth.requirePermission("donation.manage", "viewPan"), async (req, res) => {
+    parse(empty, req.query);
+    parse(z.strictObject({}), req.body ?? {});
+    const { id } = parse(z.strictObject({ id: objectId }), req.params);
+    const row = await forms().findOne({ _id: new ObjectId(id), kind: "contact", deletedAt: null, "data.enquiryType": ssbsTopic });
+    if (!row) throw new HttpError(404, "Request not found");
+    if (!row.protectedPan) throw new HttpError(404, "This request has no PAN");
+    const pan = unpackSecret(row.protectedPan, config.DATA_ENCRYPTION_KEY, "ssbs-pan:" + row._id.toHexString());
+    await audit(req, "SSBS_PAN_VIEWED", "contact", id, undefined, { reference: row.reference });
+    res.set("Cache-Control", "no-store").json({ success: true, data: { pan } });
+  });
+
   // Handoff A04: after the organiser decides, the attendee gets the approved confirmation (AFF-03) or waitlist (AFF-04)
   // message with the real session details. The decision is stored on the record; sending again needs a new decision.
   router.post("/admin/film-festival/submissions/:id/decision", ...auth.requirePermission("contact.update"), async (req, res) => {
@@ -1213,15 +1307,15 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     // Delivery follows the record: the decision stays saved even if a channel is unavailable, and staff see what went out.
     const sent = { email: false, whatsapp: false };
     if (row.email) {
-      try { await sendLetter(config, row.email, message.letter); sent.email = true; }
+      try { sent.email = (await sendLetter(config, row.email, message.letter)) !== false; }
       catch { log.warn({ event: "festival_decision_email_unavailable", formId: row._id }); }
     }
-    if (row.mobile && row.data.whatsappOptIn === true) sent.whatsapp = await sendWhatsApp(config, row.mobile, message.whatsapp, "festival:decision").catch(() => false);
+    if (row.mobile && row.data.whatsappOptIn === true) sent.whatsapp = await sendManaged(config,row.mobile,message.whatsapp,"festival:decision","wa."+message.letter.templateKey!.split(".")[1]+".visitor",message.letter.templateVars!,"wa.aff.visitor").catch(() => false);
     res.json({ ...show(updated, true), sent });
   });
 
   const topicFor = (kind: Kind) => kind === "contact"
-    ? z.enum([...contactTopics, ...awardsContactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, ngtFarmsTopic, aviralGangaTopic, bdweTopic, icaTopic]).optional()
+    ? z.enum([...contactTopics, ...awardsContactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, ngtFarmsTopic, aviralGangaTopic, bdweTopic, icaTopic, ssbsTopic]).optional()
     : z.never().optional();
 
   for (const kind of csrfActions) {
@@ -1230,14 +1324,14 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       const query = parse(z.strictObject({ ...pagination, archived: z.enum(["true", "false"]).default("false"),
         status: z.enum(["NEW", "IN_PROGRESS", "CLOSED"]).optional(), topic: topicFor(kind) }), req.query);
       const filter = { kind, deletedAt: query.archived === "true" ? { $type: "date" as const } : null, ...(query.status && { status: query.status }),
-        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic, boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic] } }) };
+        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic, boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, ssbsTopic] } }) };
       const [total, items] = await Promise.all([forms().countDocuments(filter),
         forms().find(filter).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray()]);
       res.json({ total, items: items.map(item => show(item)) });
     });
     router.get(prefix + "/export", ...auth.requirePermission((kind + ".export") as Permission, "exportData"), async (req, res) => {
       const query = parse(z.strictObject({ ...pagination, topic: topicFor(kind) }), req.query);
-      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic] } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
+      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, ssbsTopic] } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
       await audit(req, "FORM_EXPORTED", kind, undefined, undefined, { count: items.length });
       res.attachment(kind + ".csv").type("text/csv").send(["Reference,Name,Email,Phone,Status",
         ...items.map(item => [item.reference, item.name, item.email, item.mobile, item.status].map(csvCell).join(","))].join("\r\n"));

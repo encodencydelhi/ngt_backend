@@ -1,3 +1,5 @@
+import { bindVariables, copyDelivery, type Delivery, sendConfigured } from "./messageTemplates/delivery.ts";
+import { teamAddress } from "./messageTemplates/store.ts";
 import { log } from "./log.ts";
 import type { ObjectId } from "mongodb";
 import type { Config } from "./env.ts";
@@ -6,12 +8,11 @@ import copy from "./boeMessageCopy.json" with { type: "json" };
 import { database } from "./store.ts";
 import { mail } from "./mail.ts";
 import { renderEventEmailHtml } from "./emailLayout.ts";
-import { sendWhatsApp } from "./whatsapp.ts";
 import { siteSettings } from "./siteSettings.ts";
 
 const channels = ["visitorEmail", "visitorWhatsApp", "staffEmail", "staffWhatsApp"] as const;
 type Channel = typeof channels[number];
-type Job = { state: "pending" | "sending" | "sent" | "review"; attempts: number; nextAt: Date; sentAt?: Date };
+type Job = { state: "pending" | "sending" | "sent" | "review" | "skipped"; attempts: number; nextAt: Date; sentAt?: Date };
 export type BoeDelivery = Partial<Record<Channel, Job>>;
 type Settings = { visitorEmail: boolean; visitorWhatsApp: boolean; teamEmail: boolean; teamWhatsApp: boolean };
 type Row = {
@@ -23,9 +24,9 @@ const intake = () => database().collection<Row>("ngt_public_intake");
 function enabled(config: Config, settings: Settings) {
   return {
     visitorEmail: settings.visitorEmail && Boolean(config.SMTP_HOST && config.SMTP_FROM),
-    visitorWhatsApp: settings.visitorWhatsApp && Boolean(config.OPUS_API_KEY),
+    visitorWhatsApp: settings.visitorWhatsApp && Boolean((config.OPUS_API_KEY || config.MEDIA360_API_KEY)),
     staffEmail: settings.teamEmail && Boolean(config.SMTP_HOST && config.SMTP_FROM && config.BOE_STAFF_EMAIL),
-    staffWhatsApp: settings.teamWhatsApp && Boolean(config.OPUS_API_KEY && config.BOE_STAFF_WHATSAPP),
+    staffWhatsApp: settings.teamWhatsApp && Boolean((config.OPUS_API_KEY || config.MEDIA360_API_KEY) && config.BOE_STAFF_WHATSAPP),
   };
 }
 
@@ -40,7 +41,7 @@ export function initialBoeDelivery(
     .map(channel => [channel, { state: "pending", attempts: 0, nextAt: now }]));
 }
 
-export function buildBoeMessage(row: Row, channel: Channel, config: Config) {
+export function buildBoeMessage(row: Row, channel: Channel, config: Config, delivery?: Delivery) {
   const id = String(row.data.messageId);
   if (!/^BOE-0[1-9]$/.test(id) || !Object.hasOwn(copy, id)) return null;
   const template = copy[id as keyof typeof copy];
@@ -57,6 +58,7 @@ export function buildBoeMessage(row: Row, channel: Channel, config: Config) {
     crm_url: channel.startsWith("staff") && config.ADMIN_ORIGIN.startsWith("https://")
       ? config.ADMIN_ORIGIN + boeInbox + "?open=" + row._id.toHexString() : "",
   };
+  bindVariables(delivery,values,template[channel] ?? "", channel === "staffEmail" ? template.staffEmailSubject : channel === "visitorEmail" ? template.visitorEmailSubject : "");
   const source = template[channel];
   const subject = channel === "staffEmail" ? template.staffEmailSubject : channel === "visitorEmail" ? template.visitorEmailSubject : "";
   const tokens = [...(subject + "\n" + source).matchAll(/\{\{([a-z_]+)\}\}/g)];
@@ -75,7 +77,7 @@ export function buildBoeMessage(row: Row, channel: Channel, config: Config) {
         reference: row.reference,
         bodyText: text,
         actionUrl: channel === "staffEmail" ? String(values.crm_url || "") : undefined,
-      })
+      }, delivery)
     : undefined;
   return { subject: filledSubject, text, html };
 }
@@ -95,17 +97,23 @@ async function work(config: Config) {
       { sort: { createdAt: 1 }, returnDocument: "after" });
     if (!row) return;
 
-    const message = buildBoeMessage(row, channel, config);
+    const delivery = await copyDelivery("boe", row.data.messageId, channel, row.name, row.reference);
+    if (delivery.override?.enabled === false) {
+      await intake().updateOne({ _id:row._id, [path+".state"]:"sending" }, { $set:{[path+".state"]:"skipped"} });
+      return;
+    }
+    const original = buildBoeMessage(row, channel, config, delivery);
+    const message = original && delivery.email && delivery.override?.values ? { ...original,...delivery.email } : original;
     let state: Job["state"] = "review";
     try {
       if (message) {
         if (channel === "visitorEmail" || channel === "staffEmail") {
-          await mail(config, channel === "visitorEmail" ? row.email : config.BOE_STAFF_EMAIL!, message.subject, message.text,
+          await mail(config, channel === "visitorEmail" ? row.email : teamAddress(delivery.override,config.BOE_STAFF_EMAIL!), message.subject, message.text,
             { html: message.html, replyTo: "info@namogangewellness.com" });
           state = "sent";
         } else {
           const recipient = channel === "visitorWhatsApp" ? row.mobile : config.BOE_STAFF_WHATSAPP;
-          if (recipient && await sendWhatsApp(config, recipient, message.text, "boe:" + channel)) state = "sent";
+          if (recipient && await sendConfigured(config, recipient, message.text, delivery, "boe:" + channel, delivery.key+":"+row._id.toHexString())) state = "sent";
         }
       }
     } catch (error) {

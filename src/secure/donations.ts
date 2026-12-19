@@ -1,3 +1,4 @@
+import { sendManaged } from "./messageTemplates/delivery.ts";
 import { log } from "./log.ts";
 import express, { Router, type Request } from "express";
 import { ObjectId } from "mongodb";
@@ -12,7 +13,7 @@ import { ip, limit } from "./rate.ts";
 import { audit, auditAny, auditSystem, database, live, type SystemAuditContext } from "./store.ts";
 import { email, mobile, name, objectId, opaqueToken, pan, pagination, text } from "./validation.ts";
 import { sendLetter } from "./mail.ts";
-import { sendWhatsApp } from "./whatsapp.ts";
+
 import { donationTeamWhatsApp, donationVisitorWhatsApp } from "./whatsappMessages.ts";
 import { renderEmail } from "./emailLayout.ts";
 import { contactPhone, siteSettings, type SiteSettings } from "./siteSettings.ts";
@@ -65,7 +66,7 @@ const events = () => database().collection<PaymentEvent>("ngt_payment_events");
 type ReceiptChannel = "donorEmail" | "teamEmail" | "donorWhatsApp" | "teamWhatsApp";
 interface ReceiptDelivery {
   _id: ObjectId; donationId: ObjectId; paymentId: string; channel: ReceiptChannel;
-  state: "pending" | "sending" | "sent" | "dead_letter"; attempts: number; nextAt: Date;
+  state: "pending" | "sending" | "sent" | "skipped" | "dead_letter"; attempts: number; nextAt: Date;
   sentAt?: Date; lastError?: string; createdAt: Date; updatedAt: Date;
 }
 const receiptDeliveries = () => database().collection<ReceiptDelivery>("ngt_donation_receipt_deliveries");
@@ -246,7 +247,7 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
       }
     }
   }
-  async function attemptReceiptChannel(record: Donation, payment: Payment, channel: ReceiptChannel, settings: SiteSettings): Promise<boolean> {
+  async function attemptReceiptChannel(record: Donation, payment: Payment, channel: ReceiptChannel, settings: SiteSettings): Promise<boolean | "skipped"> {
     const data = letterData(record, payment);
     if (channel === "donorEmail") {
       await sendLetter(config, record.email, donationVisitorLetter(data));
@@ -254,14 +255,14 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     }
     if (channel === "teamEmail") {
       if (!config.FORM_NOTIFY_EMAIL) return true;
-      await sendLetter(config, config.FORM_NOTIFY_EMAIL, donationTeamLetter(data, config.ADMIN_ORIGIN));
-      return true;
+      const sent = await sendLetter(config, config.FORM_NOTIFY_EMAIL, donationTeamLetter(data, config.ADMIN_ORIGIN));
+      return sent === false ? "skipped" : true;
     }
     if (channel === "donorWhatsApp") {
       if (!record.phone) return true;
-      return sendWhatsApp(config, record.phone, donationVisitorWhatsApp(data, contactPhone(settings, config)), "donation:donor");
+      return sendManaged(config,record.phone,donationVisitorWhatsApp(data, contactPhone(settings, config)),"donation:donor","wa.donation.receipt",donationVisitorLetter(data).templateVars!);
     }
-    const results = await Promise.all(config.ADMIN_WHATSAPP_NUMBERS.map(number => sendWhatsApp(config, number, donationTeamWhatsApp(data, config.ADMIN_ORIGIN), "donation:team")));
+    const results = await Promise.all(config.ADMIN_WHATSAPP_NUMBERS.map(number => sendManaged(config,number,donationTeamWhatsApp(data, config.ADMIN_ORIGIN),"donation:team","wa.donation.team",donationTeamLetter(data,config.ADMIN_ORIGIN).templateVars!)));
     return results.every(Boolean);
   }
   async function stored(req: Request) {
@@ -930,7 +931,7 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
       );
       if (!job) break;
       const claim = { _id: job._id, state: "sending" as const, attempts: job.attempts };
-      let ok = false;
+      let ok: boolean | "skipped" = false;
       try {
         const [record, payment, currentSettings] = await Promise.all([
           donations().findOne({ _id: job.donationId }),
@@ -942,7 +943,9 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
       } catch {
         log.warn({ event: "donation_receipt_unavailable", channel: job.channel, donationId: job.donationId.toHexString() });
       }
-      if (ok) {
+      if (ok === "skipped") {
+        await receiptDeliveries().updateOne(claim, { $set: { state: "skipped", updatedAt: new Date() }, $unset: { lastError: "" } });
+      } else if (ok) {
         await receiptDeliveries().updateOne(claim, { $set: { state: "sent", sentAt: new Date(), updatedAt: new Date() }, $unset: { lastError: "" } });
       } else if (job.attempts >= MAX_RECEIPT_ATTEMPTS) {
         await receiptDeliveries().updateOne(claim, { $set: { state: "dead_letter", lastError: "Receipt delivery unavailable", updatedAt: new Date() } });

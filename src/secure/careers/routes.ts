@@ -1,3 +1,4 @@
+import { sendManaged } from "../messageTemplates/delivery.ts";
 import { Router, type Request, type RequestHandler } from "express";
 import { ObjectId, type Filter } from "mongodb";
 import multer from "multer";
@@ -620,12 +621,12 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
     const hr = await hrSettings();
     const hrTo = hr.notifyHr ? hr.recipients.filter(r => r.active && r.type === "to").map(r => r.email) : [];
     const teamAddress = hrTo.length ? hrTo : config.FORM_NOTIFY_EMAIL ? [config.FORM_NOTIFY_EMAIL] : [];
-    const settle = (p: Promise<unknown>) => Promise.race([p.then(() => true, () => false), new Promise<boolean>(resolve => setTimeout(() => resolve(false), 15_000))]);
+    const settle = (p: Promise<unknown>) => Promise.race([p.then(result => result !== false, () => false), new Promise<boolean>(resolve => setTimeout(() => resolve(false), 15_000))]);
     const [candidateMail, hrMail] = await Promise.all([
       notify.visitorEmail ? settle(sendLetter(config, candidate.email, candidateSubmittedLetter(facts))) : Promise.resolve(false),
       notify.teamEmail && teamAddress.length ? settle(sendLetter(config, teamAddress.join(","), teamSubmittedLetter(facts, adminOrigin))) : Promise.resolve(false),
     ]);
-    if (notify.visitorWhatsApp) void sendWhatsApp(config, candidate.verifiedPhone, candidateSubmittedWhatsApp(facts, contactPhone), "career:candidate");
+    if (notify.visitorWhatsApp) void sendManaged(config,candidate.verifiedPhone,candidateSubmittedWhatsApp(facts,contactPhone),"career:candidate","wa.career.visitor",candidateSubmittedLetter(facts).templateVars!);
     if (notify.teamWhatsApp) alertTeam(config, teamSubmittedWhatsApp(facts, adminOrigin), "career");
     res.json({ success: true, message: "Application submitted.", data: {
       applicationId: updated.applicationId, status: "SUBMITTED", submittedAt: now,
@@ -917,10 +918,12 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
   }
 
   router.get("/careers/admin/applications-board", ...read, async (req, res) => {
-    parse(anyQuery, req.query);
+    const { open } = parse(anyQuery.extend({ open: applicationRef.optional() }), req.query);
     const actor = res.locals.actor._id.toHexString();
-    const apps = await applications().find({ deletedAt: null }).sort({ createdAt: -1 }).limit(1000).toArray();
-    const done = await analyses().find({ status: "COMPLETED" }, { projection: { extractedProfile: 0 } }).sort({ createdAt: -1 }).limit(2000).toArray();
+    const requestedId = open && /^[a-f\d]{24}$/i.test(open) ? new ObjectId(open) : null;
+    const apps = await applications().find({ deletedAt: null, ...(open ? requestedId ? { _id: requestedId } : { applicationId: open.toUpperCase() } : {}) }).sort({ createdAt: -1 }).limit(1000).toArray();
+    const analysisFilter = open ? { $or: [...apps.map(app => ({ candidateId: app.candidateId, jobId: app.jobId })), ...(requestedId ? [{ _id: requestedId }] : [])] } : {};
+    const done = open && !apps.length && !requestedId ? [] : await analyses().find({ status: "COMPLETED", ...analysisFilter }, { projection: { extractedProfile: 0 } }).sort({ createdAt: -1 }).limit(2000).toArray();
     const candidateIds = [...new Set([...apps.map(a => a.candidateId.toHexString()), ...done.map(a => a.candidateId.toHexString())])].map(id => new ObjectId(id));
     const jobIds = [...new Set([...apps.map(a => a.jobId.toHexString()), ...done.map(a => a.jobId.toHexString())])].map(id => new ObjectId(id));
     const [people, roles] = await Promise.all([

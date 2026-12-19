@@ -97,6 +97,8 @@ export const initialVersion = { $in: [null, 0] };
 
 export async function secureIndexes() {
   await Promise.all([
+    database().collection("ngt_message_templates").createIndex({ servicePath:1,channel:1,audience:1 },
+      { unique:true, partialFilterExpression:{custom:true,bound:true,enabled:true,deletedAt:null} }),
     challenges().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     sessions().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     sessions().createIndex({ staffId: 1 }),

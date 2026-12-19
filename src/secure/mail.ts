@@ -4,6 +4,8 @@ import { emailSuppressions, unsubscribeSignature } from "./deliveryWebhooks.ts";
 import type { Config } from "./env.ts";
 import { HttpError } from "./http.ts";
 import { log } from "./log.ts";
+import { deliveryOverride, teamAddress } from "./messageTemplates/store.ts";
+import { applyEmail } from "./messageTemplates/render.ts";
 import { renderEmail } from "./emailLayout.ts";
 import type { Letter } from "./emailTemplates.ts";
 
@@ -83,12 +85,20 @@ export async function mail(config: Config, address: string | string[], subject: 
 }
 
 /** Renders the branded email. Artwork is loaded by the HTML body, so it adds no message attachments. */
-export function sendLetter(
+export async function sendLetter(
   config: Config,
   address: string | string[],
   letter: Letter,
   extra: Pick<Extra, "cc" | "bcc" | "attachments" | "purpose"> = {},
 ) {
-  const { html, text } = renderEmail(letter.spec);
-  return mail(config, address, letter.subject, text, { ...extra, html, replyTo: letter.replyTo });
+  const key = letter.templateKey;
+  const override = key ? await deliveryOverride(key, key.startsWith("event.") ? "website.aff.visitor" : undefined) : null;
+  if (override?.enabled === false) {
+    log.info({ event:"message_template_disabled", templateKey:key });
+    return false;
+  }
+  if (key?.endsWith(".team")) address = teamAddress(override,address);
+  const { subject, spec } = applyEmail(letter,override?.values);
+  const { html, text } = renderEmail(spec);
+  return mail(config, address, subject, text, { ...extra, html, replyTo: letter.replyTo });
 }
