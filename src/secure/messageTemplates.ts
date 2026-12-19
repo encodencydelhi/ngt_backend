@@ -30,6 +30,7 @@ import { audit } from "./store.ts";
 import { createMedia360Template, listMedia360Templates, media360Configured } from "./whatsapp.ts";
 import { AVIRAL_GANGA_MEDIA360_TEMPLATES } from "./aviralGangaMetaTemplates.ts";
 import { IHEX_MEDIA360_TEMPLATES } from "./ihexMetaTemplates.ts";
+import { ICOA_MEDIA360_TEMPLATES } from "./icoaMetaTemplates.ts";
 import { PHWE_MEDIA360_TEMPLATES } from "./phweMetaTemplates.ts";
 
 export { clearMessageTemplateCache, resolveMessageTemplateOverride };
@@ -59,6 +60,7 @@ const REGISTRATION_SERVICES: { path: string; label: string }[] = [
   { path: "/activities/missions/ngt-farms", label: "NGT Farms" },
   { path: "/activities/missions/indian-folk-tribal-art", label: "Indian Folk & Tribal Art (ICA)" },
   { path: "/activities/missions/swachh-swasth-bharat-sankalp", label: "Swachh & Swasth Bharat Sankalp" },
+  { path: "/activities/missions/icoa", label: "International Council of AYUSH (ICOA)" },
 ];
 
 const visitorFields = (subject: string, heading: string, intro: string, outro: string): TemplateField[] => [
@@ -859,6 +861,7 @@ const BUILTIN_WHATSAPP_TEMPLATES: WhatsAppTemplateDef[] = [
     required: true,
     campaignName: "ngt_otp_verification",
     campaignEnv: "AISENSY_OTP_CAMPAIGN",
+    category: "AUTHENTICATION",
     recipient: "User mobile",
     recipientEditable: false,
     params: ["{{otp}}"],
@@ -908,6 +911,7 @@ const META_CAMPAIGN_SPECS = [
   ...AVIRAL_GANGA_MEDIA360_TEMPLATES,
   ...IHEX_MEDIA360_TEMPLATES,
   ...PHWE_MEDIA360_TEMPLATES,
+  ...ICOA_MEDIA360_TEMPLATES,
 ];
 const META_CAMPAIGN_CATALOG: WhatsAppTemplateDef[] = META_CAMPAIGN_SPECS.map((spec) => {
   const variables = spec.parameterKeys.map((name, index) => ({
@@ -917,6 +921,7 @@ const META_CAMPAIGN_CATALOG: WhatsAppTemplateDef[] = META_CAMPAIGN_SPECS.map((sp
   }));
   const namedBody = spec.body.replace(/\{\{(\d+)\}\}/g, (_match, slot: string) => `{{${spec.parameterKeys[Number(slot) - 1] ?? "unknown"}}}`);
   const audience = spec.channel === "staffWhatsApp" ? "team" : "visitor";
+  const category = spec.category === "Marketing" ? "MARKETING" : spec.category === "Authentication" ? "AUTHENTICATION" : "UTILITY";
   return {
     key: `wa.provider.${spec.name}`,
     channel: "whatsapp",
@@ -928,7 +933,7 @@ const META_CAMPAIGN_CATALOG: WhatsAppTemplateDef[] = META_CAMPAIGN_SPECS.map((sp
     required: false,
     campaignName: spec.name,
     campaignEnv: "MEDIA360",
-    category: "UTILITY",
+    category,
     recipient: audience === "team" ? "Configured team number" : "Visitor WhatsApp number",
     recipientEditable: false,
     params: variables.map((variable) => `{{${variable.name}}}`),
@@ -959,6 +964,7 @@ const MESSAGE_COPY_SOURCES: Array<{ file: string; servicePath: string; serviceLa
   // The SSBS worker reads the saved email templates (subject, body, heading, recipients) on every send: edits go live
   { file: "ssbsMessageCopy.json", servicePath: "/activities/missions/swachh-swasth-bharat-sankalp", serviceLabel: "Swachh & Swasth Bharat Sankalp", prefix: "SSBS" },
   { file: "phweMessageCopy.json", servicePath: "/event/punjab-health-wellness-expo", serviceLabel: "Punjab Health & Wellness Expo", prefix: "PHWE" },
+  { file: "icoaMessageCopy.json", servicePath: "/activities/missions/icoa", serviceLabel: "International Council of AYUSH (ICOA)", prefix: "ICOA" },
 ];
 
 /** Copy files whose worker reads the saved email template on every send, so an admin edit changes the next message */
@@ -985,6 +991,16 @@ const SAMPLE_VAR_VALUES: Record<string, { label: string; sample: string }> = {
   // Swachh & Swasth Bharat Donation Interest above INR 2,100: emails show the masked PAN, WhatsApp only its status
   pan: { label: "PAN (masked)", sample: "ABCDE****F" },
   pan_status: { label: "PAN Status", sample: "Received" },
+  category: { label: "Category", sample: "AYUSH Professional" },
+  discipline: { label: "AYUSH Discipline", sample: "Ayurveda" },
+  type: { label: "Type / Topic", sample: "Research collaboration" },
+  organisation: { label: "Organisation", sample: "Sample AYUSH Institute" },
+  membership_id: { label: "Membership ID", sample: "ICOA-M-000124" },
+  payment_reference: { label: "Payment Reference", sample: "PAY-SAMPLE-124" },
+  staff_link: { label: "Staff Record Link", sample: "https://admin.namogange.org/icoa-submissions?open=ICOA-MEM-2026-000124" },
+  receipt_link: { label: "Receipt Link", sample: "https://namogange.org/icoa/receipt/ICOA-MEM-2026-000124" },
+  status_link: { label: "Status Link", sample: "https://namogange.org/icoa/status/ICOA-MEM-2026-000124" },
+  programme_title: { label: "Programme Title", sample: "AYUSH Training & Research Dialogue 2026" },
 };
 
 function extractVariablesFromTexts(texts: string[]): TemplateVariable[] {

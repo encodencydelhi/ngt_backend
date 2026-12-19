@@ -1,0 +1,66 @@
+{
+  "ICOA-MEM": {
+    "visitorEmailSubject": "ICOA membership application received | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nThank you for applying to join the ICOA community.\n\nOne-time lifetime membership fee: ₹2,000.\nReference: {{reference}}\nMembership category: {{category}}\nAYUSH discipline: {{discipline}}\n\nComplete the ₹2,000 one-time lifetime membership payment. Membership confirmation follows payment verification.\n\nThis acknowledgement confirms receipt only; it does not activate membership, confirm payment or guarantee a service outcome.\n\nWarm regards,\nInternational Council of AYUSH (ICOA)",
+    "visitorWhatsApp": "Dear {{name}},\n\nThank you for applying to join the ICOA community.\n\nOne-time lifetime membership fee: ₹2,000.\nReference: {{reference}}\nMembership category: {{category}}\nAYUSH discipline: {{discipline}}\n\nComplete the ₹2,000 one-time lifetime membership payment. Membership confirmation follows payment verification.\n\nInternational Council of AYUSH (ICOA)",
+    "staffEmailSubject": "New ICOA Membership Application | {{reference}}",
+    "staffEmail": "A new application or request has been received.\n\nReference: {{reference}}\nContact: {{name}}\nMembership category: {{category}}\nAYUSH discipline: {{discipline}}\n\nReview and update the secure record: {{staff_link}}\n\nReview applicant category and profile; review payment status and support the applicant with the approved online payment flow. Do not activate or issue receipt before verified payment.\n\nICOA",
+    "staffWhatsApp": "New ICOA enquiry: ICOA Membership Application\nReference: {{reference}}\nContact: {{name}}\nMembership category: {{category}}\nAYUSH discipline: {{discipline}}\nSecure record: {{staff_link}}\n\nReview applicant category and profile; review payment status and support the applicant with the approved online payment flow. Do not activate or issue receipt before verified payment."
+  },
+  "ICOA-PAR": {
+    "visitorEmailSubject": "Research and partnership enquiry received | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nThank you for sharing your interest in AYUSH research or institutional cooperation with ICOA.\n\nReference: {{reference}}\nArea of collaboration: {{type}}\n\nThe ICOA team will review your research or collaboration proposal and discuss suitable next steps.\n\nThis acknowledgement confirms receipt only; it does not activate membership, confirm payment or guarantee a service outcome.\n\nWarm regards,\nInternational Council of AYUSH (ICOA)",
+    "visitorWhatsApp": "Dear {{name}},\n\nThank you for sharing your interest in AYUSH research or institutional cooperation with ICOA.\n\nReference: {{reference}}\nArea of collaboration: {{type}}\n\nThe ICOA team will review your research or collaboration proposal and discuss suitable next steps.\n\nInternational Council of AYUSH (ICOA)",
+    "staffEmailSubject": "New Research & Partnership Enquiry | {{reference}}",
+    "staffEmail": "A new application or request has been received.\n\nReference: {{reference}}\nContact: {{name}}\nArea of collaboration: {{type}}\n\nReview and update the secure record: {{staff_link}}\n\nReview the research area or collaboration scope; route to the authorised research/partnership team.\n\nICOA",
+    "staffWhatsApp": "New ICOA enquiry: Research & Partnership Enquiry\nReference: {{reference}}\nContact: {{name}}\nArea of collaboration: {{type}}\nSecure record: {{staff_link}}\n\nReview the research area or collaboration scope; route to the authorised research/partnership team."
+  },
+  "ICOA-LRN": {
+    "visitorEmailSubject": "Member support request received | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nThank you for reaching out to ICOA for professional support.\n\nReference: {{reference}}\nAYUSH discipline: {{discipline}}\nSupport required: {{type}}\n\nThe ICOA team will review your request for training, career assistance or AYUSH issue support and contact you regarding relevant assistance.\n\nThis acknowledgement confirms receipt only; it does not activate membership, confirm payment or guarantee a service outcome.\n\nWarm regards,\nInternational Council of AYUSH (ICOA)",
+    "visitorWhatsApp": "Dear {{name}},\n\nThank you for reaching out to ICOA for professional support.\n\nReference: {{reference}}\nAYUSH discipline: {{discipline}}\nSupport required: {{type}}\n\nThe ICOA team will review your request for training, career assistance or AYUSH issue support and contact you regarding relevant assistance.\n\nInternational Council of AYUSH (ICOA)",
+    "staffEmailSubject": "New Member Support Request | {{reference}}",
+    "staffEmail": "A new application or request has been received.\n\nReference: {{reference}}\nContact: {{name}}\nAYUSH discipline: {{discipline}}\nSupport required: {{type}}\n\nReview and update the secure record: {{staff_link}}\n\nRoute to training, career assistance, AYUSH issue support or research guidance according to the selected category. Do not promise job placement, licensing or resolution.\n\nICOA",
+    "staffWhatsApp": "New ICOA enquiry: Member Support Request\nReference: {{reference}}\nContact: {{name}}\nAYUSH discipline: {{discipline}}\nSupport required: {{type}}\nSecure record: {{staff_link}}\n\nRoute to training, career assistance, AYUSH issue support or research guidance according to the selected category. Do not promise job placement, licensing or resolution."
+  },
+  "ICOA-TRD": {
+    "visitorEmailSubject": "Industry and trade enquiry received | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nThank you for expressing interest in AYUSH industry and networking opportunities.\n\nReference: {{reference}}\nOrganisation: {{organisation}}\nParticipant type: {{type}}\nProduct / service category: {{category}}\n\nThe team may review your request and communicate relevant networking opportunities if available.\n\nThis acknowledgement confirms receipt only; it does not activate membership, confirm payment or guarantee a service outcome.\n\nWarm regards,\nInternational Council of AYUSH (ICOA)",
+    "visitorWhatsApp": "Dear {{name}},\n\nThank you for expressing interest in AYUSH industry and networking opportunities.\n\nReference: {{reference}}\nOrganisation: {{organisation}}\nParticipant type: {{type}}\nProduct / service category: {{category}}\n\nThe team may review your request and communicate relevant networking opportunities if available.\n\nInternational Council of AYUSH (ICOA)",
+    "staffEmailSubject": "New Industry & Trade Enquiry | {{reference}}",
+    "staffEmail": "A new application or request has been received.\n\nReference: {{reference}}\nContact: {{name}}\nOrganisation: {{organisation}}\nParticipant type: {{type}}\nProduct / service category: {{category}}\n\nReview and update the secure record: {{staff_link}}\n\nReview networking objectives and communicate verified opportunities if approved. No event booking or commercial agreement.\n\nICOA",
+    "staffWhatsApp": "New ICOA enquiry: Industry & Trade Enquiry\nReference: {{reference}}\nContact: {{name}}\nOrganisation: {{organisation}}\nParticipant type: {{type}}\nProduct / service category: {{category}}\nSecure record: {{staff_link}}\n\nReview networking objectives and communicate verified opportunities if approved. No event booking or commercial agreement."
+  },
+  "ICOA-ENQ": {
+    "visitorEmailSubject": "General enquiry received | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nThank you for contacting the International Council of AYUSH.\n\nReference: {{reference}}\nEnquiry topic: {{type}}\n\nThe team may review your enquiry and contact you with relevant information.\n\nThis acknowledgement confirms receipt only; it does not activate membership, confirm payment or guarantee a service outcome.\n\nWarm regards,\nInternational Council of AYUSH (ICOA)",
+    "visitorWhatsApp": "Dear {{name}},\n\nThank you for contacting the International Council of AYUSH.\n\nReference: {{reference}}\nEnquiry topic: {{type}}\n\nThe team may review your enquiry and contact you with relevant information.\n\nInternational Council of AYUSH (ICOA)",
+    "staffEmailSubject": "New General ICOA Enquiry | {{reference}}",
+    "staffEmail": "A new application or request has been received.\n\nReference: {{reference}}\nContact: {{name}}\nEnquiry topic: {{type}}\n\nReview and update the secure record: {{staff_link}}\n\nReview the question and route it to an approved ICOA representative; avoid providing medical advice or licensing claims.\n\nICOA",
+    "staffWhatsApp": "New ICOA enquiry: General ICOA Enquiry\nReference: {{reference}}\nContact: {{name}}\nEnquiry topic: {{type}}\nSecure record: {{staff_link}}\n\nReview the question and route it to an approved ICOA representative; avoid providing medical advice or licensing claims."
+  },
+  "ICOA-PAY-SUCCESS": {
+    "visitorEmailSubject": "ICOA lifetime membership confirmed | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nYour one-time payment of ₹2,000 has been verified and your ICOA lifetime membership is activated.\n\nMembership number: {{membership_id}}\nApplication reference: {{reference}}\nPayment reference: {{payment_reference}}\nReceipt: {{receipt_link}}\n\nWelcome to the ICOA community.\n\nWarm regards,\nInternational Council of AYUSH (ICOA)",
+    "visitorWhatsApp": "Dear {{name}},\n\nYour one-time payment of ₹2,000 has been verified and your ICOA lifetime membership is activated.\n\nMembership number: {{membership_id}}\nApplication reference: {{reference}}\nPayment reference: {{payment_reference}}\nReceipt: {{receipt_link}}\n\nWelcome to the ICOA community.\n\nInternational Council of AYUSH (ICOA)",
+    "staffEmailSubject": "ICOA lifetime membership confirmed | {{reference}}",
+    "staffEmail": "Verified payment received for ₹2,000. Membership activated.\n\nMembership number: {{membership_id}}\nApplication: {{reference}}\nPayment reference: {{payment_reference}}\nSecure record: {{staff_link}}\n\nICOA",
+    "staffWhatsApp": "Verified payment received for ₹2,000. Membership activated.\nMembership number: {{membership_id}}\nApplication: {{reference}}\nPayment reference: {{payment_reference}}\nSecure record: {{staff_link}}"
+  },
+  "ICOA-PAY-FAILED": {
+    "visitorEmailSubject": "ICOA membership payment not completed | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nYour ₹2,000 lifetime membership payment has not been completed. Membership is not activated.\n\nApplication reference: {{reference}}\nCheck your payment status or retry using the secure payment link: {{payment_link}}\n\nIf you have already been debited, contact ICOA before retrying.\n\nWarm regards,\nInternational Council of AYUSH (ICOA)",
+    "visitorWhatsApp": "Dear {{name}},\n\nYour ₹2,000 lifetime membership payment has not been completed. Membership is not activated.\n\nApplication reference: {{reference}}\nCheck your payment status or retry using the secure payment link: {{payment_link}}\n\nIf you have already been debited, contact ICOA before retrying.\n\nInternational Council of AYUSH (ICOA)",
+    "staffEmailSubject": "ICOA membership payment not completed | {{reference}}",
+    "staffEmail": "Payment not completed or failed after status reconciliation.\n\nApplication: {{reference}}\nSecure record: {{staff_link}}\n\nReview status before allowing retry or sending any additional message; prevent duplicate charges.\n\nICOA",
+    "staffWhatsApp": "Payment not completed or failed after status reconciliation.\nApplication: {{reference}}\nSecure record: {{staff_link}}\n\nReview status before allowing retry or sending any additional message; prevent duplicate charges."
+  },
+  "ICOA-PAY-PENDING": {
+    "visitorEmailSubject": "ICOA membership payment verification pending | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nYour ₹2,000 lifetime membership payment is still being verified. Your membership is not activated yet.\n\nApplication reference: {{reference}}\nCheck payment status using the secure link: {{status_link}}\n\nDo not pay again while verification is pending. We will update you once payment status is confirmed.\n\nWarm regards,\nInternational Council of AYUSH (ICOA)",
+    "visitorWhatsApp": "Dear {{name}},\n\nYour ₹2,000 lifetime membership payment is still being verified. Your membership is not activated yet.\n\nApplication reference: {{reference}}\nCheck payment status using the secure link: {{status_link}}\n\nDo not pay again while verification is pending. We will update you once payment status is confirmed.\n\nInternational Council of AYUSH (ICOA)",
+    "staffEmailSubject": "ICOA membership payment verification pending | {{reference}}",
+    "staffEmail": "Payment status pending or ambiguous; no activation or retry permitted.\n\nApplication: {{reference}}\nSecure record: {{staff_link}}\n\nReconcile the existing payment order before notifying success or allowing retry.\n\nICOA",
+    "staffWhatsApp": "Payment status pending or ambiguous; no activation or retry permitted.\nApplication: {{reference}}\nSecure record: {{staff_link}}\n\nReconcile the existing payment order before notifying success or allowing retry."
+  }
+}
