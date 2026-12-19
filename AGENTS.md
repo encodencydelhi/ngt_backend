@@ -7,6 +7,7 @@ Read this whole file before you change anything in this repo, whether you are an
 
 ## Before you call a task done
 
+- [ ] Assess SEO impact on every change. For any change affecting public pages, CMS content, SEO settings, APIs serving the website, routing, assets or deployment, follow the [mandatory SEO checklist](#mandatory-seo-checklist) below. Record the reason in the PR if the change has no SEO impact.
 - [ ] `npm run check` passes: typecheck, lint and every test, including `tests/guardrails.test.ts`.
 - [ ] `npm audit` reports 0 vulnerabilities.
 - [ ] Every new or changed route has the tests listed under "Tests".
@@ -223,3 +224,74 @@ When it fails, fix your code. **Never edit the guard to make it pass.** Change i
 - Run `npm run check` before every push. GitHub CI runs the same check on every push and pull request. Never merge or deploy a red build.
 - Agents do not commit, push or force-push unless their developer asked them to, and never rewrite shared history.
 - The admin (`ngt_admin`) and the website (`ngt_frontend`) have their own `AGENTS.md`; follow it when you work there.
+
+## Mandatory SEO checklist
+
+Every developer and agent must apply these checks across ngt_admin, ngt_backend and ngt_frontend. Reviewers must withhold approval until the applicable pre-release checks pass. For shared changes, cover every affected template and slug. Link evidence from related repositories in the PR.
+
+Copy [NGT-SEO-ROUTES.csv](./NGT-SEO-ROUTES.csv) for each release. The initial 50 templates come from frontend revision `161b5a1`. Update the inventory as routes change. Keep the blank template and these rules synchronized across the three repositories. Record results in the PR or its attachments. Never include credentials, private URLs or personal data.
+
+Complete sections 1–7 and the PR evidence item in section 8 before approval. Track deployment and follow-up items separately until verified. These instructions do not authorize deployment, production edits or external submissions.
+
+**Release rule** — Complete every applicable pre-release check. A screenshot of a saved admin form alone cannot close a task. Attach evidence from the API and the actual page. An unchecked item, missing evidence or failed test blocks sign-off for the affected release. Mark N/A only with a reason and reviewer approval. Assign an owner and due date for production checks before deployment.
+
+### 1. Establish scope
+
+- [ ] Record developer, reviewer, branch, commit IDs, build, environment, public origin, test date and agreed cache refresh time.
+- [ ] Compare the CSV against current routes, CMS records, published slugs, redirects, sitemap and a crawl from the homepage. Add missing URLs, including legacy links. Expand every [slug] into real URLs. Keep template rows as summaries.
+- [ ] For each URL agree on audience, expected status, index/follow policy, canonical target and sitemap inclusion. Verify actual results separately. CSV suggestions require review.
+- [ ] Start with /, /contact, /donate, /support, /join/memberForm, /join/volunteer and /event/arogya-film-festival. Repeat across events, missions, objectives, initiatives, blogs, gallery, careers, campaigns, legal pages and remaining routes.
+
+### 2. Admin → API → public page
+
+- [ ] On a test environment save distinctive values for each editable SEO field. Reload the editor, inspect the saved record, call GET /seo/page/{encodedPath}, then compare the unauthenticated HTML. Test create, edit, clear, deactivate, reactivate and soft deletion (archive and restore) on test records. Restore fixtures.
+- [ ] Verify nested paths encode once, root resolves correctly and /join/memberForm keeps its correct case. Normalize trailing slashes and tracking parameters consistently. Prevent duplicate records and changes leaking between pages.
+- [ ] Document which source wins for each field. Test active SEO override, CMS SEO, built-in defaults, inactive record, missing record, partial values, whitespace, explicit false, malformed input, timeout and API failure. Confirm published content retains useful metadata. Private, draft and restricted content must stay protected during failures.
+- [ ] Test custom canonical, OG title/description/image and all four index/follow combinations individually. Compare raw OG tags, editor settings and API fields when values conflict. Check lib/seoMetadata.ts and each caller using useEditorSettings. Confirm every visible editor control changes the intended output.
+- [ ] Verify h1tag, breadcrumbName, schemaMarkup, metaKeywords if exposed, and image upload/replacement/removal. Check field names between CMS and SEO records. Reject invalid inputs with clear errors. Confirm authorized changes persist and unauthorized writes fail.
+- [ ] Publish, update, change slug, unpublish and republish. Check page, metadata, navigation, cached responses and sitemap within the agreed refresh time. Check a fresh session and a second URL for stale or shared values.
+
+### 3. HTML and content
+
+- [ ] For every indexable URL verify HTTP 200 and meaningful content in crawler HTML. Compare a direct request, a social crawler request, browser DOM after hydration and client navigation between two pages. No stale tags, missing content or duplicate layout/page tags.
+- [ ] Require one descriptive title, one useful page-specific meta description and one primary visible H1 as NGT editorial rules. Check brand appears once in the title, headings follow a logical hierarchy, and Hindi, punctuation and special characters render correctly. Remove placeholders and keyword stuffing.
+- [ ] Check HTML language, UTF-8, viewport, mobile readability and matching mobile/desktop content. If translations exist, verify reciprocal hreflang with valid language codes, self references and same-language canonicals.
+- [ ] Verify navigation, footer, breadcrumbs, contextual links and pagination use working href links. Ensure important pages have an internal route from the homepage. Test deep links, empty lists, last page and invalid page numbers. Give distinct paginated content its own URL and canonical.
+- [ ] Verify image alt text describes informative images, decorative images have empty alt, image URLs work, dimensions reserve space and responsive sizes load. Compress oversized files. Avoid lazy-loading the main image visible on first paint.
+
+### 4. URLs, visibility and crawling
+
+- [ ] Check one absolute HTTPS canonical per indexable HTML page. It should resolve directly to the preferred 200 URL. Test www/host, slash, case, query, UTM and duplicate variants. Reject malformed or unintended external canonicals. No homepage canonical inherited by unrelated pages.
+- [ ] Redirect permanent moves once with 301/308 to a relevant replacement. Fix loops, chains and internal links to redirects. Missing or removed content without a replacement returns 404/410. Test unknown slugs and deleted events against the actual HTTP response, including streamed pages.
+- [ ] Verify meta robots and X-Robots-Tag together. Test noindex and nofollow independently. Exclude noindex URLs from the sitemap. Crawlers must be able to read noindex on public URLs intended for removal. See [Google noindex guidance](https://developers.google.com/search/docs/crawling-indexing/block-indexing).
+- [ ] Test /auth/*, /career/apply/*, application-submitted, event application, previews, private profiles and transaction results. Require access control for private data. Exclude utility pages from indexing and sitemap. Keep personal data out of page tags, URLs, previews and analytics.
+- [ ] Fetch /robots.txt from production and preview hosts. Verify the intended host, sitemap URL, public assets and crawl rules. Check app/robots.ts against actual deployment settings. Protect staging and previews from public discovery. Verify production has no accidental global block.
+
+### 5. Sitemap
+
+- [ ] Fetch /sitemap.xml and /public/sitemap-entries. Parse XML and reconcile normalized URLs with the approved inventory in both directions. Test staticRoutes, managed event/mission paths and dynamic entries separately in app/sitemap.ts.
+- [ ] Require unique absolute canonical URLs, 200 responses and indexable published content only. Exclude drafts, private records, redirects, errors, duplicates, tracking variants and noindex pages. Toggle noindex on a static page, an event and a dynamic slug and verify removal and restoration.
+- [ ] Check lastmod against real significant changes or omit it when unknown. Test API timeout, partial data and recovery. Detect unexpected drops in URL count. Split oversized sitemaps per [Google sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap).
+
+### 6. Sharing and structured data
+
+- [ ] Verify og:title, og:description, og:type, og:url, og:site_name, og:image and image alt. Match the preferred URL. Check twitter:card, title, description, image and alt. Test custom values and defaults. Use an appropriate article or website type.
+- [ ] Fetch the absolute image URL anonymously. Check 200, image MIME type, crop and readable preview on mobile. Test a real shared link with a public test page or approved production URL. Verify image fallback when the admin image is cleared.
+- [ ] Validate JSON-LD against visible content. Check Organization identity on home, BreadcrumbList on hierarchical pages, BlogPosting on articles and Event on eligible event detail pages. Verify author, dates, time zone, venue, event status, URLs and images where applicable. Remove conflicting duplicate entities and invented details.
+- [ ] Check CMS and generated schema together. Invalid JSON must fail safely. Serialize JSON-LD safely and prevent arbitrary editor scripts. Attach [Schema Validator](https://validator.schema.org/) and [Rich Results Test](https://search.google.com/test/rich-results) results for applicable templates. Resolve errors and document warnings.
+
+### 7. Performance and regression tests
+
+- [ ] Test production builds on mobile and desktop, including slow network and cold cache. Save Lighthouse reports for home, an image-heavy event, a blog, a mission and a form. Check server response, font loading, image loading, layout shifts, blocking scripts and repeated SEO API requests.
+- [ ] Track [Core Web Vitals](https://web.dev/articles/vitals) at the 75th percentile separately for mobile and desktop. Targets are LCP ≤ 2.5 s, INP ≤ 200 ms and CLS ≤ 0.1. Record insufficient field data as pending. Lab tests alone cannot establish a field pass.
+- [ ] Check consent accepted, declined and unset. Verify NGT tracking loads only after acceptance and each navigation sends a single intended page view. Confirm donation, contact, volunteer and registration flows still work using test data.
+- [ ] Add automated checks for metadata precedence, canonical validation, robots false values, missing slugs and sitemap exclusions. Run build, lint, type checks and relevant tests. Attach commands and results, identify baseline failures and resolve new regressions.
+
+### 8. Release evidence and monitoring
+
+- [ ] Attach completed CSV, crawl export, redirect report, redacted API samples, HTML tags, validation reports and test logs to the PR. Record expected vs actual, issue link, fix commit and retest result for each failure.
+- [ ] After deployment recheck production host, redirects, HTML, robots, sitemap, sharing images and key conversions. Escalate accidental sitewide noindex, wrong host canonicals, private data exposure or widespread errors immediately and follow the release rollback plan.
+- [ ] In the verified Search Console property submit or confirm the sitemap. Inspect representative URLs by template, including changed URLs. Record live fetch, crawl permission, indexing status and Google-selected canonical when available. Investigate unexpected exclusions, soft 404s, duplicates and server errors.
+- [ ] Compare coverage, clicks, impressions and field performance with the pre-release baseline after 7 and 28 days. Record unresolved issues, owners and follow-up dates. Keep pending observations separate from verified passes.
+
+**Sign-off** — Developer ______  Reviewer ______  Commit ______  Evidence ______  Date ______  Production follow-up owner ______
