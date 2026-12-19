@@ -17,6 +17,7 @@ import { icaTopic, icaInbox } from "./icaIntake.ts";
 import { ssbsTopic, ssbsInbox } from "./ssbsIntake.ts";
 import { aviralGangaTopic, aviralGangaInbox } from "./aviralGangaIntake.ts";
 import { bdweTopic, bdweInbox } from "./bdweIntake.ts";
+import { annSewaTopic, annSewaInbox } from "./annSewaIntake.ts";
 
 const categories = ["forms", "donations", "careers", "staff", "content", "media", "system"] as const;
 type Category = typeof categories[number];
@@ -57,7 +58,7 @@ const ORG_KEYS = ["data.organisationName", "data.organisation", "data.organizati
 const organisationOf = (data: Record<string, unknown>) => ORG_KEYS.map(key => str(data[key.slice(5)])).find(Boolean) ?? "";
 const CONTACT_TOPICS = new Map<string, string>([[festivalTopic, "/film-festival-submissions"], [ihweTopic, ihweInbox], [boeTopic, boeInbox],
   [ihexTopic, ihexInbox], [phweTopic, phweInbox], [mbmaTopic, mbmaInbox], [ngtFarmsTopic, ngtFarmsInbox], [icaTopic, icaInbox],
-  [ssbsTopic, ssbsInbox], [aviralGangaTopic, aviralGangaInbox], [bdweTopic, bdweInbox]]);
+  [ssbsTopic, ssbsInbox], [aviralGangaTopic, aviralGangaInbox], [bdweTopic, bdweInbox], [annSewaTopic, annSewaInbox]]);
 
 function record(row: Row, category: Category, module: string, title: unknown, href: string,
   fields: { detail?: unknown; reference?: unknown; email?: unknown; phone?: unknown; status?: unknown } = {}): AdminSearchRecord {
@@ -116,7 +117,7 @@ function formsSource(permissions: Permission[]): Source | null {
         "data.formId", "data.formKey", "data.requestType", "data.request_type", "data.service", "data.supportType", "data.preferredMission", "data.project", "data.title", "data.filmTitle",
         "data.session_title", "data.abstract_title", "data.speaker_name", "data.participant_name", "data.author_presenter", "data.coordinator_name", "data.founder_contact_name",
         "data.subject", "data.existing_reference", "data.past_reference", "data.pinCode", "data.message", "data.brief", "data.details", "data.note", "data.schoolName", "data.department",
-        "data.designation", "data.profession", "data.role", "data.interest", "data.commitment", "data.address", "notes", "ayush.providerReference", "tgmy.videoReference"],
+        "data.designation", "data.profession", "data.role", "data.interest", "data.commitment", "data.address", "data.locality", "data.items", "notes", "ayush.providerReference", "tgmy.videoReference"],
       email: ["email", "data.email", "data.email_address", "data.workEmail"], phone: ["mobile", "data.mobile", "data.mobile_number", "data.phone", "data.contactNumber", "data.whatsappNumber"],
     }, { kind: 1, name: 1, reference: 1, email: 1, mobile: 1, status: 1, createdAt: 1, "data.enquiryType": 1, ...Object.fromEntries(ORG_KEYS.map(key => [key, 1] as const)),
       "data.city": 1, "data.formId": 1, "data.requestType": 1, "data.service": 1, "data.supportType": 1 }, count, { ...live, kind: { $in: kinds } }, offset);

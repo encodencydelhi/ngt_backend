@@ -1,0 +1,58 @@
+{
+  "help": {
+    "visitorEmailId": "AS-HLP-EM-01",
+    "visitorEmailSubject": "Ann Sewa - Request / Refer Ration Support | Reference {{reference_no}}",
+    "visitorEmail": "Dear {{name}},\nWe have received your ration support request. Our team may contact you to review the household’s needs. Submission does not guarantee assistance.\nReference: {{reference_no}}\nFor assistance, please contact +91 96549 00525 or info@namogange.org.\nWarm regards,\nAnn Sewa Team\nNamo Gange Trust",
+    "staffEmailId": "AS-HLP-EM-02",
+    "staffEmailSubject": "New Ann Sewa ration support request | {{reference_no}}",
+    "staffEmail": "Dear Team,\nA new Ann Sewa ration support request has been received.\nReference: {{reference_no}}\nName/contact: {{name}}\nCity: {{city}}\nReview the authorised CRM record, check consent and assign the appropriate follow-up. Keep personal details within the approved workflow.\nAnn Sewa Operations"
+  },
+  "donate": {
+    "visitorEmailId": "AS-DON-EM-01",
+    "visitorEmailSubject": "Ann Sewa - Donate Money for Ann Sewa | Reference {{reference_no}}",
+    "visitorEmail": "Dear {{name}},\nThank you for your monetary donation enquiry. Our team will contact you to arrange your cash contribution. No payment has been received.\nReference: {{reference_no}}\nFor assistance, please contact +91 96549 00525 or info@namogange.org.\nWarm regards,\nAnn Sewa Team\nNamo Gange Trust",
+    "staffEmailId": "AS-DON-EM-02",
+    "staffEmailSubject": "New Ann Sewa donation enquiry | {{reference_no}}",
+    "staffEmail": "Dear Team,\nA new Ann Sewa donation enquiry has been received.\nReference: {{reference_no}}\nName/contact: {{name}}\nCity: {{city}}\nReview the authorised CRM record, check consent and assign the appropriate follow-up. Keep personal details within the approved workflow.\nAnn Sewa Operations"
+  },
+  "goods": {
+    "visitorEmailId": "AS-GDS-EM-01",
+    "visitorEmailSubject": "Ann Sewa - Donate Dry Ration / Material | Reference {{reference_no}}",
+    "visitorEmail": "Dear {{name}},\nThank you for offering dry ration. The team will review the items and confirm suitability and collection or delivery arrangements.\nReference: {{reference_no}}\nFor assistance, please contact +91 96549 00525 or info@namogange.org.\nWarm regards,\nAnn Sewa Team\nNamo Gange Trust",
+    "staffEmailId": "AS-GDS-EM-02",
+    "staffEmailSubject": "New Ann Sewa dry ration offer | {{reference_no}}",
+    "staffEmail": "Dear Team,\nA new Ann Sewa dry ration offer has been received.\nReference: {{reference_no}}\nName/contact: {{name}}\nCity: {{city}}\nReview the authorised CRM record, check consent and assign the appropriate follow-up. Keep personal details within the approved workflow.\nAnn Sewa Operations"
+  },
+  "volunteer": {
+    "visitorEmailId": "AS-VOL-EM-01",
+    "visitorEmailSubject": "Ann Sewa - Become an Ann Sewa Volunteer | Reference {{reference_no}}",
+    "visitorEmail": "Dear {{name}},\nThank you for your willingness to serve. Our team will review your interest and contact you about suitable opportunities.\nReference: {{reference_no}}\nFor assistance, please contact +91 96549 00525 or info@namogange.org.\nWarm regards,\nAnn Sewa Team\nNamo Gange Trust",
+    "staffEmailId": "AS-VOL-EM-02",
+    "staffEmailSubject": "New Ann Sewa volunteer interest | {{reference_no}}",
+    "staffEmail": "Dear Team,\nA new Ann Sewa volunteer interest has been received.\nReference: {{reference_no}}\nName/contact: {{name}}\nCity: {{city}}\nReview the authorised CRM record, check consent and assign the appropriate follow-up. Keep personal details within the approved workflow.\nAnn Sewa Operations"
+  },
+  "csr": {
+    "visitorEmailId": "AS-CSR-EM-01",
+    "visitorEmailSubject": "Ann Sewa - CSR &amp; Community Partnership | Reference {{reference_no}}",
+    "visitorEmail": "Dear {{name}},\nThank you for exploring a partnership with Ann Sewa. Our team will review your proposal and contact you to discuss next steps.\nReference: {{reference_no}}\nFor assistance, please contact +91 96549 00525 or info@namogange.org.\nWarm regards,\nAnn Sewa Team\nNamo Gange Trust",
+    "staffEmailId": "AS-CSR-EM-02",
+    "staffEmailSubject": "New Ann Sewa partnership enquiry | {{reference_no}}",
+    "staffEmail": "Dear Team,\nA new Ann Sewa partnership enquiry has been received.\nReference: {{reference_no}}\nName/contact: {{name}}\nCity: {{city}}\nReview the authorised CRM record, check consent and assign the appropriate follow-up. Keep personal details within the approved workflow.\nAnn Sewa Operations"
+  },
+  "bag": {
+    "visitorEmailId": "AS-BAG-EM-01",
+    "visitorEmailSubject": "Ann Sewa - Request an Empty Ann Sewa Bag | Reference {{reference_no}}",
+    "visitorEmail": "Dear {{name}},\nThank you for requesting an Ann Sewa bag. Our volunteer team will contact you to coordinate the delivery of an empty bag. Fill it at your own pace.\nReference: {{reference_no}}\nFor assistance, please contact +91 96549 00525 or info@namogange.org.\nWarm regards,\nAnn Sewa Team\nNamo Gange Trust",
+    "staffEmailId": "AS-BAG-EM-02",
+    "staffEmailSubject": "New Ann Sewa empty bag request | {{reference_no}}",
+    "staffEmail": "Dear Team,\nA new Ann Sewa empty bag request has been received.\nReference: {{reference_no}}\nName/contact: {{name}}\nCity: {{city}}\nReview the authorised CRM record, check consent and assign the appropriate follow-up. Keep personal details within the approved workflow.\nAnn Sewa Operations"
+  },
+  "pickup": {
+    "visitorEmailId": "AS-PCK-EM-01",
+    "visitorEmailSubject": "Ann Sewa - Request Filled Bag Collection | Reference {{reference_no}}",
+    "visitorEmail": "Dear {{name}},\nWe have received your filled-bag collection request. A volunteer will contact you to coordinate pickup, subject to local availability. Thank you for sharing dry ration.\nReference: {{reference_no}}\nFor assistance, please contact +91 96549 00525 or info@namogange.org.\nWarm regards,\nAnn Sewa Team\nNamo Gange Trust",
+    "staffEmailId": "AS-PCK-EM-02",
+    "staffEmailSubject": "New Ann Sewa filled bag collection request | {{reference_no}}",
+    "staffEmail": "Dear Team,\nA new Ann Sewa filled bag collection request has been received.\nReference: {{reference_no}}\nName/contact: {{name}}\nCity: {{city}}\nReview the authorised CRM record, check consent and assign the appropriate follow-up. Keep personal details within the approved workflow.\nAnn Sewa Operations"
+  }
+}
