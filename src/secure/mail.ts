@@ -4,7 +4,8 @@ import { emailSuppressions, unsubscribeSignature } from "./deliveryWebhooks.ts";
 import type { Config } from "./env.ts";
 import { HttpError } from "./http.ts";
 import { log } from "./log.ts";
-import { resolveMessageTemplateOverride } from "./messageTemplates.ts";
+import { deliveryOverride, teamAddress } from "./messageTemplates/store.ts";
+import { applyEmail } from "./messageTemplates/render.ts";
 import { renderEmail } from "./emailLayout.ts";
 import type { Letter } from "./emailTemplates.ts";
 
@@ -83,10 +84,6 @@ export async function mail(config: Config, address: string | string[], subject: 
     subject, text, headers: unsubHeaders, ...message });
 }
 
-function interpolateTemplate(text: string, vars: Record<string, string>): string {
-  return text.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (match, key: string) => vars[key] ?? match);
-}
-
 /** Renders the branded email. Artwork is loaded by the HTML body, so it adds no message attachments. */
 export async function sendLetter(
   config: Config,
@@ -94,51 +91,14 @@ export async function sendLetter(
   letter: Letter,
   extra: Pick<Extra, "cc" | "bcc" | "attachments" | "purpose"> = {},
 ) {
-  let subject = letter.subject;
-  let spec = letter.spec;
-  if (letter.templateKey) {
-    try {
-      const override = await resolveMessageTemplateOverride(letter.templateKey);
-      if (override) {
-        if (!override.enabled) {
-          log.info({ event: "message_template_disabled", templateKey: letter.templateKey });
-          return;
-        }
-        const vals = override.values;
-        if (vals) {
-          const vars = letter.templateVars ?? {};
-          const fill = (v: string) => interpolateTemplate(v, vars);
-        if (vals.subject?.trim()) subject = fill(vals.subject.trim());
-        const paragraphs = vals.intro?.trim()
-          ? fill(vals.intro).split(/\n{2,}/).map(p => p.trim()).filter(Boolean)
-          : undefined;
-        spec = {
-          ...spec,
-          ...(vals.heading?.trim() ? { headline: fill(vals.heading.trim()) } : {}),
-          ...(vals.headlineAccent !== undefined ? { headlineAccent: fill(vals.headlineAccent) } : {}),
-          ...(paragraphs?.length ? { intro: paragraphs } : {}),
-          ...(vals.outro?.trim() ? { note: fill(vals.outro.trim()) } : {}),
-          ...(vals.heroImage?.trim() ? { heroImageUrl: vals.heroImage.trim() } : {}),
-          ...(vals.logoUrl?.trim() ? { logoUrl: vals.logoUrl.trim() } : {}),
-          ...(vals.accentColor?.trim() ? { accentColor: vals.accentColor.trim() } : {}),
-          ...(vals.bgColor?.trim() ? { bgColor: vals.bgColor.trim() } : {}),
-          ...(vals.cardBg?.trim() ? { cardBg: vals.cardBg.trim() } : {}),
-          ...(vals.heroBg?.trim() ? { heroBg: vals.heroBg.trim() } : {}),
-          ...(vals.footerBg?.trim() ? { footerBg: vals.footerBg.trim() } : {}),
-          ...(vals.borderColor?.trim() ? { borderColor: vals.borderColor.trim() } : {}),
-          ...(vals.accentBorderColor?.trim() ? { accentBorderColor: vals.accentBorderColor.trim() } : {}),
-          ...(vals.textColor?.trim() ? { textColor: vals.textColor.trim() } : {}),
-          ...(vals.mutedColor?.trim() ? { mutedColor: vals.mutedColor.trim() } : {}),
-          ...(vals.headingColor?.trim() ? { headingColor: vals.headingColor.trim() } : {}),
-          ...(vals.eyebrowColor?.trim() ? { eyebrowColor: vals.eyebrowColor.trim() } : {}),
-          ...(vals.footerTextColor?.trim() ? { footerTextColor: vals.footerTextColor.trim() } : {}),
-        };
-        }
-      }
-    } catch (err) {
-      log.warn({ event: "message_template_apply_failed", templateKey: letter.templateKey, err: err instanceof Error ? err.message : String(err) });
-    }
+  const key = letter.templateKey;
+  const override = key ? await deliveryOverride(key, key.startsWith("event.") ? "website.aff.visitor" : undefined) : null;
+  if (override?.enabled === false) {
+    log.info({ event:"message_template_disabled", templateKey:key });
+    return false;
   }
+  if (key?.endsWith(".team")) address = teamAddress(override,address);
+  const { subject, spec } = applyEmail(letter,override?.values);
   const { html, text } = renderEmail(spec);
   return mail(config, address, subject, text, { ...extra, html, replyTo: letter.replyTo });
 }

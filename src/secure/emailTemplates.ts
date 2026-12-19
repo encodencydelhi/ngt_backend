@@ -335,7 +335,7 @@ function firstName(record: FormRecord) {
 export function visitorLetter(record: FormRecord): Letter {
   const c = copy[record.kind], d = record.data;
   return {
-    templateKey: record.kind === "career" ? "careers.application.received" : `website.${record.kind}.visitor`,
+    templateKey: record.kind === "ayushProvider" ? "website.ayush.visitor" : record.kind === "career" ? "careers.application.received" : `website.${record.kind}.visitor`,
     templateVars: { name: firstName(record), reference: record.reference, role: str(d.jobTitle) || str(d.role) },
     subject: c.visitor.subject?.(d, record) ?? "We’ve received your " + c.noun + " | " + record.reference,
     spec: {
@@ -403,7 +403,7 @@ export function donationVisitorLetter(data: DonationLetterData): Letter {
     templateVars: {
       name: data.donorName.trim() || "Friend",
       amount: formatInr(data.amountPaise),
-      receiptNumber: data.receipt,
+      receiptNumber: data.receipt, reference: data.receipt,
     },
     subject: "Your donation receipt | " + data.receipt,
     spec: {
@@ -427,7 +427,7 @@ export function donationVisitorLetter(data: DonationLetterData): Letter {
 export function donationTeamLetter(data: DonationLetterData, adminOrigin: string): Letter {
   return {
     templateKey: "website.donation.team",
-    templateVars: { name: data.donorName.trim() || "Friend", amount: formatInr(data.amountPaise), receiptNumber: data.receipt },
+    templateVars: { name: data.donorName.trim() || "Friend", amount: formatInr(data.amountPaise), receiptNumber: data.receipt, reference:data.receipt },
     subject: "Donation received: " + formatInr(data.amountPaise) + " from " + data.donorName + " | " + data.receipt,
     replyTo: data.email,
     spec: {

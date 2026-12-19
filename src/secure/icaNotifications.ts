@@ -1,3 +1,5 @@
+import { bindVariables, copyDelivery, type Delivery } from "./messageTemplates/delivery.ts";
+import { teamAddress } from "./messageTemplates/store.ts";
 import type { ObjectId } from "mongodb";
 import type { Config } from "./env.ts";
 import { renderEventEmailHtml } from "./emailLayout.ts";
@@ -16,7 +18,7 @@ import { database } from "./store.ts";
  */
 const channels = ["visitorEmail", "staffEmail"] as const;
 type Channel = (typeof channels)[number];
-type Job = { state: "pending" | "sending" | "sent" | "review"; attempts: number; nextAt: Date; sentAt?: Date };
+type Job = { state: "pending" | "sending" | "sent" | "review" | "skipped"; attempts: number; nextAt: Date; sentAt?: Date };
 export type IcaDelivery = Partial<Record<Channel, Job>>;
 type Settings = { visitorEmail: boolean; teamEmail: boolean };
 type Row = {
@@ -80,7 +82,7 @@ function emailBlocks(text: string, staff: boolean) {
 }
 
 /** Fills one template. Returns null when a variable is missing, so an incomplete email is never sent. */
-export function buildIcaMessage(row: Pick<Row, "_id" | "name" | "reference" | "data">, channel: Channel, config: Config) {
+export function buildIcaMessage(row: Pick<Row, "_id" | "name" | "reference" | "data">, channel: Channel, config: Config, delivery?: Delivery) {
   const form = String(row.data.form) as keyof typeof copy;
   if (!forms.includes(form)) return null;
   const template = copy[form];
@@ -93,6 +95,7 @@ export function buildIcaMessage(row: Pick<Row, "_id" | "name" | "reference" | "d
     record_url: staff ? recordUrl(config, row._id) : "",
     ...Object.fromEntries(requestFields.map(key => [key, field(row.data[key])])),
   };
+  bindVariables(delivery,values,staff ? template.staffEmail : template.visitorEmail,staff ? template.staffEmailSubject : template.visitorEmailSubject);
   const body = staff ? template.staffEmail : template.visitorEmail;
   const subject = staff ? template.staffEmailSubject : template.visitorEmailSubject;
   const tokens = [...(subject + "\n" + body).matchAll(/\{\{([a-z_]+)\}\}/g)];
@@ -110,7 +113,7 @@ export function buildIcaMessage(row: Pick<Row, "_id" | "name" | "reference" | "d
     bodyText: emailBlocks(text, staff),
     actionUrl: staff ? values.record_url || undefined : undefined,
     actionLabel: staff ? "Open secure record" : undefined,
-  });
+  }, delivery);
   return { id: staff ? template.staffEmailId : template.visitorEmailId, subject: filledSubject, text, html };
 }
 
@@ -132,11 +135,17 @@ async function work(config: Config) {
       );
       if (!row) return;
 
-      const message = buildIcaMessage(row, channel, config);
+      const delivery = await copyDelivery("ica", row.data.form, channel, row.name, row.reference);
+      if (delivery.override?.enabled === false) {
+        await intake().updateOne({ _id:row._id, [path+".state"]:"sending" }, { $set:{[path+".state"]:"skipped"} });
+        return;
+      }
+      const original = buildIcaMessage(row, channel, config, delivery);
+      const message = original && delivery.email && delivery.override?.values ? { ...original,...delivery.email } : original;
       let state: Job["state"] = "review";
       try {
         if (message) {
-          await mail(config, channel === "visitorEmail" ? row.email : staffEmail(config)!, message.subject, message.text, { html: message.html, replyTo: "info@namogange.org" });
+          await mail(config, channel === "visitorEmail" ? row.email : teamAddress(delivery.override,staffEmail(config)!), message.subject, message.text, { html: message.html, replyTo: "info@namogange.org" });
           state = "sent";
         }
       } catch (error) {

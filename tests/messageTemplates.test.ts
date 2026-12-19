@@ -1,3 +1,6 @@
+import { deliveryOverride, messageTemplatesCollection } from "../src/secure/messageTemplates/store.ts";
+import { buildIcaMessage } from "../src/secure/icaNotifications.ts";
+import { copyDelivery, sendConfigured } from "../src/secure/messageTemplates/delivery.ts";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -8,7 +11,7 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 import { loadConfig } from "../src/secure/env.ts";
 import { visitorLetter } from "../src/secure/emailTemplates.ts";
 import { sendLetter } from "../src/secure/mail.ts";
-import { resolveMessageTemplateOverride } from "../src/secure/messageTemplates.ts";
+import { findTemplate, previewTemplate, resolveMessageTemplateOverride } from "../src/secure/messageTemplates.ts";
 import { newTotp, packSecret, randomToken } from "../src/secure/crypto.ts";
 import { secureIndexes, sessions, staff } from "../src/secure/store.ts";
 // @ts-expect-error The Express entry point is JavaScript.
@@ -167,7 +170,12 @@ test("creates, updates, previews, and deletes a custom template", async () => {
     body: "Namaste {{name}}, ref {{reference}}",
   });
   assert.equal(waCreateRes.status, 201);
-  const waCreated = (await waCreateRes.json()) as { key: string; channel: string; custom: boolean; campaignName: string };
+  const waCreated = (await waCreateRes.json()) as {
+    key: string;
+    channel: string;
+    custom: boolean;
+    campaignName: string;
+  };
   assert.equal(waCreated.channel, "whatsapp");
   assert.equal(waCreated.custom, true);
   assert.equal(waCreated.campaignName, "ngt_custom_wa");
@@ -274,6 +282,137 @@ test("validates variables, heroImage host, unsafe script text, whatsapp params, 
   await admin("/admin/message-templates/website.contact.team/reset", "POST");
 });
 
+test("required delivery, styling, partial edits and reset survive a fresh lookup", async () => {
+  const key = "website.contact.visitor";
+  const path = "/admin/message-templates/" + key;
+  assert.equal((await admin(path, "PUT", { enabled: false })).status, 400);
+  assert.equal((await admin(path, "PUT", { values: { heroBg: "red" } })).status, 400);
+  assert.equal(
+    (await admin(path, "PUT", { values: { heroBg: "#234567", intro: "<strong>Dear {{name}}</strong>" } })).status,
+    200,
+  );
+  assert.equal((await admin(path, "PUT", { values: { subject: "Reference {{reference}}" } })).status, 200);
+  assert.equal((await deliveryOverride(key))?.values?.heroBg, "#234567");
+  const preview = await (await admin(path + "/preview", "POST", {})).json();
+  assert.match(preview.html, /#234567/);
+  assert.match(preview.html, /<strong>Dear Aarav Sharma<\/strong>/);
+  assert.equal((await admin(path + "/reset", "POST")).status, 200);
+  assert.equal(await deliveryOverride(key), null);
+  assert.ok((await messageTemplatesCollection().findOne({ _id: key }))?.deletedAt);
+});
+
+test("custom wording only applies after activation to its own channel and audience", async () => {
+  const path = "/admin/message-templates";
+  const draft = await (
+    await admin(path, "POST", { name: "Special receipt", audience: "visitor", servicePath: "/contact" })
+  ).json();
+  assert.equal(draft.enabled, false);
+  assert.equal(await deliveryOverride("website.contact.visitor"), null);
+  assert.equal((await admin(path + "/" + draft.key, "PUT", { enabled: true })).status, 200);
+  assert.match((await deliveryOverride("website.contact.visitor"))?.values?.subject ?? "", /Special receipt/);
+  assert.equal(await deliveryOverride("website.contact.team"), null);
+  assert.equal(await deliveryOverride("wa.contact.visitor"), null);
+  assert.equal((await admin(path + "/" + draft.key, "DELETE")).status, 200);
+  assert.equal(await deliveryOverride("website.contact.visitor"), null);
+});
+
+test("festival previews use saved wording and preserve the email-only payment step", async () => {
+  const path = "/admin/message-templates/";
+  assert.equal((await admin(path + "wa.aff-05.visitor", "PUT", { enabled: true })).status, 400);
+  assert.equal((await admin(path + "event.aff-01.email", "PUT", { values: { heading: "Film received" } })).status, 200);
+  assert.equal(
+    (await admin(path + "wa.aff-01.visitor", "PUT", { opusBody: "Film received {{enquiry_id}}" })).status,
+    200,
+  );
+  const preview = await (await admin("/admin/event-templates/AFF-01/preview")).json();
+  assert.ok(preview.html.includes("Film received"));
+  assert.match(preview.whatsapp, /^Film received QA-ENQ-2027/);
+});
+
+test("approved campaign respects saved parameter order and disabled templates skip delivery", async () => {
+  const original = globalThis.fetch;
+  const sent: unknown[] = [];
+  globalThis.fetch = async (_url, init) => {
+    if (init?.method === "POST") {
+      sent.push(JSON.parse(String(init.body)).parameters);
+      return Response.json({ id: "mock" });
+    }
+    return Response.json({ items: [{ id: "approved", name: "ack", status: "APPROVED" }] });
+  };
+  try {
+    const provider = { ...config, MEDIA360_API_KEY: "test", MEDIA360_API_BASE_URL: "https://example.test" };
+    const delivery = {
+      key: "wa.contact.visitor",
+      vars: { name: "Sample", reference: "CNT-1" },
+      override: { enabled: true, campaignName: "ack", params: ["{{reference}}", "{{name}}"] },
+    };
+    assert.equal(await sendConfigured(provider, "9876543210", "", delivery, "test", "id"), true);
+    delivery.override.enabled = false;
+    assert.equal(await sendConfigured(provider, "9876543210", "", delivery, "test", "id"), false);
+    assert.deepEqual(sent, [{ "1": "CNT-1", "2": "Sample" }]);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("all catalog entries accept editor previews without unresolved variables", async () => {
+  const path = "/admin/message-templates";
+  const entries = await (await admin(path)).json();
+  const errors: string[] = [];
+  for (const item of entries) {
+    const draft =
+      item.channel === "email"
+        ? { values: item.values }
+        : {
+            campaignName: item.campaignName,
+            params: item.params,
+            body: item.body ?? undefined,
+            opusBody: item.opusBody ?? undefined,
+          };
+    try {
+      const data = previewTemplate(config, await findTemplate(config, item.key), draft);
+      if (/\{\{\w+\}\}/.test(JSON.stringify(data))) errors.push(item.key + " unfilled");
+    } catch (err) {
+      errors.push(item.key + " " + String(err));
+    }
+  }
+  assert.deepEqual(errors, []);
+});
+
+test("a worker combines the service theme with the form subject and safe visitor variables", async () => {
+  const path = "/admin/message-templates/";
+  const subject = "Received {{reference_no}}";
+  assert.equal((await admin(path + "website.ica.visitor", "PUT", { values: { heroBg: "#325678" } })).status, 200);
+  assert.equal(
+    (
+      await admin(path + "copy.ica.artist.visitor.email", "PUT", {
+        values: { subject, intro: "<b>Thanks {{name}}</b>" },
+      })
+    ).status,
+    200,
+  );
+  const row = {
+    _id: new ObjectId(),
+    name: "<i>Asha</i>",
+    reference: "NGT-ICA-ART-2026-ABCDEFGH",
+    data: {
+      form: "artist",
+      consent: true,
+      state: "Test State",
+      district: "Test District",
+      art: "Folk painting",
+      experience: "1–5 years",
+      support: "Market access / livelihood",
+    },
+  };
+  const delivery = await copyDelivery("ica", "artist", "visitorEmail", row.name, row.reference);
+  assert.ok(buildIcaMessage(row, "visitorEmail", config, delivery));
+  assert.equal(delivery.email?.subject, "Received " + row.reference);
+  assert.ok(delivery.email?.html.includes("#325678"));
+  assert.ok(delivery.email?.html.includes("Thanks &lt;i&gt;Asha&lt;/i&gt;"));
+  assert.equal((await copyDelivery("ica", "artist", "staffEmail", row.name, row.reference)).override, null);
+});
+
 test("deleting a custom template archives it: the record stays, readers skip it, and a second delete is refused", async () => {
   const templates = mongoose.connection.db!.collection("ngt_message_templates");
   const auditEvents = mongoose.connection.db!.collection("ngt_audit_events");
@@ -298,7 +437,8 @@ test("deleting a custom template archives it: the record stays, readers skip it,
 test("resetting a built-in template archives its override; a later edit starts again from the built-in copy", async () => {
   const templates = mongoose.connection.db!.collection("ngt_message_templates");
   const auditEvents = mongoose.connection.db!.collection("ngt_audit_events");
-  const key = "website.contact.visitor";
+  // Use an optional template so the test can disable delivery before reset.
+  const key = "website.contact.team";
   const defaults = (await (await admin(`/admin/message-templates/${key}/reset`, "POST")).json()) as { values: Record<string, string> };
   await admin(`/admin/message-templates/${key}`, "PUT", { values: { subject: "Before Reset {{reference}}" }, enabled: false });
   assert.equal((await resolveMessageTemplateOverride(key))?.values?.subject, "Before Reset {{reference}}");

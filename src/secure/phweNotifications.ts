@@ -1,3 +1,5 @@
+import { bindVariables, copyDelivery, type Delivery, sendConfigured } from "./messageTemplates/delivery.ts";
+import { teamAddress } from "./messageTemplates/store.ts";
 import { log } from "./log.ts";
 import type { ObjectId } from "mongodb";
 import type { Config } from "./env.ts";
@@ -6,13 +8,13 @@ import copy from "./phweMessageCopy.json" with { type: "json" };
 import { database } from "./store.ts";
 import { mail } from "./mail.ts";
 import { renderEventEmailHtml } from "./emailLayout.ts";
-import { media360Configured, sendWhatsApp } from "./whatsapp.ts";
+import { media360Configured } from "./whatsapp.ts";
 import { sendPhweMedia360WhatsApp } from "./phweMetaTemplates.ts";
 import { siteSettings } from "./siteSettings.ts";
 
 const channels = ["visitorEmail", "visitorWhatsApp", "staffEmail", "staffWhatsApp"] as const;
 type Channel = typeof channels[number];
-type Job = { state: "pending" | "sending" | "sent" | "review"; attempts: number; nextAt: Date; sentAt?: Date };
+type Job = { state: "pending" | "sending" | "sent" | "review" | "skipped"; attempts: number; nextAt: Date; sentAt?: Date };
 export type PhweDelivery = Partial<Record<Channel, Job>>;
 type Settings = { visitorEmail: boolean; visitorWhatsApp: boolean; teamEmail: boolean; teamWhatsApp: boolean };
 type Row = {
@@ -64,7 +66,7 @@ export function initialPhweDelivery(
   );
 }
 
-export function buildPhweMessage(row: Row, channel: Channel, config: Config) {
+export function buildPhweMessage(row: Row, channel: Channel, config: Config, delivery?: Delivery) {
   const id = String(row.data.messageId);
   if (!/^F0[1-9]$/.test(id) || !Object.hasOwn(copy, id)) return null;
   const template = copy[id as keyof typeof copy];
@@ -75,6 +77,7 @@ export function buildPhweMessage(row: Row, channel: Channel, config: Config) {
     source_screen: String(row.data.sourceCta || row.data.screen || "archive"),
     record_url: channel.startsWith("staff") ? staffRecordUrl(config, row._id) : "",
   };
+  bindVariables(delivery,values,template[channel] ?? "", channel === "staffEmail" ? template.staffEmailSubject : channel === "visitorEmail" ? template.visitorEmailSubject : "");
   const source = template[channel];
   const subject = channel === "staffEmail" ? template.staffEmailSubject : channel === "visitorEmail" ? template.visitorEmailSubject : "";
   const tokens = [...(subject + "\n" + source).matchAll(/\{\{([a-z_]+)\}\}/g)];
@@ -94,7 +97,7 @@ export function buildPhweMessage(row: Row, channel: Channel, config: Config) {
         reference: row.reference,
         bodyText: text,
         actionUrl: channel === "staffEmail" ? String(values.record_url || "") : undefined,
-      })
+      }, delivery)
     : undefined;
   return { subject: filledSubject, text, html };
 }
@@ -115,12 +118,18 @@ async function work(config: Config) {
     );
     if (!row) return;
 
-    const message = buildPhweMessage(row, channel, config);
+    const delivery = await copyDelivery("phwe", row.data.messageId, channel, row.name, row.reference);
+    if (delivery.override?.enabled === false) {
+      await intake().updateOne({ _id:row._id, [path+".state"]:"sending" }, { $set:{[path+".state"]:"skipped"} });
+      return;
+    }
+    const original = buildPhweMessage(row, channel, config, delivery);
+    const message = original && delivery.email && delivery.override?.values ? { ...original,...delivery.email } : original;
     let state: Job["state"] = "review";
     try {
       if (message) {
         if (channel === "visitorEmail" || channel === "staffEmail") {
-          await mail(config, channel === "visitorEmail" ? row.email : staffEmail(config)!, message.subject, message.text, {
+          await mail(config, channel === "visitorEmail" ? row.email : teamAddress(delivery.override,staffEmail(config)!), message.subject, message.text, {
             html: message.html,
             replyTo: "info@namogange.org",
           });
@@ -128,7 +137,7 @@ async function work(config: Config) {
         } else {
           const recipient = channel === "visitorWhatsApp" ? row.mobile : staffWhatsApp(config);
           if (recipient) {
-            if (media360Configured(config)) {
+            if (media360Configured(config) && delivery.override?.campaignName===undefined) {
               const recordUrl = channel === "staffWhatsApp" ? staffRecordUrl(config, row._id) : "";
               const res = await sendPhweMedia360WhatsApp(config, {
                 formId: String(row.data.messageId),
@@ -141,7 +150,7 @@ async function work(config: Config) {
               });
               if (res.sent) state = "sent";
               else if (res.retryable && row.phweDelivery[channel]!.attempts < 3) state = "pending";
-            } else if (await sendWhatsApp(config, recipient, message.text, "phwe:" + channel)) {
+            } else if (await sendConfigured(config, recipient, message.text, delivery, "phwe:" + channel, delivery.key+":"+row._id.toHexString())) {
               state = "sent";
             }
           }

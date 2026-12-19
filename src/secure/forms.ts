@@ -1,3 +1,4 @@
+import { sendManaged } from "./messageTemplates/delivery.ts";
 import { log } from "./log.ts";
 import { Router, type Request } from "express";
 import { ObjectId } from "mongodb";
@@ -14,7 +15,7 @@ import { ip, limit } from "./rate.ts";
 import { audit, database } from "./store.ts";
 import { mail, sendLetter } from "./mail.ts";
 import { campusType, formatInr, teamLetter, visitorLetter, type FormRecord } from "./emailTemplates.ts";
-import { alertTeam, sendWhatsApp, whatsappConfigured } from "./whatsapp.ts";
+import { alertTeam, whatsappConfigured } from "./whatsapp.ts";
 import { formTeamWhatsApp, formVisitorWhatsApp, otpWhatsApp } from "./whatsappMessages.ts";
 import { contactPhone, siteSettings } from "./siteSettings.ts";
 import { pushNotification, type NotificationType } from "./notifications.ts";
@@ -262,7 +263,7 @@ export async function deliverPublicOtp(config: Config, kind: "email" | "mobile",
     return;
   }
   if (!whatsappConfigured(config)) throw new HttpError(503, "WhatsApp verification is not configured");
-  if (!await sendWhatsApp(config, address, otpWhatsApp(code), "otp")) throw new HttpError(503, "WhatsApp verification temporarily unavailable");
+  if (!await sendManaged(config,address,otpWhatsApp(code),"otp","wa.careers.otp",{otp:code})) throw new HttpError(503, "WhatsApp verification temporarily unavailable");
 }
 
 /**
@@ -1136,6 +1137,10 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       recipient_name: row.name, enquiry_id: row.reference, support_link: festivalSupportLink(),
     }) : undefined;
     const letter = ihwe?.applicantLetter ?? eventReceipt?.letter ?? visitorLetter(record);
+    if (ihwe) {
+      letter.templateKey = "website.ihwe.visitor";
+      letter.templateVars = {name:row.name,reference:row.reference};
+    }
     // Ayush Mitra providers can pay the registration fee later from their acknowledgement email
     if (row.kind === "ayushProvider" && config.WEBSITE_URL) {
       const link = config.WEBSITE_URL.replace(/\/$/, "") + "/activities/missions/ayush-mitra?pay=" + encodeURIComponent(row.reference) + "&t=" + ayushPayToken(config, row.reference);
@@ -1154,7 +1159,10 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     const visitorText = ihwe?.applicantWhatsapp ?? eventReceipt?.whatsapp ?? formVisitorWhatsApp(record, contactPhone(settings, config));
     // Ayush Mitra asks "updates on WhatsApp?" on the form, so its confirmation goes only to those who ticked it
     const declined = (festival || row.kind === "ayush" || row.kind === "ayushProvider") && row.data.whatsappOptIn !== true;
-    if (visitorWhatsApp && visitorText && row.mobile && !declined) void sendWhatsApp(config, row.mobile, visitorText, "form:" + row.kind + ":visitor");
+    if (visitorWhatsApp && visitorText && row.mobile && !declined) void sendManaged(
+      config,row.mobile,visitorText,"form:"+row.kind+":visitor",
+      eventReceipt ? "wa."+letter.templateKey!.split(".")[1]+".visitor" : ihwe ? "wa.events.all" : "wa."+(row.kind==="ayushProvider" ? "ayush" : row.kind)+".visitor",
+      {name:row.name,reference:row.reference,eventName:"IHWE 2027",...letter.templateVars},eventReceipt ? "wa.aff.visitor" : ihwe ? "wa.ihwe.visitor" : undefined);
   }
 
   const publicRoutes: Array<[string, Kind]> = [["/contact-enquiry", "contact"], ["/csr-partnerships/create", "csr"], ["/support/create", "support"], ["/volunteers/create", "volunteer"],
@@ -1299,10 +1307,10 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     // Delivery follows the record: the decision stays saved even if a channel is unavailable, and staff see what went out.
     const sent = { email: false, whatsapp: false };
     if (row.email) {
-      try { await sendLetter(config, row.email, message.letter); sent.email = true; }
+      try { sent.email = (await sendLetter(config, row.email, message.letter)) !== false; }
       catch { log.warn({ event: "festival_decision_email_unavailable", formId: row._id }); }
     }
-    if (row.mobile && row.data.whatsappOptIn === true) sent.whatsapp = await sendWhatsApp(config, row.mobile, message.whatsapp, "festival:decision").catch(() => false);
+    if (row.mobile && row.data.whatsappOptIn === true) sent.whatsapp = await sendManaged(config,row.mobile,message.whatsapp,"festival:decision","wa."+message.letter.templateKey!.split(".")[1]+".visitor",message.letter.templateVars!,"wa.aff.visitor").catch(() => false);
     res.json({ ...show(updated, true), sent });
   });
 
