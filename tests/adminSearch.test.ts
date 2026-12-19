@@ -51,6 +51,8 @@ before(async () => {
     { ...common, _id: contactId, kind: "contact", reference: "SSBS-FIXTURE-001", data: { enquiryType: "Swachh & Swasth Bharat Sankalp", requestType: "Propose a Community Activity", organisation: "Fixture Green Valley RWA", panMask: "masked-fixture" } },
     ...Array.from({ length: 32 }, (_, index) => ({ ...common, _id: new ObjectId(), kind: "contact", reference: `SEARCH-FIXTURE-${index + 10}`, data: { enquiryType: "General Enquiry" } })),
     { ...common, _id: new ObjectId(), kind: "volunteer", reference: "VOL-FIXTURE-001", data: {} },
+    { ...common, _id: new ObjectId(), name: "Expo Fixture Person", email: "expo-fixture@example.invalid", mobile: "+0000000456", kind: "contact", reference: "EXPO-FIXTURE-001",
+      data: { enquiryType: "General Enquiry", organisation_brand: "Fixture Lotus Agro Brand", session_title: "Fixture Soil Health Session" } },
     { ...common, _id: new ObjectId(), kind: "contact", reference: "ARCHIVED-FIXTURE", data: {}, deletedAt: new Date() },
   ]);
   await database().collection("ngt_donations").insertOne({ _id: donationId, donorName: "GlobalSearchFixture Donor", email: fixtureEmail, phone, amountPaise: 100000, missionTitle: "Fixture mission", activityTitle: "Fixture activity", deletedAt: null, createdAt, updatedAt: createdAt, status: "PENDING", accessDigest: "private-fixture" });
@@ -65,7 +67,7 @@ before(async () => {
 });
 after(async () => { server?.close(); await mongoose.disconnect(); await memory?.stop(); });
 
-type SearchPage = { results: AdminSearchRecord[]; cursor: Record<string, number> | null; partial: boolean };
+type SearchPage = { results: AdminSearchRecord[]; cursor: Record<string, number> | null; partial: boolean; more: string[] };
 const search = (token: string | undefined, body: unknown) => fetch(base + "/admin/search", { method: "POST", headers: { Origin: origin, "Content-Type": "application/json", ...(token && { Authorization: `Bearer ${token}` }) }, body: JSON.stringify(body) });
 
 async function allMatches(token: string, query: string, category: string) {
@@ -77,6 +79,8 @@ async function allMatches(token: string, query: string, category: string) {
     assert.equal(response.status, 200);
     const page = await response.json() as SearchPage;
     assert.equal(page.partial, false); assert.ok(page.results.length <= 60);
+    // With no failed source, a next cursor exists exactly when some record type has more matches.
+    assert.equal(page.more.length > 0, Boolean(page.cursor));
     rows.push(...page.results); cursor = page.cursor;
     assert.ok(++pages < 30);
   } while (cursor);
@@ -96,6 +100,8 @@ test("global record search authenticates, validates and respects the current mod
   assert.equal(restricted.rows.length, 33);
   assert.ok(restricted.rows.every(row => row.category === "forms" && row.reference !== "ARCHIVED-FIXTURE" && row.reference !== "VOL-FIXTURE-001"));
   assert.ok(restricted.rows.some(row => row.href === `/swachh-swasth-bharat-submissions?open=${contactId}`));
+  const firstPage = await (await search(contactToken, { query: "GlobalSearchFixture" })).json() as SearchPage;
+  assert.deepEqual(firstPage.more, ["forms"]);
   const hidden = await search(contactToken, { query: "fixture", cursor: { ngt_donations: 0 } });
   assert.deepEqual((await hidden.json()).results, []);
 });
@@ -118,6 +124,12 @@ test("global search finds phone, email, receipt, candidate and reference across 
   assert.equal(organisation.rows[0].href, `/swachh-swasth-bharat-submissions?open=${contactId}`);
   assert.ok(organisation.rows[0].detail.includes("Fixture Green Valley RWA"));
   assert.equal(JSON.stringify(organisation.rows).includes("masked-fixture"), false, "no PAN, not even masked, in a search preview");
+  // Expo forms (BDWE, BOE, PHWE, IHEX, AII) name the organisation and the session in their own keys
+  const brand = await allMatches(contactToken, "Lotus Agro", "forms");
+  assert.equal(brand.rows.length, 1);
+  assert.equal(brand.rows[0].reference, "EXPO-FIXTURE-001");
+  assert.ok(brand.rows[0].detail.includes("Fixture Lotus Agro Brand"));
+  assert.equal((await allMatches(contactToken, "Soil Health Session", "forms")).rows[0]?.reference, "EXPO-FIXTURE-001");
   const detail = await fetch(base + `/forms/admin/contact/${contactId}`, { headers: { Authorization: `Bearer ${superToken}` } });
   assert.equal(detail.status, 200);
   assert.equal((await detail.json()).reference, "SSBS-FIXTURE-001");

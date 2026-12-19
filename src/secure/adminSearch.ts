@@ -50,6 +50,11 @@ const FORMS: Record<string, [Permission, string, string]> = {
   tgmyUpdate: ["tgmyUpdate.read", "TGMY updates", "/forms/tgmyUpdate"], kathaUpdate: ["kathaUpdate.read", "Bhagwat Katha updates", "/forms/kathaUpdate"],
   kathaHosting: ["kathaHosting.read", "Bhagwat Katha hosting", "/forms/kathaHosting"], kathaSewa: ["kathaSewa.read", "Bhagwat Katha sewa", "/forms/kathaSewa"],
 };
+// Each form names its organisation field differently. Every key is an explicit, non-secret business field.
+const ORG_KEYS = ["data.organisationName", "data.organisation", "data.organizationName", "data.institutionName", "data.companyName", "data.organisation_brand",
+  "data.organisation_institution", "data.company_institution", "data.institution_company", "data.institution_group", "data.startup_organisation",
+  "data.enterprise_name", "data.organisation_media", "data.institution_practice", "data.org"];
+const organisationOf = (data: Record<string, unknown>) => ORG_KEYS.map(key => str(data[key.slice(5)])).find(Boolean) ?? "";
 const CONTACT_TOPICS = new Map<string, string>([[festivalTopic, "/film-festival-submissions"], [ihweTopic, ihweInbox], [boeTopic, boeInbox],
   [ihexTopic, ihexInbox], [phweTopic, phweInbox], [mbmaTopic, mbmaInbox], [ngtFarmsTopic, ngtFarmsInbox], [icaTopic, icaInbox],
   [ssbsTopic, ssbsInbox], [aviralGangaTopic, aviralGangaInbox], [bdweTopic, bdweInbox]]);
@@ -107,16 +112,20 @@ function formsSource(permissions: Permission[]): Source | null {
   if (!kinds.length) return null;
   return { id: "ngt_public_intake", category: "forms", permissions: kinds.map(kind => FORMS[kind][0]), run: async (query, count, offset) => {
     const rows = await findRows("ngt_public_intake", query, {
-      text: ["name", "reference", "kind", "status", "data.enquiryType", "data.organisation", "data.organisationName", "data.organizationName", "data.institutionName", "data.companyName", "data.farmerName", "data.city", "data.district", "data.state", "data.location", "data.formId", "data.formKey", "data.requestType", "data.service", "data.supportType", "data.preferredMission", "data.project", "data.title", "data.filmTitle", "data.pinCode", "data.message", "data.brief", "data.details", "data.schoolName", "data.department", "data.designation", "data.profession", "data.address", "notes", "ayush.providerReference", "tgmy.videoReference"],
-      email: ["email", "data.email", "data.workEmail"], phone: ["mobile", "data.mobile", "data.phone", "data.contactNumber", "data.whatsappNumber"],
-    }, { kind: 1, name: 1, reference: 1, email: 1, mobile: 1, status: 1, createdAt: 1, "data.enquiryType": 1, "data.organisation": 1, "data.organisationName": 1,
-      "data.institutionName": 1, "data.companyName": 1, "data.city": 1, "data.formId": 1, "data.requestType": 1, "data.service": 1, "data.supportType": 1 }, count, { ...live, kind: { $in: kinds } }, offset);
+      text: ["name", "reference", "kind", "status", "data.enquiryType", ...ORG_KEYS, "data.farmerName", "data.city", "data.district", "data.district_city", "data.state", "data.state_ut", "data.location",
+        "data.formId", "data.formKey", "data.requestType", "data.request_type", "data.service", "data.supportType", "data.preferredMission", "data.project", "data.title", "data.filmTitle",
+        "data.session_title", "data.abstract_title", "data.speaker_name", "data.participant_name", "data.author_presenter", "data.coordinator_name", "data.founder_contact_name",
+        "data.subject", "data.existing_reference", "data.past_reference", "data.pinCode", "data.message", "data.brief", "data.details", "data.note", "data.schoolName", "data.department",
+        "data.designation", "data.profession", "data.role", "data.interest", "data.commitment", "data.address", "notes", "ayush.providerReference", "tgmy.videoReference"],
+      email: ["email", "data.email", "data.email_address", "data.workEmail"], phone: ["mobile", "data.mobile", "data.mobile_number", "data.phone", "data.contactNumber", "data.whatsappNumber"],
+    }, { kind: 1, name: 1, reference: 1, email: 1, mobile: 1, status: 1, createdAt: 1, "data.enquiryType": 1, ...Object.fromEntries(ORG_KEYS.map(key => [key, 1] as const)),
+      "data.city": 1, "data.formId": 1, "data.requestType": 1, "data.service": 1, "data.supportType": 1 }, count, { ...live, kind: { $in: kinds } }, offset);
     return rows.map(row => {
       const data = obj(row.data), [, label, defaultPath] = FORMS[str(row.kind)];
       const topic = str(data.enquiryType), special = row.kind === "contact" ? CONTACT_TOPICS.get(topic) : undefined;
       return record(row, "forms", special ? topic : label, row.name, direct(special ?? defaultPath, idOf(row)), {
         reference: row.reference, email: row.email, phone: row.mobile, status: row.status,
-        detail: join(special ? data.formId ?? data.requestType : topic, data.organisationName ?? data.organisation ?? data.institutionName ?? data.companyName, data.city, data.service ?? data.supportType),
+        detail: join(special ? data.formId ?? data.requestType : topic, organisationOf(data), data.city, data.service ?? data.supportType),
       });
     });
   } };
@@ -248,13 +257,14 @@ export function createAdminSearch(auth: ReturnType<typeof createAuth>) {
     const settled = await Promise.allSettled(pending.map(source => source.run(query, perSource + 1, cursor?.[source.id] ?? 0)));
     const next: Record<string, number> = {};
     const rows: AdminSearchRecord[] = [];
+    const more = new Set<Category>();
     let failed = 0;
     for (const [index, result] of settled.entries()) {
-      const id = pending[index].id;
+      const { id, category: sourceCategory } = pending[index];
       const offset = cursor?.[id] ?? 0;
       if (result.status === "rejected") { failed++; next[id] = offset; continue; }
       rows.push(...result.value.slice(0, perSource));
-      if (result.value.length > perSource && offset + perSource <= 100000) next[id] = offset + perSource;
+      if (result.value.length > perSource && offset + perSource <= 100000) { next[id] = offset + perSource; more.add(sourceCategory); }
     }
     if (pending.length && failed === pending.length) throw new HttpError(503, "Record search is temporarily unavailable");
     const exact = (row: AdminSearchRecord) => Number(row.reference.toLowerCase() === query.toLowerCase()) * 3 + Number(row.title.toLowerCase() === query.toLowerCase());
@@ -263,7 +273,8 @@ export function createAdminSearch(auth: ReturnType<typeof createAuth>) {
     const partial = failed > 0;
     // Queries can be names, phone numbers and email addresses. The audit contains only category and result counts.
     await audit(req, "ADMIN_GLOBAL_SEARCH", "admin_search", undefined, undefined, { category, resultCount: results.length, partial });
-    res.json({ results, cursor: nextCursor, limited: Boolean(nextCursor), partial });
+    // `more` lists the record types that hold further matches, so the admin can show "12+" on a category.
+    res.json({ results, cursor: nextCursor, limited: Boolean(nextCursor), partial, more: categories.filter(value => more.has(value)) });
   });
   return router;
 }
