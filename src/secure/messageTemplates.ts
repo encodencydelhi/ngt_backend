@@ -58,6 +58,7 @@ const REGISTRATION_SERVICES: { path: string; label: string }[] = [
   { path: "/activities/missions/meri-beti-mera-abhiman", label: "Meri Beti Mera Abhiman" },
   { path: "/activities/missions/ngt-farms", label: "NGT Farms" },
   { path: "/activities/missions/indian-folk-tribal-art", label: "Indian Folk & Tribal Art (ICA)" },
+  { path: "/activities/missions/ann-sewa", label: "Ann Sewa" },
   { path: "/activities/missions/swachh-swasth-bharat-sankalp", label: "Swachh & Swasth Bharat Sankalp" },
 ];
 
@@ -725,6 +726,7 @@ const BUILTIN_EMAIL_TEMPLATES: EmailTemplateDef[] = [
   makeVisitorEmail("website.mbma.visitor", "Meri Beti Mera Abhiman — Acknowledgement", "/activities/missions/meri-beti-mera-abhiman", "Meri Beti Mera Abhiman", "MBMA-2026-0192"),
   makeVisitorEmail("website.ngt-farms.visitor", "NGT Farms — Request Acknowledgement", "/activities/missions/ngt-farms", "NGT Farms", "NTF-2026-0053"),
   makeVisitorEmail("website.ica.visitor", "Indian Folk & Tribal Art (ICA) — Receipt", "/activities/missions/indian-folk-tribal-art", "Indian Folk & Tribal Art (ICA)", "ICA-2026-0044"),
+  makeVisitorEmail("website.ann-sewa.visitor", "Ann Sewa — Request Receipt", "/activities/missions/ann-sewa", "Ann Sewa", "NGT-AS-HLP-2026-0057"),
 ];
 
 const makeEventWhatsApp = (
@@ -950,6 +952,7 @@ type MessageCopyEntry = {
 
 const MESSAGE_COPY_SOURCES: Array<{ file: string; servicePath: string; serviceLabel: string; prefix: string }> = [
   { file: "icaMessageCopy.json", servicePath: "/activities/missions/indian-folk-tribal-art", serviceLabel: "Indian Folk & Tribal Art", prefix: "ICA" },
+  { file: "annSewaMessageCopy.json", servicePath: "/activities/missions/ann-sewa", serviceLabel: "Ann Sewa", prefix: "AS" },
   { file: "aviralGangaMessageCopy.json", servicePath: "/activities/missions/aviral-ganga", serviceLabel: "Aviral Ganga", prefix: "AG" },
   { file: "bdweMessageCopy.json", servicePath: "/event/bharat-development-welfare-expo", serviceLabel: "Bharat Development & Welfare Expo", prefix: "BDWE" },
   { file: "boeMessageCopy.json", servicePath: "/event/bharat-organic-expo", serviceLabel: "Bharat Organic Expo", prefix: "BOE" },

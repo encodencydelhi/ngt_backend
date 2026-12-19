@@ -21,6 +21,7 @@ import { phweDeliveryIndexes, startPhweNotifications } from "./src/secure/phweNo
 import { mbmaDeliveryIndexes, startMbmaNotifications } from "./src/secure/mbmaNotifications.ts";
 import { ngtFarmsDeliveryIndexes, startNgtFarmsNotifications } from "./src/secure/ngtFarmsNotifications.ts";
 import { icaDeliveryIndexes, startIcaNotifications } from "./src/secure/icaNotifications.ts";
+import { annSewaDeliveryIndexes, startAnnSewaNotifications } from "./src/secure/annSewaNotifications.ts";
 import { ssbsDeliveryIndexes, startSsbsNotifications } from "./src/secure/ssbsNotifications.ts";
 import { agDeliveryIndexes, startAviralGangaNotifications } from "./src/secure/aviralGangaNotifications.ts";
 import { bdweDeliveryIndexes, startBdweNotifications } from "./src/secure/bdweNotifications.ts";
@@ -239,6 +240,7 @@ export async function start() {
   if (config.MBMA_NOTIFICATIONS_ENABLED) await mbmaDeliveryIndexes();
   if (config.NGTF_NOTIFICATIONS_ENABLED) await ngtFarmsDeliveryIndexes();
   if (config.ICA_NOTIFICATIONS_ENABLED) await icaDeliveryIndexes();
+  if (config.ANN_SEWA_NOTIFICATIONS_ENABLED) await annSewaDeliveryIndexes();
   if (config.SSBS_NOTIFICATIONS_ENABLED) await ssbsDeliveryIndexes();
   if (config.AG_NOTIFICATIONS_ENABLED) await agDeliveryIndexes();
   if (config.BDWE_NOTIFICATIONS_ENABLED) await bdweDeliveryIndexes();
@@ -260,6 +262,7 @@ export async function start() {
     startMbmaNotifications(config),
     startNgtFarmsNotifications(config),
     startIcaNotifications(config),
+    startAnnSewaNotifications(config),
     startSsbsNotifications(config),
     startAviralGangaNotifications(config),
     startBdweNotifications(config),

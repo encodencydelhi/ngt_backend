@@ -79,11 +79,12 @@ const services: Record<string, string> = {
   mbma: "/activities/missions/meri-beti-mera-abhiman",
   "ngt-farms": "/activities/missions/ngt-farms",
   ica: "/activities/missions/indian-folk-tribal-art",
+  "ann-sewa": "/activities/missions/ann-sewa",
   ssbs: "/activities/missions/swachh-swasth-bharat-sankalp",
   ihex: "/event/indo-himalayan-expo",
   phwe: "/event/punjab-health-wellness-expo",
 };
-const aliases: Record<string, string> = { ag: "aviral-ganga", ntf: "ngt-farms", ayushProvider: "ayush" };
+const aliases: Record<string, string> = { ag: "aviral-ganga", ntf: "ngt-farms", as: "ann-sewa", ayushProvider: "ayush" };
 export const serviceCode = (prefix: string) => aliases[prefix] ?? prefix;
 export const servicePath = (code: string) => services[serviceCode(code)];
 export function supportsCustom(path: string, channel: string, audience: string) {
@@ -91,7 +92,7 @@ export function supportsCustom(path: string, channel: string, audience: string) 
   if (!code) return false;
   if (
     channel === "whatsapp" &&
-    (code === "ica" ||
+    (code === "ica" || code === "ann-sewa" ||
       (audience === "team" &&
         ["contact", "support", "member", "volunteer", "csr", "campus", "career", "ayush"].includes(code)))
   )
