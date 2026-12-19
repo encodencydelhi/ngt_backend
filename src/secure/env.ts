@@ -82,6 +82,10 @@ const schema = z.object({
   NGTF_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
   NGTF_STAFF_EMAIL: optional.pipe(z.email().optional()),
   NGTF_STAFF_WHATSAPP: optional.pipe(z.string().regex(/^\+[1-9]\d{7,14}$/).optional()),
+  // Indian Folk & Tribal Art (ICA) enquiries: visitor acknowledgement and team alert emails (src/secure/icaNotifications.ts).
+  // On by default like Aviral Ganga; mail still needs SMTP. The staff email falls back to FORM_NOTIFY_EMAIL.
+  ICA_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("true").transform(value => value === "true"),
+  ICA_STAFF_EMAIL: optional.pipe(z.email().optional()),
   // Bharat Development & Govt. Welfare Schemes Expo enquiries (src/secure/bdweNotifications.ts); staff email falls back to FORM_NOTIFY_EMAIL
   BDWE_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
   BDWE_STAFF_EMAIL: optional.pipe(z.email().optional()),
