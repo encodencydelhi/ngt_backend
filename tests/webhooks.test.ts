@@ -148,7 +148,12 @@ test("webhooks: bad JSON 400, duplicate delivery, handler failure isolation, ref
 
   let secondHandlerCalled = false;
   const throwingHandler = async () => { throw new Error("boom"); };
-  const succeedingHandler = async () => { secondHandlerCalled = true; return true; };
+  let retrySucceeds = false;
+  const succeedingHandler = async (_ctx: unknown, payment: { id: string }) => {
+    if (payment.id === "pay_retryModule") return retrySucceeds;
+    secondHandlerCalled = true;
+    return true;
+  };
 
   let unknownRefundCalled = false;
   const refundHandler = async (_req: unknown, refund: { payment_id: string }) => {
@@ -213,6 +218,19 @@ test("webhooks: bad JSON 400, duplicate delivery, handler failure isolation, ref
     assert.equal(otherRes.status, 204);
     assert.equal(secondHandlerCalled, true, "Throwing handler must not block subsequent handlers");
 
+    // All remaining handlers declined after a transient failure: keep the event retryable.
+    const retryBody = JSON.stringify({
+      event: "payment.captured",
+      payload: { payment: { entity: { id: "pay_retryModule", order_id: "order_retry_module" } } },
+    });
+    assert.equal((await postHook("evt_retry_module", retryBody)).status, 204);
+    const retryId = "evt_retry_module" as unknown as ObjectId;
+    assert.equal((await eventsCol.findOne({ _id: retryId }))?.state, "failed");
+    retrySucceeds = true;
+    await eventsCol.updateOne({ _id: retryId }, { $set: { nextRetryAt: new Date(0) } });
+    await donations.reprocessPendingWebhooks();
+    assert.equal((await eventsCol.findOne({ _id: retryId }))?.state, "processed");
+
     // 4. Processing failure sets failed state instead of processed
     const failBody = JSON.stringify({
       event: "payment.captured",
@@ -238,32 +256,21 @@ test("webhooks: bad JSON 400, duplicate delivery, handler failure isolation, ref
     }));
     assert.equal(unkRefund.status, 204);
 
-    // 6. Receipt delivery queue unique index prevents duplicate rows per (donationId, paymentId, channel)
-    await deliveriesCol.insertOne({
-      _id: new ObjectId(),
-      donationId,
-      paymentId: "pay_whCap1",
-      channel: "donorEmail",
-      state: "pending",
-      attempts: 1,
-      nextAt: new Date(),
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
-    await assert.rejects(
-      () => deliveriesCol.insertOne({
-        _id: new ObjectId(),
-        donationId,
-        paymentId: "pay_whCap1",
-        channel: "donorEmail",
-        state: "pending",
-        attempts: 1,
-        nextAt: new Date(),
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      }),
-      /E11000/
-    );
+    // A captured payment persists its delivery intent before any email has been sent.
+    assert.equal(paidDocs[0].receiptQueuePending, true);
+    assert.equal(await deliveriesCol.countDocuments({ donationId }), 0);
+    // A fresh worker instance recovers jobs even after a process restart.
+    const restarted = createDonations(config, auth);
+    await restarted.processReceiptDeliveries();
+    const job = await deliveriesCol.findOne({ donationId, paymentId: "pay_whCap1", channel: "donorEmail" });
+    assert.ok(job);
+    assert.equal(job.state, "pending");
+    assert.equal(job.attempts, 1);
+    assert.equal((await paymentsCol.findOne({ _id: "pay_whCap1" as unknown as ObjectId }))?.receiptQueuePending, false);
+    await restarted.processReceiptDeliveries();
+    assert.equal(await deliveriesCol.countDocuments({ donationId, paymentId: "pay_whCap1", channel: "donorEmail" }), 1);
+    assert.equal((await deliveriesCol.findOne({ _id: job._id }))?.attempts, 1);
+    await assert.rejects(() => deliveriesCol.insertOne({ ...job, _id: new ObjectId() }), /E11000/);
     const expBody = JSON.stringify({
       event: "payment.captured",
       payload: { payment: { entity: { id: "pay_whExp1", order_id: "order_wh_exp" } } },

@@ -9,6 +9,7 @@ interface BudgetRecord {
   completionTokens: number;
   totalTokens: number;
   estimatedCostUsd: number;
+  costUnitVersion?: 2;
 }
 
 interface BudgetLimits {
@@ -35,9 +36,18 @@ function getPricing(model: string) {
 
 function estimateCost(model: string, promptTokens: number, completionTokens: number): number {
   const pricing = getPricing(model);
-  return (promptTokens * pricing.input + completionTokens * pricing.output) / 1000;
+  return promptTokens * pricing.input + completionTokens * pricing.output;
 }
 
+// Earlier records divided per-token USD prices by 1000 a second time.
+// Preserve their counters and normalize legacy costs when reading or incrementing them.
+const costInUsd = (record: BudgetRecord | null) => record
+  ? record.estimatedCostUsd * (record.costUnitVersion === 2 ? 1 : 1000) : 0;
+const correctedCost = { $cond: [
+  { $eq: ["$costUnitVersion", 2] },
+  { $ifNull: ["$estimatedCostUsd", 0] },
+  { $multiply: [{ $ifNull: ["$estimatedCostUsd", 0] }, 1000] },
+] };
 export async function recordOpenAIUsage(
   model: string,
   promptTokens: number,
@@ -52,16 +62,15 @@ export async function recordOpenAIUsage(
   try {
     await budgetCollection().updateOne(
       { _id: id },
-      {
-        $inc: {
-          calls: 1,
-          promptTokens,
-          completionTokens,
-          totalTokens,
-          estimatedCostUsd: cost,
-        },
-        $setOnInsert: { date: today },
-      },
+      [{ $set: {
+        date: today,
+        calls: { $add: [{ $ifNull: ["$calls", 0] }, 1] },
+        promptTokens: { $add: [{ $ifNull: ["$promptTokens", 0] }, promptTokens] },
+        completionTokens: { $add: [{ $ifNull: ["$completionTokens", 0] }, completionTokens] },
+        totalTokens: { $add: [{ $ifNull: ["$totalTokens", 0] }, totalTokens] },
+        estimatedCostUsd: { $add: [correctedCost, cost] },
+        costUnitVersion: 2,
+      } }],
       { upsert: true }
     );
   } catch (error) {
@@ -73,19 +82,19 @@ export async function recordOpenAIUsage(
 
 export async function checkOpenAIBudget(purpose: string, limits: BudgetLimits = {}): Promise<{ allowed: boolean; reason?: string }> {
   const today = new Date().toISOString().split("T")[0];
-  const monthStart = today.slice(0, 8) + "01";
+  const month = today.slice(0, 7);
 
   const [todayRecord, monthRecord] = await Promise.all([
-    budgetCollection().findOne({ _id: { $regex: `^${today}:${purpose}$` } }),
+    budgetCollection().findOne({ _id: `${today}:${purpose}` }),
     budgetCollection().aggregate([
-      { $match: { _id: { $regex: `^${monthStart}.*:${purpose}$` } } },
-      { $group: { _id: null, calls: { $sum: "$calls" }, totalTokens: { $sum: "$totalTokens" }, estimatedCostUsd: { $sum: "$estimatedCostUsd" } } },
+      { $match: { _id: { $regex: `^${month}-\\d{2}:${purpose.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$` } } },
+      { $group: { _id: null, calls: { $sum: "$calls" }, totalTokens: { $sum: "$totalTokens" }, estimatedCostUsd: { $sum: correctedCost } } },
     ]).toArray(),
   ]);
 
   const todayCalls = todayRecord?.calls ?? 0;
   const todayTokens = (todayRecord?.totalTokens ?? 0);
-  const todayCost = todayRecord?.estimatedCostUsd ?? 0;
+  const todayCost = costInUsd(todayRecord);
   const monthCalls = monthRecord[0]?.calls ?? 0;
   const monthTokens = monthRecord[0]?.totalTokens ?? 0;
   const monthCost = monthRecord[0]?.estimatedCostUsd ?? 0;
@@ -117,10 +126,10 @@ export async function getOpenAIUsageStats(purpose?: string, days = 30): Promise<
   const match: Record<string, unknown> = { date: { $gte: cutoff } };
   if (purpose) match._id = { $regex: `:${purpose}$` };
 
-  return budgetCollection()
+  return (await budgetCollection()
     .find(match)
     .sort({ date: -1 })
-    .toArray();
+    .toArray()).map(row => ({ ...row, estimatedCostUsd: costInUsd(row), costUnitVersion: 2 }));
 }
 
 export async function getOpenAIBudgetSummary(): Promise<{
@@ -128,7 +137,7 @@ export async function getOpenAIBudgetSummary(): Promise<{
   month: { calls: number; tokens: number; cost: number };
 }> {
   const today = new Date().toISOString().split("T")[0];
-  const monthStart = today.slice(0, 8) + "01";
+  const monthStart = today.slice(0, 7) + "-";
 
   const [todayStats, monthStats] = await Promise.all([
     budgetCollection()
@@ -143,7 +152,7 @@ export async function getOpenAIBudgetSummary(): Promise<{
     (acc, r) => ({
       calls: acc.calls + r.calls,
       tokens: acc.tokens + r.totalTokens,
-      cost: acc.cost + r.estimatedCostUsd,
+      cost: acc.cost + costInUsd(r),
     }),
     { calls: 0, tokens: 0, cost: 0 }
   );

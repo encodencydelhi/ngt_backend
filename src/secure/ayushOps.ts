@@ -103,8 +103,8 @@ export function createAyushOps(config: Config, auth: ReturnType<typeof createAut
   const id = (req: Request) => new ObjectId(parse(z.strictObject({ id: objectId }), req.params).id);
   const adminLink = (kind: Row["kind"], row: Row) => config.ADMIN_ORIGIN.replace(/\/$/, "") + "/forms/" + kind + "?open=" + row._id.toHexString();
   // no signed-in person: the website checkout or the Razorpay webhook
-  const actorOf = (req: Request) => { const actor = req.res?.locals.actor as Staff | undefined;
-    return actor ? { by: actor._id, byName: (actor.first_name + " " + actor.last_name).trim() } : { byName: "Online payment (Razorpay)" }; };
+  const actorOf = (req: Request | SystemAuditContext) => { const actor = "systemActor" in req ? undefined : req.res?.locals.actor as Staff | undefined;
+    return actor ? { by: actor._id, byName: (actor.first_name + " " + actor.last_name).trim() } : { byName: "systemActor" in req ? req.systemActor : "Online payment (Razorpay)" }; };
   const gateway = razorpay(config);
 
   async function load(kind: Row["kind"], _id: ObjectId) {
@@ -117,14 +117,14 @@ export function createAyushOps(config: Config, auth: ReturnType<typeof createAut
    * Moves a record to its next stage and logs the step. With a version, the save fails if someone changed the record
    * meanwhile (Booking and Registration screens); without one (payment steps by Finance) it applies to the latest.
    */
-  async function advance(req: Request, row: Row, version: number | undefined, change: { stage: string; set?: Partial<Workflow>; status?: Row["status"]; action: string; note?: string }) {
+  async function advance(req: Request | SystemAuditContext, row: Row, version: number | undefined, change: { stage: string; set?: Partial<Workflow>; status?: Row["status"]; action: string; note?: string }) {
     const step: Step = { at: new Date(), ...actorOf(req), action: change.action, ...(change.note && { note: change.note }) };
     const set: Record<string, unknown> = { "ayush.stage": change.stage, updatedAt: step.at, ...(step.by && { updatedBy: step.by }), ...(change.status && { status: change.status }) };
     for (const [key, value] of Object.entries(change.set ?? {})) set["ayush." + key] = value;
     const updated = await intake().findOneAndUpdate({ _id: row._id, kind: row.kind, deletedAt: null, ...(version !== undefined && { version }) },
       { $set: set, $push: { "ayush.history": step }, $inc: { version: 1 } }, { returnDocument: "after" });
     if (!updated) throw new HttpError(409, "Record changed. Reload before saving.");
-    await audit(req, "AYUSH_" + change.action, row.kind, row._id.toHexString(), { stage: stageOf(row) }, { stage: change.stage, ...(change.note && { note: change.note }) });
+    await auditAny(req, "AYUSH_" + change.action, row.kind, row._id.toHexString(), { stage: stageOf(row) }, { stage: change.stage, ...(change.note && { note: change.note }) });
     return updated;
   }
 
@@ -297,7 +297,7 @@ export function createAyushOps(config: Config, auth: ReturnType<typeof createAut
    * same application (unique applicationId + "not yet verified" filter). Used by Finance (admin) and by the online
    * checkout (Razorpay verify, status check and webhook). Returns null when it was already verified.
    */
-  async function settle(req: Request, row: Row, input: { amountPaise: number; method: string; transactionRef: string; paidOn: string; gatewayPaymentId?: string }) {
+  async function settle(req: Request | SystemAuditContext, row: Row, input: { amountPaise: number; method: string; transactionRef: string; paidOn: string; gatewayPaymentId?: string }) {
     const now = new Date(), actor = actorOf(req);
     const baseReceipt = readableReference("AMR", row._id.toHexString() + ":receipt");
     let receiptNumber = baseReceipt;
@@ -321,9 +321,18 @@ export function createAyushOps(config: Config, auth: ReturnType<typeof createAut
       }
     }
     if (!payment) return null;
-    const updated = await advance(req, row, undefined, {
-      stage: stageOf(row) === "ACTIVE" ? "ACTIVE" : "PAYMENT_VERIFIED", status: "IN_PROGRESS", action: "PAYMENT_VERIFIED",
-      note: "Receipt " + receiptNumber + " · " + input.method + " · " + input.transactionRef,
+    return finishVerifiedPayment(req, row, payment);
+  }
+
+  async function finishVerifiedPayment(req: Request | SystemAuditContext, original: Row, payment: Payment) {
+    const row = await intake().findOne({ _id: original._id, kind: original.kind, deletedAt: null });
+    if (!row) throw new HttpError(503, "Payment confirmation pending");
+    if (["PAYMENT_VERIFIED", "ACTIVE"].includes(stageOf(row))) return null;
+    const receiptNumber = payment.receiptNumber;
+    if (!receiptNumber) throw new HttpError(503, "Payment receipt pending");
+    const updated = await advance(req, row, row.version, {
+      stage: "PAYMENT_VERIFIED", status: "IN_PROGRESS", action: "PAYMENT_VERIFIED",
+      note: "Receipt " + receiptNumber + " · " + payment.method + " · " + payment.transactionRef,
     });
     const c = await channels();
     const details = { amountPaise: payment.amountPaise, transactionRef: payment.transactionRef, paidOn: payment.paidOn, receiptNumber, method: payment.method };
@@ -368,9 +377,13 @@ export function createAyushOps(config: Config, auth: ReturnType<typeof createAut
   }
 
   /** Confirms a Razorpay payment for an application's order: captured, INR, the fee amount, the same order. */
-  async function confirmGateway(req: Request, row: Row, paymentId: string) {
+  async function confirmGateway(req: Request | SystemAuditContext, row: Row, paymentId: string) {
     const record = await payments().findOne({ applicationId: row._id });
-    if (record?.status === "VERIFIED") return true;
+    if (record?.status === "VERIFIED") {
+      if (record.gatewayPaymentId && record.gatewayPaymentId !== paymentId) throw new HttpError(400, "Payment does not match this application");
+      await finishVerifiedPayment(req, row, record);
+      return true;
+    }
     if (!record?.orderId) return false;
     const paid = await gateway.call("/payments/" + encodeURIComponent(paymentId), gatewayPayment);
     if (paid.order_id !== record.orderId || paid.currency !== "INR" || paid.amount !== record.amountPaise) throw new HttpError(400, "Payment does not match this application");
@@ -444,7 +457,7 @@ export function createAyushOps(config: Config, auth: ReturnType<typeof createAut
   });
 
   /** A paid Razorpay order of an Ayush Mitra application (false when the order is not one of ours). */
-  async function settleOrder(req: Request, orderId: string, paymentId: string) {
+  async function settleOrder(req: Request | SystemAuditContext, orderId: string, paymentId: string) {
     const record = await payments().findOne({ orderId });
     if (!record) return false;
     const row = await intake().findOne({ _id: record.applicationId, kind: "ayushProvider" });
@@ -454,14 +467,14 @@ export function createAyushOps(config: Config, auth: ReturnType<typeof createAut
 
   // One Razorpay webhook serves the whole account (…/api/v1/payments/webhooks/razorpay, in donations.ts): it hands every
   // paid order here first-come. Returns false when the order is not an Ayush Mitra fee. Settling is idempotent.
-  async function onPayment(req: Request, payment: { id: string; order_id: string }) {
+  async function onPayment(req: Request | SystemAuditContext, payment: { id: string; order_id: string }) {
     if (!await payments().findOne({ orderId: payment.order_id }, { projection: { _id: 1 } })) return false;
     try {
-      await settleOrder(req, payment.order_id, payment.id);
+      if (!await settleOrder(req, payment.order_id, payment.id)) throw new HttpError(503, "Payment confirmation pending");
     } catch (error) {
       // a payment that does not match its application is logged, not retried forever
       if (!(error instanceof HttpError) || error.status !== 400) throw error;
-      await audit(req, "AYUSH_WEBHOOK_MISMATCH", "ayushProvider", undefined, undefined, { orderId: payment.order_id });
+      await auditAny(req, "AYUSH_WEBHOOK_MISMATCH", "ayushProvider", undefined, undefined, { orderId: payment.order_id });
     }
     return true;
   }

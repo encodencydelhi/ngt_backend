@@ -55,14 +55,19 @@ export async function recordEmailSuppression(email: string, reason: EmailSuppres
   const normalized = email.trim().toLowerCase();
   if (!normalized) return;
   const now = new Date();
-  await emailSuppressions().updateOne(
-    { _id: sha256(normalized) },
-    {
-      $setOnInsert: { createdAt: now },
-      $set: { reason, ...(detail && { detail: detail.slice(0, 200) }), updatedAt: now },
-    },
-    { upsert: true },
-  );
+  try {
+    await emailSuppressions().updateOne(
+      { _id: sha256(normalized), ...(reason === "unsubscribe" && { reason: { $nin: ["bounce", "complaint"] } }) },
+      {
+        $setOnInsert: { createdAt: now },
+        $set: { reason, ...(detail && { detail: detail.slice(0, 200) }), updatedAt: now },
+      },
+      { upsert: true },
+    );
+  } catch (error) {
+    // An unsubscribe must never overwrite an existing bounce or complaint.
+    if (!(reason === "unsubscribe" && error && typeof error === "object" && "code" in error && error.code === 11000)) throw error;
+  }
 }
 
 export function createDeliveryWebhooks(config: Config) {

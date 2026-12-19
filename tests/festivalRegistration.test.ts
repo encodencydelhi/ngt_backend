@@ -205,4 +205,13 @@ test("the webhook settles a payment whose browser closed, and ignores unsigned c
   assert.equal(state.body.status, "PAID");
   const registration = await database().collection("ngt_film_festival_registrations").findOne({ _id: "arjun.films@example.com" as never });
   assert.equal(registration?.reference, reference);
+  // Simulate persisted payment with incomplete registration/CRM confirmation.
+  await database().collection("ngt_public_intake").updateOne({ reference }, { $set: { "data.paymentStatus": "PENDING", status: "NEW" } });
+  await database().collection("ngt_film_festival_registrations").updateOne({ _id: "arjun.films@example.com" as never }, { $set: { active: false } });
+  const recovered = await fetch(base + "/payments/webhooks/razorpay", { method: "POST",
+    headers: { "Content-Type": "application/json", "X-Razorpay-Event-Id": "evt_aff_recover", "X-Razorpay-Signature": hmac(config.RAZORPAY_WEBHOOK_SECRET!, body) }, body });
+  assert.equal(recovered.status, 204);
+  const recoveredRow = await database().collection("ngt_public_intake").findOne({ reference });
+  assert.equal(recoveredRow?.data.paymentStatus, "PAID");
+  assert.equal((await database().collection("ngt_film_festival_registrations").findOne({ _id: "arjun.films@example.com" as never }))?.active, true);
 });

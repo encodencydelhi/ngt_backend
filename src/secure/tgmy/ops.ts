@@ -103,11 +103,11 @@ async function deliver(jobs: Array<[label: string, job: (() => Promise<unknown>)
  * mobile), each channel only if it is switched on in Settings → Notifications. Update requests send WhatsApp only to
  * people who ticked it.
  */
-async function toPerson(config: Config, row: Pick<Row, "email" | "mobile" | "kind" | "data">, message: m.Message, label: string, who: string) {
+async function toPerson(config: Config, row: Pick<Row, "email" | "mobile" | "kind" | "data">, message: m.Message, label: string, who: string, purpose: "transactional" | "optional" = "transactional") {
   const { notifications } = await siteSettings(config);
   const whatsappAllowed = row.kind !== "tgmyUpdate" || row.data.whatsappOptIn === true;
   return deliver([
-    ["Email to " + who, notifications.visitorEmail && row.email ? () => sendLetter(config, row.email, message.email) : false],
+    ["Email to " + who, notifications.visitorEmail && row.email ? () => sendLetter(config, row.email, message.email, { purpose }) : false],
     ["WhatsApp to " + who, notifications.visitorWhatsApp && row.mobile && whatsappAllowed ? () => sendWhatsApp(config, row.mobile!, message.whatsapp, label) : false],
   ]);
 }
@@ -163,8 +163,8 @@ export function createTgmyOps(config: Config, auth: ReturnType<typeof createAuth
   const can = (permission: Permission, fresh: Parameters<typeof auth.requirePermission>[1] = false) => auth.requirePermission(permission, fresh);
   const id = (req: Request) => new ObjectId(parse(z.strictObject({ id: objectId }), req.params).id);
   const gateway = razorpay(config);
-  const actorOf = (req: Request) => { const actor = req.res?.locals.actor as Staff | undefined;
-    return actor ? { by: actor._id, byName: (actor.first_name + " " + actor.last_name).trim() } : { byName: "Online payment (Razorpay)" }; };
+  const actorOf = (req: Request | SystemAuditContext) => { const actor = "systemActor" in req ? undefined : req.res?.locals.actor as Staff | undefined;
+    return actor ? { by: actor._id, byName: (actor.first_name + " " + actor.last_name).trim() } : { byName: "systemActor" in req ? req.systemActor : "Online payment (Razorpay)" }; };
   async function context() {
     const settings = await tgmySettings();
     const site = siteLinks(config, settings);
@@ -178,7 +178,7 @@ export function createTgmyOps(config: Config, auth: ReturnType<typeof createAuth
   }
 
   /** Moves a record to a stage (or keeps it) and logs the step. With a version the save fails if the record changed. */
-  async function advance(req: Request, row: Row, version: number | undefined, change: { stage?: string; set?: Record<string, unknown>; action: string; note?: string; status?: Row["status"] }) {
+  async function advance(req: Request | SystemAuditContext, row: Row, version: number | undefined, change: { stage?: string; set?: Record<string, unknown>; action: string; note?: string; status?: Row["status"] }) {
     const step: Step = { at: new Date(), ...actorOf(req), action: change.action, ...(change.note && { note: change.note }) };
     const stage = change.stage ?? row.tgmy?.stage;
     const set: Record<string, unknown> = { updatedAt: step.at, ...(step.by && { updatedBy: step.by }), ...(stage && { "tgmy.stage": stage }),
@@ -187,7 +187,7 @@ export function createTgmyOps(config: Config, auth: ReturnType<typeof createAuth
     const updated = await intake().findOneAndUpdate({ _id: row._id, kind: row.kind, deletedAt: null, ...(version !== undefined && { version }) },
       { $set: set, $push: { "tgmy.history": step }, $inc: { version: 1 } }, { returnDocument: "after" });
     if (!updated) throw new HttpError(409, "Record changed. Reload before saving.");
-    await audit(req, "TGMY_" + change.action, row.kind, row._id.toHexString(), { stage: row.tgmy?.stage }, { stage, ...(change.note && { note: change.note }) });
+    await auditAny(req, "TGMY_" + change.action, row.kind, row._id.toHexString(), { stage: row.tgmy?.stage }, { stage, ...(change.note && { note: change.note }) });
     return updated;
   }
   /** Writes "who got what" on the last step of the history */
@@ -266,7 +266,7 @@ export function createTgmyOps(config: Config, auth: ReturnType<typeof createAuth
    * Marks the entry's payment verified, once: one receipt number per application (unique applicationId and a
    * "not yet verified" filter). Used by Finance (admin), by the website after checkout, and by the webhook.
    */
-  async function settle(req: Request, row: Row, input: { amountPaise: number; method: string; transactionRef: string; paidOn: string; gatewayPaymentId?: string }) {
+  async function settle(req: Request | SystemAuditContext, row: Row, input: { amountPaise: number; method: string; transactionRef: string; paidOn: string; gatewayPaymentId?: string }) {
     const now = new Date(), actor = actorOf(req);
     const baseReceipt = readableReference("TGR", row._id.toHexString() + ":receipt");
     let receiptNumber = baseReceipt;
@@ -290,7 +290,16 @@ export function createTgmyOps(config: Config, auth: ReturnType<typeof createAuth
       }
     }
     if (!payment) return null;
-    const updated = await advance(req, row, undefined, { stage: "REGISTERED", action: "PAYMENT_VERIFIED", note: "Receipt " + receiptNumber + " · " + input.method + " · " + input.transactionRef });
+    return finishVerifiedPayment(req, row, payment);
+  }
+
+  async function finishVerifiedPayment(req: Request | SystemAuditContext, original: Row, payment: Payment) {
+    const row = await intake().findOne({ _id: original._id, kind: original.kind, deletedAt: null });
+    if (!row) throw new HttpError(503, "Payment confirmation pending");
+    if (stageOf(row) !== "PAYMENT_PENDING") return null;
+    const receiptNumber = payment.receiptNumber;
+    if (!receiptNumber) throw new HttpError(503, "Payment receipt pending");
+    const updated = await advance(req, row, row.version, { stage: "REGISTERED", action: "PAYMENT_VERIFIED", note: "Receipt " + receiptNumber + " · " + payment.method + " · " + payment.transactionRef });
     const { ctx, status } = await context();
     const entry = entryOf(row);
     const out = m.registrationConfirmed(entry, { amountPaise: payment.amountPaise, receiptNumber, paidOn: payment.paidOn, receiptLink: status(row.reference) }, ctx);
@@ -304,9 +313,14 @@ export function createTgmyOps(config: Config, auth: ReturnType<typeof createAuth
   }
 
   /** Confirms a Razorpay payment against the entry's order: captured, INR, the fee amount and the same order. */
-  async function confirmGateway(req: Request, row: Row, paymentId: string) {
+  async function confirmGateway(req: Request | SystemAuditContext, row: Row, paymentId: string) {
     const record = await payments().findOne({ applicationId: row._id });
-    if (record?.status === "VERIFIED" || record?.status === "REFUNDED") return true;
+    if (record?.status === "REFUNDED") return true;
+    if (record?.status === "VERIFIED") {
+      if (record.gatewayPaymentId && record.gatewayPaymentId !== paymentId) throw new HttpError(400, "Payment does not match this application");
+      await finishVerifiedPayment(req, row, record);
+      return true;
+    }
     if (!record?.orderId) return false;
     const paid = await gateway.call("/payments/" + encodeURIComponent(paymentId), razorpayPayment);
     if (paid.order_id !== record.orderId || paid.currency !== "INR" || paid.amount !== record.amountPaise) throw new HttpError(400, "Payment does not match this application");
@@ -402,13 +416,14 @@ export function createTgmyOps(config: Config, auth: ReturnType<typeof createAuth
 
   // One Razorpay webhook serves the whole account (…/api/v1/payments/webhooks/razorpay, in donations.ts): it hands every
   // paid order here. Returns false when the order is not a TGMY fee. Settling is idempotent.
-  async function onPayment(req: Request, payment: { id: string; order_id: string }) {
+  async function onPayment(req: Request | SystemAuditContext, payment: { id: string; order_id: string }) {
     const record = await payments().findOne({ orderId: payment.order_id });
     const row = record && await intake().findOne({ _id: record.applicationId, kind: "tgmy" });
-    if (!row) return false;
-    try { await confirmGateway(req, row, payment.id); } catch (error) {
+    if (!record) return false;
+    if (!row) throw new HttpError(503, "Payment confirmation pending");
+    try { if (!await confirmGateway(req, row, payment.id)) throw new HttpError(503, "Payment confirmation pending"); } catch (error) {
       if (!(error instanceof HttpError) || error.status !== 400) throw error;
-      await audit(req, "TGMY_WEBHOOK_MISMATCH", "tgmy", undefined, undefined, { orderId: payment.order_id });
+      await auditAny(req, "TGMY_WEBHOOK_MISMATCH", "tgmy", undefined, undefined, { orderId: payment.order_id });
     }
     return true;
   }
@@ -577,7 +592,7 @@ export function createTgmyOps(config: Config, auth: ReturnType<typeof createAuth
           if (!message) continue;
           const claimed = await intake().updateOne({ _id: row._id, ["tgmy.sent." + key]: { $exists: false } }, { $set: { ["tgmy.sent." + key]: new Date() } });
           if (!claimed.modifiedCount) continue;
-          const sent = await toPerson(config, row, message, "tgmy:" + key.toLowerCase(), row.kind === "tgmy" && row.data.track === "junior" ? "guardian" : "contact");
+          const sent = await toPerson(config, row, message, "tgmy:" + key.toLowerCase(), row.kind === "tgmy" && row.data.track === "junior" ? "guardian" : "contact", "optional");
           await intake().updateOne({ _id: row._id }, { $push: { "tgmy.history": { at: new Date(), ...actor, action: key + "_SENT", sent } } });
           if (sent.some(item => !item.endsWith("(not delivered)"))) delivered++;
         }

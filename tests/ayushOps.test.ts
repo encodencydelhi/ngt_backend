@@ -265,6 +265,14 @@ test("the registration fee is paid online once: signed checkout, status check an
     const thirdPayment = await database().collection("ngt_ayush_payments").findOne({ applicationId: third._id });
     assert.equal(thirdPayment?.status, "VERIFIED");
     assert.equal(thirdPayment?.transactionRef, "pay_hook");
+    // Simulate a crash after writing the confirmed payment, before advancing the application.
+    await intake().updateOne({ _id: third._id }, { $set: { "ayush.stage": "PAYMENT_PENDING", "ayush.history": [], status: "NEW" } });
+    const recovered = await fetch(api + "/payments/webhooks/razorpay", { method: "POST", headers: { "Content-Type": "application/json", "X-Razorpay-Event-Id": "evt_ayush_recover",
+      "X-Razorpay-Signature": hmac(enabled.RAZORPAY_WEBHOOK_SECRET, event) }, body: event });
+    assert.equal(recovered.status, 204);
+    assert.equal((await intake().findOne({ _id: third._id }))?.ayush.stage, "PAYMENT_VERIFIED");
+    assert.equal((await database().collection("ngt_ayush_payments").findOne({ applicationId: third._id }))?.receiptNumber, thirdPayment?.receiptNumber);
+
   } finally {
     running.close();
   }

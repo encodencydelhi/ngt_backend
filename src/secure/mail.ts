@@ -16,6 +16,7 @@ interface MailAttachment {
 interface Extra {
   html?: string; replyTo?: string; cc?: string[]; bcc?: string[];
   attachments?: MailAttachment[];
+  purpose?: "transactional" | "optional";
 }
 
 const transports = new Map<string, ReturnType<typeof nodemailer.createTransport>>();
@@ -44,29 +45,41 @@ function getTransport(config: Config) {
 
 export async function mail(config: Config, address: string | string[], subject: string, text: string, extra: Extra = {}) {
   if (!config.SMTP_HOST || !config.SMTP_FROM) throw new HttpError(503, "Email is not configured");
-  const list = (Array.isArray(address) ? address : [address]).map(a => a.trim().toLowerCase()).filter(Boolean);
+  const { purpose = "transactional", cc, bcc, ...message } = extra;
+  const normalize = (recipients: string | string[] = []) =>
+    (Array.isArray(recipients) ? recipients : recipients.split(",")).map(value => value.trim().toLowerCase()).filter(Boolean);
+  const list = normalize(address);
   if (!list.length) return;
-  if (config.NODE_ENV !== "test") {
-    const suppressed = await emailSuppressions().find({ _id: { $in: list.map(sha256) } }, { projection: { _id: 1 } }).toArray().catch(() => []);
-    const blocked = new Set(suppressed.map(s => s._id));
-    const allowed = list.filter(a => !blocked.has(sha256(a)));
-    if (!allowed.length) {
-      log.info({ event: "email_suppressed", count: list.length });
-      return;
-    }
-    address = Array.isArray(address) ? allowed : allowed[0];
+  const copies = normalize(cc), blindCopies = normalize(bcc);
+  const recipients = [...list, ...copies, ...blindCopies];
+  const suppressions = await emailSuppressions().find(
+    { _id: { $in: recipients.map(sha256) } }, { projection: { _id: 1, reason: 1 } },
+  ).toArray();
+  const blocked = new Set(suppressions.filter(row => purpose === "optional" || row.reason !== "unsubscribe").map(row => row._id));
+  const allowed = list.filter(value => !blocked.has(sha256(value)));
+  const allowedCopies = copies.filter(value => !blocked.has(sha256(value)));
+  const allowedBlindCopies = blindCopies.filter(value => !blocked.has(sha256(value)));
+  if (!allowed.length) {
+    log.info({ event: "email_suppressed", count: list.length, purpose });
+    // An essential mail blocked by a bounce/complaint is a delivery failure for the caller.
+    if (purpose === "transactional") throw new HttpError(503, "Email delivery unavailable");
+    return;
   }
-  const single = typeof address === "string" ? address : list.length === 1 ? list[0] : undefined;
+
   const unsubHeaders: Record<string, string> = {};
-  if (single && config.WEBSITE_URL?.startsWith("https://")) {
-    const sig = unsubscribeSignature(config.ACCESS_TOKEN_KEY, single);
-    const url = `${config.WEBSITE_URL.replace(/\/$/, "")}/api/v1/notifications/unsubscribe?email=${encodeURIComponent(single)}&sig=${sig}`;
-    unsubHeaders["List-Unsubscribe"] = `<mailto:${config.SMTP_FROM}?subject=unsubscribe>, <${url}>`;
-    unsubHeaders["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
-  } else {
-    unsubHeaders["List-Unsubscribe"] = `<mailto:${config.SMTP_FROM}?subject=unsubscribe>`;
+  if (purpose === "optional") {
+    const single = allowed.length === 1 ? allowed[0] : undefined;
+    if (single && config.WEBSITE_URL?.startsWith("https://")) {
+      const sig = unsubscribeSignature(config.ACCESS_TOKEN_KEY, single);
+      const url = config.WEBSITE_URL.replace(/\/$/, "") + "/api/v1/notifications/unsubscribe?email=" + encodeURIComponent(single) + "&sig=" + sig;
+      unsubHeaders["List-Unsubscribe"] = "<mailto:" + config.SMTP_FROM + "?subject=unsubscribe>, <" + url + ">";
+      unsubHeaders["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
+    } else {
+      unsubHeaders["List-Unsubscribe"] = "<mailto:" + config.SMTP_FROM + "?subject=unsubscribe>";
+    }
   }
-  await getTransport(config).sendMail({ from: config.SMTP_FROM, to: address, subject, text, headers: unsubHeaders, ...extra });
+  await getTransport(config).sendMail({ from: config.SMTP_FROM, to: typeof address === "string" ? allowed.join(",") : allowed, cc: allowedCopies, bcc: allowedBlindCopies,
+    subject, text, headers: unsubHeaders, ...message });
 }
 
 /** Renders the branded email. Artwork is loaded by the HTML body, so it adds no message attachments. */
@@ -74,7 +87,7 @@ export function sendLetter(
   config: Config,
   address: string | string[],
   letter: Letter,
-  extra: Pick<Extra, "cc" | "bcc" | "attachments"> = {},
+  extra: Pick<Extra, "cc" | "bcc" | "attachments" | "purpose"> = {},
 ) {
   const { html, text } = renderEmail(letter.spec);
   return mail(config, address, letter.subject, text, { ...extra, html, replyTo: letter.replyTo });

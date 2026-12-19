@@ -12,7 +12,7 @@ import { ip, limit } from "./rate.ts";
 import { audit, auditAny, auditSystem, database, live, type SystemAuditContext } from "./store.ts";
 import { email, mobile, name, objectId, opaqueToken, pan, pagination, text } from "./validation.ts";
 import { sendLetter } from "./mail.ts";
-import { alertTeam, sendWhatsApp } from "./whatsapp.ts";
+import { sendWhatsApp } from "./whatsapp.ts";
 import { donationTeamWhatsApp, donationVisitorWhatsApp } from "./whatsappMessages.ts";
 import { renderEmail } from "./emailLayout.ts";
 import { contactPhone, siteSettings, type SiteSettings } from "./siteSettings.ts";
@@ -50,7 +50,7 @@ interface Donation {
 }
 interface Payment {
   _id: string; donationId: ObjectId; amountPaise: number; currency: "INR"; capturedAt: Date; receipt: string;
-  kind: "one-time" | "monthly" | "offline"; refundedAt?: Date; refundRequestedAt?: Date;
+  kind: "one-time" | "monthly" | "offline"; receiptQueuePending?: boolean; refundedAt?: Date; refundRequestedAt?: Date;
 }
 interface PaymentEvent {
   _id: string; digest: string; event: string; payload?: unknown;
@@ -80,6 +80,7 @@ export async function donationIndexes() {
     payments().createIndex({ receipt: 1 }, { unique: true }),
     payments().createIndex({ donationId: 1 }, { unique: true, partialFilterExpression: { kind: "one-time" } }),
     payments().createIndex({ donationId: 1, capturedAt: -1 }),
+    payments().createIndex({ receiptQueuePending: 1, capturedAt: 1 }),
     receiptDeliveries().createIndex({ state: 1, nextAt: 1 }),
     receiptDeliveries().createIndex({ donationId: 1, paymentId: 1, channel: 1 }, { unique: true }),
     events().createIndex({ state: 1, nextRetryAt: 1 }),
@@ -209,16 +210,41 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
   // The donor's email receipt always goes out; team alerts and the donor's WhatsApp follow Settings → Notifications.
   const MAX_RECEIPT_ATTEMPTS = 5;
   const RECEIPT_LEASE_MS = 5 * 60_000;
-  async function queueReceiptRetry(donationId: ObjectId, paymentId: string, channel: ReceiptChannel, error: string) {
+  /** The payment carries the outbox intent atomically when it is recorded. */
+  async function enqueueReceiptJobs(record: Donation, payment: Payment) {
+    const settings = await siteSettings(config);
+    const { teamEmail, teamWhatsApp, visitorWhatsApp } = settings.notifications;
+    const channels: ReceiptChannel[] = ["donorEmail"];
+    if (payment.kind !== "offline" && teamEmail && config.FORM_NOTIFY_EMAIL) channels.push("teamEmail");
+    if (visitorWhatsApp && record.phone && record.whatsappOptIn) channels.push("donorWhatsApp");
+    if (payment.kind !== "offline" && teamWhatsApp && config.ADMIN_WHATSAPP_NUMBERS.length) channels.push("teamWhatsApp");
     const now = new Date();
-    await receiptDeliveries().updateOne(
-      { donationId, paymentId, channel },
-      {
-        $setOnInsert: { _id: new ObjectId(), donationId, paymentId, channel, state: "pending", attempts: 1, nextAt: new Date(now.getTime() + 60_000), createdAt: now },
-        $set: { lastError: error.slice(0, 300), updatedAt: now },
-      },
-      { upsert: true },
-    ).catch(() => { });
+    for (const channel of channels) {
+      try {
+        await receiptDeliveries().updateOne(
+          { donationId: record._id, paymentId: payment._id, channel },
+          { $setOnInsert: { _id: new ObjectId(), donationId: record._id, paymentId: payment._id, channel,
+            state: "pending", attempts: 0, nextAt: now, createdAt: now, updatedAt: now } },
+          { upsert: true },
+        );
+      } catch (error) {
+        if (!isDuplicate(error)) throw error;
+      }
+    }
+    await payments().updateOne({ _id: payment._id, receiptQueuePending: true }, { $set: { receiptQueuePending: false } });
+  }
+
+  async function recoverReceiptJobs() {
+    const pending = await payments().find({ receiptQueuePending: true }).sort({ capturedAt: 1 }).limit(100).toArray();
+    for (const payment of pending) {
+      try {
+        const record = await donations().findOne({ _id: payment.donationId });
+        if (!record) throw new Error("Missing donation record");
+        await enqueueReceiptJobs(record, payment);
+      } catch {
+        log.warn({ event: "donation_receipt_queue_unavailable", donationId: payment.donationId.toHexString() });
+      }
+    }
   }
   async function attemptReceiptChannel(record: Donation, payment: Payment, channel: ReceiptChannel, settings: SiteSettings): Promise<boolean> {
     const data = letterData(record, payment);
@@ -235,34 +261,9 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
       if (!record.phone) return true;
       return sendWhatsApp(config, record.phone, donationVisitorWhatsApp(data, contactPhone(settings, config)), "donation:donor");
     }
-    await alertTeam(config, donationTeamWhatsApp(data, config.ADMIN_ORIGIN), "donation");
-    return true;
+    const results = await Promise.all(config.ADMIN_WHATSAPP_NUMBERS.map(number => sendWhatsApp(config, number, donationTeamWhatsApp(data, config.ADMIN_ORIGIN), "donation:team")));
+    return results.every(Boolean);
   }
-  function sendReceipts(record: Donation, payment: Payment, notifyTeam: boolean) {
-    void siteSettings(config).then(settings => deliverReceipts(record, payment, notifyTeam, settings))
-      .catch(() => log.warn({ event: "donation_notify_unavailable", donationId: record._id }));
-  }
-  function deliverReceipts(record: Donation, payment: Payment, notifyTeam: boolean, settings: SiteSettings) {
-    const { teamEmail, teamWhatsApp, visitorWhatsApp } = settings.notifications;
-    const channels: ReceiptChannel[] = ["donorEmail"];
-    if (notifyTeam && teamEmail && config.FORM_NOTIFY_EMAIL) channels.push("teamEmail");
-    if (visitorWhatsApp && record.phone && record.whatsappOptIn) channels.push("donorWhatsApp");
-    if (notifyTeam && teamWhatsApp) channels.push("teamWhatsApp");
-    for (const channel of channels) {
-      void attemptReceiptChannel(record, payment, channel, settings)
-        .then(ok => {
-          if (!ok) {
-            log.warn({ event: "donation_whatsapp_unavailable", channel, donationId: record._id });
-            if (config.NODE_ENV !== "test") return queueReceiptRetry(record._id, payment._id, channel, "WhatsApp delivery returned false");
-          }
-        })
-        .catch(err => {
-          log.warn({ event: "donation_receipt_unavailable", channel, donationId: record._id });
-          if (config.NODE_ENV !== "test") return queueReceiptRetry(record._id, payment._id, channel, err instanceof Error ? err.message : String(err));
-        });
-    }
-  }
-
   async function stored(req: Request) {
     const { id } = parse(z.strictObject({ id: objectId }), req.params);
     const token = parse(z.string().regex(/^[\da-f]{64}$/), req.get("X-Donation-Token"));
@@ -306,7 +307,7 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     const baseReceipt = readableReference("DON", payment.id, new Date(payment.created_at * 1000));
     let result: Payment = {
       _id: payment.id, donationId: record._id, amountPaise: payment.amount, currency: "INR",
-      capturedAt: new Date(payment.created_at * 1000), receipt: baseReceipt, kind: record.frequency
+      capturedAt: new Date(payment.created_at * 1000), receipt: baseReceipt, kind: record.frequency, receiptQueuePending: true
     };
     for (let attempt = 0; ; attempt++) {
       try {
@@ -331,7 +332,6 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     } else {
       await audit(req, "DONATION_PAYMENT_CONFIRMED", "donation", record._id.toHexString(), undefined, { amountPaise: payment.amount, receipt: result.receipt });
     }
-    sendReceipts(record, result, true);
     void pushNotification({
       type: "DONATION", title: "New donation received", team: "Accounts",
       message: [record.donorName, formatInr(result.amountPaise) + (record.frequency === "monthly" ? " monthly" : ""), record.activityTitle, result.receipt].filter(Boolean).join(" · "),
@@ -654,12 +654,11 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     }
     const paid: Payment = {
       _id: key, donationId: saved._id, amountPaise: saved.amountPaise, currency: "INR", kind: "offline",
-      capturedAt: saved.createdAt, receipt: readableReference("DON", key, saved.createdAt)
+      capturedAt: saved.createdAt, receipt: readableReference("DON", key, saved.createdAt), receiptQueuePending: true
     };
     try {
       await payments().insertOne(paid);
       await audit(req, "DONATION_OFFLINE_RECORDED", "donation", saved._id.toHexString(), undefined, { receipt: paid.receipt, amountPaise: paid.amountPaise });
-      sendReceipts(saved, paid, false);
     } catch (error) { if (!isDuplicate(error)) throw error; }
     res.status(saved === record ? 201 : 200).json(view(saved, paid));
   });
@@ -673,6 +672,21 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
   });
   type WebhookPayload = z.infer<typeof webhookPayloadSchema>;
 
+  async function dispatchHandlers<T>(ctx: Request | SystemAuditContext, payload: T, targets: Array<(ctx: Request | SystemAuditContext, payload: T) => Promise<boolean>>) {
+    let failure: Error | undefined;
+    for (const handle of targets) {
+      try {
+        if (await handle(ctx, payload)) return true;
+      } catch (error) {
+        failure = error instanceof Error ? error : new Error("Payment handler failed");
+        log.error({ event: "payment_webhook_handler_error", handler: handle.name });
+      }
+    }
+    // A different module may have handled the payment, but an unresolved failure must be retried.
+    if (failure) throw failure;
+    return false;
+  }
+
   async function dispatchWebhookEvent(ctx: Request | SystemAuditContext, event: WebhookPayload) {
     // payment.captured, order.paid, subscription.charged
     if (["order.paid", "payment.captured", "subscription.charged"].includes(event.event) && event.payload.payment) {
@@ -683,6 +697,7 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
       if (record) {
         try {
           const details = await provider.call("/payments/" + payment.id, paymentShape);
+          if (details.status !== "captured") throw new HttpError(503, "Payment confirmation pending");
           if (!await capture(ctx, record, details)) {
             await auditAny(ctx, "DONATION_WEBHOOK_MISMATCH", "donation", record._id.toHexString());
           }
@@ -695,9 +710,7 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
       } else if (payment.order_id) {
         // Route to other modules' onPayment handlers (Ayush, TGMY, Festival)
         const order = { id: payment.id, order_id: payment.order_id };
-        for (const handle of handlers) {
-          try { if (await handle(ctx, order)) break; } catch (err) { log.error({ event: "webhook_handler_error", handler: handle.name, err: err instanceof Error ? err.message : String(err) }); }
-        }
+        await dispatchHandlers(ctx, order, handlers);
       }
     }
     // payment.failed - mark donation as failed/expired if all payments failed
@@ -731,15 +744,8 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
           if (changed.modifiedCount) await auditAny(ctx, "DONATION_REFUNDED", "donation", tracked.donationId.toHexString());
         }
       } else {
-        let matched = false;
         const refundPayload = { id: refundEntity.id ?? ("rfnd_" + paymentId), payment_id: paymentId, amount: refundEntity.amount };
-        for (const handleRefund of refundHandlers) {
-          try {
-            if (await handleRefund(ctx, refundPayload)) { matched = true; break; }
-          } catch (err) {
-            log.error({ event: "webhook_refund_handler_error", handler: handleRefund.name, err: err instanceof Error ? err.message : String(err) });
-          }
-        }
+        const matched = await dispatchHandlers(ctx, refundPayload, refundHandlers);
         if (!matched) {
           log.warn({ event: "webhook_refund_unknown_payment", paymentId });
         }
@@ -771,33 +777,21 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
       previous = await events().findOne({ _id: id });
       if (previous?.digest !== digest) throw new HttpError(409, "Webhook identity conflict");
     }
-    // Respond quickly after persist/dedup
-    if (previous?.state === "processed" || previous?.processedAt) { res.sendStatus(204); return; }
-
-    // Process durably: failure sets failed state for retry worker instead of marking processed
+    // A single atomic claim protects the event from concurrent deliveries and the retry worker.
     const processEvent = async () => {
-      try {
-        await dispatchWebhookEvent(req, event);
-        await events().updateOne({ _id: id }, { $set: { state: "processed", processedAt: new Date(), updatedAt: new Date() } });
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        await events().updateOne(
-          { _id: id },
-          {
-            $set: { state: "failed", failedAt: new Date(), nextRetryAt: new Date(Date.now() + 60_000), lastError: message.slice(0, 300), updatedAt: new Date() },
-            $inc: { attempts: 1 },
-          }
-        ).catch(() => { });
-        log.error({ event: "webhook_processing_failed", eventId: id, err: message });
-      }
+      const job = await events().findOneAndUpdate(
+        { _id: id, state: "received", processedAt: { $exists: false } },
+        { $set: { state: "processing", updatedAt: new Date() }, $inc: { attempts: 1 } },
+        { returnDocument: "after" },
+      );
+      if (job) await processWebhookJob(job, req);
     };
-    // In test mode, process synchronously BEFORE sending response for test compatibility
     if (config.NODE_ENV === "test") {
       await processEvent();
       res.sendStatus(204);
     } else {
       res.sendStatus(204);
-      void processEvent();
+      void processEvent().catch(() => log.error({ event: "webhook_claim_failed", eventId: id }));
     }
   });
 
@@ -925,61 +919,81 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     return () => clearInterval(timer);
   }
 
+  async function processReceiptDeliveries() {
+    await recoverReceiptJobs();
+    for (let i = 0; i < 20; i++) {
+      const now = new Date();
+      const job = await receiptDeliveries().findOneAndUpdate(
+        { state: { $in: ["pending", "sending"] }, nextAt: { $lte: now } },
+        { $set: { state: "sending", nextAt: new Date(now.getTime() + RECEIPT_LEASE_MS), updatedAt: now }, $inc: { attempts: 1 } },
+        { sort: { nextAt: 1 }, returnDocument: "after" },
+      );
+      if (!job) break;
+      const claim = { _id: job._id, state: "sending" as const, attempts: job.attempts };
+      let ok = false;
+      try {
+        const [record, payment, currentSettings] = await Promise.all([
+          donations().findOne({ _id: job.donationId }),
+          payments().findOne({ _id: job.paymentId, donationId: job.donationId }),
+          siteSettings(config),
+        ]);
+        if (!record || !payment) throw new Error("Missing donation or payment");
+        ok = await attemptReceiptChannel(record, payment, job.channel, currentSettings);
+      } catch {
+        log.warn({ event: "donation_receipt_unavailable", channel: job.channel, donationId: job.donationId.toHexString() });
+      }
+      if (ok) {
+        await receiptDeliveries().updateOne(claim, { $set: { state: "sent", sentAt: new Date(), updatedAt: new Date() }, $unset: { lastError: "" } });
+      } else if (job.attempts >= MAX_RECEIPT_ATTEMPTS) {
+        await receiptDeliveries().updateOne(claim, { $set: { state: "dead_letter", lastError: "Receipt delivery unavailable", updatedAt: new Date() } });
+        log.error({ event: "donation_receipt_dead_letter", donationId: job.donationId.toHexString(), channel: job.channel, attempts: job.attempts });
+      } else {
+        const backoffMs = Math.min(60 * 60_000, 60_000 * 2 ** (job.attempts - 1));
+        await receiptDeliveries().updateOne(claim, { $set: { state: "pending", nextAt: new Date(Date.now() + backoffMs), lastError: "Receipt delivery unavailable", updatedAt: new Date() } });
+      }
+    }
+  }
+
   function startDonationReceiptWorker() {
     if (config.NODE_ENV === "test") return () => { };
     let running = false;
     const run = async () => {
       if (running) return;
       running = true;
-      try {
-        const now = new Date();
-        await receiptDeliveries().updateMany({ state: "sending", nextAt: { $lte: now } }, { $set: { state: "pending", updatedAt: now } });
-        for (let i = 0; i < 20; i++) {
-          const job = await receiptDeliveries().findOneAndUpdate(
-            { state: "pending", nextAt: { $lte: new Date() } },
-            { $set: { state: "sending", nextAt: new Date(Date.now() + RECEIPT_LEASE_MS), updatedAt: new Date() }, $inc: { attempts: 1 } },
-            { sort: { nextAt: 1 }, returnDocument: "after" },
-          );
-          if (!job) break;
-          const [record, payment, settings] = await Promise.all([
-            donations().findOne({ _id: job.donationId }),
-            payments().findOne({ _id: job.paymentId }),
-            siteSettings(config).catch(() => null),
-          ]);
-          if (!record || !payment || !settings) {
-            await receiptDeliveries().updateOne({ _id: job._id }, { $set: { state: "dead_letter", lastError: "Missing record, payment, or settings", updatedAt: new Date() } });
-            continue;
-          }
-          let ok = false;
-          let lastError = "";
-          try {
-            ok = await attemptReceiptChannel(record, payment, job.channel, settings);
-            if (!ok) lastError = "Delivery returned false";
-          } catch (err) {
-            lastError = err instanceof Error ? err.message : String(err);
-          }
-          if (ok) {
-            await receiptDeliveries().updateOne({ _id: job._id }, { $set: { state: "sent", sentAt: new Date(), updatedAt: new Date() } });
-          } else if (job.attempts >= MAX_RECEIPT_ATTEMPTS) {
-            await receiptDeliveries().updateOne({ _id: job._id }, { $set: { state: "dead_letter", lastError: lastError.slice(0, 300), updatedAt: new Date() } });
-            log.error({ event: "donation_receipt_dead_letter", donationId: job.donationId.toHexString(), channel: job.channel, attempts: job.attempts });
-          } else {
-            const backoffMs = Math.min(60 * 60_000, 60_000 * 2 ** (job.attempts - 1));
-            await receiptDeliveries().updateOne({ _id: job._id }, { $set: { state: "pending", nextAt: new Date(Date.now() + backoffMs), lastError: lastError.slice(0, 300), updatedAt: new Date() } });
-          }
-        }
-      } catch (err) {
-        log.warn({ event: "donation_receipt_worker_error", err: err instanceof Error ? err.message : String(err) });
-      } finally {
-        running = false;
-      }
+      try { await processReceiptDeliveries(); }
+      catch { log.warn({ event: "donation_receipt_worker_error" }); }
+      finally { running = false; }
     };
     const timer = setInterval(run, 30_000);
     timer.unref();
+    void run();
     return () => clearInterval(timer);
   }
 
   const MAX_WEBHOOK_ATTEMPTS = 5;
+  async function processWebhookJob(job: PaymentEvent, ctx: Request | SystemAuditContext) {
+    const claim = { _id: job._id, state: "processing" as const, attempts: job.attempts };
+    const parsed = webhookPayloadSchema.safeParse({ event: job.event, payload: job.payload });
+    if (!parsed.success) {
+      await events().updateOne(claim, { $set: { state: "dead_letter", lastError: "Unparseable stored payload", updatedAt: new Date() } });
+      return;
+    }
+    try {
+      await dispatchWebhookEvent(ctx, parsed.data);
+      await events().updateOne(claim, { $set: { state: "processed", processedAt: new Date(), updatedAt: new Date() }, $unset: { lastError: "", nextRetryAt: "" } });
+    } catch {
+      const attempts = job.attempts ?? 1;
+      if (attempts >= MAX_WEBHOOK_ATTEMPTS) {
+        await events().updateOne(claim, { $set: { state: "dead_letter", lastError: "Payment event processing failed", updatedAt: new Date() } });
+        log.error({ event: "webhook_dead_letter", eventId: job._id, attempts });
+      } else {
+        const backoffMs = Math.min(60 * 60_000, 60_000 * 2 ** (attempts - 1));
+        await events().updateOne(claim, { $set: { state: "failed", failedAt: new Date(), nextRetryAt: new Date(Date.now() + backoffMs), lastError: "Payment event processing failed", updatedAt: new Date() } });
+        log.error({ event: "webhook_processing_failed", eventId: job._id, attempts });
+      }
+    }
+  }
+
   async function reprocessPendingWebhooks(staleReceivedMs = 2 * 60_000) {
     const systemCtx: SystemAuditContext = { systemActor: "System (WebhookRetry)", ip: "system" };
     const now = new Date();
@@ -1004,25 +1018,7 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
         { sort: { createdAt: 1 }, returnDocument: "after" }
       );
       if (!job) break;
-      const parsed = webhookPayloadSchema.safeParse({ event: job.event, payload: job.payload });
-      if (!parsed.success) {
-        await events().updateOne({ _id: job._id }, { $set: { state: "dead_letter", lastError: "Unparseable stored payload", updatedAt: new Date() } });
-        continue;
-      }
-      try {
-        await dispatchWebhookEvent(systemCtx, parsed.data);
-        await events().updateOne({ _id: job._id }, { $set: { state: "processed", processedAt: new Date(), updatedAt: new Date() } });
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        const attempts = job.attempts ?? 1;
-        if (attempts >= MAX_WEBHOOK_ATTEMPTS) {
-          await events().updateOne({ _id: job._id }, { $set: { state: "dead_letter", lastError: message.slice(0, 300), updatedAt: new Date() } });
-          log.error({ event: "webhook_dead_letter", eventId: job._id, attempts, err: message });
-        } else {
-          const backoffMs = Math.min(60 * 60_000, 60_000 * 2 ** (attempts - 1));
-          await events().updateOne({ _id: job._id }, { $set: { state: "failed", failedAt: new Date(), nextRetryAt: new Date(Date.now() + backoffMs), lastError: message.slice(0, 300), updatedAt: new Date() } });
-        }
-      }
+      await processWebhookJob(job, systemCtx);
     }
   }
 
@@ -1041,5 +1037,5 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     return () => clearInterval(timer);
   }
 
-  return { router, webhook, startDonationReconciliation, reconcilePendingDonations, startDonationReceiptWorker, startWebhookRetryWorker, reprocessPendingWebhooks };
+  return { router, webhook, startDonationReconciliation, reconcilePendingDonations, startDonationReceiptWorker, processReceiptDeliveries, startWebhookRetryWorker, reprocessPendingWebhooks };
 }

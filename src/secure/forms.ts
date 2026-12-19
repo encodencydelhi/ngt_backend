@@ -229,6 +229,7 @@ export async function formIndexes() {
     forms().createIndex({ mobileProofDigest: 1 }, { unique: true, sparse: true }),
     festivalRegistrations().createIndex({ reference: 1 }, { unique: true, partialFilterExpression: { active: true } }),
     otp().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    database().collection("ngt_turnstile_tokens").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     otp().createIndex({ proofDigest: 1 }, { sparse: true }),
     dedup().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
   ]);
@@ -341,6 +342,15 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       if (!turnstileAccepted(config.NODE_ENV, verified, kind, new URL(origin(req)).hostname)) {
         log.warn({ event: "turnstile_mismatch", kind, action: verified.action, hostname: verified.hostname });
         throw new HttpError(400, "Form verification failed");
+      }
+      // Cloudflare's replay detection can be eventually consistent. Claim a verified token once
+      // across application instances before allowing any protected operation to continue.
+      try {
+        await database().collection<{ _id: string; expiresAt: Date }>("ngt_turnstile_tokens")
+          .insertOne({ _id: sha256(value), expiresAt: new Date(Date.now() + 10 * minute) });
+      } catch (error) {
+        if (duplicate(error)) throw new HttpError(400, "Form verification already used. Please verify again.");
+        throw error;
       }
     } catch (error) {
       if (error instanceof HttpError) throw error;
@@ -809,27 +819,22 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     if (/^\+[1-9]\d{7,14}$/.test(clean)) return clean;
     return "";
   }).refine(v => v.length > 0, "Invalid mobile number");
-  const otpGuardBody = z.strictObject({ guard: bot.optional(), email: email.optional(), mobile: otpMobile.optional(), formKind: kindSchema.optional() });
+  const otpGuardBody = z.strictObject({ guard: bot, email: email.optional(), mobile: otpMobile.optional(), formKind: z.enum(["support", "career", "member"]) });
 
   async function issueOtp(req: Request, kind: "email" | "mobile"): Promise<boolean> {
     parse(empty, req.query);
     origin(req);
     const body = parse(otpGuardBody, req.body);
-    const guard = body.guard;
-    const formKind = body.formKind ?? "contact";
-    if (guard) {
-      const { formTicket, website, turnstileToken } = guard;
-      if (!timed(req, formKind, formTicket, website)) {
-        return false;
-      }
-      await captcha(req, formKind, turnstileToken);
-    }
+    const { formKind, guard } = body;
     const address = kind === "email" ? body.email : body.mobile;
     if (!address) throw new HttpError(400, kind === "email" ? "Email is required" : "Mobile is required");
     if (kind === "mobile" && !config.OTP_MOBILE_ALLOWED_COUNTRY_CODES.some(code => address.startsWith(code))) {
       throw new HttpError(400, "Mobile verification is not supported for this country code");
     }
     await limit(req, "public-otp-ip", ip(req), 10, hour);
+    await ensureOpen(formKind);
+    if (!timed(req, formKind, guard.formTicket, guard.website)) return false;
+    await captcha(req, formKind, guard.turnstileToken);
     await limit(req, "public-otp-dest-short", address, 3, 15 * minute);
     await limit(req, "public-otp-dest-day", address, 10, day);
     const otpCap = kind === "email" ? config.OTP_DAILY_EMAIL_CAP : config.OTP_DAILY_MOBILE_CAP;
