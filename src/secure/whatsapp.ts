@@ -23,6 +23,16 @@ export const whatsappConfigured = (config: Config) =>
 
 export const media360Configured = (config: Config) => Boolean(config.MEDIA360_API_KEY);
 
+/** The last answer each provider gave this process (none until its first call since start), shown in Message Templates */
+export type ProviderHealth = { ok: boolean; at: string; reason: "invalid_key" | "rejected" | "unreachable" | null };
+const providerHealth: { opus?: ProviderHealth; media360?: ProviderHealth } = {};
+export const whatsappProviderHealth = () => ({ opus: providerHealth.opus ?? null, media360: providerHealth.media360 ?? null });
+function recordHealth(provider: "opus" | "media360", reason: ProviderHealth["reason"]) {
+  providerHealth[provider] = { ok: reason === null, at: new Date().toISOString(), reason };
+}
+/** A refused key, by HTTP status or by the provider's own message (Opus answers 200 with {"msg":"Invalid API Key"}) */
+const keyRefused = (status: number, message: unknown) => status === 401 || status === 403 || /invalid\s*api\s*key|unauthori[sz]ed/i.test(String(message ?? ""));
+
 /** Formats a phone string to Media360 E.164 format (+919876543210). */
 export function toE164WhatsAppNumber(phone: string) {
   const digits = toWhatsAppNumber(phone);
@@ -52,11 +62,14 @@ async function media360Request<T>(
     const data = (await response.json().catch(() => null)) as T | null;
     if (!response.ok) {
       log.warn({ event: "media360_http_error", label: options.label, httpStatus: response.status });
+      recordHealth("media360", keyRefused(response.status, null) ? "invalid_key" : "rejected");
       return { ok: false, status: response.status, data };
     }
+    recordHealth("media360", null);
     return { ok: true, status: response.status, data };
   } catch {
     log.warn({ event: "media360_unreachable", label: options.label });
+    recordHealth("media360", "unreachable");
     return { ok: false, status: 0, data: null };
   }
 }
@@ -205,15 +218,20 @@ export async function sendWhatsApp(config: Config, phone: string, text: string, 
       // Opus answers with JSON; HTTP 200 with a status of false, failed, error or 0 still means nothing was sent.
       const status = String(data?.status ?? data?.Status ?? data?.success ?? "").toLowerCase();
       if (!response.ok || !data || ["false", "failed", "fail", "error", "0"].includes(status)) {
-        log.warn({ event: "whatsapp_not_sent", label, to: masked(number), httpStatus: response.status });
+        const refused = keyRefused(response.status, data?.msg ?? data?.message);
+        log.warn({ event: "whatsapp_not_sent", label, to: masked(number), httpStatus: response.status, ...(refused && { reason: "invalid_key" }) });
+        recordHealth("opus", refused ? "invalid_key" : "rejected");
         return false;
       }
       log.info({ event: "whatsapp_sent", label, to: masked(number) });
+      recordHealth("opus", null);
       return true;
     }
+    recordHealth("opus", "rejected");
     return false;
   } catch {
     log.warn({ event: "whatsapp_unreachable", label, to: masked(number) });
+    recordHealth("opus", "unreachable");
     return false;
   }
 }

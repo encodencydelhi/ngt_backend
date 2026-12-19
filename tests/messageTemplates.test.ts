@@ -14,6 +14,7 @@ import { sendLetter } from "../src/secure/mail.ts";
 import { findTemplate, previewTemplate, resolveMessageTemplateOverride } from "../src/secure/messageTemplates.ts";
 import { newTotp, packSecret, randomToken } from "../src/secure/crypto.ts";
 import { secureIndexes, sessions, staff } from "../src/secure/store.ts";
+import { sendWhatsApp, whatsappProviderHealth } from "../src/secure/whatsapp.ts";
 // @ts-expect-error The Express entry point is JavaScript.
 import { createApp } from "../server.js";
 
@@ -464,4 +465,109 @@ test("resetting a built-in template archives its override; a later edit starts a
   assert.equal(live?.deletedAt, null);
   assert.equal(await templates.countDocuments({ _id: key as never }), 1);
   await admin(`/admin/message-templates/${key}/reset`, "POST");
+});
+
+const checklist = { previewReviewed: true, variablesValidated: true, triggerConfirmed: true, providerStatusChecked: true };
+type WaItem = { enabled: boolean; appApprovalStatus: string; opusBody?: string | null };
+const waPath = (key: string) => `/admin/message-templates/${encodeURIComponent(key)}`;
+const waEdit = async (key: string, opusBody: string) => (await (await admin(waPath(key), "PUT", { opusBody })).json()) as WaItem;
+const waApprove = async (key: string) => (await (await admin(waPath(key) + "/approve", "POST", checklist)).json()) as WaItem;
+
+test("an approved WhatsApp edit goes back to the on/off state it had before the review", async () => {
+  const key = "wa.contact.visitor";
+  const auditEvents = mongoose.connection.db!.collection("ngt_audit_events");
+  await admin(waPath(key) + "/reset", "POST");
+
+  // a live template: off while pending (never sent), back on with the new wording once approved
+  const pending = await waEdit(key, "Namaste {{name}}, first draft. Ref: {{reference}}.");
+  assert.equal(pending.appApprovalStatus, "pending");
+  assert.equal(pending.enabled, false);
+  assert.equal((await deliveryOverride(key))?.enabled, false);
+  await waEdit(key, "Namaste {{name}}, approved wording. Ref: {{reference}}.");
+  assert.equal((await admin(waPath(key) + "/approve", "POST", checklist, limitedToken)).status, 403);
+  const approved = await waApprove(key);
+  assert.equal(approved.appApprovalStatus, "approved");
+  assert.equal(approved.enabled, true, "an approved edit of a live template keeps sending");
+  const delivery = await deliveryOverride(key);
+  assert.notEqual(delivery?.enabled, false);
+  assert.equal(delivery?.opusBody, "Namaste {{name}}, approved wording. Ref: {{reference}}.");
+  const entry = await auditEvents.find({ action: "WHATSAPP_TEMPLATE_APPROVED", entityId: key }).sort({ at: -1 }).limit(1).next();
+  assert.equal((entry?.after as { enabled?: boolean } | undefined)?.enabled, true);
+
+  // a template switched off stays off after its edit is approved
+  assert.equal(((await (await admin(waPath(key), "PUT", { enabled: false })).json()) as WaItem).enabled, false);
+  await waEdit(key, "Namaste {{name}}, while off. Ref: {{reference}}.");
+  assert.equal((await waApprove(key)).enabled, false);
+
+  // a rejection in between keeps the state from before the review
+  await admin(waPath(key) + "/reset", "POST");
+  await waEdit(key, "Namaste {{name}}, to be rejected. Ref: {{reference}}.");
+  assert.equal((await admin(waPath(key) + "/reject", "POST", { reason: "Wording needs work" })).status, 200);
+  await waEdit(key, "Namaste {{name}}, second try. Ref: {{reference}}.");
+  assert.equal((await waApprove(key)).enabled, true);
+  await admin(waPath(key) + "/reset", "POST");
+});
+
+test("a reset never brings back an old review when the record is reused", async () => {
+  const key = "wa.contact.visitor";
+  await admin(waPath(key) + "/reset", "POST");
+  assert.equal((await waEdit(key, "Namaste {{name}}, pending then reset. Ref: {{reference}}.")).appApprovalStatus, "pending");
+  assert.equal(((await (await admin(waPath(key) + "/reset", "POST")).json()) as WaItem).appApprovalStatus, "approved");
+  const toggled = (await (await admin(waPath(key), "PUT", { enabled: false })).json()) as WaItem;
+  assert.equal(toggled.appApprovalStatus, "approved", "the archived 'pending' does not come back");
+  assert.equal(toggled.enabled, false);
+  const row = await messageTemplatesCollection().findOne({ _id: key });
+  assert.equal(row?.approvalStatus, undefined);
+  assert.equal(row?.enabledBeforeReview, undefined);
+  await admin(waPath(key) + "/reset", "POST");
+});
+
+test("with Media360 configured, wording saves without re-checking an unchanged campaign", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (url.startsWith("https://media360.example.test")) return Response.json({ items: [{ id: "t1", name: "ngt_other_approved", status: "APPROVED" }] });
+    return original(input, init);
+  };
+  const providerServer: { close(): void; address(): { port: number } } = await new Promise((resolve) => {
+    const running = createApp({ ...config, MEDIA360_API_KEY: "test", MEDIA360_API_BASE_URL: "https://media360.example.test" }).listen(0, "127.0.0.1", () => resolve(running));
+  });
+  const providerApi = `http://127.0.0.1:${providerServer.address().port}/api/v1`;
+  const put = (key: string, body: unknown) =>
+    fetch(providerApi + waPath(key), { method: "PUT", headers: { Authorization: `Bearer ${token}`, Origin: adminOrigin, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  try {
+    const key = "wa.contact.visitor";
+    await admin(waPath(key) + "/reset", "POST");
+    const current = ((await (await admin("/admin/message-templates")).json()) as Array<{ key: string; campaignName: string }>).find((t) => t.key === key)!;
+    // the editor sends the campaign with every save; it is not in Media360, yet unchanged it does not block the wording
+    const saved = await put(key, { campaignName: current.campaignName, opusBody: "Namaste {{name}}, Media360 save. Ref: {{reference}}." });
+    assert.equal(saved.status, 200);
+    assert.equal((await messageTemplatesCollection().findOne({ _id: key }))?.campaignName, undefined, "an unchanged campaign is not stored");
+    assert.equal((await put(key, { campaignName: "ngt_not_in_media360" })).status, 400);
+    assert.equal((await put(key, { campaignName: "ngt_other_approved" })).status, 200);
+    await admin(waPath(key) + "/reset", "POST");
+  } finally {
+    providerServer.close();
+    globalThis.fetch = original;
+  }
+});
+
+test("provider health: staff with settings.read see whether a WhatsApp key was refused", async () => {
+  assert.equal((await fetch(`${api}/admin/message-templates/health`)).status, 401);
+  assert.equal((await admin("/admin/message-templates/health", "GET", undefined, limitedToken)).status, 403);
+  const health = (await (await admin("/admin/message-templates/health")).json()) as { opus: { configured: boolean; last: unknown }; media360: { configured: boolean } };
+  assert.deepEqual(health.opus, { configured: false, last: null });
+  assert.equal(health.media360.configured, false);
+
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => Response.json({ msg: "Invalid API Key", status: "error", statuscode: 501 });
+  try {
+    assert.equal(await sendWhatsApp({ ...config, OPUS_API_KEY: "refused" }, "9876543210", "Namaste", "test"), false);
+    assert.equal(whatsappProviderHealth().opus?.reason, "invalid_key");
+    globalThis.fetch = async () => Response.json({ status: "success" });
+    assert.equal(await sendWhatsApp({ ...config, OPUS_API_KEY: "good" }, "9876543210", "Namaste", "test"), true);
+    assert.deepEqual({ ok: whatsappProviderHealth().opus?.ok, reason: whatsappProviderHealth().opus?.reason }, { ok: true, reason: null });
+  } finally {
+    globalThis.fetch = original;
+  }
 });
