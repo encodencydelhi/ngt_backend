@@ -354,8 +354,19 @@ export function visitorLetter(record: FormRecord): Letter {
 /** Notification for the Trust team, with every submitted detail and quick actions. */
 export function teamLetter(record: FormRecord, adminOrigin: string): Letter {
   const c = copy[record.kind], d = record.data;
+  const teamKeys: Record<FormKind, string> = {
+    contact: "website.contact.team",
+    volunteer: "website.volunteer.team",
+    csr: "website.csr.team",
+    support: "website.support.team",
+    member: "website.member.team",
+    campus: "website.campus.team",
+    career: "website.career.team",
+    ayush: "website.ayush.team",
+    ayushProvider: "website.ayushProvider.team",
+  };
   return {
-    templateKey: record.kind === "contact" ? "website.contact.team" : undefined,
+    templateKey: teamKeys[record.kind],
     templateVars: { name: firstName(record), reference: record.reference },
     subject: c.team.subject(d, record),
     // Ayush Mitra forms make email optional: without one, the team calls the mobile number instead
@@ -415,6 +426,8 @@ export function donationVisitorLetter(data: DonationLetterData): Letter {
 
 export function donationTeamLetter(data: DonationLetterData, adminOrigin: string): Letter {
   return {
+    templateKey: "website.donation.team",
+    templateVars: { name: data.donorName.trim() || "Friend", amount: formatInr(data.amountPaise), receiptNumber: data.receipt },
     subject: "Donation received: " + formatInr(data.amountPaise) + " from " + data.donorName + " | " + data.receipt,
     replyTo: data.email,
     spec: {
