@@ -917,10 +917,12 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
   }
 
   router.get("/careers/admin/applications-board", ...read, async (req, res) => {
-    parse(anyQuery, req.query);
+    const { open } = parse(anyQuery.extend({ open: applicationRef.optional() }), req.query);
     const actor = res.locals.actor._id.toHexString();
-    const apps = await applications().find({ deletedAt: null }).sort({ createdAt: -1 }).limit(1000).toArray();
-    const done = await analyses().find({ status: "COMPLETED" }, { projection: { extractedProfile: 0 } }).sort({ createdAt: -1 }).limit(2000).toArray();
+    const requestedId = open && /^[a-f\d]{24}$/i.test(open) ? new ObjectId(open) : null;
+    const apps = await applications().find({ deletedAt: null, ...(open ? requestedId ? { _id: requestedId } : { applicationId: open.toUpperCase() } : {}) }).sort({ createdAt: -1 }).limit(1000).toArray();
+    const analysisFilter = open ? { $or: [...apps.map(app => ({ candidateId: app.candidateId, jobId: app.jobId })), ...(requestedId ? [{ _id: requestedId }] : [])] } : {};
+    const done = open && !apps.length && !requestedId ? [] : await analyses().find({ status: "COMPLETED", ...analysisFilter }, { projection: { extractedProfile: 0 } }).sort({ createdAt: -1 }).limit(2000).toArray();
     const candidateIds = [...new Set([...apps.map(a => a.candidateId.toHexString()), ...done.map(a => a.candidateId.toHexString())])].map(id => new ObjectId(id));
     const jobIds = [...new Set([...apps.map(a => a.jobId.toHexString()), ...done.map(a => a.jobId.toHexString())])].map(id => new ObjectId(id));
     const [people, roles] = await Promise.all([

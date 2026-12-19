@@ -68,14 +68,16 @@ function matchFields(query: string, fields: Fields): Filter<Row> | null {
   const completeEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(query);
   if (completeEmail) {
     if (!fields.email?.length) return null;
-    return { $or: fields.email.map(field => ({ [field]: new RegExp("^" + escapeRegex(query) + "$", "i") })) };
+    return { $or: fields.email.map(field => ({ [field]: { $in: [query, query.toLowerCase()] } })) };
   }
   if (phoneQuery) {
     const normalized = digits.length === 11 && digits.startsWith("0") ? digits.slice(1) : digits;
     const pattern = new RegExp(normalized.split("").join("[ .()\\-]{0,3}"));
-    const matches: Filter<Row>[] = (fields.phone ?? []).map(field => ({ [field]: pattern }));
+    const variants = [...new Set([query, normalized, "+" + normalized, ...(normalized.length === 10 ? ["+91" + normalized, "91" + normalized, "0" + normalized] : normalized.length === 12 && normalized.startsWith("91") ? [normalized.slice(2), "0" + normalized.slice(2)] : [])])];
+    const matches: Filter<Row>[] = (fields.phone ?? []).map(field => ({ [field]: normalized.length >= 10 ? { $in: variants } : pattern }));
     // A numeric reference, employee id or postal code can also be searched.
-    if (!query.startsWith("+") && !/[() ]/.test(query)) matches.push(...fields.text.map(field => ({ [field]: new RegExp(escapeRegex(query), "i") })));
+    if (!query.startsWith("+") && !/[() ]/.test(query)) matches.push(...fields.text.map(field => ({ [field]: normalized.length < 10 ? new RegExp(escapeRegex(query), "i") : query })));
+    if (isId(query)) matches.push({ _id: new ObjectId(query) });
     if (fields.amount && /^\d{4,9}$/.test(query)) matches.push({ [fields.amount]: Number(query) * 100 });
     return matches.length ? { $or: matches } : null;
   }
@@ -105,7 +107,7 @@ function formsSource(permissions: Permission[]): Source | null {
   if (!kinds.length) return null;
   return { category: "forms", permissions: kinds.map(kind => FORMS[kind][0]), run: async (query, count) => {
     const rows = await findRows("ngt_public_intake", query, {
-      text: ["name", "reference", "kind", "status", "data.enquiryType", "data.organisationName", "data.organizationName", "data.institutionName", "data.companyName", "data.farmerName", "data.city", "data.district", "data.state", "data.location", "data.formId", "data.formKey", "data.requestType", "data.service", "data.supportType", "data.preferredMission", "data.project", "data.title", "data.filmTitle", "data.pinCode"],
+      text: ["name", "reference", "kind", "status", "data.enquiryType", "data.organisationName", "data.organizationName", "data.institutionName", "data.companyName", "data.farmerName", "data.city", "data.district", "data.state", "data.location", "data.formId", "data.formKey", "data.requestType", "data.service", "data.supportType", "data.preferredMission", "data.project", "data.title", "data.filmTitle", "data.pinCode", "data.message", "data.brief", "data.details", "data.schoolName", "data.department", "data.designation", "data.profession", "data.address", "notes", "ayush.providerReference", "tgmy.videoReference"],
       email: ["email", "data.email", "data.workEmail"], phone: ["mobile", "data.mobile", "data.phone", "data.contactNumber", "data.whatsappNumber"],
     }, { kind: 1, name: 1, reference: 1, email: 1, mobile: 1, status: 1, createdAt: 1, "data.enquiryType": 1, "data.organisationName": 1,
       "data.institutionName": 1, "data.companyName": 1, "data.city": 1, "data.formId": 1, "data.requestType": 1, "data.service": 1, "data.supportType": 1 }, count, { ...live, kind: { $in: kinds } });
@@ -121,6 +123,8 @@ function formsSource(permissions: Permission[]): Source | null {
 }
 
 const SOURCES: Source[] = [
+  source("donations", "donation.read", "donations", { text: ["name", "donationPackage"], email: ["email"], phone: ["phone"] },
+    { name: 1, email: 1, phone: 1, donationPackage: 1, amount: 1, createdAt: 1 }, row => record(row, "donations", "Historical donations", row.name, "/donations", { detail: join(typeof row.amount === "number" ? `₹${row.amount}` : "", row.donationPackage), email: row.email, phone: row.phone })),
   source("forms", "contact.read", "agritechenquiries", { text: ["contactName", "referenceNumber", "enquiryType", "formKey", "assignedQueue", "status"], email: ["email"], phone: ["mobile"] },
     { contactName: 1, referenceNumber: 1, enquiryType: 1, email: 1, mobile: 1, status: 1, createdAt: 1 }, row => record(row, "forms", "Agritech Innovate India", row.contactName,
       `/agritech-innovate-india-submissions?ref=${encodeURIComponent(str(row.referenceNumber))}`, { reference: row.referenceNumber, detail: row.enquiryType, email: row.email, phone: row.mobile, status: row.status })),
@@ -136,15 +140,15 @@ const SOURCES: Source[] = [
   source("system", "role.read", "staff_roles", { text: ["name", "slug", "description", "status"] }, { name: 1, slug: 1, status: 1, createdAt: 1 },
     row => record(row, "system", "Roles & permissions", row.name, direct("/roles", idOf(row)), { reference: row.slug, status: row.status })),
   source("content", "content.read", "blogs", { text: ["title", "slug", "author", "category", "tags"] }, { title: 1, slug: 1, author: 1, category: 1, status: 1, createdAt: 1 },
-    row => record(row, "content", "Blogs & insights", row.title, direct("/blogs", idOf(row)), { reference: row.slug, detail: join(row.category, row.author), status: row.status })),
+    row => record(row, "content", "Blogs & insights", row.title, `/blogs/new?id=${idOf(row)}`, { reference: row.slug, detail: join(row.category, row.author), status: row.status })),
   source("content", "content.read", "faqs", { text: ["question", "slug", "category", "subCategory", "shortAnswer"] }, { question: 1, category: 1, subCategory: 1, status: 1, createdAt: 1 },
-    row => record(row, "content", "FAQs", row.question, direct("/faqs", idOf(row)), { detail: join(row.category, row.subCategory), status: row.status })),
+    row => record(row, "content", "FAQs", row.question, `/faqs/new?id=${idOf(row)}`, { detail: join(row.category, row.subCategory), status: row.status })),
   source("content", "content.read", "ngt_site_pages", { text: ["key", "title", "path", "seo.metaTitle", "seo.metaDescription"] }, { key: 1, title: 1, path: 1, updatedAt: 1 },
     row => record(row, "content", "Pages & CMS", row.title ?? row.key, `/pages?record=${encodeURIComponent(str(row.key))}`, { reference: row.path })),
   source("media", "media.read", "ngt_media_posts", { text: ["title", "rawTitle", "sourceName", "author", "section", "status", "summary", "url", "videoId"] },
     { title: 1, sourceName: 1, status: 1, section: 1, createdAt: 1 }, row => record(row, "media", "Media feed", row.title, direct("/media-feed", idOf(row)), { detail: join(row.sourceName, row.section), status: row.status })),
-  source("system", "audit.read", "ngt_audit_events", { text: ["action", "entityType", "entityId", "userId"] }, { action: 1, entityType: 1, entityId: 1, at: 1 },
-    row => record({ ...row, createdAt: row.at }, "system", "Audit history", row.action, direct("/audit-log", idOf(row)), { reference: row.entityId, detail: row.entityType })),
+  source("system", "audit.read", "ngt_audit_events", { text: ["action", "entityType", "entityId", "userId", "actorName"] }, { action: 1, entityType: 1, entityId: 1, actorName: 1, at: 1 },
+    row => record({ ...row, createdAt: row.at }, "system", "Audit history", row.action, direct("/activity-log", idOf(row)), { reference: row.entityId, detail: join(row.entityType, row.actorName) })),
 ];
 
 // The receipt/payment id belongs to a donation. Always join back to a live donation before exposing it.
@@ -160,6 +164,24 @@ const paymentSource: Source = { category: "donations", permissions: ["donation.r
     direct("/donations", idOf(row.donation)), { reference: row.receipt, detail: join(typeof row.amountPaise === "number" ? `₹${row.amountPaise / 100}` : "", row.donation.missionTitle),
       email: row.donation.email, phone: row.donation.phone, status: row.refundedAt ? "REFUNDED" : "PAID" }), id: `payment:${String(row._id)}` }));
 } };
+
+function feeSource(collection: string, permission: Permission, kind: string, module: string, path: string, topic?: string): Source {
+  return { category: "forms", permissions: [permission], run: async (query, count) => {
+    const filter = matchFields(query, { text: ["applicationReference", "transactionRef", "receiptNumber", "orderId", "gatewayPaymentId", "status"], amount: "amountPaise" });
+    if (!filter) return [];
+    const rows = await database().collection<Row>(collection).aggregate<Row & { form: Row }>([
+      { $match: filter }, { $sort: { createdAt: -1 } }, { $limit: count * 2 },
+      { $lookup: { from: "ngt_public_intake", localField: "applicationId", foreignField: "_id", as: "form", pipeline: [{ $match: { ...live, kind, ...(topic && { "data.enquiryType": topic }) } }, { $project: { name: 1, email: 1, mobile: 1, reference: 1 } }] } },
+      { $unwind: "$form" }, { $limit: count }, { $project: { form: 1, receiptNumber: 1, applicationReference: 1, amountPaise: 1, status: 1, createdAt: 1 } },
+    ], { maxTimeMS: TIMEOUT }).toArray();
+    return rows.map(row => record(row, "forms", module, row.form.name, direct(path, idOf(row.form)), { reference: row.receiptNumber ?? row.applicationReference, detail: join(row.form.reference, typeof row.amountPaise === "number" ? `₹${row.amountPaise / 100}` : ""), email: row.form.email, phone: row.form.mobile, status: row.status }));
+  } };
+}
+const FEE_SOURCES = [
+  feeSource("ngt_ayush_payments", "ayushProvider.read", "ayushProvider", "Ayush registration payments", "/forms/ayushProvider"),
+  feeSource("ngt_tgmy_payments", "tgmy.read", "tgmy", "TGMY registration payments", "/forms/tgmy"),
+  feeSource("ngt_film_festival_payments", "contact.read", "contact", "Film Festival payments", "/film-festival-submissions", festivalTopic),
+];
 
 const careerSource: Source = { category: "careers", permissions: ["career.read"], run: async (query, count) => {
   const people = await findRows("ngt_career_candidates", query, { text: ["name", "location", "currentCompany", "currentDesignation", "skills", "educationDetails.institute"],
@@ -196,6 +218,15 @@ const careerSource: Source = { category: "careers", permissions: ["career.read"]
   }).slice(0, count);
 } };
 
+export async function adminSearchIndexes() {
+  const indexed = [
+    ["ngt_public_intake", "mobile"], ["ngt_public_intake", "email"], ["ngt_donations", "phone"], ["ngt_donations", "email"],
+    ["ngt_career_candidates", "phone"], ["ngt_career_candidates", "verifiedPhone"], ["ngt_career_candidates", "email"],
+    ["agritechenquiries", "mobile"], ["agritechenquiries", "email"],
+  ];
+  await Promise.all(indexed.map(([collection, field]) => database().collection(collection).createIndex({ [field]: 1, deletedAt: 1 })));
+}
+
 export function createAdminSearch(auth: ReturnType<typeof createAuth>) {
   const router = Router();
   // This endpoint spans existing modules; the actor's current read permissions are checked for every source.
@@ -204,7 +235,7 @@ export function createAdminSearch(auth: ReturnType<typeof createAuth>) {
     const { query, category } = parse(body, req.body);
     const permissions = res.locals.permissions as Permission[];
     const intake = formsSource(permissions);
-    const sources = [...(intake ? [intake] : []), ...SOURCES, paymentSource, careerSource]
+    const sources = [...(intake ? [intake] : []), ...SOURCES, ...FEE_SOURCES, paymentSource, careerSource]
       .filter(source => source.permissions.every(permission => permissions.includes(permission)) && (category === "all" || source.category === category));
     if (!sources.length) throw new HttpError(403, "No searchable records are available for this role");
     for (const source of sources) for (const permission of source.permissions) auth.checkPermission(res, permission);
