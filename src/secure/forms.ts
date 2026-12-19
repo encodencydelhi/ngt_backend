@@ -38,6 +38,8 @@ import { ngtFarmsConsent, ngtFarmsConsentVersion, ngtFarmsInbox, ngtFarmsPath, n
 import { initialNgtFarmsDelivery, type NgtFarmsDelivery } from "./ngtFarmsNotifications.ts";
 import { icaConsent, icaInbox, icaTopic, parseIcaSubmission } from "./icaIntake.ts";
 import { initialIcaDelivery, type IcaDelivery } from "./icaNotifications.ts";
+import { annSewaConsent, annSewaInbox, annSewaTopic, parseAnnSewaSubmission } from "./annSewaIntake.ts";
+import { initialAnnSewaDelivery, type AnnSewaDelivery } from "./annSewaNotifications.ts";
 import { parseSsbsSubmission, ssbsConsentVersion, ssbsInbox, ssbsPath, ssbsReference, ssbsTopic, ssbsWhatsAppConsent } from "./ssbsIntake.ts";
 import { initialSsbsDelivery, type SsbsDelivery } from "./ssbsNotifications.ts";
 import { ssbsPanMask } from "./ssbsRules.ts";
@@ -51,6 +53,8 @@ import { isKathaKind, kathaAfterSubmit } from "./katha/ops.ts";
 export const kindSchema = z.enum(["contact", "csr", "support", "volunteer", "member", "campus", "career", "ayush", "ayushProvider", "tgmy", "tgmyEnquiry", "tgmyUpdate", "kathaUpdate", "kathaHosting", "kathaSewa"]);
 export type Kind = z.infer<typeof kindSchema>;
 const minute = 60_000, hour = minute * 60, day = hour * 24;
+const loopbackHosts = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+const turnstileTest = { secret: "1x0000000000000000000000000000000AA", token: "XXXX.DUMMY.TOKEN.XXXX", hostname: "example.com" };
 const optional = (max: number) => text(0, max).optional();
 const bot = z.strictObject({ formTicket: z.string().max(190), website: z.string().max(200).default(""), turnstileToken: z.string().max(2048).optional() });
 const empty = z.strictObject({});
@@ -202,6 +206,8 @@ type FormRow = {
   ngtfDelivery?: NgtFarmsDelivery;
   icaRequest?: string; icaPayload?: string;
   icaDelivery?: IcaDelivery;
+  annSewaRequest?: string; annSewaPayload?: string;
+  annSewaDelivery?: AnnSewaDelivery;
   ssbsRequest?: string; ssbsPayload?: string;
   ssbsDelivery?: SsbsDelivery;
   agRequest?: string; agPayload?: string;
@@ -231,6 +237,7 @@ export async function formIndexes() {
     forms().createIndex({ mbmaRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ ngtfRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ icaRequest: 1 }, { unique: true, sparse: true }),
+    forms().createIndex({ annSewaRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ ssbsRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ agRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ bdweRequest: 1 }, { unique: true, sparse: true }),
@@ -300,7 +307,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   function show(row: FormRow, detail = false) {
     return { id: row._id, reference: row.reference, name: row.name, email: row.email, mobile: row.mobile,
       status: row.status, notes: row.notes, version: row.version, createdAt: row.createdAt, deletedAt: row.deletedAt,
-      ...((row.data?.enquiryType === icaTopic || row.data?.enquiryType === ssbsTopic) && { requestType: row.data.requestType }),
+      ...((row.data?.enquiryType === icaTopic || row.data?.enquiryType === ssbsTopic || row.data?.enquiryType === annSewaTopic) && { requestType: row.data.requestType }),
       ...(detail && { data: (row.boeDelivery || row.ihexDelivery || row.phweDelivery || row.mbmaDelivery || row.ngtfDelivery || row.ssbsDelivery || row.agDelivery || row.bdweDelivery)
         ? { ...row.data, ...Object.fromEntries(Object.entries(row.boeDelivery ?? row.ihexDelivery ?? row.phweDelivery ?? row.mbmaDelivery ?? row.ngtfDelivery ?? row.ssbsDelivery ?? row.agDelivery ?? row.bdweDelivery ?? {})
           .map(([channel, delivery]) => [channel + "Delivery", delivery.state])) }
@@ -326,7 +333,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     return !reason;
   }
 
-  async function captcha(req: Request, kind: Kind, value?: string) {
+  async function captcha(req: Request, kind: Kind, value?: string, validatedTicket?: string) {
     if (!config.TURNSTILE_SECRET) {
       if (config.NODE_ENV === "production") throw new HttpError(503, "Form verification is temporarily unavailable");
       return;
@@ -350,15 +357,25 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
         log.warn({ event: "turnstile_failed", kind, codes });
         throw new HttpError(400, "Form verification failed. Please try again.");
       }
-      if (!turnstileAccepted(config.NODE_ENV, verified, kind, new URL(origin(req)).hostname)) {
+      const hostname = new URL(origin(req)).hostname;
+      if (!turnstileAccepted(config.NODE_ENV, verified, kind, hostname)) {
         log.warn({ event: "turnstile_mismatch", kind, action: verified.action, hostname: verified.hostname });
         throw new HttpError(400, "Form verification failed");
       }
-      // Cloudflare's replay detection can be eventually consistent. Claim a verified token once
-      // across application instances before allowing any protected operation to continue.
+      // The official local test widget issues the same dummy token for every challenge. In that
+      // fixture, the validated signed ticket identifies the challenge. Live tokens are claimed globally.
+      const fixtureNonce = validatedTicket?.split(".")[1];
+      const localFixture = fixtureNonce
+        && config.NODE_ENV !== "production"
+        && loopbackHosts.has(config.HOST)
+        && loopbackHosts.has(hostname)
+        && config.TURNSTILE_SECRET === turnstileTest.secret
+        && value === turnstileTest.token
+        && verified.hostname === turnstileTest.hostname;
+      const claim = localFixture ? "turnstile:fixture:" + fixtureNonce : value;
       try {
         await database().collection<{ _id: string; expiresAt: Date }>("ngt_turnstile_tokens")
-          .insertOne({ _id: sha256(value), expiresAt: new Date(Date.now() + 10 * minute) });
+          .insertOne({ _id: sha256(claim), expiresAt: new Date(Date.now() + (localFixture ? hour : 10 * minute)) });
       } catch (error) {
         if (duplicate(error)) throw new HttpError(400, "Form verification already used. Please verify again.");
         throw error;
@@ -537,6 +554,59 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     void pushNotification({
       type: "ENQUIRY", title: "ICA: " + definition.title, team: icaTopic, message: reference,
       link: icaInbox + "?open=" + _id.toHexString(), permission: "contact.read", entity: { collection: "forms", id: _id },
+    });
+    respond(row, true);
+  });
+
+  // Ann Sewa: seven forms on one page (help, cash donation enquiry, dry ration offer, volunteer, CSR, empty bag, bag pickup).
+  // Online donations from the same page go through the donation checkout (/donations/orders), never through this route.
+  router.post("/ann-sewa/submissions", async (req, res) => {
+    parse(empty, req.query);
+    if (!req.is("application/json")) throw new HttpError(415, "Send the form as JSON");
+    const body = parse(z.strictObject({ guard: bot, fields: z.unknown() }), req.body);
+    if (!timed(req, "contact", body.guard.formTicket, body.guard.website)) { res.sendStatus(204); return; }
+
+    const { form, idempotencyKey, prefix, requestType, data } = parseAnnSewaSubmission(body.fields);
+    const { name, mobile, email, ...fields } = data;
+    const annSewaRequest = hmac(key, "ann-sewa:request:" + idempotencyKey);
+    const annSewaPayload = hmac(key, JSON.stringify([form, data]));
+    const respond = (row: FormRow, created: boolean) => {
+      if (row.annSewaPayload !== annSewaPayload) throw new HttpError(409, "This submission has already been used. Start a new form.");
+      res.status(created ? 201 : 200).json({ success: true, data: { reference: row.reference, form } });
+    };
+    const prior = await forms().findOne({ annSewaRequest });
+    if (prior) { respond(prior, false); return; }
+
+    await ensureOpen("contact");
+    await limit(req, "ann-sewa:ip:hour", ip(req), 15, hour);
+    await limit(req, "ann-sewa:ip:day", ip(req), 40, day);
+    await captcha(req, "contact", body.guard.turnstileToken);
+
+    const settings = await siteSettings(config);
+    const _id = new ObjectId(), now = new Date();
+    const reference = readableReference(prefix, _id.toHexString(), now);
+    const row: FormRow = {
+      _id, kind: "contact", reference, name, email: email ?? "", mobile, annSewaRequest, annSewaPayload,
+      data: {
+        ...fields, form, requestType, enquiryType: annSewaTopic,
+        consentAt: now.toISOString(), consentVersion: "ann-sewa-v1", consentWording: annSewaConsent,
+      },
+      annSewaDelivery: initialAnnSewaDelivery(config, settings.notifications, { email: email ?? "", data }, now),
+      status: "NEW", notes: "", version: 0, createdAt: now, updatedAt: now, deletedAt: null,
+    };
+    try { await forms().insertOne(row); }
+    catch (error) {
+      if (!duplicate(error)) throw error;
+      const existing = await forms().findOne({ annSewaRequest });
+      if (!existing) throw error;
+      respond(existing, false);
+      return;
+    }
+
+    await audit(req, "FORM_SUBMITTED", "contact", _id.toHexString(), undefined, { reference });
+    void pushNotification({
+      type: "ENQUIRY", title: "Ann Sewa: " + requestType, team: annSewaTopic, message: reference,
+      link: annSewaInbox + "?open=" + _id.toHexString(), permission: "contact.read", entity: { collection: "forms", id: _id },
     });
     respond(row, true);
   });
@@ -779,7 +849,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     await ensureOpen("contact");
     await limit(req, "ssbs:ip:hour", ip(req), 15, hour);
     await limit(req, "ssbs:ip:day", ip(req), 40, day);
-    await captcha(req, "contact", body.guard.turnstileToken);
+    await captcha(req, "contact", body.guard.turnstileToken, body.guard.formTicket);
     const settings = await siteSettings(config);
     const now = new Date();
     const _id = new ObjectId(), reference = await ssbsReference(input.form, now);
@@ -1316,7 +1386,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   });
 
   const topicFor = (kind: Kind) => kind === "contact"
-    ? z.enum([...contactTopics, ...awardsContactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, ngtFarmsTopic, aviralGangaTopic, bdweTopic, icaTopic, ssbsTopic]).optional()
+    ? z.enum([...contactTopics, ...awardsContactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, ngtFarmsTopic, aviralGangaTopic, bdweTopic, icaTopic, ssbsTopic, annSewaTopic]).optional()
     : z.never().optional();
 
   for (const kind of csrfActions) {
@@ -1325,14 +1395,14 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       const query = parse(z.strictObject({ ...pagination, archived: z.enum(["true", "false"]).default("false"),
         status: z.enum(["NEW", "IN_PROGRESS", "CLOSED"]).optional(), topic: topicFor(kind) }), req.query);
       const filter = { kind, deletedAt: query.archived === "true" ? { $type: "date" as const } : null, ...(query.status && { status: query.status }),
-        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic, boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, ssbsTopic] } }) };
+        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic, boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, ssbsTopic, annSewaTopic] } }) };
       const [total, items] = await Promise.all([forms().countDocuments(filter),
         forms().find(filter).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray()]);
       res.json({ total, items: items.map(item => show(item)) });
     });
     router.get(prefix + "/export", ...auth.requirePermission((kind + ".export") as Permission, "exportData"), async (req, res) => {
       const query = parse(z.strictObject({ ...pagination, topic: topicFor(kind) }), req.query);
-      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, ssbsTopic] } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
+      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, ssbsTopic, annSewaTopic] } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
       await audit(req, "FORM_EXPORTED", kind, undefined, undefined, { count: items.length });
       res.attachment(kind + ".csv").type("text/csv").send(["Reference,Name,Email,Phone,Status",
         ...items.map(item => [item.reference, item.name, item.email, item.mobile, item.status].map(csvCell).join(","))].join("\r\n"));

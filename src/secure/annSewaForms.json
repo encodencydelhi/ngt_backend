@@ -1,0 +1,101 @@
+{
+  "consent": "I agree to be contacted about this request and confirm that I have permission to share the information provided.",
+  "forms": {
+    "help": {
+      "prefix": "AS-HLP",
+      "submitLabel": "Submit Request",
+      "fields": [
+        { "key": "name", "label": "Your full name", "control": "text", "required": true },
+        { "key": "mobile", "label": "Mobile number", "control": "tel", "required": true },
+        { "key": "email", "label": "Email address", "control": "email", "required": false },
+        { "key": "city", "label": "City / District", "control": "text", "required": true },
+        { "key": "state", "label": "State", "control": "text", "required": true },
+        { "key": "role", "label": "Request for", "control": "select", "required": true, "options": ["My household", "Another household"] },
+        { "key": "household", "label": "Household members", "control": "number", "required": true },
+        { "key": "need", "label": "Brief reason for assistance", "control": "textarea", "required": true }
+      ]
+    },
+    "donate": {
+      "prefix": "AS-DON",
+      "submitLabel": "Continue",
+      "fields": [
+        { "key": "name", "label": "Full name", "control": "text", "required": true },
+        { "key": "mobile", "label": "Mobile number", "control": "tel", "required": true },
+        { "key": "email", "label": "Email address", "control": "email", "required": false },
+        { "key": "city", "label": "City / District", "control": "text", "required": true },
+        { "key": "mode", "label": "Contribution method", "control": "select", "required": true, "options": ["Online payment", "Cash - coordinate with Trust"] },
+        { "key": "amount", "label": "Amount (INR; required online)", "control": "number", "required": false },
+        { "key": "frequency", "label": "Contribution preference", "control": "select", "required": true, "options": ["One-time", "Regular / recurring interest", "Whenever I wish"] },
+        { "key": "message", "label": "Additional information", "control": "textarea", "required": false }
+      ]
+    },
+    "goods": {
+      "prefix": "AS-GDS",
+      "submitLabel": "Submit Ration Offer",
+      "fields": [
+        { "key": "name", "label": "Full name / Organisation", "control": "text", "required": true },
+        { "key": "mobile", "label": "Mobile number", "control": "tel", "required": true },
+        { "key": "email", "label": "Email address", "control": "email", "required": false },
+        { "key": "city", "label": "City / District", "control": "text", "required": true },
+        { "key": "items", "label": "Dry ration items", "control": "text", "required": true },
+        { "key": "quantity", "label": "Approximate quantity and unit", "control": "text", "required": true },
+        { "key": "frequency", "label": "Contribution preference", "control": "select", "required": true, "options": ["One-time", "Regular / recurring", "Whenever I wish"] },
+        { "key": "message", "label": "Expiry details / collection or delivery notes", "control": "textarea", "required": false }
+      ]
+    },
+    "volunteer": {
+      "prefix": "AS-VOL",
+      "submitLabel": "Submit Volunteer Interest",
+      "fields": [
+        { "key": "name", "label": "Full name", "control": "text", "required": true },
+        { "key": "mobile", "label": "Mobile number", "control": "tel", "required": true },
+        { "key": "email", "label": "Email address", "control": "email", "required": false },
+        { "key": "city", "label": "City / District", "control": "text", "required": true },
+        { "key": "area", "label": "Volunteer interest", "control": "select", "required": true, "options": ["Empty bag delivery", "Filled bag collection", "Ration checks and packing", "Community outreach", "Distribution support"] },
+        { "key": "availability", "label": "Availability", "control": "select", "required": true, "options": ["Weekdays", "Weekends", "Flexible"] },
+        { "key": "message", "label": "Relevant experience / notes", "control": "textarea", "required": false }
+      ]
+    },
+    "csr": {
+      "prefix": "AS-CSR",
+      "submitLabel": "Send Partnership Enquiry",
+      "fields": [
+        { "key": "name", "label": "Contact person", "control": "text", "required": true },
+        { "key": "mobile", "label": "Mobile number", "control": "tel", "required": true },
+        { "key": "email", "label": "Official email address", "control": "email", "required": true },
+        { "key": "org", "label": "Organisation name", "control": "text", "required": true },
+        { "key": "city", "label": "City / District", "control": "text", "required": true },
+        { "key": "type", "label": "Partnership interest", "control": "select", "required": true, "options": ["Financial contribution", "Dry ration / material", "Sponsored bag programme", "Employee volunteering", "Community partnership", "Other"] },
+        { "key": "message", "label": "Proposed scope and timeline", "control": "textarea", "required": true }
+      ]
+    },
+    "bag": {
+      "prefix": "AS-BAG",
+      "submitLabel": "Request Empty Bag",
+      "fields": [
+        { "key": "name", "label": "Full name / Organisation", "control": "text", "required": true },
+        { "key": "mobile", "label": "Mobile number", "control": "tel", "required": true },
+        { "key": "email", "label": "Email address", "control": "email", "required": false },
+        { "key": "city", "label": "City / District", "control": "text", "required": true },
+        { "key": "locality", "label": "Locality / PIN code", "control": "text", "required": true },
+        { "key": "address", "label": "Delivery address", "control": "textarea", "required": true },
+        { "key": "frequency", "label": "Giving preference", "control": "select", "required": true, "options": ["One-time", "Regular / recurring", "Whenever I wish"] },
+        { "key": "message", "label": "Preferred contact time / notes", "control": "text", "required": false }
+      ]
+    },
+    "pickup": {
+      "prefix": "AS-PCK",
+      "submitLabel": "Request Bag Pickup",
+      "fields": [
+        { "key": "name", "label": "Full name / Organisation", "control": "text", "required": true },
+        { "key": "mobile", "label": "Mobile number", "control": "tel", "required": true },
+        { "key": "email", "label": "Email address", "control": "email", "required": false },
+        { "key": "city", "label": "City / District", "control": "text", "required": true },
+        { "key": "locality", "label": "Locality / PIN code", "control": "text", "required": true },
+        { "key": "bags", "label": "Number of filled bags", "control": "number", "required": true },
+        { "key": "address", "label": "Pickup address", "control": "textarea", "required": true },
+        { "key": "message", "label": "Preferred collection time / notes", "control": "text", "required": false }
+      ]
+    }
+  }
+}
