@@ -27,7 +27,7 @@ import {
 } from "./messageTemplates/validation.ts";
 import { limit, ip } from "./rate.ts";
 import { audit } from "./store.ts";
-import { createMedia360Template, listMedia360Templates, media360Configured } from "./whatsapp.ts";
+import { createMedia360Template, listMedia360Templates, media360Configured, whatsappProviderHealth } from "./whatsapp.ts";
 import { AVIRAL_GANGA_MEDIA360_TEMPLATES } from "./aviralGangaMetaTemplates.ts";
 import { IHEX_MEDIA360_TEMPLATES } from "./ihexMetaTemplates.ts";
 import { ICOA_MEDIA360_TEMPLATES } from "./icoaMetaTemplates.ts";
@@ -975,6 +975,12 @@ const LIVE_COPY_PREFIXES = new Set(MESSAGE_COPY_SOURCES.map(source => source.pre
 
 /** What a stored document overrides; a reset archives these and a later edit starts again from the built-in copy */
 const OVERRIDE_FIELDS = ["enabled", "name", "values", "campaignName", "category", "headerImage", "recipient", "params", "body", "opusBody"] as const;
+/** Cleared too when an archived override is reused after a reset, so an old review (e.g. "pending") never comes back */
+const REVIEW_FIELDS = ["approvalStatus", "enabledBeforeReview", "approvalRequestedAt", "approvalRequestedBy", "reviewedAt", "reviewedBy", "rejectionReason", "language", "purpose"] as const;
+
+/** The on/off state to bring back when a review ends: kept from the start of the review, however many edits it has */
+const stateBeforeReview = (doc: StoredTemplateDoc | null | undefined, enabledNow: boolean) =>
+  (doc?.approvalStatus === "pending" || doc?.approvalStatus === "rejected") && doc.enabledBeforeReview !== undefined ? doc.enabledBeforeReview : enabledNow;
 
 const SAMPLE_VAR_VALUES: Record<string, { label: string; sample: string }> = {
   full_name: { label: "Full Name", sample: "Aarav Sharma" },
@@ -1267,6 +1273,8 @@ function materializeWhatsApp(config: Config, def: WhatsAppTemplateDef, doc?: Sto
     opusVariables: def.opusVariables ?? def.variables,
     sendsVia,
     appApprovalStatus: doc?.approvalStatus ?? "approved",
+    /** pending: the on/off state approval brings back (as the approve route decides it); otherwise null */
+    enabledAfterReview: doc?.approvalStatus === "pending" ? (doc.enabledBeforeReview ?? doc.enabled === true) : null,
     approvalRequestedAt: doc?.approvalRequestedAt?.toISOString() ?? null,
     approvalRequestedBy: doc?.approvalRequestedBy ?? null,
     reviewedAt: doc?.reviewedAt?.toISOString() ?? null,
@@ -1496,14 +1504,26 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
       language: found.doc?.language ?? "en", purpose: found.doc?.purpose ?? "transactional",
     };
     if (found.doc?.approvalStatus !== "pending") throw new HttpError(409, "Template is not awaiting approval.");
+    // The template goes back to its on/off state from before the review (a live message keeps sending, now with the
+    // approved wording). Reviews started before this field existed keep their current state. A custom template is not
+    // switched back on when another custom template has taken its trigger in the meantime.
+    let enabled = found.doc.enabledBeforeReview ?? found.doc.enabled === true;
+    if (enabled && found.custom) {
+      const { servicePath, audience } = found.doc;
+      const taken = servicePath && audience
+        ? await collection().findOne({ custom: true, servicePath, audience, channel: "whatsapp", bound: true, enabled: true, deletedAt: null, _id: { $ne: key } })
+        : null;
+      if (!servicePath || !audience || taken || !supportsCustom(servicePath, "whatsapp", audience)) enabled = false;
+    }
     const result = await collection().updateOne(
       { _id: key, deletedAt: null, approvalStatus: "pending" },
-      { $set: { approvalStatus: "approved", reviewedAt: now, reviewedBy: actor, rejectionReason: null },
+      { $set: { approvalStatus: "approved", reviewedAt: now, reviewedBy: actor, rejectionReason: null, enabled, ...(found.custom ? { bound: enabled } : {}) },
+        $unset: { enabledBeforeReview: "" },
         $push: { history: { $each: [{ at: now, by: actor, action: "approved", snapshot }], $slice: -30 } } },
     );
     if (!result.matchedCount && !result.upsertedCount) throw new HttpError(409, "Template is not awaiting approval.");
     clearMessageTemplateCache(key);
-    await audit(req, "WHATSAPP_TEMPLATE_APPROVED", "message_template", key, { approvalStatus: found.doc?.approvalStatus ?? "approved" }, { approvalStatus: "approved", reviewedBy: actor, checklist });
+    await audit(req, "WHATSAPP_TEMPLATE_APPROVED", "message_template", key, { approvalStatus: found.doc?.approvalStatus ?? "approved", enabled: found.doc.enabled ?? null }, { approvalStatus: "approved", reviewedBy: actor, enabled, checklist });
     res.json((await findTemplate(config, key)).item);
   });
 
@@ -1517,7 +1537,7 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
     const now = new Date();
     const actor = res.locals.actor?.name ?? "Superadmin";
     const result = await collection().updateOne({ _id: key, deletedAt: null }, {
-      $set: { approvalStatus: "rejected", reviewedAt: now, reviewedBy: actor, rejectionReason: reason, enabled: false, bound: false },
+      $set: { approvalStatus: "rejected", enabledBeforeReview: stateBeforeReview(found.doc, found.item.enabled), reviewedAt: now, reviewedBy: actor, rejectionReason: reason, enabled: false, bound: false },
       $push: { history: { $each: [{ at: now, by: actor, action: "rejected", snapshot: { name: found.item.name, campaignName: found.item.campaignName, category: found.item.category, body: found.item.body, params: found.item.params } }], $slice: -30 } },
       $setOnInsert: { custom: found.custom, channel: "whatsapp" },
     }, { upsert: true });
@@ -1554,7 +1574,7 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
     const now = new Date();
     const actor = res.locals.actor?.name ?? "Admin";
     const result = await collection().updateOne({ _id: key, deletedAt: null }, {
-      $set: { campaignName, approvalStatus: "pending", approvalRequestedAt: now, approvalRequestedBy: actor, reviewedAt: null, reviewedBy: null, rejectionReason: null, enabled: false, bound: false },
+      $set: { campaignName, approvalStatus: "pending", enabledBeforeReview: stateBeforeReview(found.doc, found.item.enabled), approvalRequestedAt: now, approvalRequestedBy: actor, reviewedAt: null, reviewedBy: null, rejectionReason: null, enabled: false, bound: false },
       $push: { history: { $each: [{ at: now, by: actor, action: "provider_submitted", snapshot: { campaignName, body: found.item.body, category: found.item.category, language: found.doc?.language ?? "English" } }], $slice: -30 } },
     }, { upsert: !found.doc });
     if (!result.matchedCount && !result.upsertedCount) throw new HttpError(409, "Template changed during provider submission. Reload and try again.");
@@ -1568,6 +1588,18 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
     res.json(REGISTRATION_SERVICES.map(service=>({...service,
       triggers:["email","whatsapp"].flatMap(channel=>["visitor","team"].filter(a=>supportsCustom(service.path,channel,a)).map(a=>channel+"."+a)),
     })));
+  });
+
+  // Whether each WhatsApp provider is working: configured, and its last answer (a refused key shows up here, not only in logs).
+  // Media360 is asked with a read-only call; Opus has none, so its state is the last real send since the server started.
+  router.get("/admin/message-templates/health", ...auth.requirePermission("settings.read"), async (req, res) => {
+    parse(empty, req.query);
+    if (media360Configured(config)) await listMedia360Templates(config, "admin:message-templates-health");
+    const last = whatsappProviderHealth();
+    res.json({
+      opus: { configured: Boolean(config.OPUS_API_KEY), last: config.OPUS_API_KEY ? last.opus : null },
+      media360: { configured: media360Configured(config), last: media360Configured(config) ? last.media360 : null },
+    });
   });
 
   router.get("/admin/message-templates/media360", ...auth.requirePermission("settings.read"), async (req, res) => {
@@ -1638,6 +1670,7 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
     const { key } = parse(keyParams, req.params);
     const body = parse(updateSchema, req.body);
     const found = await findTemplate(config, key);
+    const campaignChanged = found.kind === "whatsapp" && body.campaignName !== undefined && body.campaignName !== found.item.campaignName;
 
     if (found.custom && !found.doc) throw new HttpError(404,"Unknown template.");
     if (found.kind==="whatsapp" && body.values) throw new HttpError(400,"Use WhatsApp fields.");
@@ -1666,8 +1699,10 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
       if (body.campaignName !== undefined && body.campaignName !== "" && !/^[a-z0-9_]{2,120}$/.test(body.campaignName)) {
         throw new HttpError(400, "WhatsApp campaignName must be lowercase letters, numbers, and underscores (2-120 chars).");
       }
-      const campaign = body.campaignName ?? found.item.campaignName;
-      if (key!=="wa.careers.otp" && media360Configured(config) && (body.enabled || body.campaignName!==undefined)) {
+      // The editor sends the campaign with every save: only a changed campaign (or switching on) is checked against Media360,
+      // so wording can be saved while the campaign stays as it is
+      const campaign = campaignChanged ? body.campaignName : found.item.campaignName;
+      if (key!=="wa.careers.otp" && media360Configured(config) && (body.enabled || campaignChanged)) {
         if (!campaign && !config.OPUS_API_KEY) throw new HttpError(400,"Select an approved campaign.");
         if (campaign) {
           const available=await listMedia360Templates(config,"admin:message-templates");
@@ -1720,7 +1755,8 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
       }
       $set.values = values;
     }
-    if (body.campaignName !== undefined) $set.campaignName = body.campaignName;
+    // stored only when it changes: an unchanged default campaign stays unsaved, so delivery keeps its Opus fallback
+    if (campaignChanged) $set.campaignName = body.campaignName;
     if (body.category !== undefined) $set.category = body.category;
     if (body.headerImage !== undefined) $set.headerImage = body.headerImage;
     if (body.recipient !== undefined) throw new HttpError(400,"The recipient is determined by the trigger.");
@@ -1729,7 +1765,8 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
     if (body.opusBody !== undefined) $set.opusBody = body.opusBody;
       if (body.language !== undefined) $set.language = body.language;
       if (body.purpose !== undefined) $set.purpose = body.purpose;
-      const hasMaterialChange = body.name !== undefined || body.campaignName !== undefined || body.category !== undefined ||
+      const inReview = found.doc?.approvalStatus === "pending" || found.doc?.approvalStatus === "rejected";
+      const hasMaterialChange = body.name !== undefined || campaignChanged || body.category !== undefined ||
         body.headerImage !== undefined || body.params !== undefined || body.body !== undefined || body.opusBody !== undefined ||
         body.language !== undefined || body.purpose !== undefined;
       if (found.kind === "whatsapp" && hasMaterialChange) {
@@ -1742,6 +1779,8 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
           category: body.category ?? found.item.category, body: body.body ?? found.item.body, opusBody: body.opusBody ?? found.item.opusBody,
           params: body.params ?? found.item.params, language: body.language ?? found.doc?.language ?? "en", purpose: body.purpose ?? found.doc?.purpose ?? "transactional" };
         $set.approvalStatus = "pending";
+        // off while in review; approval brings back this state (an explicit switch in the same save wins)
+        $set.enabledBeforeReview = body.enabled ?? stateBeforeReview(found.doc, found.item.enabled);
         $set.approvalRequestedAt = now;
         $set.approvalRequestedBy = editor;
         $set.reviewedAt = null;
@@ -1750,12 +1789,15 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
         $set.enabled = false;
         $set.bound = false;
         $set.history = [...(found.doc?.history ?? []), { at: now, by: editor, action: "superseded", snapshot: previousSnapshot }, { at: now, by: editor, action: "submitted", snapshot }].slice(-30);
+      } else if (found.kind === "whatsapp" && inReview && body.enabled !== undefined) {
+        // switched on or off during a review: that is the state approval brings back
+        $set.enabledBeforeReview = body.enabled;
       }
 
     // After a reset the archived override is reused for this key: it is made live again and starts from the built-in
     // defaults, so nothing from before the reset comes back (the reset's audit entry keeps what it held)
     const $unset: Partial<Record<keyof StoredTemplateDoc, "">> = {};
-    if (!found.doc) for (const field of OVERRIDE_FIELDS) if (!(field in $set)) $unset[field] = "";
+    if (!found.doc) for (const field of [...OVERRIDE_FIELDS, ...REVIEW_FIELDS]) if (!(field in $set)) $unset[field] = "";
     try {
       const result = await collection().updateOne(
         { _id:key, ...(found.custom ? { deletedAt:null, custom:true } : {}) },

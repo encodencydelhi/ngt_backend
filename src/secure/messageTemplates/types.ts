@@ -80,6 +80,8 @@ export type StoredTemplateDoc = {
   body?: string | null;
   opusBody?: string | null;
   approvalStatus?: "pending" | "approved" | "rejected";
+  /** WhatsApp: the on/off state when the current review began. Approval brings it back, so an approved edit never stops a live message. */
+  enabledBeforeReview?: boolean;
   approvalRequestedAt?: Date | null;
   approvalRequestedBy?: string | null;
   reviewedAt?: Date | null;
