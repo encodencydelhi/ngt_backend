@@ -6,89 +6,27 @@ import type { createAuth } from "./auth.ts";
 import { EMAIL_DIYA_URL, renderEmail } from "./emailLayout.ts";
 import { eventMessageList, sampleEventMessage } from "./eventMessages.ts";
 import { HttpError, parse } from "./http.ts";
-import { log } from "./log.ts";
 import { mail } from "./mail.ts";
+import { clearMessageTemplateCache, messageTemplatesCollection as collection, resolveMessageTemplateOverride } from "./messageTemplates/store.ts";
+import type { EmailTemplateDef, StoredTemplateDoc, TemplateField, TemplateVariable, WhatsAppTemplateDef } from "./messageTemplates/types.ts";
+import {
+  createTemplateSchema as createSchema,
+  emptyQuery as empty,
+  interpolateTemplateVars as interpolate,
+  keyParams,
+  previewTemplateSchema as previewSchema,
+  testTemplateSchema as testSchema,
+  updateTemplateSchema as updateSchema,
+  validateHeroImageUrl,
+  validateSafeText,
+  validateTemplateVariables,
+} from "./messageTemplates/validation.ts";
 import { limit, ip } from "./rate.ts";
-import { audit, database } from "./store.ts";
+import { audit } from "./store.ts";
 import { listMedia360Templates, media360Configured, sendMedia360TemplateMessage } from "./whatsapp.ts";
 
-export interface TemplateVariable {
-  name: string;
-  label: string;
-  sample: string;
-}
-
-export interface TemplateField {
-  key: string;
-  label: string;
-  section: string;
-  default: string;
-  multiline?: boolean;
-  max?: number;
-  type?: "text" | "image" | "emails";
-  builtIn?: string;
-  essential?: boolean;
-  rich?: boolean;
-}
-
-export interface EmailTemplateDef {
-  key: string;
-  channel: "email";
-  name: string;
-  group: "Careers" | "Website" | "Chatbot" | "AI Calling";
-  trigger: string;
-  live: boolean;
-  editsLive: boolean;
-  required: boolean;
-  layout: "designed" | "simple" | "visitor";
-  kind?: "service" | "contact" | "prebooking" | null;
-  audience: "team" | "visitor" | null;
-  servicePath: string | null;
-  serviceLabel: string | null;
-  variables: TemplateVariable[];
-  fields: TemplateField[];
-}
-
-export interface WhatsAppTemplateDef {
-  key: string;
-  channel: "whatsapp";
-  name: string;
-  group: "Careers" | "Website" | "Chatbot" | "AI Calling";
-  trigger: string;
-  live: boolean;
-  editsLive: boolean;
-  required: boolean;
-  campaignName: string;
-  campaignEnv: string;
-  recipient: string;
-  recipientEditable: boolean;
-  params: string[];
-  defaultParams: string[];
-  bodyDefault?: string | null;
-  opusBodyDefault?: string | null;
-  opusVariables?: TemplateVariable[];
-  variables: TemplateVariable[];
-}
-
-type StoredTemplateDoc = {
-  _id: string;
-  custom?: boolean;
-  channel?: "email" | "whatsapp";
-  name?: string;
-  group?: "Careers" | "Website" | "Chatbot" | "AI Calling";
-  audience?: "team" | "visitor" | null;
-  servicePath?: string | null;
-  serviceLabel?: string | null;
-  enabled?: boolean;
-  values?: Record<string, string>;
-  campaignName?: string;
-  recipient?: string;
-  params?: string[];
-  body?: string | null;
-  opusBody?: string | null;
-  updatedAt?: Date | null;
-  updatedBy?: string | null;
-};
+export { clearMessageTemplateCache, resolveMessageTemplateOverride };
+export type { EmailTemplateDef, TemplateField, TemplateVariable, WhatsAppTemplateDef };
 
 const REGISTRATION_SERVICES: { path: string; label: string }[] = [
   { path: "/contact", label: "Contact Us" },
@@ -767,14 +705,6 @@ const LOADED_JSON_TEMPLATES = loadJsonMessageTemplates();
 const ALL_BUILTIN_EMAIL_TEMPLATES: EmailTemplateDef[] = [...BUILTIN_EMAIL_TEMPLATES, ...LOADED_JSON_TEMPLATES.emails];
 const ALL_BUILTIN_WHATSAPP_TEMPLATES: WhatsAppTemplateDef[] = [...BUILTIN_WHATSAPP_TEMPLATES, ...LOADED_JSON_TEMPLATES.whatsapps];
 
-const collection = () => database().collection<StoredTemplateDoc>("ngt_message_templates");
-const empty = z.strictObject({});
-
-function interpolate(text: string, vars: TemplateVariable[]): string {
-  const map = new Map(vars.map((v) => [v.name, v.sample]));
-  return text.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_m, key: string) => map.get(key) ?? `{{${key}}}`);
-}
-
 function buildEmailValues(def: EmailTemplateDef, doc?: StoredTemplateDoc): Record<string, string> {
   const values: Record<string, string> = {};
   for (const field of def.fields) {
@@ -950,84 +880,6 @@ async function findTemplate(config: Config, key: string) {
   throw new HttpError(404, "Message template not found");
 }
 
-const ALLOWED_IMAGE_HOSTS = new Set(["res.cloudinary.com"]);
-
-function allowedHosts(config: Config): Set<string> {
-  const hosts = new Set(ALLOWED_IMAGE_HOSTS);
-  for (const raw of [config.WEBSITE_URL, config.ADMIN_ORIGIN]) {
-    if (!raw) continue;
-    try {
-      hosts.add(new URL(raw).hostname.toLowerCase());
-    } catch {
-      // ignore invalid config URL
-    }
-  }
-  return hosts;
-}
-
-function validateHeroImageUrl(url: string, config: Config) {
-  const trimmed = url.trim();
-  if (!trimmed) return;
-  if (trimmed.startsWith("/api/v1/files/")) return;
-  let parsed: URL;
-  try {
-    parsed = new URL(trimmed);
-  } catch {
-    throw new HttpError(400, "Hero image must be a valid HTTPS URL.");
-  }
-  if (parsed.protocol !== "https:") {
-    throw new HttpError(400, "Hero image URL must use HTTPS.");
-  }
-  if (!allowedHosts(config).has(parsed.hostname.toLowerCase())) {
-    throw new HttpError(400, `Hero image host "${parsed.hostname}" is not allowed. Upload via Cloudinary or use the built-in artwork.`);
-  }
-}
-
-function validateSafeText(values: Record<string, string>) {
-  for (const [field, value] of Object.entries(values)) {
-    if (/<\s*script\b/i.test(value) || /javascript:/i.test(value) || /\bon[a-z]+\s*=/i.test(value)) {
-      throw new HttpError(400, `Unsafe script content is not allowed in "${field}".`);
-    }
-  }
-}
-
-function validateTemplateVariables(texts: string[], allowed: TemplateVariable[]) {
-  const allowedSet = new Set(allowed.map((v) => v.name));
-  const unknown = new Set<string>();
-  for (const text of texts) {
-    for (const match of text.matchAll(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g)) {
-      const name = match[1];
-      if (!allowedSet.has(name)) unknown.add(name);
-    }
-  }
-  if (unknown.size > 0) {
-    throw new HttpError(400, `Unknown variable(s): ${[...unknown].map((v) => `{{${v}}}`).join(", ")}. Allowed: ${allowed.map((v) => `{{${v.name}}}`).join(", ")}`);
-  }
-}
-
-export async function resolveMessageTemplateOverride(key: string): Promise<{
-  enabled: boolean;
-  values?: Record<string, string>;
-  campaignName?: string;
-  body?: string | null;
-  opusBody?: string | null;
-} | null> {
-  try {
-    const doc = await collection().findOne({ _id: key });
-    if (!doc) return null;
-    return {
-      enabled: doc.enabled ?? true,
-      values: doc.values,
-      campaignName: doc.campaignName,
-      body: doc.body,
-      opusBody: doc.opusBody,
-    };
-  } catch (err) {
-    log.warn({ event: "message_template_override_fallback", key, err: err instanceof Error ? err.message : String(err) });
-    return null;
-  }
-}
-
 function renderEmailPreview(item: ReturnType<typeof materializeEmail>, overrideValues?: Record<string, string>) {
   const vals = { ...item.values, ...(overrideValues ?? {}) };
   const subject = interpolate(vals.subject || item.name, item.variables);
@@ -1060,41 +912,8 @@ function renderEmailPreview(item: ReturnType<typeof materializeEmail>, overrideV
   return { subject, html, text };
 }
 
-const createSchema = z.strictObject({
-  name: z.string().trim().min(2).max(120),
-  audience: z.enum(["team", "visitor"]),
-  servicePath: z.string().trim().min(1).max(200),
-  channel: z.enum(["email", "whatsapp"]).default("email"),
-  campaignName: z.string().trim().max(120).optional(),
-  body: z.string().max(4000).optional(),
-});
-
-const updateSchema = z.strictObject({
-  enabled: z.boolean().optional(),
-  name: z.string().trim().min(2).max(120).optional(),
-  values: z.record(z.string(), z.string().max(4000)).optional(),
-  campaignName: z.string().trim().max(120).optional(),
-  recipient: z.string().trim().max(120).optional(),
-  params: z.array(z.string().max(200)).max(20).optional(),
-  body: z.string().max(4000).nullable().optional(),
-  opusBody: z.string().max(4000).nullable().optional(),
-});
-
-const previewSchema = z.strictObject({
-  values: z.record(z.string(), z.string().max(4000)).optional(),
-  campaignName: z.string().max(120).optional(),
-  params: z.array(z.string().max(200)).max(20).optional(),
-  body: z.string().max(4000).optional(),
-  opusBody: z.string().max(4000).optional(),
-});
-
-const testSchema = previewSchema.extend({
-  to: z.string().trim().min(3).max(200),
-});
-
 export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typeof createAuth>) {
   const router = Router();
-  const keyParams = z.strictObject({ key: z.string().trim().min(1).max(120) });
 
   router.get("/admin/message-templates", ...auth.requirePermission("settings.read"), async (req, res) => {
     parse(empty, req.query);
@@ -1147,6 +966,7 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
       updatedBy: actor,
     };
     await collection().insertOne(doc);
+    clearMessageTemplateCache(key);
     await audit(req, "MESSAGE_TEMPLATE_CREATED", "message_template", key, undefined, { name: input.name, channel: input.channel, servicePath: input.servicePath });
     if (input.channel === "whatsapp") {
       res.status(201).json({ ...materializeWhatsApp(config, customWhatsAppDefFromDoc(doc), doc), custom: true });
@@ -1211,6 +1031,7 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
       { $set, $setOnInsert: { custom: found.custom, channel: found.kind } },
       { upsert: true },
     );
+    clearMessageTemplateCache(key);
     const afterItem = (await findTemplate(config, key)).item;
     const after = {
       enabled: afterItem.enabled,
@@ -1231,6 +1052,7 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
       throw new HttpError(400, "Built-in system templates cannot be deleted; disable or reset them instead.");
     }
     await collection().deleteOne({ _id: key, custom: true });
+    clearMessageTemplateCache(key);
     await audit(req, "MESSAGE_TEMPLATE_DELETED", "message_template", key);
     res.json(null);
   });
@@ -1243,6 +1065,7 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
       throw new HttpError(400, "Custom templates cannot be reset to a built-in default.");
     }
     await collection().deleteOne({ _id: key });
+    clearMessageTemplateCache(key);
     await audit(req, "MESSAGE_TEMPLATE_RESET", "message_template", key);
     res.json((await findTemplate(config, key)).item);
   });
