@@ -443,15 +443,13 @@ export function createWhatsAppTemplates(config: Config, auth: ReturnType<typeof 
     const template = await whatsAppTemplatesCollection().findOne({ _id: new ObjectId(templateId ?? id), ...whatsAppTemplatesLive });
     if (!template) throw new HttpError(404, "WhatsApp template not found");
 
-    const bodyText = template.components.body.text;
     const bodyVars = template.components.body.variables;
-    const exampleValues = template.exampleValues;
 
     const issues: Array<{ field: string; message: string }> = [];
 
     // Check all {{n}} variables have example values
     for (const v of bodyVars) {
-      if (!Object.hasOwn(exampleValues, v)) {
+      if (!Object.hasOwn(template.exampleValues, v)) {
         issues.push({ field: `variables.${v}`, message: `Missing example value for variable ${v}` });
       }
     }
@@ -498,7 +496,6 @@ export function createWhatsAppTemplates(config: Config, auth: ReturnType<typeof 
         issues,
         isValid: issues.length === 0,
         media360Consistency,
-        exampleValues,
         variables: bodyVars,
       },
     });
@@ -659,6 +656,7 @@ export function createWhatsAppTemplates(config: Config, auth: ReturnType<typeof 
       exampleValues: input.exampleValues,
       isActive: input.isActive,
       tags: input.tags,
+      version: 1,
       deletedAt: null,
       deletedBy: null,
       createdAt: now,
@@ -820,9 +818,10 @@ export function createWhatsAppTemplates(config: Config, auth: ReturnType<typeof 
     const before = await emailTemplatesCollection().findOne({ _id: new ObjectId(id), ...emailTemplatesLive });
     if (!before) throw new HttpError(404, "Email template not found");
 
+    const emailDuplicateName = input.name ?? `${before.name} (Copy)`;
     const doc: EmailTemplateDoc = {
       _id: new ObjectId(),
-      name: input.name ?? `${before.name} (Copy)`,
+      name: emailDuplicateName,
       internalDescription: before.internalDescription,
       service: before.service,
       sentTo: before.sentTo,
@@ -833,6 +832,7 @@ export function createWhatsAppTemplates(config: Config, auth: ReturnType<typeof 
       exampleValues: before.exampleValues,
       isActive: false,
       tags: before.tags,
+      version: 1,
       deletedAt: null,
       deletedBy: null,
       createdAt: now,
@@ -844,14 +844,14 @@ export function createWhatsAppTemplates(config: Config, auth: ReturnType<typeof 
           at: now,
           by: actor,
           snapshot: {
-            name: doc.name,
-            service: doc.service,
-            sentTo: doc.sentTo,
-            language: doc.language,
-            subject: doc.subject,
-            body: doc.body,
-            variables: doc.variables,
-            exampleValues: doc.exampleValues,
+            name: emailDuplicateName,
+            service: before.service,
+            sentTo: before.sentTo,
+            language: before.language,
+            subject: before.subject,
+            body: before.body,
+            variables: before.variables,
+            exampleValues: before.exampleValues,
           },
         },
       ],

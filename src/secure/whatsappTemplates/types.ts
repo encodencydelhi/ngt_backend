@@ -123,6 +123,7 @@ export interface EmailTemplateDoc {
   exampleValues: Record<string, string>;
   isActive: boolean;
   tags: string[];
+  version: number;
   deletedAt: Date | null;
   deletedBy: ObjectId | null;
   createdAt: Date;

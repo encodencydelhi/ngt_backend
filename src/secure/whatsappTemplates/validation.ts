@@ -93,7 +93,7 @@ export const duplicateTemplateSchema = z.strictObject({
 });
 
 export const consistencyCheckSchema = z.strictObject({
-  templateId: objectId,
+  templateId: objectId.optional(),
 });
 
 export const createNotificationRuleSchema = z.strictObject({

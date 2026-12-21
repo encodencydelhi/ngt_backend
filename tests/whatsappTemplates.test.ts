@@ -446,3 +446,137 @@ test("audit entries are recorded for email template operations", async () => {
   const countAfter = await audits.countDocuments({ entityType: "email_template", entityId: id });
   assert.ok(countAfter > countBefore);
 });
+
+test("list whatsapp templates with search filter", async () => {
+  await createTemplate({ ...templatePayload, name: "Unique Search Template" });
+  const res = await authFetch("/admin/whatsapp/templates?search=Unique%20Search");
+  const result = await resJson(res);
+  assert.equal(result.status, 200, result.text);
+  assert.ok(result.data.data.find((t: { name: string }) => t.name === "Unique Search Template"));
+});
+
+test("list whatsapp templates with service filter", async () => {
+  await createTemplate({ ...templatePayload, service: "/event/indo-himalayan-expo" });
+  const res = await authFetch("/admin/whatsapp/templates?service=%2Fevent%2Findo-himalayan-expo");
+  const result = await resJson(res);
+  assert.equal(result.status, 200, result.text);
+  assert.ok(result.data.data.length >= 1);
+  assert.ok(result.data.data.every((t: { service: string }) => t.service === "/event/indo-himalayan-expo"));
+});
+
+test("duplicate whatsapp template", async () => {
+  const created = await createTemplate();
+  const id = created._id;
+  const res = await authFetch(`/admin/whatsapp/templates/${id}/duplicate`, "POST", { name: "Duplicated Template" });
+  const result = await resJson(res);
+  assert.equal(result.status, 201, result.text);
+  assert.equal(result.data.data.name, "Duplicated Template");
+  assert.equal(result.data.data.metaApprovalStatus, "DRAFT");
+  assert.equal(result.data.data.isActive, false);
+  assert.ok(result.data.data.versionHistory);
+  assert.equal(result.data.data.versionHistory.length, 1);
+
+  // Original should remain unchanged
+  const originalRes = await authFetch("/admin/whatsapp/templates/" + id);
+  const original = await resJson(originalRes);
+  assert.equal(original.data.data.name, "Registration Confirmation");
+});
+
+test("duplicate email template", async () => {
+  const created = await createEmailTemplate();
+  const id = created._id;
+  const res = await authFetch(`/admin/whatsapp/email-templates/${id}/duplicate`, "POST", { name: "Duplicated Email" });
+  const result = await resJson(res);
+  assert.equal(result.status, 201, result.text);
+  assert.equal(result.data.data.name, "Duplicated Email");
+  assert.equal(result.data.data.isActive, false);
+  assert.ok(result.data.data.versionHistory);
+});
+
+test("list email templates with search filter", async () => {
+  await createEmailTemplate({ ...emailTemplatePayload, name: "Unique Email Search" });
+  const res = await authFetch("/admin/whatsapp/email-templates?search=Unique%20Email");
+  const result = await resJson(res);
+  assert.equal(result.status, 200, result.text);
+  assert.ok(result.data.data.find((t: { name: string }) => t.name === "Unique Email Search"));
+});
+
+test("list email templates with sentTo filter", async () => {
+  await createEmailTemplate({
+    ...emailTemplatePayload,
+    name: "Team Email Template",
+    sentTo: "team" as const,
+  } as unknown as Parameters<typeof createEmailTemplate>[0]);
+  const res = await authFetch("/admin/whatsapp/email-templates?sentTo=team");
+  const result = await resJson(res);
+  assert.equal(result.status, 200, result.text);
+  assert.ok(result.data.data.length >= 1);
+  assert.ok(result.data.data.every((t: { sentTo: string }) => t.sentTo === "team"));
+});
+
+test("version history tracked on whatsapp template update", async () => {
+  const created = await createTemplate();
+  const id = created._id;
+  assert.ok(created.versionHistory);
+  assert.equal(created.versionHistory.length, 1);
+  assert.equal(created.versionHistory[0].version, 1);
+
+  await authFetch("/admin/whatsapp/templates/" + id, "PUT", { name: "Versioned Template" });
+  const updatedRes = await authFetch("/admin/whatsapp/templates/" + id);
+  const updated = await resJson(updatedRes);
+  assert.equal(updated.data.data.version, 2);
+  assert.equal(updated.data.data.versionHistory.length, 2);
+  assert.equal(updated.data.data.versionHistory[1].version, 2);
+  assert.equal(updated.data.data.versionHistory[1].snapshot.name, "Versioned Template");
+});
+
+test("version history tracked on email template update", async () => {
+  const created = await createEmailTemplate();
+  const id = created._id;
+  assert.ok(created.versionHistory);
+  assert.equal(created.versionHistory.length, 1);
+
+  await authFetch("/admin/whatsapp/email-templates/" + id, "PUT", { subject: "Updated Subject" });
+  const updatedRes = await authFetch("/admin/whatsapp/email-templates/" + id);
+  const updated = await resJson(updatedRes);
+  assert.equal(updated.data.data.version, 2);
+  assert.equal(updated.data.data.versionHistory.length, 2);
+  assert.equal(updated.data.data.versionHistory[1].snapshot.subject, "Updated Subject");
+});
+
+test("consistency check for whatsapp template", async () => {
+  const created = await createTemplate();
+  const id = created._id;
+  const res = await authFetch(`/admin/whatsapp/templates/${id}/consistency-check`, "POST", {});
+  const result = await resJson(res);
+  assert.equal(result.status, 200, result.text);
+  assert.equal(result.data.data.templateId, id);
+  assert.equal(result.data.data.isValid, true);
+  assert.equal(result.data.data.issues.length, 0);
+  assert.ok(result.data.data.media360Consistency === null || result.data.data.media360Consistency.configured === false);
+});
+
+test("consistency check finds missing example values", async () => {
+  const created = await createTemplate();
+  const id = created._id;
+
+  // Update to remove an example value
+  await authFetch("/admin/whatsapp/templates/" + id, "PUT", {
+    exampleValues: { "{{1}}": "Sompal" },
+  });
+  const res = await authFetch(`/admin/whatsapp/templates/${id}/consistency-check`, "POST", {});
+  const result = await resJson(res);
+  assert.equal(result.status, 200, result.text);
+  assert.equal(result.data.data.isValid, false);
+  assert.ok(result.data.data.issues.length > 0);
+});
+
+test("list email templates with pagination", async () => {
+  await createEmailTemplate();
+  await createEmailTemplate({ ...emailTemplatePayload, name: "Second Email Template" });
+  const res = await authFetch("/admin/whatsapp/email-templates?limit=1");
+  const result = await resJson(res);
+  assert.equal(result.status, 200, result.text);
+  assert.equal(result.data.data.length, 1);
+  assert.ok(result.data.total >= 2);
+});
