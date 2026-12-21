@@ -68,6 +68,7 @@ const REGISTRATION_SERVICES: { path: string; label: string }[] = [
   { path: "/activities/missions/acharyaji-online", label: "AcharyaJiOnline.com" },
   { path: "/activities/missions/the-yogshala-clinic", label: "The Yogshala Clinic" },
   { path: "/activities/missions/bachchon-ki-rangshala", label: "Bachchon Ki Rangshala" },
+  { path: "/activities/missions/arogya-mantra", label: "Arogya Mantra" },
 ];
 
 const visitorFields = (subject: string, heading: string, intro: string, outro: string): TemplateField[] => [
@@ -1139,7 +1140,8 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
           servicePath: src.servicePath,
           serviceLabel: src.serviceLabel,
           variables: vars,
-          fields: visitorFields(entry.visitorEmailSubject, label, entry.visitorEmail, `Warm regards,\nNamo Gange Trust — ${src.serviceLabel}`),
+          fields: visitorFields(entry.visitorEmailSubject, label, entry.visitorEmail,
+            src.prefix === "AM" ? "Namo Gange Trust — Arogya Mantra" : `Warm regards,\nNamo Gange Trust — ${src.serviceLabel}`),
         });
       }
       if (entry.staffEmail && entry.staffEmailSubject) {
