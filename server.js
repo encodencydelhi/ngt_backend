@@ -10,6 +10,12 @@ import mongoose from "mongoose";
 import { pathToFileURL } from "node:url";
 import { createCmsUploads } from "./src/secure/cmsUploads.ts";
 import { createAdminOverview } from "./src/secure/adminOverview.ts";
+import { createSeoAudit } from "./src/secure/seo/routes.ts";
+import { createSeoAuditExtras } from "./src/secure/seo/extraRoutes.ts";
+import { createSeoTools } from "./src/secure/seo/toolRoutes.ts";
+import { configureSeo } from "./src/secure/seo/runtime.ts";
+import { seoIndexes } from "./src/secure/seo/store.ts";
+import { startSeoScheduler, stopSeoScheduler } from "./src/secure/seo/jobs.ts";
 import { createEditorial, editorialIndexes } from "./src/secure/editorial.ts";
 import { createPublicContent } from "./src/secure/publicContent.ts";
 import { createHealth } from "./src/secure/health.ts";
@@ -180,7 +186,12 @@ export function createApp(config, deps = {}) {
   app.use("/api/v1", createPincode());
   app.use("/api/v1", createPublicContent());
   app.use("/api/v1", createEditorial(auth));
-  app.use("/api/v1", createAdminOverview(auth));
+  app.use("/api/v1", createAdminOverview(auth, config));
+  // Live SEO audit, fixes, Search Console and PageSpeed for the admin SEO pages
+  configureSeo(config);
+  app.use("/api/v1", createSeoAudit(config, auth));
+  app.use("/api/v1", createSeoAuditExtras(config, auth));
+  app.use("/api/v1", createSeoTools(config, auth));
 
   app.use("/api/v1", (req, res, next) => {
     const p = req.path.length > 1 ? req.path.replace(/\/+$/, "") : req.path;
@@ -243,7 +254,7 @@ export async function start() {
     socketTimeoutMS: config.MONGO_SOCKET_TIMEOUT_MS,
     maxPoolSize: config.MONGO_MAX_POOL_SIZE,
   });
-  await Promise.all([secureIndexes(), adminSearchIndexes(), agritechIndexes(), editorialIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(config.ADMIN_NOTIFICATION_TTL_DAYS), careerIndexes(), ipLimitIndexes(), ayushIndexes(), tgmyIndexes(), kathaIndexes(), festivalPaymentIndexes(), icoaPaymentIndexes(), ajoPaymentIndexes(), deliveryWebhookIndexes()]);
+  await Promise.all([secureIndexes(), adminSearchIndexes(), agritechIndexes(), editorialIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(config.ADMIN_NOTIFICATION_TTL_DAYS), careerIndexes(), ipLimitIndexes(), ayushIndexes(), tgmyIndexes(), kathaIndexes(), festivalPaymentIndexes(), icoaPaymentIndexes(), ajoPaymentIndexes(), deliveryWebhookIndexes(), seoIndexes()]);
   if (config.BOE_NOTIFICATIONS_ENABLED) await boeDeliveryIndexes();
   if (config.IHEX_NOTIFICATIONS_ENABLED) await ihexDeliveryIndexes();
   if (config.PHWE_NOTIFICATIONS_ENABLED) await phweDeliveryIndexes();
@@ -262,7 +273,9 @@ export async function start() {
   const stopDonationReconciliation = app.locals.startDonationReconciliation();
   const stopDonationReceiptWorker = app.locals.startDonationReceiptWorker();
   const stopWebhookRetryWorker = app.locals.startWebhookRetryWorker();
+  startSeoScheduler();
   const stopTimers = [
+    stopSeoScheduler,
     stopMedia,
     stopDonationReconciliation,
     stopDonationReceiptWorker,

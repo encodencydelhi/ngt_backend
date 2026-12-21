@@ -24,6 +24,17 @@ const schema = z.object({
   WEBSITE_URL_LOCAL: optional.transform(value => value?.replace(/\/+$/, "")).pipe(origin.optional()),
   OPENAI_API_KEY: optional,
   OPENAI_MODEL: optional,
+  // SEO audit (src/secure/seo): second AI provider, used when OpenAI is not configured or fails.
+  GEMINI_API_KEY: optional,
+  GEMINI_MODEL: optional,
+  // Live Google data for the admin dashboard and SEO audit. A service account with read access to the NGT GA4 property
+  // and the NGT Search Console property. Empty: those panels say "not connected" and show no numbers.
+  GA4_PROPERTY_ID: optional.pipe(z.string().regex(/^\d{4,15}$/, "Use the numeric GA4 property ID").optional()),
+  GSC_SITE_URL: optional.pipe(z.string().regex(/^(?:sc-domain:[a-z0-9.-]+|https:\/\/[^\s]+\/)$/i, "Use sc-domain:example.org or an https:// URL prefix ending in /").optional()),
+  GOOGLE_SERVICE_ACCOUNT_EMAIL: optional.pipe(z.email().optional()),
+  GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: optional,
+  // Google PageSpeed Insights API key (optional; without it Google allows a small shared quota).
+  PAGESPEED_API_KEY: optional,
   AGRITECH_TEAM_EMAIL: optional.pipe(z.email().optional()),
   CORS_ORIGINS: z.string().transform(value => value.split(",").map(item => item.trim())).pipe(z.array(origin).min(1)),
   TRUST_PROXY: z.string().default("").transform(value => value.split(",").map(entry => entry.trim()).filter(entry => entry && entry !== "0")),
