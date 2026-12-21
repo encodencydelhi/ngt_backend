@@ -1,0 +1,18 @@
+{
+  "REG": {
+    "visitorWhatsApp": "Hello {{name}}, thank you for registering your interest in Arogya Mantra. Reference: {{reference}}. Our team will share programme availability and next steps after review. This is not a confirmed booking. Namo Gange Trust.",
+    "visitorEmailSubject": "Arogya Mantra \u2013 Programme Registration Interest Received ({{reference}})",
+    "visitorEmail": "Dear {{name}},\nThank you for registering your interest in Arogya Mantra. We have received your interest in {{interest}}.\nReference: {{reference}}\nOur programme team will review availability and share the applicable schedule and next steps. Your submission does not confirm a booking.\nWarm regards,\nArogya Mantra | Namo Gange Trust",
+    "staffWhatsApp": "New Arogya Mantra programme registration interest. Ref {{reference}}. Topic: {{interest}}. Review the record in the authorised CRM and follow up.",
+    "staffEmailSubject": "New Arogya Mantra Request ({{reference}})",
+    "staffEmail": "A new programme registration interest is ready for review.\nReference: {{reference}}\nTopic: {{interest}}\nPreferred format: {{mode}}\nReview the authorised CRM record and contact the applicant as appropriate. Do not confirm participation until programme availability has been verified."
+  },
+  "ENQ": {
+    "visitorWhatsApp": "Hello {{name}}, thank you for contacting Arogya Mantra. We have received your enquiry about {{subject}}. Reference: {{reference}}. The team will review your request and respond with relevant information. Namo Gange Trust.",
+    "visitorEmailSubject": "Arogya Mantra \u2013 Enquiry Received ({{reference}})",
+    "visitorEmail": "Dear {{name}},\nThank you for reaching out to Arogya Mantra, a wellness awareness initiative of Namo Gange Trust.\nEnquiry type: {{subject}}\nReference: {{reference}}\nOur team will review your enquiry and contact you regarding appropriate next steps. Arogya Mantra provides educational information, not individual medical advice.\nWarm regards,\nArogya Mantra | Namo Gange Trust",
+    "staffWhatsApp": "New Arogya Mantra enquiry. Ref {{reference}}. Category: {{subject}}. Review the authorised CRM record and route it to the relevant team.",
+    "staffEmailSubject": "New Arogya Mantra Request ({{reference}})",
+    "staffEmail": "A new enquiry has been received.\nReference: {{reference}}\nCategory: {{subject}}\nReview the authorised CRM record. Route channel information, programme information, topic suggestions, expert contributions, institutional collaboration and media requests appropriately. Do not provide individual medical advice."
+  }
+}

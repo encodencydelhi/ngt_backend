@@ -25,7 +25,7 @@ export function clearMessageTemplateCache(key?: string) {
 }
 
 export async function resolveMessageTemplateOverride(key: string): Promise<TemplateOverride | null> {
-  const cached = overrideCache.get(key);
+  const cached = key.startsWith("wa.am.") ? undefined : overrideCache.get(key);
   if (cached && cached.expiresAt > Date.now()) {
     return cached.value;
   }
@@ -42,7 +42,7 @@ export async function resolveMessageTemplateOverride(key: string): Promise<Templ
           headerImage: doc.headerImage,
           body: doc.body,
           opusBody: doc.opusBody,
-          approvalStatus: doc.approvalStatus ?? "approved",
+          approvalStatus: doc.approvalStatus ?? (key.startsWith("wa.am.") ? "pending" : "approved"),
           purpose: doc.purpose ?? (doc.category === "MARKETING" ? "marketing" : "transactional"),
         }
       : null;

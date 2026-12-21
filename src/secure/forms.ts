@@ -13,6 +13,8 @@ import {
   yogshalaClinicWhatsAppConsent,
 } from "./yogshalaClinicIntake.ts";
 import { notifyYogshalaClinic } from "./yogshalaClinicNotifications.ts";
+import { notifyArogyaMantra } from "./arogyaMantraNotifications.ts";
+import amOptions from "./arogyaMantraOptions.json" with { type: "json" };
 import { sendManaged } from "./messageTemplates/delivery.ts";
 import { log } from "./log.ts";
 import { Router, type Request } from "express";
@@ -88,6 +90,10 @@ const bkrContactTopics = [
   "Bachchon Ki Rangshala — CSR Partnership",
   "Bachchon Ki Rangshala — Support Initiative",
 ] as const;
+const arogyaMantraTopics = [
+  "Arogya Mantra — Programme Registration",
+  "Arogya Mantra — Enquiry",
+] as const;
 const contactFields = { name, email, message: text(2, 2000) };
 const campusCommon = { email, city: text(2, 120), phone: mobile.optional(), details: optional(2000), consent: z.literal(true) };
 // Shrimad Bhagwat Katha (handoff "Form Fields"): phone numbers are 8–15 digits once spaces, dots, dashes and brackets are
@@ -102,10 +108,25 @@ const hasLetter = (value: string | undefined) => !value || /\p{L}/u.test(value);
 const kathaWords = (min: number, max: number) => text(min, max).refine(hasLetter, "Enter words, not only numbers or symbols");
 const kathaOptionalWords = (max: number) => optional(max).refine(hasLetter, "Enter words, not only numbers or symbols");
 export const kathaSupport = ["Volunteer Sewa", "Local Event Support", "Institutional Partnership", "Yajman Support"] as const;
+const mantraFields = {
+  name, email: email.refine(intakeGmail, "Enter a valid @gmail.com address"),
+  phone: mobile, city: kathaPlace,
+  consent: z.literal(true), whatsappConsent: z.boolean().default(false),
+};
+export const mantraRegistration = z.strictObject({
+  ...mantraFields, enquiryType: z.literal(arogyaMantraTopics[0]),
+  interest: z.enum(amOptions.programmeInterests), mode: z.enum(amOptions.preferredFormats),
+  message: optional(1000),
+});
+export const mantraEnquiry = z.strictObject({
+  ...mantraFields, enquiryType: z.literal(arogyaMantraTopics[1]),
+  subject: z.enum(amOptions.enquiryTypes), message: text(5, 1000),
+});
 const schemas = {
   contact: z.discriminatedUnion("enquiryType", [
     z.strictObject({ ...contactFields, enquiryType: z.enum(contactTopics), phone: mobile.optional(), consent: z.boolean().optional() }),
     z.strictObject({ ...contactFields, enquiryType: z.enum(bkrContactTopics), phone: mobile, consent: z.boolean().optional() }),
+    mantraRegistration, mantraEnquiry,
     z.strictObject({
       message: contactFields.message,
       enquiryType: z.enum(awardsContactTopics),
@@ -1470,7 +1491,10 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       const encryptedScreenerPassword = typeof screenerPassword === "string" && screenerPassword
         ? packSecret(screenerPassword, config.DATA_ENCRYPTION_KEY, "festival-screener:" + id)
         : undefined;
-      const reference = readableReference(prefix, id.toHexString(), now);
+      const mantraCode = kind !== "contact" ? undefined
+        : data.enquiryType === arogyaMantraTopics[0] ? "REG"
+        : data.enquiryType === arogyaMantraTopics[1] ? "ENQ" : undefined;
+      const reference = readableReference(mantraCode ? "AM-" + mantraCode : prefix, id.toHexString(), now);
       await forms().insertOne({
         _id: id, kind, reference, name: String(data.name ?? data.contactName ?? data.participantName ?? data.fullName ?? data.contactPerson ?? data.facultyContact ?? (data.firstName + " " + data.lastName)),
         email: address, mobile: typeof phone === "string" ? phone : undefined, data: fields, status: "NEW", notes: "", version: 0,
@@ -1546,6 +1570,10 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   // Emails and WhatsApp messages go out after the record is safely stored and never delay or fail the submission.
   // Each channel can be switched off in Settings → Notifications.
   async function notify(row: FormRow) {
+    if (row.kind === "contact") {
+      if (row.data.enquiryType === arogyaMantraTopics[0]) return notifyArogyaMantra(config, row, "REG");
+      if (row.data.enquiryType === arogyaMantraTopics[1]) return notifyArogyaMantra(config, row, "ENQ");
+    }
     // TGMY sends its own approved messages (src/secure/tgmy/messages.ts)
     if (row.kind === "tgmy" || row.kind === "tgmyEnquiry" || row.kind === "tgmyUpdate") return tgmyAfterSubmit(config, row as Parameters<typeof tgmyAfterSubmit>[1]);
     // Bhagwat Katha sends its own approved messages (src/secure/katha/messages.ts)
@@ -1784,7 +1812,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   });
 
   const topicFor = (kind: Kind) => kind === "contact"
-    ? z.enum([...contactTopics, ...awardsContactTopics, ...bkrContactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, ngtFarmsTopic, aviralGangaTopic, bdweTopic, icaTopic, icoaTopic, ajoTopic, ssbsTopic, annSewaTopic, yogshalaClinicTopic, clinicTopic]).optional()
+    ? z.enum([...contactTopics, ...awardsContactTopics, ...bkrContactTopics, ...arogyaMantraTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, ngtFarmsTopic, aviralGangaTopic, bdweTopic, icaTopic, icoaTopic, ajoTopic, ssbsTopic, annSewaTopic, yogshalaClinicTopic, clinicTopic]).optional()
     : z.never().optional();
 
   for (const kind of csrfActions) {

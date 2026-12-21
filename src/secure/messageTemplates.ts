@@ -68,6 +68,7 @@ const REGISTRATION_SERVICES: { path: string; label: string }[] = [
   { path: "/activities/missions/acharyaji-online", label: "AcharyaJiOnline.com" },
   { path: "/activities/missions/the-yogshala-clinic", label: "The Yogshala Clinic" },
   { path: "/activities/missions/bachchon-ki-rangshala", label: "Bachchon Ki Rangshala" },
+  { path: "/activities/missions/arogya-mantra", label: "Arogya Mantra" },
 ];
 
 const visitorFields = (subject: string, heading: string, intro: string, outro: string): TemplateField[] => [
@@ -964,6 +965,7 @@ type MessageCopyEntry = {
 };
 
 const MESSAGE_COPY_SOURCES: Array<{ file: string; servicePath: string; serviceLabel: string; prefix: string }> = [
+  { file: "arogyaMantraMessageCopy.json", servicePath: "/activities/missions/arogya-mantra", serviceLabel: "Arogya Mantra", prefix: "AM" },
   { file: "icaMessageCopy.json", servicePath: "/activities/missions/indian-folk-tribal-art", serviceLabel: "Indian Folk & Tribal Art", prefix: "ICA" },
   { file: "clinicMessageCopy.json", servicePath: "/activities/missions/vaidhyashala-clinic", serviceLabel: "Vaidhyashala Clinic", prefix: "VCL" },
   { file: "annSewaMessageCopy.json", servicePath: "/activities/missions/ann-sewa", serviceLabel: "Ann Sewa", prefix: "AS" },
@@ -1138,7 +1140,8 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
           servicePath: src.servicePath,
           serviceLabel: src.serviceLabel,
           variables: vars,
-          fields: visitorFields(entry.visitorEmailSubject, label, entry.visitorEmail, `Warm regards,\nNamo Gange Trust — ${src.serviceLabel}`),
+          fields: visitorFields(entry.visitorEmailSubject, label, entry.visitorEmail,
+            src.prefix === "AM" ? "Namo Gange Trust — Arogya Mantra" : `Warm regards,\nNamo Gange Trust — ${src.serviceLabel}`),
         });
       }
       if (entry.staffEmail && entry.staffEmailSubject) {
@@ -1366,7 +1369,7 @@ function materializeWhatsApp(config: Config, def: WhatsAppTemplateDef, doc?: Sto
     opusBodyDefault: def.opusBodyDefault,
     opusVariables: def.opusVariables ?? def.variables,
     sendsVia,
-    appApprovalStatus: doc?.approvalStatus ?? (def.key.startsWith("wa.vcl.") ? "pending" : "approved"),
+    appApprovalStatus: doc?.approvalStatus ?? (def.key.startsWith("wa.vcl.") || def.key.startsWith("wa.am.") ? "pending" : "approved"),
     /** pending: the on/off state approval brings back (as the approve route decides it); otherwise null */
     enabledAfterReview: doc?.approvalStatus === "pending" ? (doc.enabledBeforeReview ?? doc.enabled === true) : null,
     approvalRequestedAt: doc?.approvalRequestedAt?.toISOString() ?? null,
@@ -1544,8 +1547,8 @@ function renderEmailPreview(item: ReturnType<typeof materializeEmail>, overrideV
   const edits = Object.fromEntries(item.fields.filter(f=>vals[f.key] && vals[f.key]!==f.default).map(f=>[f.key,vals[f.key]]));
   const draft = sample ? applyEmail({...sample,templateVars:vars},edits) : applyEmail({subject,templateVars:vars,spec:{
     title:subject,preheader:subject,department:item.serviceLabel ?? item.group, eyebrow:item.serviceLabel ?? item.group,
-    headline:heading,headlineAccent:"", greeting:`Namaste ${sampleName},`,intro:paragraphs,
-    reference:{label:"Reference",value:sampleRef},note:outro,signoff:"Namo Gange Trust",
+    headline:heading,headlineAccent:"", greeting:item.key.startsWith("copy.am.") ? "" : `Namaste ${sampleName},`,intro:paragraphs,
+    reference:{label:"Reference",value:sampleRef},note:item.key.startsWith("copy.am.") ? vals.outro : outro,signoff:"Namo Gange Trust",
   }},vals);
   const {html,text} = renderEmail(draft.spec);
   return { subject:draft.subject, html, text };
@@ -1611,6 +1614,16 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
       body: found.item.body, opusBody: found.item.opusBody, params: found.item.params,
       language: found.doc?.language ?? "en", purpose: found.doc?.purpose ?? "transactional",
     };
+    // A built-in AM template starts pending before its first edit creates an override.
+    if (key.startsWith("wa.am.") && !found.doc && !found.custom) {
+      const initial = await collection().updateOne(
+        { _id: key },
+        { $setOnInsert: { channel: "whatsapp", custom: false, enabled: true, deletedAt: null, approvalStatus: "pending" } },
+        { upsert: true },
+      );
+      if (!initial.upsertedCount) throw new HttpError(409, "Save the template and review its latest version.");
+      found.doc = await collection().findOne({ _id: key, deletedAt: null });
+    }
     if (found.doc?.approvalStatus !== "pending") throw new HttpError(409, "Template is not awaiting approval.");
     // The template goes back to its on/off state from before the review (a live message keeps sending, now with the
     // approved wording). Reviews started before this field existed keep their current state. A custom template is not
@@ -1624,7 +1637,7 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
       if (!servicePath || !audience || taken || !supportsCustom(servicePath, "whatsapp", audience)) enabled = false;
     }
     const result = await collection().updateOne(
-      { _id: key, deletedAt: null, approvalStatus: "pending" },
+      { _id: key, deletedAt: null, approvalStatus: "pending", ...(key.startsWith("wa.am.") && { updatedAt: found.doc.updatedAt ?? null }) },
       { $set: { approvalStatus: "approved", reviewedAt: now, reviewedBy: actor, rejectionReason: null, enabled, ...(found.custom ? { bound: enabled } : {}) },
         $unset: { enabledBeforeReview: "" },
         $push: { history: { $each: [{ at: now, by: actor, action: "approved", snapshot }], $slice: -30 } } },
@@ -1920,7 +1933,7 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
       const hasMaterialChange = body.name !== undefined || campaignChanged || body.category !== undefined ||
         body.headerImage !== undefined || body.params !== undefined || body.body !== undefined || body.opusBody !== undefined ||
         body.language !== undefined || body.purpose !== undefined;
-      if (found.kind === "whatsapp" && hasMaterialChange) {
+      if (found.kind === "whatsapp" && (hasMaterialChange || (key.startsWith("wa.am.") && !found.doc?.approvalStatus))) {
         const now = new Date();
         const editor = res.locals.actor?.name ?? "Admin";
         const previousSnapshot = { name: found.item.name, campaignName: found.item.campaignName, category: found.item.category,
@@ -2109,6 +2122,12 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
     }
     const item = found.item;
     if (item.appApprovalStatus !== "approved") throw new HttpError(409, "Approve this WhatsApp template before sending a test.");
+    if (key.startsWith("wa.am.") && (
+      (body.body !== undefined && body.body !== item.body) ||
+      (body.opusBody !== undefined && body.opusBody !== item.opusBody) ||
+      (body.campaignName !== undefined && body.campaignName !== item.campaignName) ||
+      (body.params !== undefined && JSON.stringify(body.params) !== JSON.stringify(item.params))
+    )) throw new HttpError(409, "Save and approve the changes before sending a test.");
     validateTemplateVariables([body.body ?? "",body.opusBody ?? "",...(body.params ?? [])],item.variables);
     const vars = Object.fromEntries(item.variables.map(v=>[v.name,v.sample]));
     const campaignName = body.campaignName ?? item.campaignName;

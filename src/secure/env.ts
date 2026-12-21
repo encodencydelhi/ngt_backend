@@ -116,6 +116,10 @@ const schema = z.object({
   BDWE_STAFF_WHATSAPP: optional.pipe(z.string().regex(/^\+[1-9]\d{7,14}$/).optional()),
   // Bachchon Ki Rangshala mission enquiries (src/secure/bkrNotifications.ts); staff email falls back to FORM_NOTIFY_EMAIL
   BKR_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
+  AM_REG_STAFF_EMAIL: optional.pipe(z.email().optional()),
+  AM_ENQ_STAFF_EMAIL: optional.pipe(z.email().optional()),
+  AM_REG_STAFF_WHATSAPP: optional.pipe(z.string().regex(/^\+[1-9]\d{7,14}$/).optional()),
+  AM_ENQ_STAFF_WHATSAPP: optional.pipe(z.string().regex(/^\+[1-9]\d{7,14}$/).optional()),
   BKR_STAFF_EMAIL: optional.pipe(z.email().optional()),
   BKR_STAFF_WHATSAPP: optional.pipe(z.string().regex(/^\+[1-9]\d{7,14}$/).optional()),
   AG_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("true").transform(value => value === "true"),

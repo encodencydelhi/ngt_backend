@@ -1,0 +1,389 @@
+{
+  "hero": {
+    "isActive": true,
+    "eyebrow": "WELLNESS INITIATIVE",
+    "titleLead": "Arogya Mantra",
+    "titleAccent": "Wellness for every life.",
+    "description": "An initiative of Namo Gange Trust bringing AYUSH awareness, expert-led conversations and holistic wellness education closer to everyday life.",
+    "primaryCtaLabel": "Programme Registration",
+    "secondaryCtaLabel": "Enquiry",
+    "microNote": "An initiative of Namo Gange Trust",
+    "image": "/missions/arogya-mantra/hero.webp",
+    "imageAlt": "A wellness host and guest in conversation at the Arogya Mantra podcast table"
+  },
+  "quickStrip": {
+    "isActive": true,
+    "items": [
+      {
+        "title": "Explore AYUSH",
+        "subtitle": "Discover wellness themes",
+        "href": "#themes"
+      },
+      {
+        "title": "Digital Content",
+        "subtitle": "Discover educational conversations",
+        "href": "#digital-content"
+      },
+      {
+        "title": "Expert Perspectives",
+        "subtitle": "Learn how to contribute",
+        "href": "#experts"
+      }
+    ]
+  },
+  "about": {
+    "isActive": true,
+    "eyebrow": "ABOUT AROGYA MANTRA",
+    "title": "Wellness knowledge for every home",
+    "description": "Arogya Mantra is a digital health and wellness awareness initiative of Namo Gange Trust. Created to promote AYUSH through YouTube and digital outreach, it connects people with educational conversations about traditional health systems, balanced lifestyles and conscious living.",
+    "image": "/missions/arogya-mantra/workshop.webp",
+    "imageAlt": "Community educator presenting wellness principles on a flipchart",
+    "items": [
+      {
+        "label": "Our platform",
+        "value": "YouTube and digital awareness"
+      },
+      {
+        "label": "Our focus",
+        "value": "AYUSH and holistic wellness"
+      },
+      {
+        "label": "Our community",
+        "value": "Experts, learners and everyday families"
+      }
+    ],
+    "ctaLabel": "Programme Registration"
+  },
+  "purpose": {
+    "isActive": true,
+    "eyebrow": "OUR PURPOSE",
+    "title": "Make wellness knowledge accessible",
+    "lead": "Encouraging informed understanding, responsible dialogue and a culture of lifelong well-being.",
+    "items": [
+      {
+        "title": "Awareness",
+        "description": "Introduce the public to AYUSH and holistic wellness through approachable educational content.",
+        "image": "/missions/arogya-mantra/awareness.webp",
+        "alt": "Doctor recording an educational wellness video session"
+      },
+      {
+        "title": "Knowledge",
+        "description": "Create space for qualified experts to explain their disciplines in clear, relatable language.",
+        "image": "/missions/arogya-mantra/knowledge.webp",
+        "alt": "Senior Ayurveda teacher explaining medicinal herbs to medical students"
+      },
+      {
+        "title": "Participation",
+        "description": "Encourage audiences and institutions to share topics and take part in meaningful wellness dialogue.",
+        "image": "/missions/arogya-mantra/participation.webp",
+        "alt": "Healthcare professionals and volunteers engaging with community members"
+      }
+    ]
+  },
+  "themes": {
+    "isActive": true,
+    "eyebrow": "WHAT WE EXPLORE",
+    "title": "Wellness topics that matter",
+    "lead": "Explore the broad themes shaping Arogya Mantra’s educational conversations.",
+    "items": [
+      {
+        "title": "Ayurveda",
+        "description": "Understand concepts, heritage and the role of qualified practitioners.",
+        "image": "/missions/arogya-mantra/ayurveda.webp",
+        "alt": "Ayurveda practitioner examining traditional herbs"
+      },
+      {
+        "title": "Yoga & Mindful Living",
+        "description": "Explore yoga traditions, movement and awareness.",
+        "image": "/missions/arogya-mantra/yoga.webp",
+        "alt": "Yoga instructor guiding mindful breathing in a sunlit studio"
+      },
+      {
+        "title": "Naturopathy",
+        "description": "Learn about approaches to natural living and health education.",
+        "image": "/missions/arogya-mantra/naturopathy.webp",
+        "alt": "Group practicing outdoor morning pranayama in a garden"
+      },
+      {
+        "title": "Lifestyle & Nutrition",
+        "description": "Explore balanced routines, food awareness and sustainable habits.",
+        "image": "/missions/arogya-mantra/nutrition.webp",
+        "alt": "Nutrition educator explaining whole foods and seasonal produce"
+      },
+      {
+        "title": "Preventive Health Awareness",
+        "description": "Discuss informed decision-making and the importance of professional guidance.",
+        "image": "/missions/arogya-mantra/preventive.webp",
+        "alt": "Doctor discussing preventive health awareness at a community camp"
+      },
+      {
+        "title": "Mental & Emotional Well-being",
+        "description": "Encourage supportive conversations about balance and everyday well-being.",
+        "image": "/missions/arogya-mantra/mental.webp",
+        "alt": "Two people having a calm, supportive well-being conversation"
+      }
+    ],
+    "ctaLabel": "Enquiry"
+  },
+  "digitalContent": {
+    "isActive": true,
+    "eyebrow": "EDUCATIONAL CONTENT",
+    "title": "Find a conversation worth watching",
+    "lead": "Explore the content themes of Arogya Mantra. Video and episode links will be listed when available.",
+    "items": [
+      {
+        "title": "Expert Conversations",
+        "description": "Conversations with AYUSH and wellness professionals about their disciplines.",
+        "image": "/missions/arogya-mantra/conversation.webp",
+        "alt": "Two healthcare professionals recording a podcast conversation"
+      },
+      {
+        "title": "Know Your AYUSH",
+        "description": "Educational introductions to the traditions, scope and responsible use of AYUSH.",
+        "image": "/missions/arogya-mantra/book.webp",
+        "alt": "An open botanical reference book with detailed illustrations of herbs"
+      },
+      {
+        "title": "Wellness in Everyday Life",
+        "description": "Discussions on lifestyle awareness, movement, rest and food literacy.",
+        "image": "/missions/arogya-mantra/everyday.webp",
+        "alt": "Educator showing balanced whole foods and everyday nutrition"
+      }
+    ],
+    "ctaLabel": "Enquiry"
+  },
+  "ayushAwareness": {
+    "isActive": true,
+    "eyebrow": "AYUSH AWARENESS",
+    "title": "India’s wellness heritage, explained",
+    "description": "Arogya Mantra creates an educational space to explore Ayurveda, Yoga and Naturopathy, Unani, Siddha, Sowa-Rigpa and Homoeopathy in their own contexts.",
+    "image": "/missions/arogya-mantra/ayush.webp",
+    "imageAlt": "An educator and a doctor reviewing AYUSH literature together",
+    "items": [
+      {
+        "title": "Understand the systems",
+        "description": "Introductory discussions with relevant practitioners."
+      },
+      {
+        "title": "Ask informed questions",
+        "description": "Encourage curiosity about evidence, qualifications and appropriate use."
+      },
+      {
+        "title": "Respect professional care",
+        "description": "General education is not a substitute for individual medical diagnosis or treatment."
+      }
+    ],
+    "ctaLabel": "Enquiry"
+  },
+  "everydayWellbeing": {
+    "isActive": true,
+    "eyebrow": "EVERYDAY WELL-BEING",
+    "title": "Small conversations. Meaningful awareness.",
+    "description": "Holistic wellness begins with informed choices. Our educational themes encourage an understanding of daily routines, social connection and mindful living without promising a particular health outcome.",
+    "image": "/missions/arogya-mantra/meditation.webp",
+    "imageAlt": "Adults seated in calm meditation in a sunlit wellness studio",
+    "items": [
+      {
+        "title": "Mindful routines",
+        "description": "Conversations about rest, time, movement and self-awareness."
+      },
+      {
+        "title": "Food literacy",
+        "description": "Balanced and culturally relevant discussion, without prescribing diets."
+      },
+      {
+        "title": "Family and community",
+        "description": "Accessible information that invites people to learn together."
+      }
+    ],
+    "ctaLabel": "Programme Registration"
+  },
+  "responsibleBanner": {
+    "isActive": true,
+    "eyebrow": "RESPONSIBLE WELLNESS EDUCATION",
+    "title": "Knowledge empowers. Care is personal.",
+    "description": "Arogya Mantra shares general educational information. For personal medical concerns, seek advice from an appropriately qualified healthcare professional.",
+    "ctaLabel": "Enquiry",
+    "image": "/missions/arogya-mantra/banner.webp",
+    "imageAlt": "Educational wellness presentation"
+  },
+  "experts": {
+    "isActive": true,
+    "eyebrow": "BE PART OF THE CONVERSATION",
+    "title": "Share your expertise with a wider audience",
+    "description": "AYUSH doctors, yoga educators, researchers and other qualified health and wellness professionals may enquire about educational interviews and discussions.",
+    "image": "/missions/arogya-mantra/expert.webp",
+    "imageAlt": "Wellness speaker recording an educational interview",
+    "items": [
+      {
+        "title": "Expert interviews",
+        "description": "Propose a focused, evidence-aware conversation."
+      },
+      {
+        "title": "Educational contributions",
+        "description": "Share a clear topic suitable for public understanding."
+      },
+      {
+        "title": "Editorial review",
+        "description": "Qualifications, content suitability and permissions are reviewed before publication."
+      }
+    ],
+    "ctaLabel": "Enquiry"
+  },
+  "collaboration": {
+    "isActive": true,
+    "eyebrow": "COLLABORATION",
+    "title": "Connect institutions with a wellness audience",
+    "description": "We invite educational institutions, AYUSH organisations, wellness professionals and community partners to propose collaborative digital awareness activities.",
+    "image": "/missions/arogya-mantra/collaboration.webp",
+    "imageAlt": "Roundtable collaboration meeting with AYUSH and medical professionals",
+    "items": [
+      {
+        "title": "Knowledge collaborations",
+        "description": "Explore educational discussions and audience-friendly learning."
+      },
+      {
+        "title": "Awareness initiatives",
+        "description": "Propose joint outreach and responsible wellness communication."
+      },
+      {
+        "title": "Institutional engagement",
+        "description": "Discuss scope, content review and publication permissions."
+      }
+    ],
+    "ctaLabel": "Enquiry"
+  },
+  "outreach": {
+    "isActive": true,
+    "eyebrow": "DIGITAL OUTREACH",
+    "title": "Help take wellness stories further",
+    "description": "Arogya Mantra uses digital storytelling to make wellness education approachable. Media and outreach professionals may share collaboration ideas through the enquiry form.",
+    "image": "/missions/arogya-mantra/outreach.webp",
+    "imageAlt": "Three members of a production team reviewing footage on a camera",
+    "items": [
+      {
+        "title": "Creative support",
+        "description": "Help create accessible educational media."
+      },
+      {
+        "title": "Community outreach",
+        "description": "Share reviewed information and invite meaningful dialogue."
+      },
+      {
+        "title": "Volunteer interest",
+        "description": "Tell us your skills and availability."
+      }
+    ],
+    "ctaLabel": "Enquiry"
+  },
+  "gallery": {
+    "isActive": true,
+    "eyebrow": "STORIES IN WELLNESS",
+    "title": "A closer look at our content themes",
+    "lead": "From expert conversations to mindful living, explore the types of stories Arogya Mantra seeks to share.",
+    "caption": "Representative campaign imagery; not photographs of Arogya Mantra recordings or activities.",
+    "featuredId": "featured-conversations",
+    "featuredTitle": "Expert-led wellness conversations",
+    "featuredSubtitle": "Expert-led wellness conversations",
+    "featuredImage": "/missions/arogya-mantra/gallery.webp",
+    "featuredAlt": "Two wellness experts engaged in a studio conversation",
+    "featuredNote": "Representative campaign imagery; not an actual Arogya Mantra recording.",
+    "items": [
+      {
+        "id": "ayush-education",
+        "title": "AYUSH education",
+        "subtitle": "Topic-focused learning",
+        "image": "/missions/arogya-mantra/education.webp",
+        "alt": "AYUSH educator discussing natural wellness concepts with visitors",
+        "note": "Representative campaign imagery; not an actual Arogya Mantra recording."
+      },
+      {
+        "id": "yoga-movement",
+        "title": "Yoga and movement",
+        "subtitle": "Mindful practice",
+        "image": "/missions/arogya-mantra/mindfulness.webp",
+        "alt": "Group practicing mindful yoga postures indoors",
+        "note": "Representative campaign imagery; not an actual Arogya Mantra recording."
+      },
+      {
+        "id": "community-wellness",
+        "title": "Community wellness",
+        "subtitle": "Accessible conversations",
+        "image": "/missions/arogya-mantra/community.webp",
+        "alt": "Community wellness discussion around fresh local produce",
+        "note": "Representative campaign imagery; not an actual Arogya Mantra recording."
+      }
+    ]
+  },
+  "faq": {
+    "isActive": true,
+    "eyebrow": "FREQUENTLY ASKED QUESTIONS",
+    "title": "Your questions, answered",
+    "description": "Learn how to explore content, suggest a topic and connect with the Arogya Mantra team.",
+    "ctaLabel": "Enquiry",
+    "image": "/missions/arogya-mantra/faq.webp",
+    "imageAlt": "A camera operator filming a doctor during a wellness interview",
+    "items": [
+      {
+        "q": "What is Arogya Mantra?",
+        "a": "Arogya Mantra is a Namo Gange Trust initiative promoting AYUSH and holistic wellness awareness through YouTube and digital education."
+      },
+      {
+        "q": "What type of content does it focus on?",
+        "a": "It focuses on educational conversations around Ayurveda, Yoga & Naturopathy, lifestyle routines, preventive health awareness, nutrition, and everyday well-being."
+      },
+      {
+        "q": "Where can I watch Arogya Mantra videos?",
+        "a": "Episodes and educational conversations are shared through Namo Gange Trust’s official YouTube and digital channels. Direct episode links are listed as they are published."
+      },
+      {
+        "q": "How do I register for a programme?",
+        "a": "Use the Programme Registration button on this page to share your contact details, topic of interest, and preferred format. Our team will follow up with upcoming session details."
+      },
+      {
+        "q": "Can I suggest a topic?",
+        "a": "Yes. Learners, educators, and community members can submit topic suggestions using the Enquiry form."
+      },
+      {
+        "q": "Can doctors and experts participate?",
+        "a": "Yes. Qualified AYUSH doctors, yoga educators, researchers, and wellness professionals may enquire about educational interviews and panel discussions."
+      },
+      {
+        "q": "Can my organisation collaborate?",
+        "a": "Educational institutions, AYUSH organisations, and community partners can propose joint digital awareness sessions or outreach programmes through the Enquiry form."
+      },
+      {
+        "q": "How can I support digital outreach?",
+        "a": "Media, production, and community outreach volunteers can share their availability and skills via the Enquiry form under Digital Outreach / Volunteer."
+      },
+      {
+        "q": "Does Arogya Mantra offer personal medical advice?",
+        "a": "No. Arogya Mantra shares general educational information only. For personal health or medical concerns, please consult an appropriately qualified healthcare professional."
+      },
+      {
+        "q": "Will my submission guarantee publication?",
+        "a": "No. All programme registrations, topic proposals, and expert contributions undergo editorial review for relevance, qualifications, and alignment before scheduling."
+      }
+    ]
+  },
+  "bottomCta": {
+    "isActive": true,
+    "eyebrow": "GET INVOLVED",
+    "title": "Let wellness knowledge reach more people.",
+    "description": "Register your interest in upcoming educational programmes or contact the team for channel information, expert contributions and collaboration.",
+    "primaryCtaLabel": "Programme Registration",
+    "secondaryCtaLabel": "Enquiry",
+    "image": "/missions/arogya-mantra/bottom.webp",
+    "imageAlt": "Two adults practicing seated yoga stretches by a window"
+  },
+  "dialogs": {
+    "registrationTitle": "Programme Registration",
+    "enquiryTitle": "Enquiry",
+    "registrationSubmit": "Submit Registration",
+    "enquirySubmit": "Submit Enquiry",
+    "registrationHeading": "Registration interest received!",
+    "enquiryHeading": "Enquiry received!",
+    "registrationConfirmation": "Your programme interest has been recorded.",
+    "enquiryConfirmation": "Your enquiry has been recorded."
+  }
+}
