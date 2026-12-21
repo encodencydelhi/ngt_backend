@@ -485,7 +485,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       await ensureOpen("contact");
       await limit(req, "boe:ip:hour", ip(req), 15, hour);
       await limit(req, "boe:ip:day", ip(req), 40, day);
-      await captcha(req, "contact", body.guard.turnstileToken);
+      await captcha(req, "contact", body.guard.turnstileToken, body.guard.formTicket);
       const boePhoneDate = registration ? hmac(key, "boe:phone:" + input.mobile + ":" + input.visitDate) : undefined;
       const boeEmailDate = registration ? hmac(key, "boe:email:" + input.email + ":" + input.visitDate) : undefined;
       const _id = new ObjectId(), now = new Date();
@@ -537,7 +537,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     await ensureOpen("contact");
     await limit(req, "ihex:ip:hour", ip(req), 15, hour);
     await limit(req, "ihex:ip:day", ip(req), 40, day);
-    await captcha(req, "contact", body.guard.turnstileToken);
+    await captcha(req, "contact", body.guard.turnstileToken, body.guard.formTicket);
     const _id = new ObjectId(), now = new Date();
     const reference = "IHEX-2027-" + randomBytes(6).toString("hex").toUpperCase();
     const settings = await siteSettings(config);
@@ -672,7 +672,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     await ensureOpen("contact");
     await limit(req, "ajo:submission:hour", ip(req), 15, hour);
     await limit(req, "ajo:submission:day", ip(req), 40, day);
-    await captcha(req, "contact", body.guard.turnstileToken);
+    await captcha(req, "contact", body.guard.turnstileToken, body.guard.formTicket);
     let vendor: FormRow | null = null;
     if (form === "fee") {
       await limit(req, "ajo:fee-match:hour", ip(req), 10, hour);
@@ -757,7 +757,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     await ensureOpen("contact");
     await limit(req, "ysc:submission:hour", ip(req), 15, hour);
     await limit(req, "ysc:submission:day", ip(req), 40, day);
-    await captcha(req, "contact", body.guard.turnstileToken);
+    await captcha(req, "contact", body.guard.turnstileToken, body.guard.formTicket);
 
     const _id = new ObjectId(), now = new Date();
     const reference = readableReference(definition.prefix, _id.toHexString(), now).slice(4);
@@ -834,7 +834,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     await ensureOpen("contact");
     await limit(req, "ica:ip:hour", ip(req), 15, hour);
     await limit(req, "ica:ip:day", ip(req), 40, day);
-    await captcha(req, "contact", body.guard.turnstileToken);
+    await captcha(req, "contact", body.guard.turnstileToken, body.guard.formTicket);
 
     const settings = await siteSettings(config);
     const _id = new ObjectId(), now = new Date();
@@ -884,7 +884,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     await ensureOpen("contact");
     await limit(req, "clinic:ip:hour", ip(req), 15, hour);
     await limit(req, "clinic:ip:day", ip(req), 40, day);
-    await captcha(req, "contact", body.guard.turnstileToken);
+    await captcha(req, "contact", body.guard.turnstileToken, body.guard.formTicket);
 
     const _id = new ObjectId(), now = new Date();
     const reference = readableReference("VCL-" + input.code, _id.toHexString(), now);
@@ -935,7 +935,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     await ensureOpen("contact");
     await limit(req, "ann-sewa:ip:hour", ip(req), 15, hour);
     await limit(req, "ann-sewa:ip:day", ip(req), 40, day);
-    await captcha(req, "contact", body.guard.turnstileToken);
+    await captcha(req, "contact", body.guard.turnstileToken, body.guard.formTicket);
 
     const settings = await siteSettings(config);
     const _id = new ObjectId(), now = new Date();
@@ -983,7 +983,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     await ensureOpen("contact");
     await limit(req, "ag:ip:hour", ip(req), 15, hour);
     await limit(req, "ag:ip:day", ip(req), 40, day);
-    await captcha(req, "contact", body.guard.turnstileToken);
+    await captcha(req, "contact", body.guard.turnstileToken, body.guard.formTicket);
     const _id = new ObjectId(), now = new Date();
     const reference = `${input.messageId}-${now.getFullYear()}-${randomBytes(3).toString("hex").toUpperCase()}`;
     const settings = await siteSettings(config);
@@ -1037,7 +1037,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     await ensureOpen("contact");
     await limit(req, "phwe:ip:hour", ip(req), 15, hour);
     await limit(req, "phwe:ip:day", ip(req), 40, day);
-    await captcha(req, "contact", body.guard.turnstileToken);
+    await captcha(req, "contact", body.guard.turnstileToken, body.guard.formTicket);
     const _id = new ObjectId(), now = new Date();
     const reference = "PHWE-2018-" + randomBytes(6).toString("hex").toUpperCase();
     const settings = await siteSettings(config);
@@ -1093,7 +1093,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     await ensureOpen("contact");
     await limit(req, "mbma:ip:hour", ip(req), 15, hour);
     await limit(req, "mbma:ip:day", ip(req), 40, day);
-    await captcha(req, "contact", body.guard.turnstileToken);
+    await captcha(req, "contact", body.guard.turnstileToken, body.guard.formTicket);
     const settings = await siteSettings(config);
     const now = new Date();
     // The six-digit suffix is random; the unique reference index catches the rare clash and a new one is drawn
@@ -1149,7 +1149,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     await ensureOpen("contact");
     await limit(req, "ngtf:ip:hour", ip(req), 15, hour);
     await limit(req, "ngtf:ip:day", ip(req), 40, day);
-    await captcha(req, "contact", body.guard.turnstileToken);
+    await captcha(req, "contact", body.guard.turnstileToken, body.guard.formTicket);
     const settings = await siteSettings(config);
     const now = new Date();
     const _id = new ObjectId(), reference = await ngtFarmsReference(input.form);

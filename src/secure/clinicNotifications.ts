@@ -22,8 +22,14 @@ export const clinicEmailJob = (email: string, now: Date): MailJob | undefined =>
 export function clinicAcknowledgement(row: Pick<Row, "data" | "name" | "reference">, followUp = false): Letter {
   const code = followUp ? followUpTemplates[row.data.form] : row.data.form;
   const template = copy[code];
-  const templateVars = { ...(followUp && row.data.clinicFollowUp), first_name: row.name.trim().split(/\s+/)[0], reference: row.reference };
+  const firstName = row.name.trim().split(/\s+/)[0] || "Visitor";
+  const templateVars = { ...(followUp && row.data.clinicFollowUp), first_name: firstName, reference: row.reference };
   const subject = fill(template.visitorEmailSubject, templateVars);
+  const blocks = fill(template.visitorEmail, templateVars)
+    .split(/\n\s*\n/)
+    .map((block) => block.trim())
+    .filter(Boolean);
+  const intro = blocks.length > 1 && /^dear\b/i.test(blocks[0]) ? blocks.slice(1) : blocks;
   return {
     subject,
     templateKey: "copy.vcl." + code + ".visitor.email",
@@ -32,22 +38,30 @@ export function clinicAcknowledgement(row: Pick<Row, "data" | "name" | "referenc
       title: subject,
       preheader: template.label,
       department: clinicTopic,
-      eyebrow: "Clinic request",
+      eyebrow: clinicTopic,
       headline: template.label,
       headlineAccent: "",
-      greeting: "",
-      intro: fill(template.visitorEmail, templateVars).split("\n\n"),
+      greeting: `Dear ${firstName},`,
+      intro,
       reference: { label: "Request reference", value: row.reference },
-      note: "Vaidhyashala Clinic | Namo Gange Trust",
+      signoff: "Vaidhyashala Clinic\nNamo Gange Trust",
     },
   };
 }
 
 export async function clinicDeliveryIndexes() {
-  await Promise.all([
-    intake().createIndex({ "clinicEmail.state": 1, "clinicEmail.nextAt": 1 }, { sparse: true }),
-    intake().createIndex({ "clinicFollowUpEmail.state": 1, "clinicFollowUpEmail.nextAt": 1 }, { sparse: true }),
-  ]);
+  try {
+    await Promise.all([
+      intake().createIndex({ "clinicEmail.state": 1, "clinicEmail.nextAt": 1 }, { sparse: true }),
+      intake().createIndex({ "clinicFollowUpEmail.state": 1, "clinicFollowUpEmail.nextAt": 1 }, { sparse: true }),
+    ]);
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === 67) {
+      log.warn({ event: "clinic_delivery_index_limit_reached" });
+      return;
+    }
+    throw error;
+  }
 }
 
 async function deliver(config: Config, path: "clinicEmail" | "clinicFollowUpEmail") {

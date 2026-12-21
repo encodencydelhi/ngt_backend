@@ -19,6 +19,43 @@ export interface TemplateField {
   rich?: boolean;
 }
 
+export type WhatsAppComponentType = "TEXT" | "IMAGE" | "VIDEO" | "DOCUMENT";
+export type WhatsAppButtonType = "WEBSITE_URL" | "PHONE_NUMBER" | "QUICK_REPLY" | "COPY_CODE" | "FLOW";
+
+export interface WhatsAppHeaderComponent {
+  type: WhatsAppComponentType;
+  content?: string;
+}
+
+export interface WhatsAppBodyComponent {
+  text: string;
+  variables: string[];
+}
+
+export interface WhatsAppFooterComponent {
+  text?: string;
+}
+
+export interface WhatsAppButton {
+  type: WhatsAppButtonType;
+  label: string;
+  url?: string;
+  phoneNumber?: string;
+  flowAction?: string;
+}
+
+export interface WhatsAppComponents {
+  header?: WhatsAppHeaderComponent;
+  body: WhatsAppBodyComponent;
+  footer?: WhatsAppFooterComponent;
+  buttons?: WhatsAppButton[];
+}
+
+export interface WhatsAppVariableMapping {
+  variable: string;
+  dynamicSource: string;
+}
+
 export interface EmailTemplateDef {
   key: string;
   channel: "email";
@@ -35,6 +72,10 @@ export interface EmailTemplateDef {
   serviceLabel: string | null;
   variables: TemplateVariable[];
   fields: TemplateField[];
+  preheader?: string | null;
+  attachments?: Array<{ filename: string; url: string; mimeType: string }>;
+  variableFallbacks?: Record<string, string>;
+  internalDescription?: string | null;
 }
 
 export interface WhatsAppTemplateDef {
@@ -49,6 +90,7 @@ export interface WhatsAppTemplateDef {
   campaignName: string;
   campaignEnv: string;
   category?: "UTILITY" | "MARKETING" | "AUTHENTICATION";
+  components?: WhatsAppComponents;
   headerImage?: string;
   recipient: string;
   recipientEditable: boolean;
@@ -58,6 +100,10 @@ export interface WhatsAppTemplateDef {
   opusBodyDefault?: string | null;
   opusVariables?: TemplateVariable[];
   variables: TemplateVariable[];
+  variableMapping?: WhatsAppVariableMapping[];
+  internalDescription?: string | null;
+  servicePath?: string | null;
+  serviceLabel?: string | null;
 }
 
 export type StoredTemplateDoc = {
@@ -92,6 +138,15 @@ export type StoredTemplateDoc = {
   history?: { at: Date; by: string; action: string; snapshot: Record<string, unknown> }[];
   updatedAt?: Date | null;
   updatedBy?: string | null;
+  /** WhatsApp component-based fields */
+  components?: WhatsAppComponents;
+  variableMapping?: WhatsAppVariableMapping[];
+  internalDescription?: string | null;
+  /** Email-specific fields */
+  preheader?: string | null;
+  attachments?: Array<{ filename: string; url: string; mimeType: string }>;
+  /** Variable fallbacks for missing values */
+  variableFallbacks?: Record<string, string>;
   /** Archived: a deleted custom template, or a built-in override that was reset. Readers skip it; it is never hard-deleted. */
   deletedAt?: Date | null;
   deletedBy?: ObjectId | null;
@@ -108,4 +163,12 @@ export type TemplateOverride = {
   opusBody?: string | null;
   approvalStatus?: "pending" | "approved" | "rejected";
   purpose?: "transactional" | "marketing";
+  /** WhatsApp component overrides */
+  components?: WhatsAppComponents;
+  variableMapping?: WhatsAppVariableMapping[];
+  internalDescription?: string | null;
+  /** Email overrides */
+  preheader?: string | null;
+  attachments?: Array<{ filename: string; url: string; mimeType: string }>;
+  variableFallbacks?: Record<string, string>;
 };
