@@ -1,0 +1,729 @@
+{
+  "booking": {
+    "key": "booking",
+    "code": "BKG",
+    "title": "Book a Religious Service",
+    "intro": "Tell us the service you need. Your chosen provider will share their own quotation directly.",
+    "submit": "Submit Booking Request",
+    "received": "Your booking request has been received. We will help connect you with a suitable available provider; the provider will discuss quotation and arrangements directly.",
+    "extra": "Service charge is quoted directly by the provider; submission is not a confirmed booking.",
+    "queue": "Booking support coordinator",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Full name",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "phone",
+        "label": "Mobile / WhatsApp number",
+        "type": "tel",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "email",
+        "label": "Email address",
+        "type": "email",
+        "required": false,
+        "options": []
+      },
+      {
+        "key": "city",
+        "label": "City / district",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "state",
+        "label": "State / country",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "service",
+        "label": "Service category",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Puja / Path / Havan",
+          "Sanskar / Karmakand / Pitra Karya",
+          "Katha / Satsang / Pravachan",
+          "Jyotish / Kundli / Muhurat",
+          "Other religious requirement"
+        ]
+      },
+      {
+        "key": "date",
+        "label": "Preferred service date",
+        "type": "date",
+        "required": false,
+        "options": []
+      },
+      {
+        "key": "language",
+        "label": "Preferred language",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Hindi",
+          "English",
+          "Sanskrit",
+          "Regional language",
+          "Other"
+        ]
+      },
+      {
+        "key": "mode",
+        "label": "Service mode",
+        "type": "select",
+        "required": true,
+        "options": [
+          "In person",
+          "Online if suitable",
+          "Open to discussion"
+        ]
+      },
+      {
+        "key": "details",
+        "label": "Venue, family tradition and other requirements",
+        "type": "textarea",
+        "required": false,
+        "options": []
+      }
+    ]
+  },
+  "puja": {
+    "key": "puja",
+    "code": "PUJ",
+    "title": "Book Puja, Path or Havan",
+    "intro": "Share the type of puja, date and venue so a suitable pandit can be identified.",
+    "submit": "Submit Puja Request",
+    "received": "Your puja request has been received. A suitable available provider can discuss the ritual, materials and direct quotation with you.",
+    "extra": "Service charge is quoted directly by the provider; submission is not a confirmed booking.",
+    "queue": "Puja booking coordinator",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Full name",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "phone",
+        "label": "Mobile / WhatsApp number",
+        "type": "tel",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "email",
+        "label": "Email address",
+        "type": "email",
+        "required": false,
+        "options": []
+      },
+      {
+        "key": "city",
+        "label": "City / district",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "state",
+        "label": "State / country",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "service",
+        "label": "Puja or ritual type",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Satyanarayan Puja",
+          "Griha Pravesh / Vastu Puja",
+          "Lakshmi-Ganesh Puja",
+          "Rudrabhishek / Shiv Puja",
+          "Durga Puja",
+          "Navgraha Shanti",
+          "Havan / Yagya",
+          "Sundarkand / Ramayan Path",
+          "Festival Puja",
+          "Other Puja / Anushthan"
+        ]
+      },
+      {
+        "key": "date",
+        "label": "Preferred service date",
+        "type": "date",
+        "required": false,
+        "options": []
+      },
+      {
+        "key": "language",
+        "label": "Preferred language",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Hindi",
+          "English",
+          "Sanskrit",
+          "Regional language",
+          "Other"
+        ]
+      },
+      {
+        "key": "mode",
+        "label": "Service mode",
+        "type": "select",
+        "required": true,
+        "options": [
+          "In person",
+          "Online if suitable",
+          "Open to discussion"
+        ]
+      },
+      {
+        "key": "details",
+        "label": "Venue, family tradition and other requirements",
+        "type": "textarea",
+        "required": false,
+        "options": []
+      }
+    ]
+  },
+  "ritual": {
+    "key": "ritual",
+    "code": "RIT",
+    "title": "Book Sanskar or Karmakand",
+    "intro": "Share the family ceremony or religious ritual and preferred arrangements.",
+    "submit": "Submit Ritual Request",
+    "received": "Your religious ritual request has been received. We will review the requirements and facilitate a suitable provider connection subject to availability.",
+    "extra": "Religious rites only; not emergency or funeral logistics. Provider quotes service charges directly.",
+    "queue": "Ritual booking coordinator",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Full name",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "phone",
+        "label": "Mobile / WhatsApp number",
+        "type": "tel",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "email",
+        "label": "Email address",
+        "type": "email",
+        "required": false,
+        "options": []
+      },
+      {
+        "key": "city",
+        "label": "City / district",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "state",
+        "label": "State / country",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "service",
+        "label": "Sanskar / ritual type",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Namkaran / Annaprashan",
+          "Mundan / Karnavedha",
+          "Vidyarambh / Upanayan",
+          "Vivah / Wedding Ritual",
+          "Other Sanskar",
+          "Shraddha / Tarpan",
+          "Pind Daan / Pitra Karya",
+          "Antyeshti / Antim Sanskar religious rites",
+          "Subsequent family rites",
+          "Other Karmakand"
+        ]
+      },
+      {
+        "key": "date",
+        "label": "Preferred service date",
+        "type": "date",
+        "required": false,
+        "options": []
+      },
+      {
+        "key": "language",
+        "label": "Preferred language",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Hindi",
+          "English",
+          "Sanskrit",
+          "Regional language",
+          "Other"
+        ]
+      },
+      {
+        "key": "mode",
+        "label": "Service mode",
+        "type": "select",
+        "required": true,
+        "options": [
+          "In person",
+          "Online if suitable",
+          "Open to discussion"
+        ]
+      },
+      {
+        "key": "details",
+        "label": "Venue, family tradition and other requirements",
+        "type": "textarea",
+        "required": false,
+        "options": []
+      }
+    ]
+  },
+  "katha": {
+    "key": "katha",
+    "code": "KAT",
+    "title": "Book Katha, Satsang or Pravachan",
+    "intro": "Describe the programme you want to organise and your preferred date and venue.",
+    "submit": "Submit Programme Request",
+    "received": "Your programme request has been received. A suitable available provider can discuss programme scope, quotation and other arrangements directly.",
+    "extra": "Provider-led quotation; no programme or fee is confirmed by submitting this request.",
+    "queue": "Katha programme coordinator",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Full name",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "phone",
+        "label": "Mobile / WhatsApp number",
+        "type": "tel",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "email",
+        "label": "Email address",
+        "type": "email",
+        "required": false,
+        "options": []
+      },
+      {
+        "key": "city",
+        "label": "City / district",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "state",
+        "label": "State / country",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "service",
+        "label": "Programme type",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Shrimad Bhagwat Katha",
+          "Ram Katha",
+          "Shiv Puran Katha",
+          "Gita Discourse",
+          "Akhand Ramayan / Sundarkand",
+          "Bhajan / Kirtan",
+          "Satsang / Pravachan",
+          "Other religious programme"
+        ]
+      },
+      {
+        "key": "date",
+        "label": "Preferred start date",
+        "type": "date",
+        "required": false,
+        "options": []
+      },
+      {
+        "key": "duration",
+        "label": "Proposed duration / schedule",
+        "type": "text",
+        "required": false,
+        "options": []
+      },
+      {
+        "key": "language",
+        "label": "Preferred language",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Hindi",
+          "English",
+          "Sanskrit",
+          "Regional language",
+          "Other"
+        ]
+      },
+      {
+        "key": "details",
+        "label": "Venue, estimated audience and requirements",
+        "type": "textarea",
+        "required": false,
+        "options": []
+      }
+    ]
+  },
+  "jyotish": {
+    "key": "jyotish",
+    "code": "JYO",
+    "title": "Book Jyotish or Kundli Consultation",
+    "intro": "Choose your consultation type and preferred way to connect.",
+    "submit": "Submit Consultation Request",
+    "received": "Your consultation request has been received. We will help identify a suitable available practitioner. The provider will quote their charges directly.",
+    "extra": "Belief-based consultation, not a guaranteed prediction. Share sensitive birth details privately only if needed.",
+    "queue": "Jyotish booking coordinator",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Full name",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "phone",
+        "label": "Mobile / WhatsApp number",
+        "type": "tel",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "email",
+        "label": "Email address",
+        "type": "email",
+        "required": false,
+        "options": []
+      },
+      {
+        "key": "city",
+        "label": "City / district",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "state",
+        "label": "State / country",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "service",
+        "label": "Consultation type",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Janam Kundli",
+          "Kundli Milan",
+          "Muhurat",
+          "Panchang Consultation",
+          "Traditional Jyotish Consultation",
+          "Traditional Vastu Consultation",
+          "Other"
+        ]
+      },
+      {
+        "key": "date",
+        "label": "Preferred consultation date",
+        "type": "date",
+        "required": false,
+        "options": []
+      },
+      {
+        "key": "language",
+        "label": "Preferred language",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Hindi",
+          "English",
+          "Regional language",
+          "Other"
+        ]
+      },
+      {
+        "key": "mode",
+        "label": "Preferred format",
+        "type": "select",
+        "required": true,
+        "options": [
+          "In person",
+          "Online",
+          "Open to discussion"
+        ]
+      },
+      {
+        "key": "details",
+        "label": "Brief consultation requirements",
+        "type": "textarea",
+        "required": false,
+        "options": []
+      }
+    ]
+  },
+  "vendor": {
+    "key": "vendor",
+    "code": "VND",
+    "title": "Register as a Religious Service Provider",
+    "intro": "Join AcharyaJiOnline.com. Service-provider registration fee: ₹2,500.",
+    "submit": "Submit Registration",
+    "received": "Your provider application has been received for review. Keep your reference number and complete the ₹2,500 registration fee step through the approved process when instructed.",
+    "extra": "Registration fee ₹2,500. Provider independently quotes actual service charges; no guarantee of work.",
+    "queue": "Service-provider onboarding coordinator",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Full name",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "phone",
+        "label": "Mobile / WhatsApp number",
+        "type": "tel",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "email",
+        "label": "Email address",
+        "type": "email",
+        "required": false,
+        "options": []
+      },
+      {
+        "key": "city",
+        "label": "City / district",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "state",
+        "label": "State / country",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "category",
+        "label": "Primary service provider category",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Pandit / Purohit",
+          "Karmakandi / Vedic Priest",
+          "Acharya",
+          "Shastri",
+          "Jyotishi / Astrologer",
+          "Kathavachak / Bhagwat Acharya",
+          "Sanskrit Vidwan / Vedic Scholar",
+          "Bhajan / Kirtan group",
+          "Mandir priest",
+          "Vastu practitioner",
+          "Other religious service provider"
+        ]
+      },
+      {
+        "key": "expertise",
+        "label": "Service expertise / tradition",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "experience",
+        "label": "Experience (years)",
+        "type": "number",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "languages",
+        "label": "Service languages",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "coverage",
+        "label": "Service cities / coverage",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "details",
+        "label": "Qualifications, profile and service details",
+        "type": "textarea",
+        "required": true,
+        "options": []
+      }
+    ]
+  },
+  "fee": {
+    "key": "fee",
+    "code": "FEE",
+    "title": "Service Provider Registration Fee",
+    "intro": "Review the ₹2,500 registration fee before using the approved payment channel.",
+    "submit": "Continue to Payment",
+    "received": "Your registration fee payment can be confirmed only after the approved payment system verifies the transaction. Keep the receipt and reference for onboarding review.",
+    "extra": "Registration fee ₹2,500; no service price is included. Do not collect payment details in this form.",
+    "queue": "Registration payment coordinator",
+    "fields": [
+      {
+        "key": "vendor_ref",
+        "label": "Provider application reference",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "name",
+        "label": "Provider full name",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "phone",
+        "label": "Registered mobile number",
+        "type": "tel",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "email",
+        "label": "Email address",
+        "type": "email",
+        "required": false,
+        "options": []
+      }
+    ]
+  },
+  "help": {
+    "key": "help",
+    "code": "SUP",
+    "title": "Booking & Provider Support",
+    "intro": "Get help with a booking request, provider registration or other platform queries.",
+    "submit": "Submit Support Enquiry",
+    "received": "Your support enquiry has been received. Our team will review it and follow up through an approved contact channel.",
+    "extra": "No payment collected through this enquiry.",
+    "queue": "Customer and provider support coordinator",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Full name",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "phone",
+        "label": "Mobile / WhatsApp number",
+        "type": "tel",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "email",
+        "label": "Email address",
+        "type": "email",
+        "required": false,
+        "options": []
+      },
+      {
+        "key": "city",
+        "label": "City / district",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "state",
+        "label": "State / country",
+        "type": "text",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "role",
+        "label": "I am a",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Customer / family",
+          "Service provider",
+          "Institution / community",
+          "Other"
+        ]
+      },
+      {
+        "key": "reference",
+        "label": "Existing reference number (if any)",
+        "type": "text",
+        "required": false,
+        "options": []
+      },
+      {
+        "key": "subject",
+        "label": "Support topic",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Booking assistance",
+          "Provider registration",
+          "Registration fee query",
+          "Service issue",
+          "Institution / other"
+        ]
+      },
+      {
+        "key": "details",
+        "label": "How can we assist?",
+        "type": "textarea",
+        "required": true,
+        "options": []
+      }
+    ]
+  }
+}

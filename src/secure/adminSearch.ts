@@ -1,4 +1,5 @@
 import { icoaInbox, icoaTopic } from "./icoaIntake.ts";
+import { ajoInbox, ajoTopic } from "./ajoIntake.ts";
 import { Router } from "express";
 import { ObjectId, type Filter } from "mongodb";
 import { z } from "zod";
@@ -58,7 +59,7 @@ const ORG_KEYS = ["data.organisationName", "data.organisation", "data.organizati
   "data.enterprise_name", "data.organisation_media", "data.institution_practice", "data.org"];
 const organisationOf = (data: Record<string, unknown>) => ORG_KEYS.map(key => str(data[key.slice(5)])).find(Boolean) ?? "";
 const CONTACT_TOPICS = new Map<string, string>([[festivalTopic, "/film-festival-submissions"], [ihweTopic, ihweInbox], [boeTopic, boeInbox],
-  [ihexTopic, ihexInbox], [phweTopic, phweInbox], [mbmaTopic, mbmaInbox], [ngtFarmsTopic, ngtFarmsInbox], [icaTopic, icaInbox], [icoaTopic, icoaInbox],
+  [ihexTopic, ihexInbox], [phweTopic, phweInbox], [mbmaTopic, mbmaInbox], [ngtFarmsTopic, ngtFarmsInbox], [icaTopic, icaInbox], [icoaTopic, icoaInbox], [ajoTopic, ajoInbox],
   [ssbsTopic, ssbsInbox], [aviralGangaTopic, aviralGangaInbox], [bdweTopic, bdweInbox], [annSewaTopic, annSewaInbox]]);
 
 function record(row: Row, category: Category, module: string, title: unknown, href: string,

@@ -1,5 +1,8 @@
 import { icoaConsent, icoaFeePaise, icoaPaymentToken, icoaPath, icoaSubmission, icoaTopic, icoaWhatsAppConsent } from "./icoaIntake.ts";
 import { notifyIcoa } from "./icoaNotifications.ts";
+import { ajoBookingForms, ajoConsent, ajoConsentVersion, ajoFeeConsent, ajoFeePaise, ajoFeeToken, ajoPath, ajoReference, ajoTopic, ajoVendorToken, ajoWhatsAppConsent, parseAjoSubmission } from "./ajoIntake.ts";
+import { notifyAjo } from "./ajoNotifications.ts";
+import { ajoClaimFee, ajoVendorForFee } from "./ajoPayments.ts";
 import { sendManaged } from "./messageTemplates/delivery.ts";
 import { log } from "./log.ts";
 import { Router, type Request } from "express";
@@ -216,6 +219,7 @@ type FormRow = {
   ngtfRequest?: string; ngtfPayload?: string;
   ngtfDelivery?: NgtFarmsDelivery;
   icoaRequest?: string; icoaPayload?: string;
+  ajoRequest?: string; ajoPayload?: string; ajoFeeVendor?: ObjectId;
   icaRequest?: string; icaPayload?: string;
   icaDelivery?: IcaDelivery;
   annSewaRequest?: string; annSewaPayload?: string;
@@ -249,6 +253,7 @@ export async function formIndexes() {
     forms().createIndex({ mbmaRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ ngtfRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ icoaRequest: 1 }, { unique: true, sparse: true }),
+    forms().createIndex({ ajoRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ icaRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ annSewaRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ ssbsRequest: 1 }, { unique: true, sparse: true }),
@@ -320,7 +325,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   function show(row: FormRow, detail = false) {
     return { id: row._id, reference: row.reference, name: row.name, email: row.email, mobile: row.mobile,
       status: row.status, notes: row.notes, version: row.version, createdAt: row.createdAt, deletedAt: row.deletedAt,
-      ...((row.data?.enquiryType === icaTopic || row.data?.enquiryType === icoaTopic || row.data?.enquiryType === ssbsTopic || row.data?.enquiryType === annSewaTopic) && { requestType: row.data.requestType }),
+      ...((row.data?.enquiryType === icaTopic || row.data?.enquiryType === icoaTopic || row.data?.enquiryType === ajoTopic || row.data?.enquiryType === ssbsTopic || row.data?.enquiryType === annSewaTopic) && { requestType: row.data.requestType }),
       ...(detail && { data: (row.boeDelivery || row.ihexDelivery || row.phweDelivery || row.mbmaDelivery || row.ngtfDelivery || row.ssbsDelivery || row.agDelivery || row.bdweDelivery)
         ? { ...row.data, ...Object.fromEntries(Object.entries(row.boeDelivery ?? row.ihexDelivery ?? row.phweDelivery ?? row.mbmaDelivery ?? row.ngtfDelivery ?? row.ssbsDelivery ?? row.agDelivery ?? row.bdweDelivery ?? {})
           .map(([channel, delivery]) => [channel + "Delivery", delivery.state])) }
@@ -580,6 +585,84 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       next: membership ? "Your application has been saved. Membership is activated after verified payment of the one-time lifetime fee." : definition.next,
       membership, teamTitle: "New " + definition.name,
     });
+    respond(row, true);
+  });
+
+  // AcharyaJiOnline.com (/activities/missions/acharyaji-online): the eight handoff forms (src/secure/ajoIntake.ts).
+  // Validated and saved first; only then is the server reference AJO-FLOW-YYYY-NNNNNN given and the messages sent.
+  // The fee form must name a live provider application and its registered mobile; it opens the ₹2,500 fee record
+  // that src/secure/ajoPayments.ts takes to the online checkout. One fee record per application.
+  router.post("/acharyaji-online/submissions", async (req, res) => {
+    parse(empty, req.query);
+    if (!req.is("application/json")) throw new HttpError(415, "Send the form as JSON");
+    const body = parse(z.strictObject({ guard: bot, fields: z.unknown() }), req.body);
+    if (!timed(req, "contact", body.guard.formTicket, body.guard.website)) { res.sendStatus(204); return; }
+    const parsed = parseAjoSubmission(body.fields);
+    if (!parsed.ok) { res.status(400).json({ success: false, message: "Check the information in the form and try again.", fieldErrors: parsed.fieldErrors }); return; }
+    const { form, idempotencyKey, definition, name, email, mobile, data, whatsappOptIn } = parsed.value;
+    const ajoRequest = hmac(key, "ajo:request:" + idempotencyKey);
+    const ajoPayload = hmac(key, JSON.stringify([form, name, email, mobile, data, whatsappOptIn]));
+    const onlineAvailable = config.AJO_PAYMENTS_ENABLED && razorpay(config).configured;
+    function respond(row: FormRow, created: boolean) {
+      if (row.deletedAt) throw new HttpError(409, "Start a new form to submit these details.");
+      if (row.ajoRequest === ajoRequest && row.ajoPayload !== ajoPayload) throw new HttpError(409, "Start a new form to submit these details.");
+      const fee = row.data.form === "fee";
+      res.status(created ? 201 : 200).json({ data: { reference: row.reference, form: row.data.form,
+        ...(row.data.form === "vendor" && { vendorToken: ajoVendorToken(config, row.reference) }),
+        ...(fee && { token: ajoFeeToken(config, row.reference), vendorRef: row.data.vendorRef, amountPaise: ajoFeePaise, onlineAvailable,
+          status: row.data.paymentStatus ?? "NOT_STARTED" }),
+      } });
+    }
+    const prior = await forms().findOne({ ajoRequest });
+    if (prior) { respond(prior, false); return; }
+
+    await ensureOpen("contact");
+    await limit(req, "ajo:submission:hour", ip(req), 15, hour);
+    await limit(req, "ajo:submission:day", ip(req), 40, day);
+    await captcha(req, "contact", body.guard.turnstileToken);
+    let vendor: FormRow | null = null;
+    if (form === "fee") {
+      await limit(req, "ajo:fee-match:hour", ip(req), 10, hour);
+      vendor = await ajoVendorForFee(String(data.vendor_ref), mobile) as FormRow | null;
+      if (!vendor) {
+        res.status(400).json({ success: false, message: "We could not match this application reference with the registered mobile number.", fieldErrors: ["vendor_ref", "phone"] });
+        return;
+      }
+      if (vendor.data.feeStatus === "PAID") throw new HttpError(409, "The registration fee for this application is already paid.");
+    }
+    const _id = new ObjectId(), now = new Date();
+    if (vendor) {
+      // The application already has a fee record: the provider continues with it instead of opening a second one
+      const owner = await ajoClaimFee(vendor._id, _id);
+      const open = owner.equals(_id) ? null : await forms().findOne({ _id: owner, deletedAt: null });
+      if (open) { respond(open, false); return; }
+    }
+    const reference = await ajoReference(form, now);
+    const { vendor_ref: vendorRef, ...fields } = data;
+    const row: FormRow = {
+      _id, kind: "contact", reference, name, email, mobile, ajoRequest, ajoPayload,
+      ...(vendor && { ajoFeeVendor: vendor._id }),
+      data: { ...fields, form, enquiryType: ajoTopic, requestType: definition.title, queue: definition.queue, sourcePage: ajoPath,
+        consent: true, consentAt: now.toISOString(), consentVersion: ajoConsentVersion, consentWording: ajoConsent, whatsappOptIn,
+        ...(whatsappOptIn && { whatsappConsentAt: now.toISOString(), whatsappConsentWording: ajoWhatsAppConsent }),
+        ...((form === "vendor" || form === "fee") && { feeAcknowledged: true, feeAcknowledgementWording: ajoFeeConsent }),
+        ...(ajoBookingForms.has(form) && { bookingStage: "REQUESTED" }),
+        ...(form === "vendor" && { providerReview: "PENDING", providerStatus: "PENDING", feeStatus: "NOT_PAID" }),
+        ...(form === "fee" && { vendorRef, vendorId: vendor!._id.toHexString(), paymentStatus: "NOT_STARTED" }),
+      },
+      status: "NEW", notes: "", version: 0, createdAt: now, updatedAt: now, deletedAt: null,
+    };
+    try { await forms().insertOne(row); }
+    catch (error) {
+      if (!duplicate(error)) throw error;
+      const existing = await forms().findOne({ ajoRequest });
+      if (!existing) throw error;
+      respond(existing, false);
+      return;
+    }
+    if (vendor) await forms().updateOne({ _id: vendor._id }, { $set: { "data.feeReference": reference, updatedAt: now }, $inc: { version: 1 } });
+    await audit(req, "AJO_SUBMISSION_CREATED", "contact", _id.toHexString(), undefined, { form, reference });
+    void notifyAjo(config, row, { stage: "received" });
     respond(row, true);
   });
 
@@ -1462,7 +1545,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   });
 
   const topicFor = (kind: Kind) => kind === "contact"
-    ? z.enum([...contactTopics, ...awardsContactTopics, ...bkrContactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, ngtFarmsTopic, aviralGangaTopic, bdweTopic, icaTopic, icoaTopic, ssbsTopic, annSewaTopic]).optional()
+    ? z.enum([...contactTopics, ...awardsContactTopics, ...bkrContactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, ngtFarmsTopic, aviralGangaTopic, bdweTopic, icaTopic, icoaTopic, ajoTopic, ssbsTopic, annSewaTopic]).optional()
     : z.never().optional();
 
   for (const kind of csrfActions) {
@@ -1471,14 +1554,14 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       const query = parse(z.strictObject({ ...pagination, archived: z.enum(["true", "false"]).default("false"),
         status: z.enum(["NEW", "IN_PROGRESS", "CLOSED"]).optional(), topic: topicFor(kind) }), req.query);
       const filter = { kind, deletedAt: query.archived === "true" ? { $type: "date" as const } : null, ...(query.status && { status: query.status }),
-        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic, boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, icoaTopic, ssbsTopic, annSewaTopic] } }) };
+        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic, boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, icoaTopic, ajoTopic, ssbsTopic, annSewaTopic] } }) };
       const [total, items] = await Promise.all([forms().countDocuments(filter),
         forms().find(filter).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray()]);
       res.json({ total, items: items.map(item => show(item)) });
     });
     router.get(prefix + "/export", ...auth.requirePermission((kind + ".export") as Permission, "exportData"), async (req, res) => {
       const query = parse(z.strictObject({ ...pagination, topic: topicFor(kind) }), req.query);
-      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, icoaTopic, ssbsTopic, annSewaTopic] } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
+      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, icoaTopic, ajoTopic, ssbsTopic, annSewaTopic] } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
       await audit(req, "FORM_EXPORTED", kind, undefined, undefined, { count: items.length });
       res.attachment(kind + ".csv").type("text/csv").send(["Reference,Name,Email,Phone,Status",
         ...items.map(item => [item.reference, item.name, item.email, item.mobile, item.status].map(csvCell).join(","))].join("\r\n"));

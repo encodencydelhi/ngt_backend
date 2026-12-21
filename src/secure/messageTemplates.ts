@@ -62,6 +62,7 @@ const REGISTRATION_SERVICES: { path: string; label: string }[] = [
   { path: "/activities/missions/ann-sewa", label: "Ann Sewa" },
   { path: "/activities/missions/swachh-swasth-bharat-sankalp", label: "Swachh & Swasth Bharat Sankalp" },
   { path: "/activities/missions/icoa", label: "International Council of AYUSH (ICOA)" },
+  { path: "/activities/missions/acharyaji-online", label: "AcharyaJiOnline.com" },
 ];
 
 const visitorFields = (subject: string, heading: string, intro: string, outro: string): TemplateField[] => [
@@ -968,6 +969,8 @@ const MESSAGE_COPY_SOURCES: Array<{ file: string; servicePath: string; serviceLa
   { file: "ssbsMessageCopy.json", servicePath: "/activities/missions/swachh-swasth-bharat-sankalp", serviceLabel: "Swachh & Swasth Bharat Sankalp", prefix: "SSBS" },
   { file: "phweMessageCopy.json", servicePath: "/event/punjab-health-wellness-expo", serviceLabel: "Punjab Health & Wellness Expo", prefix: "PHWE" },
   { file: "icoaMessageCopy.json", servicePath: "/activities/missions/icoa", serviceLabel: "International Council of AYUSH (ICOA)", prefix: "ICOA" },
+  // AcharyaJiOnline.com: ajoNotifications.ts reads the saved templates on every send
+  { file: "ajoMessageCopy.json", servicePath: "/activities/missions/acharyaji-online", serviceLabel: "AcharyaJiOnline.com", prefix: "AJO" },
 ];
 
 /** Copy files whose worker reads the saved email template on every send, so an admin edit changes the next message */
@@ -1010,6 +1013,12 @@ const SAMPLE_VAR_VALUES: Record<string, { label: string; sample: string }> = {
   receipt_link: { label: "Receipt Link", sample: "https://namogange.org/icoa/receipt/ICOA-MEM-2026-000124" },
   status_link: { label: "Status Link", sample: "https://namogange.org/icoa/status/ICOA-MEM-2026-000124" },
   programme_title: { label: "Programme Title", sample: "AYUSH Training & Research Dialogue 2026" },
+  service: { label: "Service / Category", sample: "Satyanarayan Puja" },
+  city: { label: "City", sample: "Ghaziabad" },
+  vendor_ref: { label: "Provider Application", sample: "AJO-VND-2026-000001" },
+  amount: { label: "Amount", sample: "₹2,500" },
+  milestone_status: { label: "Status", sample: "Approved" },
+  milestone_note: { label: "Staff Note", sample: "Pandit confirmed for 12 January, 10:00 AM; quotation agreed directly." },
 };
 
 function extractVariablesFromTexts(texts: string[]): TemplateVariable[] {
