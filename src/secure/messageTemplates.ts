@@ -59,6 +59,7 @@ const REGISTRATION_SERVICES: { path: string; label: string }[] = [
   { path: "/activities/missions/meri-beti-mera-abhiman", label: "Meri Beti Mera Abhiman" },
   { path: "/activities/missions/ngt-farms", label: "NGT Farms" },
   { path: "/activities/missions/indian-folk-tribal-art", label: "Indian Folk & Tribal Art (ICA)" },
+  { path: "/activities/missions/vaidhyashala-clinic", label: "Vaidhyashala Clinic" },
   { path: "/activities/missions/ann-sewa", label: "Ann Sewa" },
   { path: "/activities/missions/swachh-swasth-bharat-sankalp", label: "Swachh & Swasth Bharat Sankalp" },
   { path: "/activities/missions/icoa", label: "International Council of AYUSH (ICOA)" },
@@ -950,6 +951,8 @@ const META_CAMPAIGN_CATALOG: WhatsAppTemplateDef[] = META_CAMPAIGN_SPECS.map((sp
 });
 
 type MessageCopyEntry = {
+  label?: string;
+  trigger?: string;
   visitorEmailSubject?: string;
   visitorEmail?: string;
   visitorWhatsApp?: string;
@@ -960,6 +963,7 @@ type MessageCopyEntry = {
 
 const MESSAGE_COPY_SOURCES: Array<{ file: string; servicePath: string; serviceLabel: string; prefix: string }> = [
   { file: "icaMessageCopy.json", servicePath: "/activities/missions/indian-folk-tribal-art", serviceLabel: "Indian Folk & Tribal Art", prefix: "ICA" },
+  { file: "clinicMessageCopy.json", servicePath: "/activities/missions/vaidhyashala-clinic", serviceLabel: "Vaidhyashala Clinic", prefix: "VCL" },
   { file: "annSewaMessageCopy.json", servicePath: "/activities/missions/ann-sewa", serviceLabel: "Ann Sewa", prefix: "AS" },
   { file: "aviralGangaMessageCopy.json", servicePath: "/activities/missions/aviral-ganga", serviceLabel: "Aviral Ganga", prefix: "AG" },
   { file: "bdweMessageCopy.json", servicePath: "/event/bharat-development-welfare-expo", serviceLabel: "Bharat Development & Welfare Expo", prefix: "BDWE" },
@@ -990,6 +994,12 @@ const stateBeforeReview = (doc: StoredTemplateDoc | null | undefined, enabledNow
   (doc?.approvalStatus === "pending" || doc?.approvalStatus === "rejected") && doc.enabledBeforeReview !== undefined ? doc.enabledBeforeReview : enabledNow;
 
 const SAMPLE_VAR_VALUES: Record<string, { label: string; sample: string }> = {
+  first_name: { label: "First name", sample: "Sample" },
+  visit_date: { label: "Confirmed visit date", sample: "15 March 2027" },
+  visit_time: { label: "Confirmed visit time", sample: "11:30 AM" },
+  clinic_address: { label: "Verified clinic address", sample: "Sample clinic address" },
+  clinic_contact: { label: "Verified clinic contact", sample: "Clinic team" },
+  approved_response: { label: "Approved enquiry response", sample: "The clinic team will share available timings." },
   full_name: { label: "Full Name", sample: "Aarav Sharma" },
   name: { label: "Name", sample: "Aarav Sharma" },
   recipient_name: { label: "Recipient Name", sample: "Aarav Sharma" },
@@ -1097,15 +1107,18 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
     for (const [code, entry] of Object.entries(raw)) {
       const pfx = src.prefix.toLowerCase();
       const keyCode = code.toLowerCase();
+      const label = entry.label ?? `${src.serviceLabel} (${code})`;
+      const clinic = src.prefix === "VCL";
+      const clinicRequestEmail = !["donation-confirmed", "payment-pending"].includes(code);
       if (entry.visitorEmail && entry.visitorEmailSubject) {
         const vars = extractVariablesFromTexts([entry.visitorEmailSubject, entry.visitorEmail]);
         emails.push({
           key: `copy.${pfx}.${keyCode}.visitor.email`,
           channel: "email",
-          name: `${src.serviceLabel} (${code}) — Visitor Email`,
+          name: `${label} — Visitor Email`,
           group: "Website",
-          trigger: `Sent to visitor for ${src.serviceLabel} (${code}).`,
-          live: true,
+          trigger: entry.trigger ?? `Sent to visitor for ${src.serviceLabel} (${code}).`,
+          live: !clinic || clinicRequestEmail,
           editsLive: LIVE_COPY_PREFIXES.has(src.prefix),
           required: false,
           layout: "visitor",
@@ -1114,7 +1127,7 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
           servicePath: src.servicePath,
           serviceLabel: src.serviceLabel,
           variables: vars,
-          fields: visitorFields(entry.visitorEmailSubject, `${src.serviceLabel} (${code})`, entry.visitorEmail, `Namo Gange Trust — ${src.serviceLabel}`),
+          fields: visitorFields(entry.visitorEmailSubject, label, entry.visitorEmail, clinic ? "Vaidhyashala Clinic | Namo Gange Trust" : `Namo Gange Trust — ${src.serviceLabel}`),
         });
       }
       if (entry.staffEmail && entry.staffEmailSubject) {
@@ -1143,10 +1156,10 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
         whatsapps.push({
           key: `wa.${pfx}.${keyCode}.visitor`,
           channel: "whatsapp",
-          name: `${src.serviceLabel} (${code}) — Visitor WhatsApp`,
+          name: `${label} — Visitor WhatsApp`,
           group: "Website",
-          trigger: `Sent via WhatsApp to visitor for ${src.serviceLabel} (${code}).`,
-          live: true,
+          trigger: entry.trigger ?? `Sent via WhatsApp to visitor for ${src.serviceLabel} (${code}).`,
+          live: !clinic,
           editsLive: true,
           required: false,
           campaignName: `ngt_${campaignSlug}_visitor`,
@@ -1329,7 +1342,7 @@ function materializeWhatsApp(config: Config, def: WhatsAppTemplateDef, doc?: Sto
     opusBodyDefault: def.opusBodyDefault,
     opusVariables: def.opusVariables ?? def.variables,
     sendsVia,
-    appApprovalStatus: doc?.approvalStatus ?? "approved",
+    appApprovalStatus: doc?.approvalStatus ?? (def.key.startsWith("wa.vcl.") ? "pending" : "approved"),
     /** pending: the on/off state approval brings back (as the approve route decides it); otherwise null */
     enabledAfterReview: doc?.approvalStatus === "pending" ? (doc.enabledBeforeReview ?? doc.enabled === true) : null,
     approvalRequestedAt: doc?.approvalRequestedAt?.toISOString() ?? null,

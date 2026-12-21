@@ -52,6 +52,7 @@ import { BACHCHON_KI_RANGSHALA_PAGE_DEFAULT, BACHCHON_KI_RANGSHALA_PAGE_KEY } fr
 import { ANN_SEWA_PAGE_DEFAULT, ANN_SEWA_PAGE_KEY } from "./sitePageDefaultsAnnSewa.js";
 import { YOGSHALA_CLINIC_PAGE_DEFAULT, YOGSHALA_CLINIC_PAGE_KEY } from "./sitePageDefaultsYogshalaClinic.js";
 import { ICOA_PAGE_DEFAULT, ICOA_PAGE_KEY } from "./sitePageDefaultsIcoa.js";
+import { CLINIC_PAGE_DEFAULT, CLINIC_PAGE_KEY } from "./sitePageDefaultsVaidhyashalaClinic.js";
 
 export const PUBLISH_PROTECTED_SITE_PAGE_KEYS = new Set([
   AROGYA_SANGOSHTHI_PAGE_KEY,
@@ -73,12 +74,14 @@ export const PUBLISH_PROTECTED_SITE_PAGE_KEYS = new Set([
   ANN_SEWA_PAGE_KEY,
   YOGSHALA_CLINIC_PAGE_KEY,
   ICOA_PAGE_KEY,
+  CLINIC_PAGE_KEY,
 ]);
 
 export const SITE_PAGE_KEYS = ["contactUs", CONTACT_US_FOOTER_PAGE_KEY, "csr", "support", "volunteer", "membership", "studentCampus", "services", "missions", AYUSH_MITRA_PAGE_KEY, MERI_BETI_MERA_ABHIMAN_PAGE_KEY, NGT_FARMS_PAGE_KEY, MOKSHA_SEWA_PAGE_KEY, "events", "eventLanding", ...PUBLISH_PROTECTED_SITE_PAGE_KEYS, "preBooking", "pastEvents", "donate", ...DONATE_MISSION_PAGE_KEYS, "media", "photos", "tvVideo", "onlineNews", "newsletter", "resources", "blogDetail", "career", "siteLayout", "home", ...Object.keys(SCREEN_COPY_DEFAULTS)];
 
 export const SITE_PAGE_DEFAULTS = {
   ...EXTRA_SITE_PAGE_DEFAULTS,
+  [CLINIC_PAGE_KEY]: CLINIC_PAGE_DEFAULT,
   [BHARAT_ORGANIC_EXPO_PAGE_KEY]: BHARAT_ORGANIC_EXPO_PAGE_DEFAULT,
   [INDO_HIMALAYAN_EXPO_PAGE_KEY]: INDO_HIMALAYAN_EXPO_PAGE_DEFAULT,
   [PUNJAB_HEALTH_WELLNESS_EXPO_PAGE_KEY]: PUNJAB_HEALTH_WELLNESS_EXPO_PAGE_DEFAULT,

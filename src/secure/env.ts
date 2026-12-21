@@ -89,6 +89,8 @@ const schema = z.object({
   // On by default like Aviral Ganga; mail still needs SMTP. The staff email falls back to FORM_NOTIFY_EMAIL.
   ICA_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("true").transform(value => value === "true"),
   ICA_STAFF_EMAIL: optional.pipe(z.email().optional()),
+  CLINIC_DONATIONS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
+  CLINIC_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
   ANN_SEWA_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("true").transform(value => value === "true"),
   ANN_SEWA_STAFF_EMAIL: optional.pipe(z.email().optional()),
   // Swachh & Swasth Bharat Sankalp: visitor acknowledgements and team alerts (src/secure/ssbsNotifications.ts). On by default

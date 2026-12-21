@@ -1,3 +1,5 @@
+import { clinicInbox, clinicTopic, clinicPath, clinicConsent, clinicFollowUpSchema, parseClinicSubmission } from "./clinicIntake.ts";
+import { clinicEmailJob } from "./clinicNotifications.ts";
 import { icoaConsent, icoaFeePaise, icoaPaymentToken, icoaPath, icoaSubmission, icoaTopic, icoaWhatsAppConsent } from "./icoaIntake.ts";
 import { notifyIcoa } from "./icoaNotifications.ts";
 import { ajoBookingForms, ajoConsent, ajoConsentVersion, ajoFeeConsent, ajoFeePaise, ajoFeeToken, ajoPath, ajoReference, ajoTopic, ajoVendorToken, ajoWhatsAppConsent, parseAjoSubmission } from "./ajoIntake.ts";
@@ -256,6 +258,7 @@ type FormRow = {
   yogshalaRequest?: string; yogshalaPayload?: string;
   icaRequest?: string; icaPayload?: string;
   icaDelivery?: IcaDelivery;
+  clinicRequest?: string; clinicPayload?: string; clinicEmail?: ReturnType<typeof clinicEmailJob>; clinicFollowUpEmail?: ReturnType<typeof clinicEmailJob>;
   annSewaRequest?: string; annSewaPayload?: string;
   annSewaDelivery?: AnnSewaDelivery;
   ssbsRequest?: string; ssbsPayload?: string;
@@ -292,6 +295,7 @@ export async function formIndexes() {
     forms().createIndex({ ajoRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ yogshalaRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ icaRequest: 1 }, { unique: true, sparse: true }),
+    forms().createIndex({ clinicRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ annSewaRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ ssbsRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ agRequest: 1 }, { unique: true, sparse: true }),
@@ -363,11 +367,12 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     return {
       id: row._id, reference: row.reference, name: row.name, email: row.email, mobile: row.mobile,
       status: row.status, notes: row.notes, version: row.version, createdAt: row.createdAt, deletedAt: row.deletedAt,
-      ...((row.data?.enquiryType === icaTopic || row.data?.enquiryType === icoaTopic || row.data?.enquiryType === ajoTopic || row.data?.enquiryType === ssbsTopic || row.data?.enquiryType === annSewaTopic || row.data?.enquiryType === yogshalaClinicTopic) && { requestType: row.data.requestType }),
+      ...((row.data?.enquiryType === icaTopic || row.data?.enquiryType === icoaTopic || row.data?.enquiryType === ajoTopic || row.data?.enquiryType === ssbsTopic || row.data?.enquiryType === annSewaTopic || row.data?.enquiryType === yogshalaClinicTopic || row.data?.enquiryType === clinicTopic) && { requestType: row.data.requestType }),
       ...(detail && { data: (row.boeDelivery || row.ihexDelivery || row.phweDelivery || row.mbmaDelivery || row.ngtfDelivery || row.ssbsDelivery || row.agDelivery || row.bdweDelivery)
         ? { ...row.data, ...Object.fromEntries(Object.entries(row.boeDelivery ?? row.ihexDelivery ?? row.phweDelivery ?? row.mbmaDelivery ?? row.ngtfDelivery ?? row.ssbsDelivery ?? row.agDelivery ?? row.bdweDelivery ?? {})
           .map(([channel, delivery]) => [channel + "Delivery", delivery.state])) }
-        : row.data, files: row.fileIds ?? [], ...(row.encryptedScreenerPassword && { hasScreenerPassword: true }), ...(row.protectedPan && { hasPan: true }) }) };
+        : row.data?.enquiryType === clinicTopic ? { ...row.data, visitorEmailDelivery: row.clinicEmail?.state,
+          clinicFollowUpEmailDelivery: row.clinicFollowUpEmail?.state } : row.data, files: row.fileIds ?? [], ...(row.encryptedScreenerPassword && { hasScreenerPassword: true }), ...(row.protectedPan && { hasPan: true }) }) };
   }
 
   function origin(req: Request) {
@@ -856,6 +861,54 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     void pushNotification({
       type: "ENQUIRY", title: "ICA: " + definition.title, team: icaTopic, message: reference,
       link: icaInbox + "?open=" + _id.toHexString(), permission: "contact.read", entity: { collection: "forms", id: _id },
+    });
+    respond(row, true);
+  });
+
+  router.post("/vaidhyashala-clinic/submissions", async (req, res) => {
+    parse(empty, req.query);
+    if (!req.is("application/json")) throw new HttpError(415, "Send the form as JSON");
+    const body = parse(z.strictObject({ guard: bot, fields: z.unknown() }), req.body);
+    if (!timed(req, "contact", body.guard.formTicket, body.guard.website)) { res.sendStatus(204); return; }
+
+    const input = parseClinicSubmission(body.fields);
+    const clinicRequest = hmac(key, "clinic:request:" + input.key);
+    const clinicPayload = hmac(key, JSON.stringify([input.form, input.name, input.mobile, input.email, input.data]));
+    const respond = (row: FormRow, created: boolean) => {
+      if (row.deletedAt || row.clinicPayload !== clinicPayload) throw new HttpError(409, "Start a new form to submit these details.");
+      res.status(created ? 201 : 200).json({ success: true, data: { reference: row.reference, form: input.form } });
+    };
+    const prior = await forms().findOne({ clinicRequest });
+    if (prior) { respond(prior, false); return; }
+
+    await ensureOpen("contact");
+    await limit(req, "clinic:ip:hour", ip(req), 15, hour);
+    await limit(req, "clinic:ip:day", ip(req), 40, day);
+    await captcha(req, "contact", body.guard.turnstileToken);
+
+    const _id = new ObjectId(), now = new Date();
+    const reference = readableReference("VCL-" + input.code, _id.toHexString(), now);
+    const pendingAcknowledgement = config.CLINIC_NOTIFICATIONS_ENABLED ? clinicEmailJob(input.email, now) : undefined;
+    const row: FormRow = {
+      _id, kind: "contact", reference, name: input.name, email: input.email, mobile: input.mobile,
+      clinicRequest, clinicPayload,
+      ...(pendingAcknowledgement && { clinicEmail: pendingAcknowledgement }),
+      data: { ...input.data, form: input.form, requestType: input.type, enquiryType: clinicTopic, sourcePage: clinicPath,
+        consentAt: now.toISOString(), consentVersion: "clinic-v1", consentWording: clinicConsent },
+      status: "NEW", notes: "", version: 0, createdAt: now, updatedAt: now, deletedAt: null,
+    };
+    try { await forms().insertOne(row); }
+    catch (error) {
+      if (!duplicate(error)) throw error;
+      const existing = await forms().findOne({ clinicRequest });
+      if (!existing) throw error;
+      respond(existing, false);
+      return;
+    }
+    await audit(req, "FORM_SUBMITTED", "contact", _id.toHexString(), undefined, { reference });
+    void pushNotification({
+      type: "ENQUIRY", title: clinicTopic + ": " + input.type, team: clinicTopic, message: reference,
+      link: clinicInbox + "?open=" + _id.toHexString(), permission: "contact.read", entity: { collection: "forms", id: _id },
     });
     respond(row, true);
   });
@@ -1705,8 +1758,33 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     res.json({ ...show(updated, true), sent });
   });
 
+  router.post("/forms/admin/contact/:id/clinic-follow-up", ...auth.requirePermission("contact.update"), async (req, res) => {
+    parse(empty, req.query);
+    const { id } = parse(z.strictObject({ id: objectId }), req.params);
+    const { form, version, notify, ...followUp } = parse(clinicFollowUpSchema, req.body);
+    const filter = { _id: new ObjectId(id), kind: "contact" as const, "data.enquiryType": clinicTopic, "data.form": form, deletedAt: null };
+    const before = await forms().findOne(filter);
+    if (!before) throw new HttpError(404, "Clinic request not found");
+    if (notify && (!config.CLINIC_NOTIFICATIONS_ENABLED || !before.email || !(await siteSettings(config)).notifications.visitorEmail)) {
+      throw new HttpError(409, "Clinic email is unavailable. Save without email and contact the requester directly.");
+    }
+    const now = new Date();
+    const clinicFollowUpEmail = notify ? clinicEmailJob(before.email, now) : undefined;
+    const updated = await forms().findOneAndUpdate(
+      { ...filter, version, "data.clinicFollowUp": { $exists: false } },
+      { $set: { "data.clinicFollowUp": followUp, "data.clinicFollowUpAt": now.toISOString(),
+        status: form === "enquiry" ? "CLOSED" : "IN_PROGRESS", updatedAt: now, updatedBy: res.locals.actor._id,
+        ...(clinicFollowUpEmail && { clinicFollowUpEmail }),
+      }, $inc: { version: 1 } },
+      { returnDocument: "after" },
+    );
+    if (!updated) throw new HttpError(409, "A follow-up already exists or the record has changed. Reload the request.");
+    await audit(req, "CLINIC_FOLLOW_UP_SAVED", "contact", id, undefined, { form, emailQueued: Boolean(clinicFollowUpEmail) });
+    res.json(show(updated, true));
+  });
+
   const topicFor = (kind: Kind) => kind === "contact"
-    ? z.enum([...contactTopics, ...awardsContactTopics, ...bkrContactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, ngtFarmsTopic, aviralGangaTopic, bdweTopic, icaTopic, icoaTopic, ajoTopic, ssbsTopic, annSewaTopic, yogshalaClinicTopic]).optional()
+    ? z.enum([...contactTopics, ...awardsContactTopics, ...bkrContactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, ngtFarmsTopic, aviralGangaTopic, bdweTopic, icaTopic, icoaTopic, ajoTopic, ssbsTopic, annSewaTopic, yogshalaClinicTopic, clinicTopic]).optional()
     : z.never().optional();
 
   for (const kind of csrfActions) {
@@ -1715,14 +1793,14 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       const query = parse(z.strictObject({ ...pagination, archived: z.enum(["true", "false"]).default("false"),
         status: z.enum(["NEW", "IN_PROGRESS", "CLOSED"]).optional(), topic: topicFor(kind) }), req.query);
       const filter = { kind, deletedAt: query.archived === "true" ? { $type: "date" as const } : null, ...(query.status && { status: query.status }),
-        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic, boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, icoaTopic, ajoTopic, ssbsTopic, annSewaTopic, yogshalaClinicTopic] } }) };
+        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic, boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, icoaTopic, ajoTopic, ssbsTopic, annSewaTopic, yogshalaClinicTopic, clinicTopic] } }) };
       const [total, items] = await Promise.all([forms().countDocuments(filter),
       forms().find(filter).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray()]);
       res.json({ total, items: items.map(item => show(item)) });
     });
     router.get(prefix + "/export", ...auth.requirePermission((kind + ".export") as Permission, "exportData"), async (req, res) => {
       const query = parse(z.strictObject({ ...pagination, topic: topicFor(kind) }), req.query);
-      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, icoaTopic, ajoTopic, ssbsTopic, annSewaTopic, yogshalaClinicTopic] } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
+      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, icoaTopic, ajoTopic, ssbsTopic, annSewaTopic, yogshalaClinicTopic, clinicTopic] } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
       await audit(req, "FORM_EXPORTED", kind, undefined, undefined, { count: items.length });
       res.attachment(kind + ".csv").type("text/csv").send(["Reference,Name,Email,Phone,Status",
         ...items.map(item => [item.reference, item.name, item.email, item.mobile, item.status].map(csvCell).join(","))].join("\r\n"));
