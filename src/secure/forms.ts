@@ -603,7 +603,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     await ensureOpen("contact");
     await limit(req, "icoa:submission:hour", ip(req), 15, hour);
     await limit(req, "icoa:submission:day", ip(req), 40, day);
-    await captcha(req, "contact", body.guard.turnstileToken);
+    await captcha(req, "contact", body.guard.turnstileToken, body.guard.formTicket);
     const _id = new ObjectId(), now = new Date();
     const reference = readableReference(definition.prefix, _id.toHexString(), now).slice(4);
     const row: FormRow = {

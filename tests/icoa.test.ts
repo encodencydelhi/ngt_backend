@@ -201,3 +201,40 @@ test("the ICOA public intake persists each form once and reconciles a single ser
   assert.equal((await status()).status, "REFUNDED");
   assert.equal((await post("/icoa/membership/receipt", member)).status, 404);
 });
+
+test("local ICOA forms accept Turnstile's dummy token once per fresh ticket and reject a reused ticket", async () => {
+  const verifyUrl = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+  const dummyToken = "XXXX.DUMMY.TOKEN.XXXX";
+  const mockedFetch = globalThis.fetch;
+  globalThis.fetch = async (input, options) => {
+    if (String(input) !== verifyUrl) return mockedFetch(input, options);
+    const body = new URLSearchParams(String(options?.body));
+    if (body.get("response") !== dummyToken) return Response.json({ success: false, "error-codes": ["invalid-input-response"] });
+    return Response.json({ success: true, hostname: "example.com" });
+  };
+  const service = await new Promise<import("node:http").Server>(resolve => {
+    const running = createApp({ ...config, TURNSTILE_SECRET: "1x0000000000000000000000000000000AA", TURNSTILE_VERIFY_URL: verifyUrl })
+      .listen(0, "127.0.0.1", () => resolve(running));
+  });
+  try {
+    const localApi = "http://127.0.0.1:" + (service.address() as AddressInfo).port + "/api/v1";
+    const tickets = await Promise.all([0, 1].map(async () => {
+      const response = await fetch(localApi + "/forms/contact/ticket", { headers: { Origin: origin } });
+      assert.equal(response.status, 200);
+      return (await response.json() as { formTicket: string }).formTicket;
+    }));
+    await setTimeout(3100);
+    const submit = (formTicket: string) => fetch(localApi + "/icoa/submissions", {
+      method: "POST", headers: { Origin: origin, "Content-Type": "application/json" },
+      body: JSON.stringify({ guard: { formTicket, website: "", turnstileToken: dummyToken }, fields: fields("general") }),
+    });
+    // Two visitors (or one visitor retrying with a fresh ticket) both get through with the same dummy token
+    for (const ticket of tickets) assert.equal((await submit(ticket)).status, 201);
+    const replay = await submit(tickets[0]);
+    assert.equal(replay.status, 400);
+    assert.match((await replay.json() as { message: string }).message, /verification already used/i);
+  } finally {
+    globalThis.fetch = mockedFetch;
+    await new Promise<void>((resolve, reject) => service.close(error => error ? reject(error) : resolve()));
+  }
+});
