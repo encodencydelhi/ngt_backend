@@ -34,6 +34,7 @@ export const PROTECTED_APIS: ProtectedApi[] = [
   { key: "aviral-ganga", label: "Aviral Ganga Forms", method: "POST", paths: [/^\/aviral-ganga\/submissions$/], display: "/aviral-ganga/submissions", maxAttempts: 15, blockHours: 24 },
   { key: "meri-beti", label: "Meri Beti Mera Abhiman Forms", method: "POST", paths: [/^\/meri-beti-mera-abhiman\/submissions$/], display: "/meri-beti-mera-abhiman/submissions", maxAttempts: 15, blockHours: 24 },
   { key: "icoa", label: "ICOA Applications & Requests", method: "POST", paths: [/^\/icoa\/submissions$/], display: "/icoa/submissions", maxAttempts: 15, blockHours: 24 },
+  { key: "the-yogshala-clinic", label: "The Yogshala Clinic Forms", method: "POST", paths: [/^\/the-yogshala-clinic\/submissions$/], display: "/the-yogshala-clinic/submissions", maxAttempts: 15, blockHours: 24 },
   { key: "ngt-farms", label: "NGT Farms Forms", method: "POST", paths: [/^\/ngt-farms\/submissions$/], display: "/ngt-farms/submissions", maxAttempts: 15, blockHours: 24 },
   { key: "swachh-swasth-bharat", label: "Swachh & Swasth Bharat Forms", method: "POST", paths: [/^\/swachh-swasth-bharat\/submissions$/], display: "/swachh-swasth-bharat/submissions", maxAttempts: 15, blockHours: 24 },
   { key: "bdwe", label: "Bharat Development Expo Forms", method: "POST", paths: [/^\/bdwe\/submissions$/], display: "/bdwe/submissions", maxAttempts: 15, blockHours: 24 },

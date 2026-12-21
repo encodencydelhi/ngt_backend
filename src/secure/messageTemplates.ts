@@ -2,7 +2,7 @@ import { sendConfigured } from "./messageTemplates/delivery.ts";
 import { applyEmail, colourKeys, hexColour } from "./messageTemplates/render.ts";
 import { sanitizeRichHtml } from "./richHtml.ts";
 import { Router } from "express";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { z } from "zod";
 import type { Config } from "./env.ts";
 import type { createAuth } from "./auth.ts";
@@ -62,6 +62,8 @@ const REGISTRATION_SERVICES: { path: string; label: string }[] = [
   { path: "/activities/missions/ann-sewa", label: "Ann Sewa" },
   { path: "/activities/missions/swachh-swasth-bharat-sankalp", label: "Swachh & Swasth Bharat Sankalp" },
   { path: "/activities/missions/icoa", label: "International Council of AYUSH (ICOA)" },
+  { path: "/activities/missions/the-yogshala-clinic", label: "The Yogshala Clinic" },
+  { path: "/activities/missions/bachchon-ki-rangshala", label: "Bachchon Ki Rangshala" },
 ];
 
 const visitorFields = (subject: string, heading: string, intro: string, outro: string): TemplateField[] => [
@@ -968,10 +970,12 @@ const MESSAGE_COPY_SOURCES: Array<{ file: string; servicePath: string; serviceLa
   { file: "ssbsMessageCopy.json", servicePath: "/activities/missions/swachh-swasth-bharat-sankalp", serviceLabel: "Swachh & Swasth Bharat Sankalp", prefix: "SSBS" },
   { file: "phweMessageCopy.json", servicePath: "/event/punjab-health-wellness-expo", serviceLabel: "Punjab Health & Wellness Expo", prefix: "PHWE" },
   { file: "icoaMessageCopy.json", servicePath: "/activities/missions/icoa", serviceLabel: "International Council of AYUSH (ICOA)", prefix: "ICOA" },
+  { file: "yogshalaClinicMessageCopy.json", servicePath: "/activities/missions/the-yogshala-clinic", serviceLabel: "The Yogshala Clinic", prefix: "YSC" },
+  { file: "bkrMessageCopy.json", servicePath: "/activities/missions/bachchon-ki-rangshala", serviceLabel: "Bachchon Ki Rangshala", prefix: "BKR" },
 ];
 
 /** Copy files whose worker reads the saved email template on every send, so an admin edit changes the next message */
-const LIVE_COPY_PREFIXES = new Set(MESSAGE_COPY_SOURCES.map(source => source.prefix));
+const LIVE_COPY_PREFIXES = new Set(discoverMessageCopySources().map(source => source.prefix));
 
 /** What a stored document overrides; a reset archives these and a later edit starts again from the built-in copy */
 const OVERRIDE_FIELDS = ["enabled", "name", "values", "campaignName", "category", "headerImage", "recipient", "params", "body", "opusBody"] as const;
@@ -1010,6 +1014,15 @@ const SAMPLE_VAR_VALUES: Record<string, { label: string; sample: string }> = {
   receipt_link: { label: "Receipt Link", sample: "https://namogange.org/icoa/receipt/ICOA-MEM-2026-000124" },
   status_link: { label: "Status Link", sample: "https://namogange.org/icoa/status/ICOA-MEM-2026-000124" },
   programme_title: { label: "Programme Title", sample: "AYUSH Training & Research Dialogue 2026" },
+  service: { label: "Clinic Service", sample: "Ayurveda Consultation" },
+  date: { label: "Appointment Date", sample: "15 Jan 2027" },
+  time: { label: "Appointment Time", sample: "10:30 AM" },
+  practitioner_or_team: { label: "Practitioner / Team", sample: "Ayurveda Practitioner" },
+  visit_details: { label: "Visit Details", sample: "In-clinic · Kalkaji, New Delhi" },
+  alternative_date: { label: "Alternative Date", sample: "17 Jan 2027" },
+  alternative_time: { label: "Alternative Time", sample: "11:00 AM" },
+  adult_contact_name: { label: "Adult Contact Name", sample: "Aarav Sharma" },
+  secure_record_url: { label: "Secure Record URL", sample: "https://admin.namogange.org/bachchon-ki-rangshala-submissions" },
 };
 
 function extractVariablesFromTexts(texts: string[]): TemplateVariable[] {
@@ -1026,11 +1039,47 @@ function extractVariablesFromTexts(texts: string[]): TemplateVariable[] {
   }));
 }
 
+type MessageCopySource = { file: string; servicePath: string; serviceLabel: string; prefix: string };
+
+/**
+ * Combines explicit MESSAGE_COPY_SOURCES with any newly added *MessageCopy.json file in this directory
+ * so new mission/event message copy files automatically appear in /message-templates.
+ */
+function discoverMessageCopySources(): MessageCopySource[] {
+  const known = new Set(MESSAGE_COPY_SOURCES.map((src) => src.file));
+  const discovered: MessageCopySource[] = [...MESSAGE_COPY_SOURCES];
+  let files: string[] = [];
+  try {
+    files = readdirSync(new URL(".", import.meta.url));
+  } catch {
+    return discovered;
+  }
+  for (const file of files.sort()) {
+    if (!file.endsWith("MessageCopy.json") || known.has(file)) continue;
+    const base = file.slice(0, -"MessageCopy.json".length);
+    const words = base.replace(/([a-z0-9])([A-Z])/g, "$1 $2").trim();
+    const slug = words.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const label = words
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(" ");
+    const prefix = base.replace(/[^a-zA-Z0-9]/g, "").toUpperCase() || slug.toUpperCase();
+    discovered.push({
+      file,
+      servicePath: `/activities/missions/${slug}`,
+      serviceLabel: label || base,
+      prefix,
+    });
+  }
+  return discovered;
+}
+
 function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: WhatsAppTemplateDef[] } {
   const emails: EmailTemplateDef[] = [];
   const whatsapps: WhatsAppTemplateDef[] = [];
 
-  for (const src of MESSAGE_COPY_SOURCES) {
+  for (const src of discoverMessageCopySources()) {
     let raw: Record<string, MessageCopyEntry> = {};
     try {
       raw = JSON.parse(readFileSync(new URL(`./${src.file}`, import.meta.url), "utf8")) as Record<string, MessageCopyEntry>;

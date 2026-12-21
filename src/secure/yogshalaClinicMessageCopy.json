@@ -1,0 +1,72 @@
+{
+  "YSC-AYU": {
+    "visitorEmailSubject": "The Yogshala Clinic — Request received | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nThank you. Your request for ayurveda consultation has been received. The clinic team will contact you to confirm availability and next steps. Your appointment is not yet confirmed. If you requested free-treatment support, the clinic will discuss the arrangements privately. For routine questions, call +91 96549 00525.\n\nReference: {{reference}}\n\nWarm regards,\nThe Yogshala Clinic\nNamo Gange Trust",
+    "visitorWhatsApp": "Hello {{name}}, Thank you. Your request for ayurveda consultation has been received. The clinic team will contact you to confirm availability and next steps. Your appointment is not yet confirmed. If you requested free-treatment support, the clinic will discuss the arrangements privately. For routine questions, call +91 96549 00525. Reference: {{reference}}.",
+    "staffEmailSubject": "The Yogshala Clinic — New request assigned | {{reference}}",
+    "staffEmail": "Dear Clinic Team,\n\nA new Ayurveda Consultation request has been received. Review the authorised clinic record, contact the requester via the consented channel and confirm arrangements. Do not send personal or financial information in messaging apps.\n\nReference: {{reference}}\nSecure record: {{staff_link}}\n\nWarm regards,\nThe Yogshala Clinic\nNamo Gange Trust",
+    "staffWhatsApp": "Clinic team: A new Ayurveda Consultation request has been received. Review the authorised clinic record, contact the requester via the consented channel and confirm arrangements. Do not send personal or financial information in messaging apps. Reference: {{reference}}."
+  },
+  "YSC-YOG": {
+    "visitorEmailSubject": "The Yogshala Clinic — Request received | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nThank you. Your request for yoga consultation has been received. The clinic team will contact you to confirm availability and next steps. Your appointment is not yet confirmed. If you requested free-treatment support, the clinic will discuss the arrangements privately. For routine questions, call +91 96549 00525.\n\nReference: {{reference}}\n\nWarm regards,\nThe Yogshala Clinic\nNamo Gange Trust",
+    "visitorWhatsApp": "Hello {{name}}, Thank you. Your request for yoga consultation has been received. The clinic team will contact you to confirm availability and next steps. Your appointment is not yet confirmed. If you requested free-treatment support, the clinic will discuss the arrangements privately. For routine questions, call +91 96549 00525. Reference: {{reference}}.",
+    "staffEmailSubject": "The Yogshala Clinic — New request assigned | {{reference}}",
+    "staffEmail": "Dear Clinic Team,\n\nA new Yoga Consultation request has been received. Review the authorised clinic record, contact the requester via the consented channel and confirm arrangements. Do not send personal or financial information in messaging apps.\n\nReference: {{reference}}\nSecure record: {{staff_link}}\n\nWarm regards,\nThe Yogshala Clinic\nNamo Gange Trust",
+    "staffWhatsApp": "Clinic team: A new Yoga Consultation request has been received. Review the authorised clinic record, contact the requester via the consented channel and confirm arrangements. Do not send personal or financial information in messaging apps. Reference: {{reference}}."
+  },
+  "YSC-THR": {
+    "visitorEmailSubject": "The Yogshala Clinic — Request received | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nThank you. Your request for ayurveda therapy enquiry has been received. The clinic team will contact you to confirm availability and next steps. Your appointment is not yet confirmed. If you requested free-treatment support, the clinic will discuss the arrangements privately. For routine questions, call +91 96549 00525.\n\nReference: {{reference}}\n\nWarm regards,\nThe Yogshala Clinic\nNamo Gange Trust",
+    "visitorWhatsApp": "Hello {{name}}, Thank you. Your request for ayurveda therapy enquiry has been received. The clinic team will contact you to confirm availability and next steps. Your appointment is not yet confirmed. If you requested free-treatment support, the clinic will discuss the arrangements privately. For routine questions, call +91 96549 00525. Reference: {{reference}}.",
+    "staffEmailSubject": "The Yogshala Clinic — New request assigned | {{reference}}",
+    "staffEmail": "Dear Clinic Team,\n\nA new Ayurveda Therapy Enquiry request has been received. Review the authorised clinic record, contact the requester via the consented channel and confirm arrangements. Do not send personal or financial information in messaging apps.\n\nReference: {{reference}}\nSecure record: {{staff_link}}\n\nWarm regards,\nThe Yogshala Clinic\nNamo Gange Trust",
+    "staffWhatsApp": "Clinic team: A new Ayurveda Therapy Enquiry request has been received. Review the authorised clinic record, contact the requester via the consented channel and confirm arrangements. Do not send personal or financial information in messaging apps. Reference: {{reference}}."
+  },
+  "YSC-PAN": {
+    "visitorEmailSubject": "The Yogshala Clinic — Request received | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nThank you. Your request for panchakarma assessment has been received. The clinic team will contact you to confirm availability and next steps. Your appointment is not yet confirmed. If you requested free-treatment support, the clinic will discuss the arrangements privately. For routine questions, call +91 96549 00525.\n\nReference: {{reference}}\n\nWarm regards,\nThe Yogshala Clinic\nNamo Gange Trust",
+    "visitorWhatsApp": "Hello {{name}}, Thank you. Your request for panchakarma assessment has been received. The clinic team will contact you to confirm availability and next steps. Your appointment is not yet confirmed. If you requested free-treatment support, the clinic will discuss the arrangements privately. For routine questions, call +91 96549 00525. Reference: {{reference}}.",
+    "staffEmailSubject": "The Yogshala Clinic — New request assigned | {{reference}}",
+    "staffEmail": "Dear Clinic Team,\n\nA new Panchakarma Assessment request has been received. Review the authorised clinic record, contact the requester via the consented channel and confirm arrangements. Do not send personal or financial information in messaging apps.\n\nReference: {{reference}}\nSecure record: {{staff_link}}\n\nWarm regards,\nThe Yogshala Clinic\nNamo Gange Trust",
+    "staffWhatsApp": "Clinic team: A new Panchakarma Assessment request has been received. Review the authorised clinic record, contact the requester via the consented channel and confirm arrangements. Do not send personal or financial information in messaging apps. Reference: {{reference}}."
+  },
+  "YSC-ENQ": {
+    "visitorEmailSubject": "The Yogshala Clinic — Enquiry received | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nThank you for contacting The Yogshala Clinic. Your enquiry has been received. The clinic team will contact you to discuss your question. If you requested free-treatment support, the clinic will discuss the arrangements privately. For routine questions, call +91 96549 00525.\n\nReference: {{reference}}\n\nWarm regards,\nThe Yogshala Clinic\nNamo Gange Trust",
+    "visitorWhatsApp": "Hello {{name}}, Thank you for contacting The Yogshala Clinic. Your enquiry has been received. The clinic team will contact you to discuss your question. If you requested free-treatment support, the clinic will discuss the arrangements privately. For routine questions, call +91 96549 00525. Reference: {{reference}}.",
+    "staffEmailSubject": "The Yogshala Clinic — New request assigned | {{reference}}",
+    "staffEmail": "Dear Clinic Team,\n\nA new Clinic Enquiry request has been received. Review the authorised clinic record, contact the requester via the consented channel and confirm arrangements. Do not send personal or financial information in messaging apps.\n\nReference: {{reference}}\nSecure record: {{staff_link}}\n\nWarm regards,\nThe Yogshala Clinic\nNamo Gange Trust",
+    "staffWhatsApp": "Clinic team: A new Clinic Enquiry request has been received. Review the authorised clinic record, contact the requester via the consented channel and confirm arrangements. Do not send personal or financial information in messaging apps. Reference: {{reference}}."
+  },
+  "YSC-APPT-CONF": {
+    "visitorEmailSubject": "The Yogshala Clinic — Appointment confirmed | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nYour appointment for {{service}} is confirmed for {{date}} at {{time}} with {{practitioner_or_team}}. Visit: {{visit_details}}. Please contact the clinic beforehand if you need to reschedule.\n\nReference: {{reference}}\n\nWarm regards,\nThe Yogshala Clinic\nNamo Gange Trust",
+    "visitorWhatsApp": "Hello {{name}}, Your appointment for {{service}} is confirmed for {{date}} at {{time}} with {{practitioner_or_team}}. Visit: {{visit_details}}. Please contact the clinic beforehand if you need to reschedule. Reference: {{reference}}."
+  },
+  "YSC-APPT-ALT": {
+    "visitorEmailSubject": "The Yogshala Clinic — Alternative appointment proposed | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nThe requested slot is not available. The clinic can offer {{alternative_date}} at {{alternative_time}} for {{service}}. Please reply to confirm whether this is suitable. Your appointment is not yet confirmed.\n\nReference: {{reference}}\n\nWarm regards,\nThe Yogshala Clinic\nNamo Gange Trust",
+    "visitorWhatsApp": "Hello {{name}}, The requested slot is not available. The clinic can offer {{alternative_date}} at {{alternative_time}} for {{service}}. Please reply to confirm whether this is suitable. Your appointment is not yet confirmed. Reference: {{reference}}."
+  },
+  "YSC-APPT-CANCEL": {
+    "visitorEmailSubject": "The Yogshala Clinic — Appointment cancelled | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nYour appointment for {{service}} on {{date}} at {{time}} has been cancelled. If you wish to request a different appointment, please contact the clinic.\n\nReference: {{reference}}\n\nWarm regards,\nThe Yogshala Clinic\nNamo Gange Trust",
+    "visitorWhatsApp": "Hello {{name}}, Your appointment for {{service}} on {{date}} at {{time}} has been cancelled. If you wish to request a different appointment, please contact the clinic. Reference: {{reference}}."
+  },
+  "YSC-APPT-REM": {
+    "visitorEmailSubject": "The Yogshala Clinic — Appointment reminder | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nThis is a reminder of your confirmed appointment for {{service}} on {{date}} at {{time}}. Visit: {{visit_details}}. Bring relevant health records for the practitioner. If you need to change your appointment, contact the clinic.\n\nReference: {{reference}}\n\nWarm regards,\nThe Yogshala Clinic\nNamo Gange Trust",
+    "visitorWhatsApp": "Hello {{name}}, This is a reminder of your confirmed appointment for {{service}} on {{date}} at {{time}}. Visit: {{visit_details}}. Bring relevant health records for the practitioner. If you need to change your appointment, contact the clinic. Reference: {{reference}}."
+  },
+  "YSC-ENQ-REPLY": {
+    "visitorEmailSubject": "The Yogshala Clinic — Enquiry follow-up | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nThe clinic team is ready to assist with your enquiry. Please contact us at +91 96549 00525 or reply through the agreed contact channel to discuss the next steps privately.\n\nReference: {{reference}}\n\nWarm regards,\nThe Yogshala Clinic\nNamo Gange Trust",
+    "visitorWhatsApp": "Hello {{name}}, The clinic team is ready to assist with your enquiry. Please contact us at +91 96549 00525 or reply through the agreed contact channel to discuss the next steps privately. Reference: {{reference}}."
+  },
+  "YSC-SUPPORT": {
+    "visitorEmailSubject": "The Yogshala Clinic — Private care-arrangement follow-up | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nThank you for contacting the clinic. Our team would like to discuss your care arrangements in confidence. Please contact us at +91 96549 00525 or let us know a suitable time to speak. Please do not share medical or financial documents in this message.\n\nReference: {{reference}}\n\nWarm regards,\nThe Yogshala Clinic\nNamo Gange Trust",
+    "visitorWhatsApp": "Hello {{name}}, Thank you for contacting the clinic. Our team would like to discuss your care arrangements in confidence. Please contact us at +91 96549 00525 or let us know a suitable time to speak. Please do not share medical or financial documents in this message. Reference: {{reference}}."
+  }
+}

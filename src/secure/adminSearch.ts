@@ -1,4 +1,5 @@
 import { icoaInbox, icoaTopic } from "./icoaIntake.ts";
+import { yogshalaClinicInbox, yogshalaClinicTopic } from "./yogshalaClinicIntake.ts";
 import { Router } from "express";
 import { ObjectId, type Filter } from "mongodb";
 import { z } from "zod";
@@ -59,7 +60,7 @@ const ORG_KEYS = ["data.organisationName", "data.organisation", "data.organizati
 const organisationOf = (data: Record<string, unknown>) => ORG_KEYS.map(key => str(data[key.slice(5)])).find(Boolean) ?? "";
 const CONTACT_TOPICS = new Map<string, string>([[festivalTopic, "/film-festival-submissions"], [ihweTopic, ihweInbox], [boeTopic, boeInbox],
   [ihexTopic, ihexInbox], [phweTopic, phweInbox], [mbmaTopic, mbmaInbox], [ngtFarmsTopic, ngtFarmsInbox], [icaTopic, icaInbox], [icoaTopic, icoaInbox],
-  [ssbsTopic, ssbsInbox], [aviralGangaTopic, aviralGangaInbox], [bdweTopic, bdweInbox], [annSewaTopic, annSewaInbox]]);
+  [ssbsTopic, ssbsInbox], [aviralGangaTopic, aviralGangaInbox], [bdweTopic, bdweInbox], [annSewaTopic, annSewaInbox], [yogshalaClinicTopic, yogshalaClinicInbox]]);
 
 function record(row: Row, category: Category, module: string, title: unknown, href: string,
   fields: { detail?: unknown; reference?: unknown; email?: unknown; phone?: unknown; status?: unknown } = {}): AdminSearchRecord {
