@@ -51,6 +51,7 @@ export async function sendConfigured(
   id: string,
 ) {
   let override = d.override;
+  if (d.key.startsWith("wa.vcl.") && (override?.approvalStatus !== "approved" || !override.campaignName || !media360Configured(config))) return false;
   if (override?.enabled === false) return false;
   if (d.key.startsWith("wa.") && override?.approvalStatus && override.approvalStatus !== "approved") return false;
   if (d.key.startsWith("wa.") && override?.purpose === "marketing" && d.optedIn !== true) return false;

@@ -2,6 +2,7 @@ import { createIcoaPayments, icoaPaymentIndexes } from "./src/secure/icoaPayment
 import { ajoPaymentIndexes, createAjoPayments } from "./src/secure/ajoPayments.ts";
 // LOAD ENV FIRST — MUST BE FIRST LINE 
 import "dotenv/config";
+import { clinicDeliveryIndexes, startClinicNotifications } from "./src/secure/clinicNotifications.ts";
 import { log } from "./src/secure/log.ts";
 import helmet from "helmet";
 import { z } from "zod";
@@ -249,6 +250,7 @@ export async function start() {
   if (config.MBMA_NOTIFICATIONS_ENABLED) await mbmaDeliveryIndexes();
   if (config.NGTF_NOTIFICATIONS_ENABLED) await ngtFarmsDeliveryIndexes();
   if (config.ICA_NOTIFICATIONS_ENABLED) await icaDeliveryIndexes();
+  if (config.CLINIC_NOTIFICATIONS_ENABLED) await clinicDeliveryIndexes();
   if (config.ANN_SEWA_NOTIFICATIONS_ENABLED) await annSewaDeliveryIndexes();
   if (config.SSBS_NOTIFICATIONS_ENABLED) await ssbsDeliveryIndexes();
   if (config.AG_NOTIFICATIONS_ENABLED) await agDeliveryIndexes();
@@ -272,6 +274,7 @@ export async function start() {
     startNgtFarmsNotifications(config),
     startIcaNotifications(config),
     startAnnSewaNotifications(config),
+    startClinicNotifications(config),
     startSsbsNotifications(config),
     startAviralGangaNotifications(config),
     startBdweNotifications(config),

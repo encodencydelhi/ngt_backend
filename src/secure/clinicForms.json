@@ -1,0 +1,34 @@
+{
+  "consent": "I agree to be contacted regarding this request. Please do not include medical reports, identity documents or sensitive medical details in this form.",
+  "donationConsent": "I agree to the use of my contact details for the donation process and receipt. Payment is voluntary and separate from clinic fees.",
+  "services": ["Ayurveda Consultation", "Panchakarma Consultation", "Wellness Guidance", "Not Sure"],
+  "freeServices": ["Ayurveda Consultation", "Panchakarma Consultation", "Not Sure"],
+  "relations": ["Self", "Family Member", "Someone I Support"],
+  "topics": ["Clinic Location / Timings", "Ayurveda Consultation", "Panchakarma", "Free Treatment", "Charges", "Donation / Support", "Other"],
+  "requests": {
+    "appointment": {
+      "title": "Request an Appointment",
+      "description": "Share your contact details. The clinic team will review your preferred date and confirm availability and next steps.",
+      "submit": "Submit Appointment Request",
+      "type": "Appointment request",
+      "code": "APT",
+      "confirmation": "The clinic team will contact you about availability and next steps. Your visit will be confirmed separately."
+    },
+    "free": {
+      "title": "Request Free Treatment",
+      "description": "For families facing financial hardship. The clinic reviews eligibility and availability confidentially.",
+      "submit": "Submit Free Treatment Request",
+      "type": "Free-treatment request",
+      "code": "FREE",
+      "confirmation": "The clinic team will contact you privately to discuss eligibility, availability and next steps."
+    },
+    "enquiry": {
+      "title": "Send an Enquiry",
+      "description": "Ask about clinic services, locations, availability or free-treatment access.",
+      "submit": "Submit Enquiry",
+      "type": "Clinic enquiry",
+      "code": "ENQ",
+      "confirmation": "The clinic team will respond after reviewing your enquiry."
+    }
+  }
+}
