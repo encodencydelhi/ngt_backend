@@ -31,6 +31,7 @@ import { createIhweIntake } from "./src/secure/ihweIntake.ts";
 import { createForms, formIndexes, turnstileSelfCheck } from "./src/secure/forms.ts";
 import { createEventTemplateRoutes } from "./src/secure/eventTemplateRoutes.ts";
 import { createMessageTemplateRoutes } from "./src/secure/messageTemplates.ts";
+import { createWhatsAppTemplates } from "./src/secure/whatsappTemplates.ts";
 import { createDonations, donationIndexes } from "./src/secure/donations.ts";
 import { createAuth } from "./src/secure/auth.ts";
 import { createStaffRouter } from "./src/secure/staff.ts";
@@ -158,6 +159,7 @@ export function createApp(config, deps = {}) {
   app.use("/api/v1", deliveryWebhooks.unsubRouter);
   app.use("/api/v1", createEventTemplateRoutes(auth));
   app.use("/api/v1", createMessageTemplateRoutes(config, auth));
+  app.use("/api/v1", createWhatsAppTemplates(config, auth));
   // Ayush Mitra: provider assignment, registration payment and activation (Admin → Ayush Mitra Requests / Providers)
   app.use("/api/v1", ayush.router);
   app.use("/api/v1", tgmy.router);

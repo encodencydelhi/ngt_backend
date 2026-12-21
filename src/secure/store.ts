@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 import { ObjectId } from "mongodb";
 import type { Request } from "express";
+import { whatsAppTemplatesIndexes } from "./whatsappTemplates.ts";
+import { emailTemplatesIndexes } from "./whatsappTemplates/store.ts";
 
 interface Versioned {
   version?: number | null;
@@ -106,6 +108,8 @@ export async function secureIndexes() {
     roles().createIndex({ slug: 1 }, { unique: true }),
     audits().createIndex({ at: -1 }),
     staff().createIndex({ superAdmin: 1 }, { unique: true, partialFilterExpression: { superAdmin: true } }),
+    whatsAppTemplatesIndexes(),
+    emailTemplatesIndexes(),
   ]);
 }
 
