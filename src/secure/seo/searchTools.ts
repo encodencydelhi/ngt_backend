@@ -88,6 +88,7 @@ interface ContentGapRow { query: string; clicks: number; impressions: number; ct
 interface QueryTrendRow { query: string; clicks: number; previousClicks: number; impressions: number; previousImpressions: number; position: number; previousPosition: number; clicksChange: number; positionChange: number }
 
 export interface SearchInsights {
+  totals: Omit<Metrics, "key"> | null;
   available: boolean;
   message: string | null;
   rangeStart: string | null;
@@ -103,7 +104,7 @@ export interface SearchInsights {
 }
 
 const emptyInsights = (message: string): SearchInsights => ({
-  available: false, message, rangeStart: null, rangeEnd: null, windowDays: null,
+  available: false, totals: null, message, rangeStart: null, rangeEnd: null, windowDays: null,
   cannibalization: [], contentGaps: [], risingQueries: [], fallingQueries: [], highImpressionLowCtr: [], strikingDistance: [], pagesLosingClicks: [],
 });
 
@@ -141,12 +142,14 @@ export async function searchInsights(force = false): Promise<SearchInsights> {
   const previous = { startDate: day(prevStart), endDate: day(prevEnd) };
   try {
     const token = await googleAccessToken(config, [GOOGLE_SCOPES.searchConsole]);
-    const [pairRows, queryRows, prevQueryRows, pageRows, prevPageRows] = await Promise.all([
+    const [pairRows, queryRows, prevQueryRows, pageRows, prevPageRows, totalsRows] = await Promise.all([
       querySearchConsole(token, siteUrl, { ...current, dimensions: ["query", "page"], rowLimit: 5000 }),
       querySearchConsole(token, siteUrl, { ...current, dimensions: ["query"], rowLimit: 1000 }),
       querySearchConsole(token, siteUrl, { ...previous, dimensions: ["query"], rowLimit: 1000 }),
       querySearchConsole(token, siteUrl, { ...current, dimensions: ["page"], rowLimit: 1000 }),
       querySearchConsole(token, siteUrl, { ...previous, dimensions: ["page"], rowLimit: 1000 }),
+      // Query rows omit anonymous searches and are capped. Request property totals separately.
+      querySearchConsole(token, siteUrl, { ...current, rowLimit: 1 }),
     ]);
     const snapshot = await latestSnapshot();
     const pages = new Map<string, { title: string | null; wordCount: number }>();
@@ -163,7 +166,9 @@ export async function searchInsights(force = false): Promise<SearchInsights> {
       return { query: row.keys?.[0] ?? "", page: row.keys?.[1] ?? "", clicks: m.clicks, impressions: m.impressions, ctr: m.ctr, position: m.position };
     });
     const queries = queryRows.map((row) => metricsOf(row, row.keys?.[0] ?? ""));
+    const totals = totalsRows[0] && metricsOf(totalsRows[0], "");
     const value: SearchInsights = {
+      totals: totals ? { clicks: totals.clicks, impressions: totals.impressions, ctr: totals.ctr, position: totals.position } : null,
       available: true,
       message: null,
       rangeStart: current.startDate,

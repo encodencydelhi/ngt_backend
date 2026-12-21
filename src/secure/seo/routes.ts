@@ -79,8 +79,8 @@ const pageParams = z.strictObject({ id: z.string().trim().min(1).max(300) });
 const emptyBody = z.strictObject({});
 
 const routeIdToPath = (route: string) => {
-  const cleaned = route.toLowerCase().replace(/^\/+|\/+$/g, "");
-  return !cleaned || cleaned === "home" || cleaned === "index" ? "/" : `/${cleaned}`;
+  const cleaned = route.replace(/^\/+|\/+$/g, "");
+  return !cleaned || /^(home|index)$/i.test(cleaned) ? "/" : `/${cleaned}`;
 };
 function pathFromUrl(loc: string, origin: string): string | null {
   try {

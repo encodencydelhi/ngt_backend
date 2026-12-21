@@ -75,7 +75,7 @@ const socialLink = (key: (typeof SOCIAL_KEYS)[number]) =>
       if (!value) return true;
       try {
         const url = new URL(value);
-        return url.protocol === "https:" && SOCIAL_HOSTS[key].test(url.hostname);
+        return url.protocol === "https:" && !url.username && !url.password && !url.port && SOCIAL_HOSTS[key].test(url.hostname);
       } catch {
         return false;
       }

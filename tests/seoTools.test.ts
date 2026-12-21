@@ -152,6 +152,8 @@ test("advanced SEO settings: scripts are refused, tracking IDs are validated, sa
   assert.equal((await call("/seo-settings/scripts", editorToken, "PUT", { ga4MeasurementId: "UA-1" })).status, 400);
   assert.equal((await call("/seo-settings/social-links", editorToken, "PUT", { facebook: "https://evil.example.test/page" })).status, 400);
 
+  assert.equal((await call("/seo-settings/social-links", editorToken, "PUT", { facebook: "https://someone@facebook.com/page" })).status, 400);
+
   const saved = await call("/seo-settings/scripts", editorToken, "PUT", {
     headerScripts: "",
     footerScripts: "",
@@ -174,6 +176,15 @@ test("advanced SEO settings: scripts are refused, tracking IDs are validated, sa
   assert.equal(body.gtmContainerId, "GTM-ABC1234");
   const afterRead = await database().collection("ngt_seo_site_settings").findOne({ _id: "site" as never });
   assert.deepEqual(afterRead, before, "reading changes nothing");
+});
+
+test("public SEO returns saved image descriptions scoped to one route without staff fields", async () => {
+  const collection = database().collection<{ _id: string; route: string; alt: string; updatedBy: string }>("ngt_seo_image_alts");
+  await collection.insertOne({ _id: "/test.webp", route: "/about", alt: "Community event", updatedBy: "staff" });
+  const response = await call("/seo/page/%2Fabout", null);
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).data.imageAlts, [{ src: "/test.webp", alt: "Community event" }]);
+  assert.equal((await (await call("/seo/page/%2F", null)).json()).data?.imageAlts, undefined);
 });
 
 test("public redirects list only active, live rules and expose no internal fields", async () => {
@@ -199,6 +210,7 @@ test("dashboard tools answer honestly without an audit, Google or AI keys", asyn
   assert.deepEqual(broken.data.links, []);
   const insights = await (await call("/seo/insights", editorToken)).json();
   assert.equal(insights.data.available, false);
+  assert.equal(insights.data.totals, null);
   const site = await (await call("/seo/recommendations/site", editorToken, "POST", {})).json();
   assert.equal(site.data.status, "no_data");
   const page = await (await call("/seo/recommendations/pages/activities/events", editorToken, "POST", { provider: "openai" })).json();
@@ -239,4 +251,22 @@ test("SEO audit admin routes need a login and the seo permission", async () => {
   const overview = await (await call("/seo-audit/overview", editorToken)).json();
   assert.equal(overview.hasData, false);
   assert.equal((await call("/seo-audit/schedule", editorToken, "POST", { frequency: "hourly" })).status, 400);
+});
+
+test("applied internal links appear only on their source and disappear on undo", async () => {
+  const rows = database().collection("ngt_seo_internal_links");
+  const suggestion = { fromPath: "/about", toPath: "/contact", anchorText: "Contact our team", anchorPlaced: true, status: "suggested" };
+  const { insertedId } = await rows.insertOne({ ...suggestion });
+  await rows.insertOne({ ...suggestion, toPath: "//outside.example", status: "applied" });
+  const read = async (path: string) => (await (await call("/seo/page/" + encodeURIComponent(path), null)).json()).data?.internalLinks;
+  const change = async (status: string) => assert.equal((await call("/seo-audit/internal-links/" + insertedId + "/status", editorToken, "POST", { status })).status, 200);
+  assert.equal(await read("/about"), undefined);
+  await change("applied");
+  assert.deepEqual(await read("/about"), [{ toPath: "/contact", anchorText: "Contact our team" }]);
+  assert.equal(await read("/contact"), undefined);
+  await change("suggested");
+  assert.equal(await read("/about"), undefined);
+  await change("applied");
+  await change("dismissed");
+  assert.equal(await read("/about"), undefined);
 });
