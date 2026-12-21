@@ -1039,5 +1039,38 @@
     "help_text": "",
     "help_link_label": "Contact the Trust",
     "help_link": "/contact"
+  },
+  {
+    "slug": "acharyaji-online",
+    "order": 18,
+    "status": "Active",
+    "category": "Kala & Sanskriti",
+    "title": "AcharyaJiOnline.com",
+    "subtitle": "Help sustain India’s spiritual heritage and support religious professionals.",
+    "hero_image": "/missions/acharyaji-online/hero.webp",
+    "hero_image_alt": "Pandit discussing a sacred book with an Indian couple",
+    "support_eyebrow": "Support this Initiative",
+    "support_heading": "Help Sustain India’s Spiritual Heritage",
+    "support_note": "Voluntary donation; separate from service charges and service-provider registration.",
+    "points_label": "What your donation can support",
+    "cards": [
+      {
+        "title": "Support AcharyaJiOnline.com",
+        "amount": 2000,
+        "desc": "Support efforts to preserve sacred knowledge, empower religious professionals and connect families with appropriate religious services.",
+        "points": [
+          "Preserve sacred knowledge",
+          "Empower religious professionals"
+        ],
+        "image": "/missions/acharyaji-online/shastri-text.webp",
+        "image_alt": "Shastri discussing a religious text",
+        "button_label": "Donate to this activity",
+        "button_link": "/activities/missions/acharyaji-online#donation"
+      }
+    ],
+    "help_title": "Have a question about giving?",
+    "help_text": "",
+    "help_link_label": "Contact the Trust",
+    "help_link": "/contact"
   }
 ]
