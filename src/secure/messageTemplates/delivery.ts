@@ -52,6 +52,8 @@ export async function sendConfigured(
 ) {
   let override = d.override;
   if (d.key.startsWith("wa.vcl.") && (override?.approvalStatus !== "approved" || !override.campaignName || !media360Configured(config))) return false;
+  const mantra = d.key.startsWith("wa.am.");
+  if (mantra && override?.approvalStatus !== "approved") return false;
   if (override?.enabled === false) return false;
   if (d.key.startsWith("wa.") && override?.approvalStatus && override.approvalStatus !== "approved") return false;
   if (d.key.startsWith("wa.") && override?.purpose === "marketing" && d.optedIn !== true) return false;
@@ -75,7 +77,7 @@ export async function sendConfigured(
     const templates = await listMedia360Templates(config, label);
     const match = templates.find((t) => t.name?.toLowerCase() === campaign && t.status?.toLowerCase() === "approved");
       if (!match?.id) {
-      if (d.override?.campaignName || !config.OPUS_API_KEY) return false;
+      if (mantra || d.override?.campaignName || !config.OPUS_API_KEY) return false;
       const fallback = whatsappText(d, original);
       return Boolean(fallback && !fallback.includes("{{")) && sendWhatsApp(config, to, fallback, label);
     }
@@ -92,6 +94,7 @@ export async function sendConfigured(
       )
     ).sent;
   }
+  if (mantra && media360Configured(config)) return false;
   const text = whatsappText(d, original);
   if (!text || text.includes("{{")) return false;
   return sendWhatsApp(config, to, text, label);
