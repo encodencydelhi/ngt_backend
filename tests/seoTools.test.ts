@@ -1,0 +1,230 @@
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { after, before, test } from "node:test";
+import jwt from "jsonwebtoken";
+import { ObjectId } from "mongodb";
+import mongoose from "mongoose";
+import { MongoMemoryServer } from "mongodb-memory-server";
+import { newTotp, packSecret, randomToken } from "../src/secure/crypto.ts";
+import { loadConfig } from "../src/secure/env.ts";
+import { seoIndexes } from "../src/secure/seo/store.ts";
+import { audits, database, secureIndexes, sessions, staff } from "../src/secure/store.ts";
+// @ts-expect-error The Express entry point is JavaScript.
+import { createApp } from "../server.js";
+
+const origin = "http://localhost:3003";
+const config = loadConfig({
+  WEBSITE_URL: "https://site.example.test",
+  NODE_ENV: "test",
+  HOST: "127.0.0.1",
+  PORT: "8000",
+  MONGO_URL: "mongodb://localhost/unused",
+  ADMIN_ORIGIN: origin,
+  CORS_ORIGINS: origin,
+  COOKIE_NAME: "ngt-seo-tools-test",
+  COOKIE_SECURE: "false",
+  COOKIE_SAME_SITE: "strict",
+  ACCESS_TOKEN_KEY: randomBytes(32).toString("hex"),
+  DATA_ENCRYPTION_KEY: randomBytes(32).toString("hex"),
+});
+let memory: MongoMemoryServer;
+let server: { close(): void; address(): { port: number } };
+let api: string;
+let editorToken: string;
+let viewerToken: string;
+
+async function sessionToken(superAdmin: boolean) {
+  const staffId = new ObjectId();
+  const sid = new ObjectId();
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + 120_000);
+  const username = superAdmin ? "seo-editor" : "seo-viewer";
+  await staff().insertOne({
+    _id: staffId,
+    first_name: "Test",
+    last_name: "Account",
+    username,
+    email: username + "@example.test",
+    mobile: superAdmin ? "+910000000011" : "+910000000012",
+    password: "unused",
+    status: "Active",
+    superAdmin,
+    encryptedTotp: packSecret(newTotp(), config.DATA_ENCRYPTION_KEY, staffId.toHexString()),
+    createdAt: now,
+  });
+  await sessions().insertOne({ _id: sid, staffId, credentialVersion: 0, createdAt: now, digest: randomToken(), expiresAt, idleUntil: expiresAt, freshUntil: expiresAt });
+  return jwt.sign({ sid: sid.toHexString() }, Buffer.from(config.ACCESS_TOKEN_KEY, "hex"), {
+    subject: staffId.toHexString(),
+    algorithm: "HS256",
+    issuer: "ngt-staff",
+    audience: "ngt-admin",
+    expiresIn: 120,
+  });
+}
+
+before(async () => {
+  memory = await MongoMemoryServer.create({ binary: { version: process.env.MONGOMS_VERSION || "8.0.10" } });
+  await mongoose.connect(memory.getUri("ngt_seo_tools_test"));
+  await Promise.all([secureIndexes(), seoIndexes()]);
+  [editorToken, viewerToken] = await Promise.all([sessionToken(true), sessionToken(false)]);
+  server = await new Promise((resolve) => {
+    const running = createApp(config).listen(0, "127.0.0.1", () => resolve(running));
+  });
+  api = "http://127.0.0.1:" + server.address().port + "/api/v1";
+});
+
+after(async () => {
+  server?.close();
+  await mongoose.disconnect();
+  await memory?.stop();
+});
+
+function call(path: string, token: string | null, method = "GET", body?: unknown) {
+  const headers: Record<string, string> = { Origin: origin, "Content-Type": "application/json" };
+  if (token) headers.Authorization = "Bearer " + token;
+  return fetch(api + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+}
+const lastAudit = (action: string) => audits().findOne({ action }, { sort: { at: -1 } });
+
+const link = { targetUrl: "https://site.example.test/donate", sourceUrl: "https://news.example.test/story", anchorText: "Donate", type: "dofollow", daScore: 40, status: "active", notes: "" };
+
+test("admin SEO tool routes need a login and the seo permission", async () => {
+  const routes: Array<[string, string, unknown?]> = [
+    ["/seo/backlinks", "GET"],
+    ["/seo/backlinks/create", "POST", link],
+    ["/seo/broken-links", "GET"],
+    ["/seo/insights", "GET"],
+    ["/seo/alerts", "GET"],
+    ["/seo/recommendations/site", "POST", {}],
+    ["/seo/keyword-planner", "POST", { seedKeyword: "ganga cleaning" }],
+    ["/seo/update", "POST", { page: "home", metaTitle: "A title" }],
+    ["/seo/fixes?pageKey=home", "GET"],
+    ["/pagespeed?url=https%3A%2F%2Fsite.example.test%2F", "GET"],
+    ["/seo-settings/advanced", "GET"],
+    ["/seo-settings/scripts", "PUT", { ga4MeasurementId: "G-ABCDEF1234" }],
+  ];
+  for (const [path, method, body] of routes) {
+    assert.equal((await call(path, null, method, body)).status, 401, `${method} ${path} without login`);
+    assert.equal((await call(path, viewerToken, method, body)).status, 403, `${method} ${path} without permission`);
+  }
+});
+
+test("backlinks: bad input is refused, a new one is saved, listed with stats, exported and archived (never deleted)", async () => {
+  assert.equal((await call("/seo/backlinks/create", editorToken, "POST", { ...link, targetUrl: "javascript:alert(1)" })).status, 400);
+  assert.equal((await call("/seo/backlinks/create", editorToken, "POST", { ...link, role: "admin" })).status, 400);
+  assert.equal((await call("/seo/backlinks?status=deleted", editorToken)).status, 400);
+
+  const created = await call("/seo/backlinks/create", editorToken, "POST", link);
+  assert.equal(created.status, 201);
+  const { data } = await created.json();
+  assert.equal(data.targetUrl, link.targetUrl);
+  assert.equal((await lastAudit("SEO_BACKLINK_CREATED"))?.entityId, data._id);
+
+  const listed = await (await call("/seo/backlinks?search=news.example&status=active", editorToken)).json();
+  assert.equal(listed.data.items.length, 1);
+  assert.deepEqual(listed.data.stats, { total: 1, active: 1, lost: 0, broken: 0, dofollow: 1, nofollow: 0 });
+  assert.equal(listed.data.meta.totalPages, 1);
+
+  const csv = "Target URL,Source URL,Anchor Text,Type,DA,Status\nhttps://site.example.test/,https://blog.example.test/a,Home,nofollow,20,lost\nnot-a-url,https://x.example.test,,,,\n";
+  const imported = await call("/seo/backlinks/upload-excel", editorToken, "POST", { csv });
+  assert.equal(imported.status, 200);
+  assert.deepEqual((await imported.json()).data, { count: 1, skipped: 1 });
+  assert.equal((await lastAudit("SEO_BACKLINKS_IMPORTED"))?.action, "SEO_BACKLINKS_IMPORTED");
+
+  const exported = await call("/seo/backlinks/export", editorToken);
+  assert.equal(exported.status, 200);
+  assert.match(exported.headers.get("content-type") ?? "", /text\/csv/);
+  assert.match(await exported.text(), /blog\.example\.test/);
+
+  assert.equal((await call("/seo/backlinks/not-an-id", editorToken, "DELETE")).status, 400);
+  const archived = await call("/seo/backlinks/" + data._id, editorToken, "DELETE");
+  assert.equal(archived.status, 200);
+  assert.equal((await lastAudit("SEO_BACKLINK_ARCHIVED"))?.entityId, data._id);
+  const row = await database().collection("ngt_seo_backlinks").findOne({ _id: new ObjectId(data._id) });
+  assert.ok(row?.deletedAt, "the archived backlink is still stored");
+  assert.equal((await call("/seo/backlinks/" + data._id, editorToken, "DELETE")).status, 404);
+  const after = await (await call("/seo/backlinks", editorToken)).json();
+  assert.equal(after.data.stats.total, 1);
+});
+
+test("advanced SEO settings: scripts are refused, tracking IDs are validated, saved, audited and read publicly", async () => {
+  assert.equal((await call("/seo-settings/scripts", editorToken, "PUT", { headerScripts: "<script>alert(1)</script>" })).status, 400);
+  assert.equal((await call("/seo-settings/scripts", editorToken, "PUT", { ga4MeasurementId: "UA-1" })).status, 400);
+  assert.equal((await call("/seo-settings/social-links", editorToken, "PUT", { facebook: "https://evil.example.test/page" })).status, 400);
+
+  const saved = await call("/seo-settings/scripts", editorToken, "PUT", {
+    headerScripts: "",
+    footerScripts: "",
+    ga4MeasurementId: "g-abcdef1234",
+    gtmContainerId: "GTM-ABC1234",
+    googleSearchConsoleVerification: '<meta name="google-site-verification" content="abcDEF_1234567890-xyzXYZ" />',
+    socialLinks: { facebook: "https://www.facebook.com/namogange", instagram: "", twitter: "https://x.com/namogange", youtube: "", linkedin: "" },
+  });
+  assert.equal(saved.status, 200);
+  const view = (await saved.json()).data;
+  assert.equal(view.ga4MeasurementId, "G-ABCDEF1234");
+  assert.equal(view.googleSearchConsoleVerification, "abcDEF_1234567890-xyzXYZ");
+  assert.equal((await lastAudit("SEO_SITE_SETTINGS_UPDATED"))?.entityId, "site");
+
+  const before = await database().collection("ngt_seo_site_settings").findOne({ _id: "site" as never });
+  const publicRead = await fetch(api + "/public/seo-settings");
+  assert.equal(publicRead.status, 200);
+  const body = (await publicRead.json()).data;
+  assert.deepEqual(Object.keys(body).sort(), ["ga4MeasurementId", "googleSearchConsoleVerification", "gtmContainerId", "socialLinks"]);
+  assert.equal(body.gtmContainerId, "GTM-ABC1234");
+  const afterRead = await database().collection("ngt_seo_site_settings").findOne({ _id: "site" as never });
+  assert.deepEqual(afterRead, before, "reading changes nothing");
+});
+
+test("the public SEO settings read is rate limited", async () => {
+  let limited = false;
+  for (let i = 0; i < 125 && !limited; i += 1) limited = (await fetch(api + "/public/seo-settings")).status === 429;
+  assert.ok(limited);
+});
+
+test("dashboard tools answer honestly without an audit, Google or AI keys", async () => {
+  const broken = await (await call("/seo/broken-links", editorToken)).json();
+  assert.deepEqual(broken.data.links, []);
+  const insights = await (await call("/seo/insights", editorToken)).json();
+  assert.equal(insights.data.available, false);
+  const site = await (await call("/seo/recommendations/site", editorToken, "POST", {})).json();
+  assert.equal(site.data.status, "no_data");
+  const page = await (await call("/seo/recommendations/pages/activities/events", editorToken, "POST", { provider: "openai" })).json();
+  assert.equal(page.data.status, "no_data");
+  assert.equal((await call("/seo/keyword-planner", editorToken, "POST", { seedKeyword: "x" })).status, 400);
+  const plan = await (await call("/seo/keyword-planner", editorToken, "POST", { seedKeyword: "ganga cleaning" })).json();
+  assert.equal(plan.data.requiresSetup, true);
+  assert.equal(plan.data.keywords, undefined, "no invented keywords");
+  assert.equal((await call("/pagespeed?url=https%3A%2F%2Fother.example.test%2F", editorToken)).status, 400);
+  assert.equal((await call("/seo/fixes?pageKey=home", editorToken)).status, 200);
+});
+
+test("alerts: unknown ids are refused and acknowledging is audited", async () => {
+  assert.equal((await call("/seo/alerts/bad/acknowledge", editorToken, "POST", {})).status, 400);
+  assert.equal((await call("/seo/alerts/" + new ObjectId().toHexString() + "/acknowledge", editorToken, "POST", {})).status, 404);
+  const id = new ObjectId();
+  await database().collection("ngt_seo_alerts").insertOne({ _id: id, type: "score_drop", severity: "warning", title: "SEO score dropped 6 points", message: "x", acknowledgedAt: null, createdAt: new Date() });
+  const open = await (await call("/seo/alerts", editorToken)).json();
+  assert.equal(open.data.length, 1);
+  assert.equal((await call("/seo/alerts/" + id.toHexString() + "/acknowledge", editorToken, "POST", {})).status, 200);
+  assert.equal((await lastAudit("SEO_ALERT_ACKNOWLEDGED"))?.entityId, id.toHexString());
+  assert.equal((await (await call("/seo/alerts", editorToken)).json()).data.length, 0);
+});
+
+test("the website's 404 report refuses bad input and is rate limited", async () => {
+  const report = (body: unknown) => fetch(api + "/seo/404-report", { method: "POST", headers: { "Content-Type": "application/json", Origin: origin }, body: JSON.stringify(body) });
+  assert.equal((await report({ path: 42 })).status, 400);
+  let limited = false;
+  for (let i = 0; i < 40 && !limited; i += 1) limited = (await report({ path: "/missing-" + i })).status === 429;
+  assert.ok(limited);
+});
+
+test("SEO audit admin routes need a login and the seo permission", async () => {
+  for (const path of ["/seo-audit/overview", "/seo-audit/pending", "/seo-audit/schedule", "/seo-audit/tasks"]) {
+    assert.equal((await call(path, null)).status, 401, path);
+    assert.equal((await call(path, viewerToken)).status, 403, path);
+  }
+  const overview = await (await call("/seo-audit/overview", editorToken)).json();
+  assert.equal(overview.hasData, false);
+  assert.equal((await call("/seo-audit/schedule", editorToken, "POST", { frequency: "hourly" })).status, 400);
+});

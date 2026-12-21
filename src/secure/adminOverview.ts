@@ -3,16 +3,20 @@ import { z } from "zod";
 import type { createAuth, Permission } from "./auth.ts";
 import { parse } from "./http.ts";
 import { database, live } from "./store.ts";
+import type { Config } from "./env.ts";
+import { buildDashboardOverview, DASHBOARD_RANGES } from "./seo/dashboard.ts";
 
-const ranges = { "1h": 3_600_000, "24h": 86_400_000, "7d": 7 * 86_400_000, "30d": 30 * 86_400_000, "90d": 90 * 86_400_000 };
+const ranges = { "1h": 3_600_000, "24h": 86_400_000, "7d": 7 * 86_400_000, "28d": 28 * 86_400_000, "30d": 30 * 86_400_000, "90d": 90 * 86_400_000 };
 const empty = z.strictObject({});
 
-export function createAdminOverview(auth: ReturnType<typeof createAuth>) {
+export function createAdminOverview(auth: ReturnType<typeof createAuth>, config: Config) {
   const router = Router();
   router.get("/dashboard/overview", auth.authenticate, async (req, res) => {
-    const { range } = parse(z.strictObject({ range: z.enum(["1h", "24h", "7d", "30d", "90d"]).default("7d") }), req.query);
+    const { range } = parse(z.strictObject({ range: z.enum(DASHBOARD_RANGES).default("7d") }), req.query);
     const permissions = res.locals.permissions as Permission[];
-    const since = new Date(Date.now() - ranges[range]);
+    const since = range === "this_month" ? new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1))
+      : range === "prev_month" ? new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 1, 1))
+      : new Date(Date.now() - ranges[range]);
     const db = database();
     const metrics = await Promise.all([
       permissions.includes("contact.read") ? db.collection("agritechenquiries").countDocuments({ ...live, createdAt: { $gte: since } }) : null,
@@ -21,7 +25,9 @@ export function createAdminOverview(auth: ReturnType<typeof createAuth>) {
       permissions.includes("content.read") ? db.collection("blogs").countDocuments(live) : null,
       permissions.includes("content.read") ? db.collection("faqs").countDocuments(live) : null,
     ]);
-    res.json({ agritech: metrics[0], contact: metrics[1], volunteer: metrics[2], blogs: metrics[3], faqs: metrics[4] });
+    // The live dashboard (GA4, Search Console, PageSpeed, index coverage, site status) plus the original counters
+    const overview = await buildDashboardOverview(config, range, permissions);
+    res.json({ ...overview, agritech: metrics[0], contact: metrics[1], volunteer: metrics[2], blogs: metrics[3], faqs: metrics[4] });
   });
 
   router.get("/reports/admin/overview", ...auth.requirePermission("donation.read"), async (req, res) => {
