@@ -385,9 +385,10 @@ export function createWhatsAppTemplates(config: Config, auth: ReturnType<typeof 
     const before = await whatsAppTemplatesCollection().findOne({ _id: new ObjectId(id), ...whatsAppTemplatesLive });
     if (!before) throw new HttpError(404, "WhatsApp template not found");
 
+    const duplicateName = input.name ?? `${before.name} (Copy)`;
     const doc: WhatsAppTemplateDoc = {
       _id: new ObjectId(),
-      name: input.name ?? `${before.name} (Copy)`,
+      name: duplicateName,
       internalDescription: before.internalDescription,
       service: before.service,
       language: before.language,
@@ -414,13 +415,13 @@ export function createWhatsAppTemplates(config: Config, auth: ReturnType<typeof 
           at: now,
           by: actor,
           snapshot: {
-            name: doc.name,
-            service: doc.service,
-            language: doc.language,
-            category: doc.category,
-            components: doc.components,
-            exampleValues: doc.exampleValues,
-            variableMapping: doc.variableMapping,
+            name: duplicateName,
+            service: before.service,
+            language: before.language,
+            category: before.category,
+            components: before.components,
+            exampleValues: before.exampleValues,
+            variableMapping: before.variableMapping,
           },
         },
       ],
