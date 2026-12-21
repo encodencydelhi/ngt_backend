@@ -175,6 +175,7 @@ import AboutPage from "../../models/about_us/aboutPageModel.js";
 import { SITE_PAGE_DEFAULTS } from "../../models/site_pages/sitePageDefaults.js";
 import cloudinary from "../../config/cloudinary.js";
 import { audit } from "../../secure/store.ts";
+import { imageAlts, internalLinks } from "../../secure/seo/store.ts";
 import { validateCloudinaryUrl, validateImageBuffer } from "../../secure/imageValidation.ts";
 import { AROGYA_SANGOSHTHI_PAGE_DEFAULT } from "../../models/site_pages/sitePageDefaultsArogyaSangoshthi.js";
 import { AROGYA_FILM_FESTIVAL_PAGE_DEFAULT } from "../../models/site_pages/sitePageDefaultsArogyaFilmFestival.js";
@@ -366,10 +367,28 @@ export const getSeoByPath = async (req, res, next) => {
       deletedAt: null,
     });
 
+    // Only publish approved fields on the exact source page. Never expose staff or audit data.
+    const [alts, links] = editor ? [[], []] : await Promise.all([
+      imageAlts().find({ route: rawPath, alt: { $ne: "" } }, { projection: { alt: 1 } }).limit(250).toArray(),
+      internalLinks().find({ fromPath: rawPath, status: "applied" }, {
+        projection: { _id: 0, toPath: 1, anchorText: 1 },
+      }).sort({ appliedAt: -1 }).limit(50).toArray(),
+    ]);
+    const approved = links.filter(({ toPath, anchorText }) =>
+      typeof toPath === "string" && /^\/(?!\/)[\p{L}\p{N}_/-]*$/u.test(toPath) &&
+      toPath !== rawPath && typeof anchorText === "string" && anchorText.trim());
+    const overrides = {
+      ...(alts.length ? { imageAlts: alts.map(({ _id, alt }) => ({ src: _id, alt })) } : {}),
+      ...(approved.length ? { internalLinks: approved } : {}),
+    };
+
     if (seo) {
       return res.json({
         success: true,
-        data: editor ? seo : Object.fromEntries(Object.entries(seo.toObject()).filter(([key]) => !["created_by", "updated_by", "deletedBy", "deletedAt", "__v"].includes(key))),
+        data: editor ? seo : {
+          ...Object.fromEntries(Object.entries(seo.toObject()).filter(([key]) => !["created_by", "updated_by", "deletedBy", "deletedAt", "__v"].includes(key))),
+          ...overrides,
+        },
       });
     }
 
@@ -387,6 +406,8 @@ export const getSeoByPath = async (req, res, next) => {
       return res.json({
         success: true,
         data: {
+          ...overrides,
+          ...(storedSeo.h1Tag ? { headingOverride: storedSeo.h1Tag } : {}),
           page_name: sitePage?.title || defaultEntry?.title || rawPath,
           page_path: rawPath,
           metaTitle: fallbackSeo.metaTitle || "",
@@ -407,6 +428,7 @@ export const getSeoByPath = async (req, res, next) => {
       });
     }
 
+    if (alts.length || approved.length) return res.json({ success: true, data: { page_path: rawPath, ...overrides } });
     return res.status(404).json({
       success: false,
       message: "SEO not found for this path",

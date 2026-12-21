@@ -1,0 +1,330 @@
+{
+  "sections": {
+    "hero": {
+      "eyebrow": "Health & Holistic Wellness / Namo Gange Trust",
+      "heading": "Vaidhyashala Clinic",
+      "description": "An associated Ayurveda and Panchakarma clinic committed to serving society. Families facing financial hardship can request free treatment, while patients who can afford care contribute towards the cost of running the clinic.",
+      "image": "/missions/vaidhyashala-clinic/hero.webp",
+      "imageAlt": "Concept artwork – Doctor consulting patients",
+      "button1Action": "appointment",
+      "button1Label": "Request Appointment",
+      "button2Action": "free",
+      "button2Label": "Request Free Treatment",
+      "button3Action": "enquiry",
+      "button3Label": "Enquire",
+      "subtitle": "Ayurveda with compassion. Care within reach.",
+      "logoImage": "/missions/vaidhyashala-clinic/logo.webp",
+      "highlights": "Ayurveda & Panchakarma\nFree care for eligible families\nNo Profit–No Loss"
+    },
+    "quick": {
+      "items": [
+        {
+          "title": "Request a consultation",
+          "description": "For patients seeking an appointment",
+          "button1Action": "appointment"
+        },
+        {
+          "title": "Need free treatment?",
+          "description": "Confidential assistance request",
+          "button1Action": "free"
+        },
+        {
+          "title": "Speak to the clinic",
+          "description": "Services and general information",
+          "button1Action": "enquiry"
+        }
+      ]
+    },
+    "about": {
+      "eyebrow": "About Vaidhyashala Clinic",
+      "heading": "Healthcare with a purpose beyond profit",
+      "description": "Vaidhyashala Clinic is associated with Namo Gange Trust’s Health & Holistic Wellness mission. Its purpose is to bring Ayurveda and Panchakarma care closer to people who may otherwise struggle to afford it.",
+      "image": "/missions/vaidhyashala-clinic/about.webp",
+      "imageAlt": "Concept artwork – Ayurveda clinician listening to a family in a consultation setting",
+      "secondDescription": "The clinic follows a No Profit–No Loss approach: patients who can pay contribute towards sustainable operations, while eligible families in financial hardship receive free treatment. Both groups deserve the same respect, attention and clinical consideration.",
+      "button1Action": "appointment",
+      "button1Label": "Request Appointment",
+      "button2Action": "free",
+      "button2Label": "Request Free Treatment"
+    },
+    "services": {
+      "eyebrow": "Ayurveda & Panchakarma",
+      "heading": "Care shaped around the individual",
+      "description": "Start with an Ayurveda consultation. The practitioner assesses your needs and discusses appropriate options before a course of care is agreed.",
+      "image": "/missions/vaidhyashala-clinic/services.webp",
+      "imageAlt": "Concept artwork – Clinician consulting an adult patient",
+      "button1Action": "appointment",
+      "button1Label": "Request a Consultation",
+      "items": [
+        {
+          "title": "Ayurveda Consultation",
+          "description": "Discuss your health concerns, history and objectives with the practitioner."
+        },
+        {
+          "title": "Panchakarma Services",
+          "description": "Explore Ayurveda-based therapies when assessed as suitable for you."
+        },
+        {
+          "title": "Personalised Care Planning",
+          "description": "Understand the proposed care approach, choices and necessary follow-up."
+        },
+        {
+          "title": "Wellness Guidance",
+          "description": "Discuss everyday routines and general wellbeing with the practitioner."
+        }
+      ]
+    },
+    "panchakarma": {
+      "eyebrow": "Panchakarma",
+      "heading": "A considered approach to traditional therapies",
+      "description": "Panchakarma services form part of the clinic’s Ayurveda care offering. A practitioner first assesses individual suitability and explains the proposed approach. The consultation gives you time to ask what a session would involve, discuss your concerns and understand the options before deciding how to proceed.",
+      "image": "/missions/vaidhyashala-clinic/panchakarma.webp",
+      "imageAlt": "Concept artwork – Clean Ayurveda therapy room with a wooden treatment table",
+      "secondDescription": "Before your visit, ask the clinic team what to bring and how much time to set aside. The type and duration of care, and any applicable charges, depend on the assessment and the services available. You can also ask how to arrange follow-up. Treatment options are discussed with the practitioner at your consultation.",
+      "button1Action": "appointment",
+      "button1Label": "Enquire about Panchakarma"
+    },
+    "freeTreatment": {
+      "eyebrow": "Care for families in need",
+      "heading": "Making care accessible to families in need",
+      "description": "Economically weaker families can request free Ayurveda-based care. The clinic reviews each request respectfully, considering family circumstances and clinical suitability.",
+      "image": "/missions/vaidhyashala-clinic/free-treatment.webp",
+      "imageAlt": "Concept artwork – Clinic receptionist welcoming an older couple",
+      "button1Action": "free",
+      "button1Label": "Request Free Treatment",
+      "button2Action": "enquiry",
+      "button2Label": "Talk to the Team",
+      "items": [
+        {
+          "title": "Request Assistance",
+          "description": "Share basic contact information and ask the team about free care."
+        },
+        {
+          "title": "Confidential Review",
+          "description": "The clinic reviews the family’s circumstances and clinical requirements."
+        },
+        {
+          "title": "Eligible Free Care",
+          "description": "Eligible patients receive the agreed free care, subject to available services."
+        },
+        {
+          "title": "Equal Dignity",
+          "description": "Every patient deserves the same respect and attention."
+        }
+      ]
+    },
+    "sustainability": {
+      "eyebrow": "No Profit–No Loss model",
+      "heading": "Those who can pay help keep care available",
+      "description": "Vaidhyashala Clinic operates on a No Profit–No Loss basis, not for commercial profit. Charges from patients who can afford services help meet the costs of operating the clinic.",
+      "image": "/missions/vaidhyashala-clinic/sustainability.webp",
+      "imageAlt": "Concept artwork – Clinic staff arranging clean linen and essential supplies",
+      "note": "The clinic explains applicable charges before any paid service is agreed.",
+      "button1Action": "appointment",
+      "button1Label": "Request Appointment",
+      "items": [
+        {
+          "title": "Clinical Team",
+          "description": "Help meet the cost of practitioners and support staff."
+        },
+        {
+          "title": "Therapy & Supplies",
+          "description": "Help maintain essential consumables and care resources."
+        },
+        {
+          "title": "Clinic Operations",
+          "description": "Help cover premises, equipment upkeep and daily administration."
+        },
+        {
+          "title": "Community Access",
+          "description": "A sustainable clinic can continue offering eligible free treatment to families in need."
+        }
+      ]
+    },
+    "pathways": {
+      "eyebrow": "Two care pathways",
+      "heading": "One clinic. One standard of dignity.",
+      "description": "Choose the request that best fits your circumstances. Both pathways begin with the clinic team reviewing your request; neither confirms treatment automatically.",
+      "image": "/missions/vaidhyashala-clinic/pathways.webp",
+      "imageAlt": "Concept artwork – A family speaking with clinic staff",
+      "items": [
+        {
+          "title": "Regular Care",
+          "description": "For patients able to pay: request a consultation; ask about available appointments and applicable charges.",
+          "button1Action": "appointment",
+          "button1Label": "Request Appointment"
+        },
+        {
+          "title": "Free Treatment",
+          "description": "For economically weaker families: request assistance and discuss eligibility confidentially.",
+          "button1Action": "free",
+          "button1Label": "Request Free Treatment"
+        },
+        {
+          "title": "Not Sure Which Path?",
+          "description": "Ask the clinic team which request is most appropriate for your situation.",
+          "button1Action": "enquiry",
+          "button1Label": "Send Enquiry"
+        }
+      ]
+    },
+    "journey": {
+      "eyebrow": "Your care journey",
+      "heading": "From first enquiry to a considered care plan",
+      "description": "Every request is reviewed before a visit or course of treatment is confirmed.",
+      "image": "/missions/vaidhyashala-clinic/journey.webp",
+      "imageAlt": "Concept artwork – Clinic team coordinating an appointment schedule",
+      "button1Action": "appointment",
+      "button1Label": "Start Your Request",
+      "items": [
+        {
+          "title": "1. Submit a Request",
+          "description": "Choose the regular appointment or free-treatment request and share contact details."
+        },
+        {
+          "title": "2. Clinic Review",
+          "description": "The team contacts you to discuss availability, eligibility where relevant and next steps."
+        },
+        {
+          "title": "3. Clinical Consultation",
+          "description": "A practitioner assesses the patient and discusses appropriate care options."
+        },
+        {
+          "title": "4. Agreed Care & Follow-up",
+          "description": "The clinic explains the agreed care, any applicable charges and review arrangements."
+        }
+      ]
+    },
+    "quality": {
+      "eyebrow": "Care with responsibility",
+      "heading": "Respect, privacy and informed decisions",
+      "description": "The clinic’s patient experience should be guided by clear communication, responsible care and dignity for every individual.",
+      "image": "/missions/vaidhyashala-clinic/quality.webp",
+      "imageAlt": "Concept artwork – Calm, tidy consultation room with desk and seating",
+      "secondDescription": "Patients should be informed about the proposed services and what to expect. Medical histories and treatment decisions belong in the clinical consultation, not a public website form. The clinic team should explain when further evaluation or referral is appropriate.",
+      "button1Action": "enquiry",
+      "button1Label": "Ask the Clinic"
+    },
+    "ourMission": {
+      "eyebrow": "A Namo Gange Trust association",
+      "heading": "Serving society through sustainable wellness care",
+      "description": "Through Vaidhyashala Clinic, the Trust’s wellness mission aims to make care accessible while encouraging a financially sustainable model.",
+      "image": "/missions/vaidhyashala-clinic/our-mission.webp",
+      "imageAlt": "Concept artwork – Ayurvedic ingredients prepared in a clean clinic workspace",
+      "secondDescription": "The focus is on service to society, equitable access and continuity of care. A patient who can contribute supports the clinic’s running costs; an eligible family in need can seek free treatment without embarrassment.",
+      "button1Action": "free",
+      "button1Label": "Request Free Treatment",
+      "button2Action": "enquiry",
+      "button2Label": "Learn More"
+    },
+    "supportClinic": {
+      "eyebrow": "Support the clinic",
+      "heading": "Help keep compassionate care within reach",
+      "description": "Support the clinic’s mission of providing free treatment to eligible families in financial hardship. Any contribution supports the designated clinic programme, subject to the Trust’s approved use and payment process.",
+      "image": "/missions/vaidhyashala-clinic/support-clinic.webp",
+      "imageAlt": "Concept artwork – Families welcomed with dignity at a clinic",
+      "secondDescription": "Contributions are voluntary and separate from patient fees. Your support helps sustain the clinic’s operations and free-care mission. A donation does not guarantee or purchase treatment for any individual.",
+      "button1Action": "donate",
+      "button1Label": "Support the Clinic",
+      "button2Action": "enquiry",
+      "button2Label": "Donation Enquiry"
+    },
+    "contactClinic": {
+      "eyebrow": "Appointments & information",
+      "heading": "Let us help you take the next step",
+      "description": "Use the relevant request for consultation, free care or general information. The clinic team will confirm clinic location, available timings and your next steps.",
+      "image": "/missions/vaidhyashala-clinic/contact-clinic.webp",
+      "imageAlt": "Concept artwork – Doctor talking to a family in the clinic",
+      "items": [
+        {
+          "title": "Regular Consultation",
+          "description": "Request an appointment for Ayurveda or Panchakarma guidance.",
+          "button1Action": "appointment",
+          "button1Label": "Request Appointment"
+        },
+        {
+          "title": "Financial Assistance",
+          "description": "Request a confidential review for free care.",
+          "button1Action": "free",
+          "button1Label": "Request Free Treatment"
+        },
+        {
+          "title": "General Enquiry",
+          "description": "Ask about clinic locations, availability, services and charges.",
+          "button1Action": "enquiry",
+          "button1Label": "Send Enquiry"
+        }
+      ]
+    },
+    "faqs": {
+      "eyebrow": "Frequently Asked Questions",
+      "heading": "Your questions, answered.",
+      "description": "Find information about appointments, free treatment, Ayurveda, Panchakarma and the clinic's social-care model.",
+      "image": "/missions/vaidhyashala-clinic/faqs.webp",
+      "imageAlt": "Concept artwork – Clinician listening to patients",
+      "button1Action": "enquiry",
+      "button1Label": "Ask the Clinic",
+      "button2Action": "free",
+      "button2Label": "Request Free Treatment",
+      "items": [
+        {
+          "title": "Is treatment free for everyone?",
+          "description": "Free treatment is intended for eligible families facing financial hardship. Patients who can pay are charged towards clinic running costs. The clinic team reviews requests and explains the applicable pathway."
+        },
+        {
+          "title": "What services does the clinic offer?",
+          "description": "Ayurveda consultations and Panchakarma services, with wellness guidance and care planning when appropriate to the individual. Confirm specific services with the clinic."
+        },
+        {
+          "title": "How do I ask for free treatment?",
+          "description": "Use Request Free Treatment. The team will contact you privately to review your circumstances, availability and next steps."
+        },
+        {
+          "title": "Does submitting an appointment request confirm my visit?",
+          "description": "No. The clinic team confirms available dates and timings after reviewing the request."
+        },
+        {
+          "title": "Are Panchakarma therapies suitable for everyone?",
+          "description": "A practitioner must assess individual suitability and explain the proposed approach before any therapy is agreed."
+        },
+        {
+          "title": "Why do some patients pay?",
+          "description": "The No Profit–No Loss approach uses applicable patient charges to help meet the costs of running the clinic."
+        },
+        {
+          "title": "Can I see the exact charges here?",
+          "description": "The clinic explains the applicable charges before agreed paid care. Ask the clinic team for current details."
+        },
+        {
+          "title": "Can I make a voluntary contribution?",
+          "description": "Use Support the Clinic to view the donation flow. Donations are separate from treatment charges and subject to the Trust’s approved payment arrangements."
+        },
+        {
+          "title": "Can I use this page for an emergency?",
+          "description": "No. This is a non-emergency enquiry and appointment page. For urgent medical emergencies, contact local emergency services or seek immediate medical care."
+        }
+      ]
+    },
+    "join": {
+      "eyebrow": "Take the next step",
+      "heading": "Compassionate care, closer to you.",
+      "description": "Request a consultation, seek assistance for an eligible family or ask the clinic team for guidance.",
+      "image": "/missions/vaidhyashala-clinic/join.webp",
+      "imageAlt": "Concept artwork – Clinic staff greeting patients",
+      "button1Action": "appointment",
+      "button1Label": "Request Appointment",
+      "button2Action": "free",
+      "button2Label": "Request Free Treatment",
+      "button3Action": "enquiry",
+      "button3Label": "Enquire"
+    }
+  },
+  "seo": {
+    "metaTitle": "Vaidhyashala Clinic | Ayurveda & Panchakarma | Namo Gange Trust",
+    "metaDescription": "Request an Ayurveda or Panchakarma consultation, ask about free treatment for eligible families, or contact Vaidhyashala Clinic through Namo Gange Trust.",
+    "ogImage": "/missions/vaidhyashala-clinic/hero.webp",
+    "canonicalUrl": "https://namogange.org/activities/missions/vaidhyashala-clinic",
+    "robotsIndex": true,
+    "robotsFollow": true
+  }
+}

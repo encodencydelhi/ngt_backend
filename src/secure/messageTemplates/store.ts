@@ -25,7 +25,7 @@ export function clearMessageTemplateCache(key?: string) {
 }
 
 export async function resolveMessageTemplateOverride(key: string): Promise<TemplateOverride | null> {
-  const cached = overrideCache.get(key);
+  const cached = key.startsWith("wa.am.") ? undefined : overrideCache.get(key);
   if (cached && cached.expiresAt > Date.now()) {
     return cached.value;
   }
@@ -42,7 +42,7 @@ export async function resolveMessageTemplateOverride(key: string): Promise<Templ
           headerImage: doc.headerImage,
           body: doc.body,
           opusBody: doc.opusBody,
-          approvalStatus: doc.approvalStatus ?? "approved",
+          approvalStatus: doc.approvalStatus ?? (key.startsWith("wa.am.") ? "pending" : "approved"),
           purpose: doc.purpose ?? (doc.category === "MARKETING" ? "marketing" : "transactional"),
         }
       : null;
@@ -84,6 +84,8 @@ const services: Record<string, string> = {
   ihex: "/event/indo-himalayan-expo",
   phwe: "/event/punjab-health-wellness-expo",
   icoa: "/activities/missions/icoa",
+  ajo: "/activities/missions/acharyaji-online",
+  vcl: "/activities/missions/vaidhyashala-clinic",
 };
 const aliases: Record<string, string> = { ag: "aviral-ganga", ntf: "ngt-farms", as: "ann-sewa", ayushProvider: "ayush" };
 export const serviceCode = (prefix: string) => aliases[prefix] ?? prefix;

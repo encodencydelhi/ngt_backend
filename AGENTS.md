@@ -223,7 +223,8 @@ export function createNotes(_config: Config, auth: ReturnType<typeof createAuth>
 ## Email and WhatsApp template contract
 
 - Every operational email or WhatsApp message added or changed for a page, form, event, campaign, or workflow must have a corresponding entry in the admin catalog at `/message-templates`, integrated across backend, admin, and (when relevant) frontend in the same feature. Live copy must not be stranded in feature code. Add the trigger, audience, validated variables, preview, and explicit delivery behavior.
-- All HTML email goes through `sendLetter` and the shared branded renderer (`emailLayout.ts`, `messageTemplates/render.ts`). New email templates must follow the responsive visual structure of existing event emails and provide a text alternative. Do not bypass the shared renderer with hand-built HTML in a route.
+- For any new page/mission/event, add its copy in `src/secure/*MessageCopy.json` (and register it in `MESSAGE_COPY_SOURCES` / `REGISTRATION_SERVICES` in `src/secure/messageTemplates.ts` when a custom `servicePath`, `serviceLabel`, or `prefix` is needed) so it is automatically listed on `/message-templates`. Every Email and WhatsApp entry must carry `servicePath` and `serviceLabel`, and its `name` and `trigger` must include the page/service name (even when a custom `label` is set in JSON) so it is always identifiable and searchable in both channels.
+- All HTML email goes through `sendLetter` and the shared branded renderer (`emailLayout.ts`, `messageTemplates/render.ts`) and uses the standard `/message-templates` email editor/preview UI. New email templates must follow the responsive visual structure of existing event emails and provide a text alternative. Do not bypass the shared renderer with hand-built HTML in a route.
 - New WhatsApp templates and material copy/provider changes start with app approval status `Pending`. Only a Superadmin may approve; enforce role/permission in the backend, record reviewer and timestamp, and audit the transition. Provider-side `APPROVED` (Meta/Media360) is a separate requirement and never substitutes for app Superadmin approval.
 - Enforce approval in the central server-side delivery boundary used by every automatic, manual, scheduled, and test-send path. Pending/rejected templates fail closed and must never fall back to hard-coded copy or another provider. For an edited approved template, either preserve an immutable approved revision as the live version while the new revision is pending, or block sends until approval; never send unreviewed edits. A UI status check alone is insufficient.
 - Every enabled sender must resolve to an editable catalog entry; prevent orphan live sends and stale/mismatched trigger, audience, or variable mappings. Do not allow an admin to create an unreviewed WhatsApp template that can be sent immediately.
@@ -303,6 +304,32 @@ Copy [NGT-SEO-ROUTES.csv](./NGT-SEO-ROUTES.csv) for each release. The initial 50
 Complete sections 1–7 and the PR evidence item in section 8 before approval. Track deployment and follow-up items separately until verified. These instructions do not authorize deployment, production edits or external submissions.
 
 **Release rule** — Complete every applicable pre-release check. A screenshot of a saved admin form alone cannot close a task. Attach evidence from the API and the actual page. An unchecked item, missing evidence or failed test blocks sign-off for the affected release. Mark N/A only with a reason and reviewer approval. Assign an owner and due date for production checks before deployment.
+
+### NGT frontend SEO follow-up from the 2026-12-21 local audit
+
+The 56 route templates included 40 fixed public pages, 6 public dynamic templates, 9 noindex routes and 1 permanent redirect. All 46 public templates used metadata helpers. All 40 fixed public pages returned a title, description, self-canonical path, Open Graph and Twitter tags. The three tests in `tests/seo.test.mjs` passed with mocked data.
+
+The configured local API on port 8000 refused connections. The HTML and sitemap counts below describe local fallback behavior. Production coverage and saved admin values remain unverified.
+
+#### Responsibilities across the three repositories
+
+- [ ] **ngt_admin** — Verify that saving, clearing and reopening SEO fields preserves the intended values, including explicit false values for index and follow. Compare the saved values with the public API.
+- [ ] **ngt_backend** — Verify the public SEO response, published slug list and sitemap entries against the CMS. Check that missing records, unpublished content and API failures are handled distinctly without exposing private content.
+- [ ] **ngt_frontend** — Complete the page checks below and compare the initial HTML and sitemap with the verified API responses. All application paths and test commands below are relative to this repository.
+
+#### Confirmed frontend work
+
+- [ ] Add one descriptive, visible H1 to `/activities/events`. The other 39 fixed public pages each returned one H1.
+- [ ] Correct the five links returning 404 from `app/activities/events/page.tsx`. The broken paths were `/events/anna-sewa`, `/events/ayush-mitra`, `/events/indo-himalayan-expo`, `/events/ngt-farms` and `/events/rangshala`. Map each item to its actual event or mission page and verify the destination returns 200 with matching content.
+- [ ] Add `/activities/missions/bachchon-ki-rangshala` and `/initiatives/icoa` to `NGT-SEO-ROUTES.csv`. Record the latter as a 308 redirect to `/activities/missions/icoa` and exclude the redirect source from the sitemap.
+
+#### Recheck with the configured API available
+
+- [ ] Verify saved SEO fields against the public API and initial HTML using section 2. Expand all six dynamic templates into published URLs. Include the 17 donation URLs, five objective URLs and one dynamic event URL sampled locally.
+- [ ] Test a valid and a missing slug under `/communication/blog/`, `/gallery/photos/`, `/initiatives/` and `/objectives/`. Missing slugs returned initial HTTP 200 locally. Resolve confirmed missing records server-side with a 404 before streaming. Handle API outages separately. Verify valid pages render meaningful initial content and one H1, especially the five objective pages that lacked an initial H1 locally.
+- [ ] Reconcile `app/sitemap.ts` with published, indexable, canonical URLs. The local sitemap contained 16 of 40 fixed public pages plus five objectives. Check the 24 CMS-managed paths skipped when page data was unavailable. Preserve exclusions for drafts, private pages, noindex pages, redirects and alternate URLs.
+- [ ] Audit JSON-LD in rendered HTML. Only 5 of 40 fixed public pages emitted it locally. Check CMS markup first, then add missing sitewide Organization and WebSite data in `app/layout.tsx` and appropriate page-specific schema where supported by visible content. Avoid duplicate entities and validate the output.
+- [ ] Rerun `node --test tests/seo.test.mjs` and repeat the HTML and sitemap checks. Record results separately for API-backed pages and fallback behavior. Follow section 8 for production verification.
 
 ### 1. Establish scope
 

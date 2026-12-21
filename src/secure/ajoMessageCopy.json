@@ -1,0 +1,106 @@
+{
+  "AJO-BKG": {
+    "visitorEmailSubject": "Religious service booking request received | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nThank you for contacting AcharyaJiOnline.com, an initiative of Namo Gange Trust.\n\nReference: {{reference}}\nService category: {{service}}\n\nWe will help connect you with a suitable available provider. The provider will discuss the service, quotation and arrangements with you directly.\n\nThis acknowledgement confirms receipt only. It does not confirm a booking, payment or service outcome.\n\nWarm regards,\nNamo Gange Trust\nAcharyaJiOnline.com",
+    "visitorWhatsApp": "Dear {{name}},\n\nThank you for contacting AcharyaJiOnline.com.\n\nReference: {{reference}}\nService category: {{service}}\n\nWe will help connect you with a suitable available provider. The provider will discuss the service, quotation and arrangements with you directly.\n\nNamo Gange Trust\nAcharyaJiOnline.com",
+    "staffEmailSubject": "New AcharyaJiOnline.com Book a Religious Service | {{reference}}",
+    "staffEmail": "A new AcharyaJiOnline.com submission has been received.\n\nReference: {{reference}}\nForm: Book a Religious Service\nContact: {{name}}\nCity: {{city}}\nService category: {{service}}\n\nReview and update the secure record: {{staff_link}}\n\nReview the requirement, match a suitable available provider and share the approved contact. The provider quotes directly; do not confirm a booking before mutual agreement.\n\nAcharyaJiOnline.com",
+    "staffWhatsApp": "New AcharyaJiOnline.com submission\nForm: Book a Religious Service\nReference: {{reference}}\nSecure record: {{staff_link}}"
+  },
+  "AJO-PUJ": {
+    "visitorEmailSubject": "Puja, path or havan request received | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nThank you for contacting AcharyaJiOnline.com, an initiative of Namo Gange Trust.\n\nReference: {{reference}}\nPuja or ritual type: {{service}}\n\nA suitable available pandit can discuss the ritual, samagri, duration and quotation with you directly.\n\nThis acknowledgement confirms receipt only. It does not confirm a booking, payment or service outcome.\n\nWarm regards,\nNamo Gange Trust\nAcharyaJiOnline.com",
+    "visitorWhatsApp": "Dear {{name}},\n\nThank you for contacting AcharyaJiOnline.com.\n\nReference: {{reference}}\nPuja or ritual type: {{service}}\n\nA suitable available pandit can discuss the ritual, samagri, duration and quotation with you directly.\n\nNamo Gange Trust\nAcharyaJiOnline.com",
+    "staffEmailSubject": "New AcharyaJiOnline.com Book Puja, Path or Havan | {{reference}}",
+    "staffEmail": "A new AcharyaJiOnline.com submission has been received.\n\nReference: {{reference}}\nForm: Book Puja, Path or Havan\nContact: {{name}}\nCity: {{city}}\nPuja or ritual type: {{service}}\n\nReview and update the secure record: {{staff_link}}\n\nMatch a suitable pandit for the puja type, language and city. The provider quotes directly; confirm only after mutual agreement.\n\nAcharyaJiOnline.com",
+    "staffWhatsApp": "New AcharyaJiOnline.com submission\nForm: Book Puja, Path or Havan\nReference: {{reference}}\nSecure record: {{staff_link}}"
+  },
+  "AJO-RIT": {
+    "visitorEmailSubject": "Sanskar or karmakand request received | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nThank you for contacting AcharyaJiOnline.com, an initiative of Namo Gange Trust.\n\nReference: {{reference}}\nSanskar / ritual type: {{service}}\n\nWe will review the requirements and facilitate a suitable provider connection, subject to availability. This is a religious-service enquiry, not emergency or funeral logistics.\n\nThis acknowledgement confirms receipt only. It does not confirm a booking, payment or service outcome.\n\nWarm regards,\nNamo Gange Trust\nAcharyaJiOnline.com",
+    "visitorWhatsApp": "Dear {{name}},\n\nThank you for contacting AcharyaJiOnline.com.\n\nReference: {{reference}}\nSanskar / ritual type: {{service}}\n\nWe will review the requirements and facilitate a suitable provider connection, subject to availability. This is a religious-service enquiry, not emergency or funeral logistics.\n\nNamo Gange Trust\nAcharyaJiOnline.com",
+    "staffEmailSubject": "New AcharyaJiOnline.com Book Sanskar or Karmakand | {{reference}}",
+    "staffEmail": "A new AcharyaJiOnline.com submission has been received.\n\nReference: {{reference}}\nForm: Book Sanskar or Karmakand\nContact: {{name}}\nCity: {{city}}\nSanskar / ritual type: {{service}}\n\nReview and update the secure record: {{staff_link}}\n\nReview the ritual and family tradition, match a suitable purohit subject to availability. Religious rites only; no emergency or funeral logistics.\n\nAcharyaJiOnline.com",
+    "staffWhatsApp": "New AcharyaJiOnline.com submission\nForm: Book Sanskar or Karmakand\nReference: {{reference}}\nSecure record: {{staff_link}}"
+  },
+  "AJO-KAT": {
+    "visitorEmailSubject": "Katha, satsang or pravachan request received | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nThank you for contacting AcharyaJiOnline.com, an initiative of Namo Gange Trust.\n\nReference: {{reference}}\nProgramme type: {{service}}\n\nA suitable available provider can discuss the programme scope, quotation and arrangements with you directly.\n\nThis acknowledgement confirms receipt only. It does not confirm a booking, payment or service outcome.\n\nWarm regards,\nNamo Gange Trust\nAcharyaJiOnline.com",
+    "visitorWhatsApp": "Dear {{name}},\n\nThank you for contacting AcharyaJiOnline.com.\n\nReference: {{reference}}\nProgramme type: {{service}}\n\nA suitable available provider can discuss the programme scope, quotation and arrangements with you directly.\n\nNamo Gange Trust\nAcharyaJiOnline.com",
+    "staffEmailSubject": "New AcharyaJiOnline.com Book Katha, Satsang or Pravachan | {{reference}}",
+    "staffEmail": "A new AcharyaJiOnline.com submission has been received.\n\nReference: {{reference}}\nForm: Book Katha, Satsang or Pravachan\nContact: {{name}}\nCity: {{city}}\nProgramme type: {{service}}\n\nReview and update the secure record: {{staff_link}}\n\nMatch a suitable kathavachak or programme provider for the theme, language and venue. Provider-led quotation; confirm only after mutual agreement.\n\nAcharyaJiOnline.com",
+    "staffWhatsApp": "New AcharyaJiOnline.com submission\nForm: Book Katha, Satsang or Pravachan\nReference: {{reference}}\nSecure record: {{staff_link}}"
+  },
+  "AJO-JYO": {
+    "visitorEmailSubject": "Jyotish or kundli consultation request received | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nThank you for contacting AcharyaJiOnline.com, an initiative of Namo Gange Trust.\n\nReference: {{reference}}\nConsultation type: {{service}}\n\nWe will help identify a suitable available practitioner, who will quote their charges directly. Jyotish is a belief-based consultation and no outcome is guaranteed. Share birth details privately only if the practitioner needs them.\n\nThis acknowledgement confirms receipt only. It does not confirm a booking, payment or service outcome.\n\nWarm regards,\nNamo Gange Trust\nAcharyaJiOnline.com",
+    "visitorWhatsApp": "Dear {{name}},\n\nThank you for contacting AcharyaJiOnline.com.\n\nReference: {{reference}}\nConsultation type: {{service}}\n\nWe will help identify a suitable available practitioner, who will quote their charges directly. Jyotish is a belief-based consultation and no outcome is guaranteed. Share birth details privately only if the practitioner needs them.\n\nNamo Gange Trust\nAcharyaJiOnline.com",
+    "staffEmailSubject": "New AcharyaJiOnline.com Book Jyotish or Kundli Consultation | {{reference}}",
+    "staffEmail": "A new AcharyaJiOnline.com submission has been received.\n\nReference: {{reference}}\nForm: Book Jyotish or Kundli Consultation\nContact: {{name}}\nCity: {{city}}\nConsultation type: {{service}}\n\nReview and update the secure record: {{staff_link}}\n\nMatch a suitable practitioner. Belief-based consultation; no guaranteed outcomes. Do not collect birth details in open channels.\n\nAcharyaJiOnline.com",
+    "staffWhatsApp": "New AcharyaJiOnline.com submission\nForm: Book Jyotish or Kundli Consultation\nReference: {{reference}}\nSecure record: {{staff_link}}"
+  },
+  "AJO-VND": {
+    "visitorEmailSubject": "Service-provider registration received | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nThank you for contacting AcharyaJiOnline.com, an initiative of Namo Gange Trust.\n\nReference: {{reference}}\nProvider category: {{service}}\n\nYour application will be reviewed. The team may ask for credentials, identity details and references through a secure channel. The ₹2,500 registration fee is a separate step; registration does not guarantee work, income or bookings.\n\nThis acknowledgement confirms receipt only. It does not confirm a booking, payment or service outcome.\n\nWarm regards,\nNamo Gange Trust\nAcharyaJiOnline.com",
+    "visitorWhatsApp": "Dear {{name}},\n\nThank you for contacting AcharyaJiOnline.com.\n\nReference: {{reference}}\nProvider category: {{service}}\n\nYour application will be reviewed. The team may ask for credentials, identity details and references through a secure channel. The ₹2,500 registration fee is a separate step; registration does not guarantee work, income or bookings.\n\nNamo Gange Trust\nAcharyaJiOnline.com",
+    "staffEmailSubject": "New AcharyaJiOnline.com Register as a Religious Service Provider | {{reference}}",
+    "staffEmail": "A new AcharyaJiOnline.com submission has been received.\n\nReference: {{reference}}\nForm: Register as a Religious Service Provider\nContact: {{name}}\nCity: {{city}}\nProvider category: {{service}}\n\nReview and update the secure record: {{staff_link}}\n\nReview the provider profile and credentials through a secure channel. Activation follows profile approval and a verified ₹2,500 fee payment. No guarantee of leads or income.\n\nAcharyaJiOnline.com",
+    "staffWhatsApp": "New AcharyaJiOnline.com submission\nForm: Register as a Religious Service Provider\nReference: {{reference}}\nSecure record: {{staff_link}}"
+  },
+  "AJO-FEE": {
+    "visitorEmailSubject": "Service-provider registration fee review received | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nThank you for contacting AcharyaJiOnline.com, an initiative of Namo Gange Trust.\n\nReference: {{reference}}\nProvider application: {{vendor_ref}}\n\nYour ₹2,500 registration fee is pending. Complete the payment through the secure online checkout. A receipt is issued only after the payment gateway verifies the transaction.\n\nThis acknowledgement confirms receipt only. It does not confirm a booking, payment or service outcome.\n\nWarm regards,\nNamo Gange Trust\nAcharyaJiOnline.com",
+    "visitorWhatsApp": "Dear {{name}},\n\nThank you for contacting AcharyaJiOnline.com.\n\nReference: {{reference}}\nProvider application: {{vendor_ref}}\n\nYour ₹2,500 registration fee is pending. Complete the payment through the secure online checkout. A receipt is issued only after the payment gateway verifies the transaction.\n\nNamo Gange Trust\nAcharyaJiOnline.com",
+    "staffEmailSubject": "New AcharyaJiOnline.com Service Provider Registration Fee | {{reference}}",
+    "staffEmail": "A new AcharyaJiOnline.com submission has been received.\n\nReference: {{reference}}\nForm: Service Provider Registration Fee\nContact: {{name}}\nCity: {{city}}\nProvider application: {{vendor_ref}}\n\nReview and update the secure record: {{staff_link}}\n\nRegistration fee review opened for {{vendor_ref}}. Do not issue a receipt or activate the provider before a verified gateway payment.\n\nAcharyaJiOnline.com",
+    "staffWhatsApp": "New AcharyaJiOnline.com submission\nForm: Service Provider Registration Fee\nReference: {{reference}}\nSecure record: {{staff_link}}"
+  },
+  "AJO-SUP": {
+    "visitorEmailSubject": "Booking and provider support enquiry received | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nThank you for contacting AcharyaJiOnline.com, an initiative of Namo Gange Trust.\n\nReference: {{reference}}\nSupport topic: {{service}}\n\nOur team will review your enquiry and follow up through an approved contact channel.\n\nThis acknowledgement confirms receipt only. It does not confirm a booking, payment or service outcome.\n\nWarm regards,\nNamo Gange Trust\nAcharyaJiOnline.com",
+    "visitorWhatsApp": "Dear {{name}},\n\nThank you for contacting AcharyaJiOnline.com.\n\nReference: {{reference}}\nSupport topic: {{service}}\n\nOur team will review your enquiry and follow up through an approved contact channel.\n\nNamo Gange Trust\nAcharyaJiOnline.com",
+    "staffEmailSubject": "New AcharyaJiOnline.com Booking & Provider Support | {{reference}}",
+    "staffEmail": "A new AcharyaJiOnline.com submission has been received.\n\nReference: {{reference}}\nForm: Booking & Provider Support\nContact: {{name}}\nCity: {{city}}\nSupport topic: {{service}}\n\nReview and update the secure record: {{staff_link}}\n\nReview the support topic and any existing reference; assign and follow up.\n\nAcharyaJiOnline.com",
+    "staffWhatsApp": "New AcharyaJiOnline.com submission\nForm: Booking & Provider Support\nReference: {{reference}}\nSecure record: {{staff_link}}"
+  },
+  "AJO-BKG-03": {
+    "visitorEmailSubject": "Your religious service booking is confirmed | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nYou and the service provider have agreed the arrangements for your request.\n\nReference: {{reference}}\nService: {{service}}\nAgreed arrangements: {{milestone_note}}\n\nThe service charge, materials, travel and payment terms are as agreed directly with the provider. Please contact the provider or our support team if anything changes.\n\nWarm regards,\nNamo Gange Trust\nAcharyaJiOnline.com",
+    "visitorWhatsApp": "Dear {{name}},\n\nYou and the service provider have agreed the arrangements for your request.\n\nReference: {{reference}}\nService: {{service}}\nAgreed arrangements: {{milestone_note}}\n\nThe service charge, materials, travel and payment terms are as agreed directly with the provider. Please contact the provider or our support team if anything changes.\n\nNamo Gange Trust\nAcharyaJiOnline.com"
+  },
+  "AJO-PUJ-03": {
+    "visitorEmailSubject": "Your puja booking is confirmed | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nYou and the service provider have agreed the arrangements for your request.\n\nReference: {{reference}}\nService: {{service}}\nAgreed arrangements: {{milestone_note}}\n\nThe service charge, materials, travel and payment terms are as agreed directly with the provider. Please contact the provider or our support team if anything changes.\n\nWarm regards,\nNamo Gange Trust\nAcharyaJiOnline.com",
+    "visitorWhatsApp": "Dear {{name}},\n\nYou and the service provider have agreed the arrangements for your request.\n\nReference: {{reference}}\nService: {{service}}\nAgreed arrangements: {{milestone_note}}\n\nThe service charge, materials, travel and payment terms are as agreed directly with the provider. Please contact the provider or our support team if anything changes.\n\nNamo Gange Trust\nAcharyaJiOnline.com"
+  },
+  "AJO-RIT-03": {
+    "visitorEmailSubject": "Your sanskar or ritual booking is confirmed | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nYou and the service provider have agreed the arrangements for your request.\n\nReference: {{reference}}\nService: {{service}}\nAgreed arrangements: {{milestone_note}}\n\nThe service charge, materials, travel and payment terms are as agreed directly with the provider. Please contact the provider or our support team if anything changes.\n\nWarm regards,\nNamo Gange Trust\nAcharyaJiOnline.com",
+    "visitorWhatsApp": "Dear {{name}},\n\nYou and the service provider have agreed the arrangements for your request.\n\nReference: {{reference}}\nService: {{service}}\nAgreed arrangements: {{milestone_note}}\n\nThe service charge, materials, travel and payment terms are as agreed directly with the provider. Please contact the provider or our support team if anything changes.\n\nNamo Gange Trust\nAcharyaJiOnline.com"
+  },
+  "AJO-KAT-03": {
+    "visitorEmailSubject": "Your katha programme booking is confirmed | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nYou and the service provider have agreed the arrangements for your request.\n\nReference: {{reference}}\nService: {{service}}\nAgreed arrangements: {{milestone_note}}\n\nThe service charge, materials, travel and payment terms are as agreed directly with the provider. Please contact the provider or our support team if anything changes.\n\nWarm regards,\nNamo Gange Trust\nAcharyaJiOnline.com",
+    "visitorWhatsApp": "Dear {{name}},\n\nYou and the service provider have agreed the arrangements for your request.\n\nReference: {{reference}}\nService: {{service}}\nAgreed arrangements: {{milestone_note}}\n\nThe service charge, materials, travel and payment terms are as agreed directly with the provider. Please contact the provider or our support team if anything changes.\n\nNamo Gange Trust\nAcharyaJiOnline.com"
+  },
+  "AJO-JYO-03": {
+    "visitorEmailSubject": "Your jyotish consultation is confirmed | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nYou and the service provider have agreed the arrangements for your request.\n\nReference: {{reference}}\nService: {{service}}\nAgreed arrangements: {{milestone_note}}\n\nThe service charge, materials, travel and payment terms are as agreed directly with the provider. Please contact the provider or our support team if anything changes.\n\nWarm regards,\nNamo Gange Trust\nAcharyaJiOnline.com",
+    "visitorWhatsApp": "Dear {{name}},\n\nYou and the service provider have agreed the arrangements for your request.\n\nReference: {{reference}}\nService: {{service}}\nAgreed arrangements: {{milestone_note}}\n\nThe service charge, materials, travel and payment terms are as agreed directly with the provider. Please contact the provider or our support team if anything changes.\n\nNamo Gange Trust\nAcharyaJiOnline.com"
+  },
+  "AJO-VND-03": {
+    "visitorEmailSubject": "Provider application review | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nYour provider application review is complete.\n\nReference: {{reference}}\nOutcome: {{milestone_status}}\nNote: {{milestone_note}}\n\nApproved providers complete onboarding with the ₹2,500 registration fee through the secure online checkout. Registration does not guarantee leads, income or bookings.\n\nWarm regards,\nNamo Gange Trust\nAcharyaJiOnline.com",
+    "visitorWhatsApp": "Dear {{name}},\n\nYour provider application review is complete.\n\nReference: {{reference}}\nOutcome: {{milestone_status}}\nNote: {{milestone_note}}\n\nApproved providers complete onboarding with the ₹2,500 registration fee through the secure online checkout. Registration does not guarantee leads, income or bookings.\n\nNamo Gange Trust\nAcharyaJiOnline.com"
+  },
+  "AJO-FEE-03": {
+    "visitorEmailSubject": "Registration fee receipt | {{receipt_number}}",
+    "visitorEmail": "Dear {{name}},\n\nYour ₹2,500 service-provider registration fee has been received and verified.\n\nReceipt number: {{receipt_number}}\nFee reference: {{reference}}\nProvider application: {{vendor_ref}}\nAmount paid: {{amount}}\nPayment reference: {{payment_reference}}\n\nYour receipt: {{status_link}}\n\nProvider activation follows the approved profile review. Registration does not guarantee leads, income or bookings.\n\nWarm regards,\nNamo Gange Trust\nAcharyaJiOnline.com",
+    "visitorWhatsApp": "Dear {{name}},\n\nYour ₹2,500 service-provider registration fee has been received and verified.\n\nReceipt number: {{receipt_number}}\nFee reference: {{reference}}\nProvider application: {{vendor_ref}}\nAmount paid: {{amount}}\nPayment reference: {{payment_reference}}\n\nYour receipt: {{status_link}}\n\nProvider activation follows the approved profile review. Registration does not guarantee leads, income or bookings.\n\nNamo Gange Trust\nAcharyaJiOnline.com"
+  },
+  "AJO-SUP-03": {
+    "visitorEmailSubject": "Update on your support enquiry | {{reference}}",
+    "visitorEmail": "Dear {{name}},\n\nThere is an update on your support enquiry.\n\nReference: {{reference}}\nUpdate: {{milestone_note}}\n\nReply through our approved contact channels if you need more help.\n\nWarm regards,\nNamo Gange Trust\nAcharyaJiOnline.com",
+    "visitorWhatsApp": "Dear {{name}},\n\nThere is an update on your support enquiry.\n\nReference: {{reference}}\nUpdate: {{milestone_note}}\n\nReply through our approved contact channels if you need more help.\n\nNamo Gange Trust\nAcharyaJiOnline.com"
+  }
+}

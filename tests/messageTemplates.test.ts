@@ -1,3 +1,5 @@
+import { mantraLetter } from "../src/secure/arogyaMantraNotifications.ts";
+import { renderEmail } from "../src/secure/emailLayout.ts";
 import { deliveryOverride, messageTemplatesCollection } from "../src/secure/messageTemplates/store.ts";
 import { buildIcaMessage } from "../src/secure/icaNotifications.ts";
 import { copyDelivery, sendConfigured } from "../src/secure/messageTemplates/delivery.ts";
@@ -570,4 +572,48 @@ test("provider health: staff with settings.read see whether a WhatsApp key was r
   } finally {
     globalThis.fetch = original;
   }
+});
+
+test("Arogya Mantra has eight editable templates and WhatsApp starts pending", async () => {
+  for (const code of ["REG", "ENQ"] as const) {
+    for (const audience of ["visitor", "staff"]) {
+      const part = "am." + code.toLowerCase() + "." + audience;
+      const email = await findTemplate(config, "copy." + part + ".email");
+      assert.equal(email.kind, "email");
+      assert.equal(email.item.editsLive, true);
+      const preview = previewTemplate(config, email, {});
+      const vars = Object.fromEntries(email.item.variables.map(v => [v.name, v.sample]));
+      const letter = mantraLetter(code, audience === "staff", vars);
+      const rendered = renderEmail(letter.spec);
+      assert.ok("html" in preview && preview.html.includes("Arogya Mantra"));
+      assert.equal(preview.subject, letter.subject);
+      assert.equal(preview.text.trim(), rendered.text.trim());
+      assert.ok(preview.text.includes(vars.reference) && !preview.text.includes("{{"));
+      const wa = await findTemplate(config, "wa." + part);
+      assert.equal(wa.kind, "whatsapp");
+      assert.equal(wa.item.appApprovalStatus, "pending");
+      assert.equal(await sendConfigured(config, "+919123456789", "blocked", {
+        key: wa.item.key, override: null, vars: {},
+      }, "test", "test"), false);
+    }
+  }
+});
+
+test("Arogya Mantra built-in WhatsApp requires Superadmin review before Opus delivery", async () => {
+  const key = "wa.am.reg.visitor";
+  const path = "/admin/message-templates/" + key;
+  const checks = { previewReviewed: true, variablesValidated: true, triggerConfirmed: true, providerStatusChecked: true };
+  assert.equal((await admin(path + "/approve", "POST", checks, "")).status, 401);
+  assert.equal((await admin(path + "/approve", "POST", checks, limitedToken)).status, 403);
+  assert.equal((await admin(path + "/approve", "POST", checks)).status, 200);
+  const approved = await findTemplate({ ...config, OPUS_API_KEY: "test" }, key);
+  assert.equal(approved.kind, "whatsapp");
+  assert.equal(approved.item.sendsVia, "opus");
+  assert.equal(approved.item.appApprovalStatus, "approved");
+  assert.ok(approved.doc?.reviewedAt && approved.doc.reviewedBy);
+  assert.equal((await admin(path, "PUT", { opusBody: "Updated reference {{reference}}" })).status, 200);
+  const pending = await deliveryOverride(key);
+  assert.equal(pending?.approvalStatus, "pending");
+  assert.equal(await sendConfigured({ ...config, OPUS_API_KEY: "test" }, "9123456789", "blocked",
+    { key, override: pending, vars: {} }, "test", "test"), false);
 });

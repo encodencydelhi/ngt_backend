@@ -1,6 +1,8 @@
 import { createIcoaPayments, icoaPaymentIndexes } from "./src/secure/icoaPayments.ts";
+import { ajoPaymentIndexes, createAjoPayments } from "./src/secure/ajoPayments.ts";
 // LOAD ENV FIRST — MUST BE FIRST LINE 
 import "dotenv/config";
+import { clinicDeliveryIndexes, startClinicNotifications } from "./src/secure/clinicNotifications.ts";
 import { log } from "./src/secure/log.ts";
 import helmet from "helmet";
 import { z } from "zod";
@@ -8,6 +10,12 @@ import mongoose from "mongoose";
 import { pathToFileURL } from "node:url";
 import { createCmsUploads } from "./src/secure/cmsUploads.ts";
 import { createAdminOverview } from "./src/secure/adminOverview.ts";
+import { createSeoAudit } from "./src/secure/seo/routes.ts";
+import { createSeoAuditExtras } from "./src/secure/seo/extraRoutes.ts";
+import { createSeoTools } from "./src/secure/seo/toolRoutes.ts";
+import { configureSeo } from "./src/secure/seo/runtime.ts";
+import { seoIndexes } from "./src/secure/seo/store.ts";
+import { startSeoScheduler, stopSeoScheduler } from "./src/secure/seo/jobs.ts";
 import { createEditorial, editorialIndexes } from "./src/secure/editorial.ts";
 import { createPublicContent } from "./src/secure/publicContent.ts";
 import { createHealth } from "./src/secure/health.ts";
@@ -30,6 +38,7 @@ import { createIhweIntake } from "./src/secure/ihweIntake.ts";
 import { createForms, formIndexes, turnstileSelfCheck } from "./src/secure/forms.ts";
 import { createEventTemplateRoutes } from "./src/secure/eventTemplateRoutes.ts";
 import { createMessageTemplateRoutes } from "./src/secure/messageTemplates.ts";
+import { createWhatsAppTemplates } from "./src/secure/whatsappTemplates.ts";
 import { createDonations, donationIndexes } from "./src/secure/donations.ts";
 import { createAuth } from "./src/secure/auth.ts";
 import { createStaffRouter } from "./src/secure/staff.ts";
@@ -102,8 +111,10 @@ export function createApp(config, deps = {}) {
   // Arogya Film Festival 2027: the filmmaker registration fee (own orders and receipts; paid through the common Razorpay webhook)
   const festival = createFestivalPayments(config);
   const icoa = createIcoaPayments(config);
+  // AcharyaJiOnline.com: the ₹2,500 provider registration fee and the staff milestones (paid through the common Razorpay webhook)
+  const ajo = createAjoPayments(config, auth);
   // Donations own the account's single Razorpay webhook; the fees above settle their own orders through it
-  const payments = createDonations(config, auth, [ayush.onPayment, tgmy.onPayment, festival.onPayment, icoa.onPayment], [ayush.onRefund, tgmy.onRefund, festival.onRefund, icoa.onRefund]);
+  const payments = createDonations(config, auth, [ayush.onPayment, tgmy.onPayment, festival.onPayment, icoa.onPayment, ajo.onPayment], [ayush.onRefund, tgmy.onRefund, festival.onRefund, icoa.onRefund, ajo.onRefund]);
   app.locals.startDonationReconciliation = payments.startDonationReconciliation;
   app.locals.startDonationReceiptWorker = payments.startDonationReceiptWorker;
   app.locals.startWebhookRetryWorker = payments.startWebhookRetryWorker;
@@ -155,11 +166,13 @@ export function createApp(config, deps = {}) {
   app.use("/api/v1", deliveryWebhooks.unsubRouter);
   app.use("/api/v1", createEventTemplateRoutes(auth));
   app.use("/api/v1", createMessageTemplateRoutes(config, auth));
+  app.use("/api/v1", createWhatsAppTemplates(config, auth));
   // Ayush Mitra: provider assignment, registration payment and activation (Admin → Ayush Mitra Requests / Providers)
   app.use("/api/v1", ayush.router);
   app.use("/api/v1", tgmy.router);
   app.use("/api/v1", festival.router);
   app.use("/api/v1", icoa.router);
+  app.use("/api/v1", ajo.router);
   app.use("/api/v1", katha.router);
   app.use("/api/v1", createCareers(config, auth, intake));
   app.use("/api/v1", createIpLimits(auth));
@@ -173,7 +186,12 @@ export function createApp(config, deps = {}) {
   app.use("/api/v1", createPincode());
   app.use("/api/v1", createPublicContent());
   app.use("/api/v1", createEditorial(auth));
-  app.use("/api/v1", createAdminOverview(auth));
+  app.use("/api/v1", createAdminOverview(auth, config));
+  // Live SEO audit, fixes, Search Console and PageSpeed for the admin SEO pages
+  configureSeo(config);
+  app.use("/api/v1", createSeoAudit(config, auth));
+  app.use("/api/v1", createSeoAuditExtras(config, auth));
+  app.use("/api/v1", createSeoTools(config, auth));
 
   app.use("/api/v1", (req, res, next) => {
     const p = req.path.length > 1 ? req.path.replace(/\/+$/, "") : req.path;
@@ -236,13 +254,14 @@ export async function start() {
     socketTimeoutMS: config.MONGO_SOCKET_TIMEOUT_MS,
     maxPoolSize: config.MONGO_MAX_POOL_SIZE,
   });
-  await Promise.all([secureIndexes(), adminSearchIndexes(), agritechIndexes(), editorialIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(config.ADMIN_NOTIFICATION_TTL_DAYS), careerIndexes(), ipLimitIndexes(), ayushIndexes(), tgmyIndexes(), kathaIndexes(), festivalPaymentIndexes(), icoaPaymentIndexes(), deliveryWebhookIndexes()]);
+  await Promise.all([secureIndexes(), adminSearchIndexes(), agritechIndexes(), editorialIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(config.ADMIN_NOTIFICATION_TTL_DAYS), careerIndexes(), ipLimitIndexes(), ayushIndexes(), tgmyIndexes(), kathaIndexes(), festivalPaymentIndexes(), icoaPaymentIndexes(), ajoPaymentIndexes(), deliveryWebhookIndexes(), seoIndexes()]);
   if (config.BOE_NOTIFICATIONS_ENABLED) await boeDeliveryIndexes();
   if (config.IHEX_NOTIFICATIONS_ENABLED) await ihexDeliveryIndexes();
   if (config.PHWE_NOTIFICATIONS_ENABLED) await phweDeliveryIndexes();
   if (config.MBMA_NOTIFICATIONS_ENABLED) await mbmaDeliveryIndexes();
   if (config.NGTF_NOTIFICATIONS_ENABLED) await ngtFarmsDeliveryIndexes();
   if (config.ICA_NOTIFICATIONS_ENABLED) await icaDeliveryIndexes();
+  if (config.CLINIC_NOTIFICATIONS_ENABLED) await clinicDeliveryIndexes();
   if (config.ANN_SEWA_NOTIFICATIONS_ENABLED) await annSewaDeliveryIndexes();
   if (config.SSBS_NOTIFICATIONS_ENABLED) await ssbsDeliveryIndexes();
   if (config.AG_NOTIFICATIONS_ENABLED) await agDeliveryIndexes();
@@ -254,7 +273,9 @@ export async function start() {
   const stopDonationReconciliation = app.locals.startDonationReconciliation();
   const stopDonationReceiptWorker = app.locals.startDonationReceiptWorker();
   const stopWebhookRetryWorker = app.locals.startWebhookRetryWorker();
+  startSeoScheduler();
   const stopTimers = [
+    stopSeoScheduler,
     stopMedia,
     stopDonationReconciliation,
     stopDonationReceiptWorker,
@@ -266,6 +287,7 @@ export async function start() {
     startNgtFarmsNotifications(config),
     startIcaNotifications(config),
     startAnnSewaNotifications(config),
+    startClinicNotifications(config),
     startSsbsNotifications(config),
     startAviralGangaNotifications(config),
     startBdweNotifications(config),

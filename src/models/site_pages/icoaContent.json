@@ -1,0 +1,312 @@
+{
+  "hero": {
+    "eyebrow": "AYUSH MEMBERSHIP ORGANISATION",
+    "brandName": "International Council of AYUSH",
+    "brandShort": "ICOA",
+    "heading": "Connecting AYUSH.",
+    "headingAccent": "Empowering its people.",
+    "lead": "Join AYUSH doctors, students, professionals and industry leaders committed to promoting AYUSH, advancing research and supporting one another’s professional growth.",
+    "primaryCtaLabel": "Apply for Membership →",
+    "secondaryCtaLabel": "Explore Member Support →",
+    "tertiaryCtaLabel": "Explore ICOA →",
+    "note": "Incorporated 29 September 2018 · New Delhi",
+    "image": "/missions/icoa/hero.webp",
+    "imageAlt": "Recreated artwork of AYUSH doctors and professionals in conversation around a meeting table",
+    "logoImage": "/missions/icoa/logo.webp",
+    "logoImageAlt": "International Council of AYUSH logo"
+  },
+  "quickLinks": {
+    "label": "Explore ICOA",
+    "items": [
+      { "title": "Explore AYUSH", "text": "Discover the systems", "target": "systems" },
+      { "title": "Become a Member", "text": "Explore lifetime membership", "target": "membership" },
+      { "title": "Research & Collaboration", "text": "Connect with the Council", "target": "partners" }
+    ]
+  },
+  "about": {
+    "eyebrow": "ABOUT THE COUNCIL",
+    "heading": "Together, for a stronger AYUSH ecosystem",
+    "lead": "The International Council of AYUSH (ICOA) is a non-government organisation that connects AYUSH students, doctors, professionals and industry participants. We promote AYUSH through member engagement, training, career assistance, research and collaboration, while helping members address sector-related concerns.",
+    "ctaLabel": "Become a Member →",
+    "image": "/missions/icoa/about.webp",
+    "imageAlt": "AYUSH doctors, practitioners and professionals in discussion around a conference table",
+    "items": [
+      { "label": "Established", "value": "29 September 2018" },
+      { "label": "Membership type", "value": "Lifetime membership" },
+      { "label": "Registered office", "value": "Kalkaji, New Delhi" }
+    ]
+  },
+  "purpose": {
+    "eyebrow": "OUR PURPOSE",
+    "heading": "A collective commitment to AYUSH",
+    "lead": "One community working for the growth, visibility and professional development of AYUSH.",
+    "items": [
+      {
+        "title": "Our Vision",
+        "text": "Strengthen the AYUSH ecosystem through informed public awareness, research and a well-connected professional community.",
+        "image": "/missions/icoa/about.webp",
+        "imageAlt": "AYUSH professionals in discussion around a conference table"
+      },
+      {
+        "title": "Our Mission",
+        "text": "Bring students, doctors, professionals and industry together; support training, employment assistance and constructive dialogue on sector concerns.",
+        "image": "/missions/icoa/our-mission.webp",
+        "imageAlt": "A senior practitioner shows a medicinal herb to students in lab coats"
+      },
+      {
+        "title": "Our Approach",
+        "text": "Encourage members to serve as responsible advocates, share knowledge, collaborate on research and contribute to the growth of AYUSH.",
+        "image": "/missions/icoa/our-approach.webp",
+        "imageAlt": "Two researchers review a document beside stacked books in a library"
+      }
+    ]
+  },
+  "systems": {
+    "eyebrow": "THE AYUSH ECOSYSTEM",
+    "heading": "Diverse traditions. Shared dialogue.",
+    "lead": "ICOA connects people from diverse AYUSH disciplines, encouraging shared knowledge and respectful, evidence-informed collaboration.",
+    "items": [
+      {
+        "title": "Ayurveda",
+        "text": "Indian traditional system of medicine",
+        "image": "/missions/icoa/ayurveda.webp",
+        "imageAlt": "A researcher examines a dried herb and takes notes beside jars of herbs"
+      },
+      {
+        "title": "Yoga & Naturopathy",
+        "text": "Yoga practice and naturopathy traditions",
+        "image": "/missions/icoa/yoga-and-naturopathy.webp",
+        "imageAlt": "People practise seated meditation on yoga mats in a bright hall"
+      },
+      {
+        "title": "Unani",
+        "text": "Greco-Arabic medical tradition",
+        "image": "/missions/icoa/our-approach.webp",
+        "imageAlt": "Two researchers review a document beside stacked books in a library"
+      },
+      {
+        "title": "Siddha",
+        "text": "Traditional system rooted in South India",
+        "image": "/missions/icoa/our-mission.webp",
+        "imageAlt": "A senior practitioner shows a medicinal herb to students in lab coats"
+      },
+      {
+        "title": "Sowa-Rigpa",
+        "text": "Traditional Himalayan system of medicine",
+        "image": "/missions/icoa/ayurveda.webp",
+        "imageAlt": "A researcher examines a dried herb and takes notes beside jars of herbs"
+      },
+      {
+        "title": "Homoeopathy",
+        "text": "A distinct system of medicine",
+        "image": "/missions/icoa/our-approach.webp",
+        "imageAlt": "Two researchers review a document beside stacked books in a library"
+      }
+    ]
+  },
+  "focus": {
+    "eyebrow": "AREAS OF ENGAGEMENT",
+    "heading": "How ICOA supports the AYUSH community",
+    "lead": "From public awareness to professional development, our members contribute to meaningful progress across six core areas.",
+    "ctaLabel": "Join the ICOA Network →",
+    "items": [
+      {
+        "title": "AYUSH promotion",
+        "text": "Members help spread responsible awareness through outreach, dialogue and education.",
+        "image": "/missions/icoa/about.webp",
+        "imageAlt": "AYUSH professionals in discussion around a conference table"
+      },
+      {
+        "title": "Training & skill development",
+        "text": "Learning initiatives and practical professional development for members.",
+        "image": "/missions/icoa/our-mission.webp",
+        "imageAlt": "A senior practitioner shows a medicinal herb to students in lab coats"
+      },
+      {
+        "title": "Career & job assistance",
+        "text": "Career guidance, job-related connections and employment assistance.",
+        "image": "/missions/icoa/career-and-job-assistance.webp",
+        "imageAlt": "Professionals talk beside a table of herbal products at an industry gathering"
+      },
+      {
+        "title": "AYUSH issue support",
+        "text": "A platform to raise industry and professional concerns for constructive assistance.",
+        "image": "/missions/icoa/about.webp",
+        "imageAlt": "AYUSH professionals in discussion around a conference table"
+      },
+      {
+        "title": "Research & knowledge",
+        "text": "Encourage AYUSH research, scholarly collaboration and evidence-informed dialogue.",
+        "image": "/missions/icoa/our-approach.webp",
+        "imageAlt": "Two researchers review a document beside stacked books in a library"
+      },
+      {
+        "title": "Networking & collaboration",
+        "text": "Connect practitioners, institutions, industry and professional peers.",
+        "image": "/missions/icoa/career-and-job-assistance.webp",
+        "imageAlt": "Professionals talk beside a table of herbal products at an industry gathering"
+      }
+    ]
+  },
+  "learning": {
+    "eyebrow": "TRAINING & SKILL DEVELOPMENT",
+    "heading": "Build knowledge. Grow professionally.",
+    "lead": "ICOA supports its members through AYUSH-oriented learning and professional development. From students preparing for their career to experienced practitioners, the Council encourages continuous learning.",
+    "ctaLabel": "Request Training Support →",
+    "image": "/missions/icoa/our-mission.webp",
+    "imageAlt": "A senior practitioner shows a medicinal herb to students in lab coats",
+    "items": [
+      { "title": "Training & workshops", "text": "Develop professional skills and expand sector knowledge." },
+      { "title": "Seminars & expert interaction", "text": "Learn through discussions, expert sessions and knowledge exchange." },
+      { "title": "Guidance for students", "text": "Explore career pathways and professional development." },
+      { "title": "Research and learning", "text": "Engage with research-oriented discussions and academic cooperation." }
+    ]
+  },
+  "support": {
+    "eyebrow": "MEMBER SUPPORT",
+    "heading": "Your career. Your concerns. Our collective effort.",
+    "lead": "ICOA works to help AYUSH members navigate professional opportunities and sector-related challenges. Share your career goals or an AYUSH-related issue so that the Council can understand your needs and guide you where possible.",
+    "primaryCtaLabel": "Request Member Support →",
+    "secondaryCtaLabel": "General Enquiry →",
+    "image": "/missions/icoa/career-and-job-assistance.webp",
+    "imageAlt": "Professionals talk beside a table of herbal products at an industry gathering",
+    "items": [
+      { "title": "Job & career assistance", "text": "Connect with relevant opportunities and seek career guidance." },
+      { "title": "Professional issue support", "text": "Raise AYUSH-related concerns for appropriate review and assistance." },
+      { "title": "Industry connections", "text": "Build relationships with employers, practitioners and institutions." }
+    ]
+  },
+  "connect": {
+    "eyebrow": "MEMBERSHIP & ADVOCACY",
+    "heading": "Be a voice for the growth of AYUSH.",
+    "lead": "Become an ICOA member, actively support AYUSH awareness and contribute your skills, ideas and experience to the community.",
+    "ctaLabel": "Apply for Membership →",
+    "image": "/missions/icoa/about.webp"
+  },
+  "audience": {
+    "eyebrow": "WHO CAN JOIN ICOA",
+    "heading": "A community for every AYUSH professional",
+    "lead": "ICOA welcomes AYUSH students, doctors, researchers, practitioners, professionals and industry participants.",
+    "ctaLabel": "Apply for Membership →",
+    "items": [
+      {
+        "title": "AYUSH doctors & practitioners",
+        "text": "Connect with peers, contribute to AYUSH awareness and access professional support.",
+        "image": "/missions/icoa/about.webp",
+        "imageAlt": "AYUSH doctors and practitioners in discussion around a conference table"
+      },
+      {
+        "title": "AYUSH students & researchers",
+        "text": "Build knowledge, receive career guidance and take part in research-oriented activities.",
+        "image": "/missions/icoa/our-mission.webp",
+        "imageAlt": "A senior practitioner shows a medicinal herb to students in lab coats"
+      },
+      {
+        "title": "AYUSH professionals & industry",
+        "text": "Contribute your expertise, build industry connections and support responsible AYUSH promotion.",
+        "image": "/missions/icoa/career-and-job-assistance.webp",
+        "imageAlt": "Professionals talk beside a table of herbal products at an industry gathering"
+      }
+    ]
+  },
+  "membership": {
+    "eyebrow": "BECOME AN ICOA MEMBER",
+    "heading": "One lifetime membership. A stronger AYUSH community.",
+    "lead": "Become part of ICOA and actively contribute to AYUSH promotion and development.",
+    "feeLabel": "LIFETIME MEMBERSHIP",
+    "feeTitle": "Join the ICOA community",
+    "ctaLabel": "Apply for Membership →",
+    "image": "/missions/icoa/about.webp",
+    "imageAlt": "AYUSH professionals in discussion around a conference table",
+    "items": [
+      { "title": "Promote & represent AYUSH", "text": "Participate in awareness, outreach and collective sector engagement." },
+      { "title": "Training & career assistance", "text": "Seek learning support, professional guidance and job-related opportunities." },
+      { "title": "Support & professional network", "text": "Raise AYUSH-related concerns and connect with peers and institutions." },
+      { "title": "Research & knowledge exchange", "text": "Contribute to AYUSH research and collaboration." }
+    ]
+  },
+  "research": {
+    "eyebrow": "AYUSH RESEARCH & COLLABORATION",
+    "heading": "Advance AYUSH through research and knowledge",
+    "lead": "Research is a core area of ICOA’s work. The Council encourages research-oriented engagement, collaboration between AYUSH professionals and institutions, and responsible sharing of findings and knowledge.",
+    "ctaLabel": "Research & Partnership Enquiry →",
+    "image": "/missions/icoa/our-approach.webp",
+    "imageAlt": "Two researchers review a document beside stacked books in a library",
+    "items": [
+      { "title": "Research collaboration", "text": "Connect researchers, students, doctors and institutions." },
+      { "title": "Evidence-informed dialogue", "text": "Encourage scholarly exchange and scientific enquiry." },
+      { "title": "Institutional cooperation", "text": "Explore research initiatives, learning and joint programmes." }
+    ]
+  },
+  "industry": {
+    "eyebrow": "INDUSTRY ENGAGEMENT",
+    "heading": "Connect AYUSH industry, professionals and institutions",
+    "lead": "ICOA brings industry participants into the AYUSH community, enabling constructive networking, collaboration and opportunities to contribute to promotion and development of the sector.",
+    "ctaLabel": "Connect with AYUSH Industry →",
+    "image": "/missions/icoa/career-and-job-assistance.webp",
+    "imageAlt": "Professionals talk beside a table of herbal products at an industry gathering",
+    "items": [
+      { "title": "Industry & professional network", "text": "Connect enterprises, practitioners and AYUSH stakeholders." },
+      { "title": "Buyer–seller dialogue", "text": "Explore responsible commercial and sector connections." },
+      { "title": "National & international engagement", "text": "Express interest in cooperative opportunities across the ecosystem." }
+    ]
+  },
+  "gallery": {
+    "eyebrow": "AYUSH INSPIRATION",
+    "heading": "A community working for AYUSH",
+    "lead": "Explore visual themes of professional engagement, training, AYUSH research and industry collaboration.",
+    "featureTitle": "Together for the growth of AYUSH",
+    "featureImage": "/missions/icoa/hero.webp",
+    "featureImageAlt": "AYUSH doctors and professionals in conversation around a meeting table",
+    "viewLabel": "View image",
+    "note": "Recreated Artwork. Representative AYUSH imagery; not photographs of actual ICOA activities.",
+    "items": [
+      {
+        "title": "Members & Professionals",
+        "text": "Connecting AYUSH doctors and industry professionals.",
+        "image": "/missions/icoa/about.webp",
+        "imageAlt": "AYUSH doctors, practitioners and professionals in discussion around a conference table"
+      },
+      {
+        "title": "Training & Research",
+        "text": "Supporting learning and research-oriented dialogue.",
+        "image": "/missions/icoa/our-approach.webp",
+        "imageAlt": "Two researchers review a document beside stacked books in a library"
+      },
+      {
+        "title": "Industry Networking",
+        "text": "Building meaningful professional and industry connections.",
+        "image": "/missions/icoa/career-and-job-assistance.webp",
+        "imageAlt": "Professionals talk beside a table of herbal products at an industry gathering"
+      }
+    ]
+  },
+  "faqs": {
+    "eyebrow": "FREQUENTLY ASKED QUESTIONS",
+    "heading": "Your questions, answered",
+    "lead": "Understand ICOA membership, training, career assistance, research and support for AYUSH-related concerns.",
+    "ctaLabel": "Contact ICOA →",
+    "image": "/missions/icoa/our-mission.webp",
+    "imageAlt": "A senior practitioner shows a medicinal herb to students in lab coats",
+    "items": [
+      { "question": "What is ICOA?", "answer": "International Council of AYUSH is a non-government organisation that promotes AYUSH and supports its members through professional development, career assistance, research and collaboration." },
+      { "question": "Who can become a member?", "answer": "AYUSH students, doctors, practitioners, researchers, professionals and industry participants can apply for membership." },
+      { "question": "Is ICOA membership for lifetime?", "answer": "ICOA offers lifetime membership. Choose Apply for Membership to view registration details." },
+      { "question": "How do I complete my membership?", "answer": "Open the membership application, complete your details and follow the registration and payment steps. Membership confirmation follows successful payment verification." },
+      { "question": "How can members contribute to AYUSH?", "answer": "Members help promote responsible public awareness, knowledge sharing, research, networking and constructive engagement." },
+      { "question": "Does ICOA provide training?", "answer": "ICOA supports training and professional development. Submit a Member Support Request for relevant programmes." },
+      { "question": "Does ICOA help members find jobs?", "answer": "Yes, ICOA provides job-related assistance and career guidance. Employment or placement is not guaranteed." },
+      { "question": "Can I seek help with AYUSH-related issues?", "answer": "Yes. Submit a Member Support Request with your concern and the Council will review it for appropriate assistance." },
+      { "question": "How can I participate in AYUSH research?", "answer": "Use the Research & Partnership Enquiry form to share your research interests or collaboration proposal." },
+      { "question": "Is ICOA a government body?", "answer": "No. ICOA is a separate non-government organisation; membership does not confer government recognition, practitioner licensing or accreditation." }
+    ]
+  },
+  "join": {
+    "eyebrow": "LET'S CONNECT",
+    "heading": "Together, we can take AYUSH forward.",
+    "lead": "Become a lifetime ICOA member. Contribute to AYUSH promotion, professional development and research while connecting with a supportive community.",
+    "primaryCtaLabel": "Apply for Membership →",
+    "secondaryCtaLabel": "Get Member Support →",
+    "image": "/missions/icoa/hero.webp"
+  }
+}

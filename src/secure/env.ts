@@ -24,6 +24,17 @@ const schema = z.object({
   WEBSITE_URL_LOCAL: optional.transform(value => value?.replace(/\/+$/, "")).pipe(origin.optional()),
   OPENAI_API_KEY: optional,
   OPENAI_MODEL: optional,
+  // SEO audit (src/secure/seo): second AI provider, used when OpenAI is not configured or fails.
+  GEMINI_API_KEY: optional,
+  GEMINI_MODEL: optional,
+  // Live Google data for the admin dashboard and SEO audit. A service account with read access to the NGT GA4 property
+  // and the NGT Search Console property. Empty: those panels say "not connected" and show no numbers.
+  GA4_PROPERTY_ID: optional.pipe(z.string().regex(/^\d{4,15}$/, "Use the numeric GA4 property ID").optional()),
+  GSC_SITE_URL: optional.pipe(z.string().regex(/^(?:sc-domain:[a-z0-9.-]+|https:\/\/[^\s]+\/)$/i, "Use sc-domain:example.org or an https:// URL prefix ending in /").optional()),
+  GOOGLE_SERVICE_ACCOUNT_EMAIL: optional.pipe(z.email().optional()),
+  GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: optional,
+  // Google PageSpeed Insights API key (optional; without it Google allows a small shared quota).
+  PAGESPEED_API_KEY: optional,
   AGRITECH_TEAM_EMAIL: optional.pipe(z.email().optional()),
   CORS_ORIGINS: z.string().transform(value => value.split(",").map(item => item.trim())).pipe(z.array(origin).min(1)),
   TRUST_PROXY: z.string().default("").transform(value => value.split(",").map(entry => entry.trim()).filter(entry => entry && entry !== "0")),
@@ -46,6 +57,8 @@ const schema = z.object({
   RAZORPAY_KEY_SECRET: optional,
   RAZORPAY_WEBHOOK_SECRET: optional,
   ICOA_PAYMENTS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
+  // AcharyaJiOnline.com ₹2,500 provider registration fee (src/secure/ajoPayments.ts): off until the Trust approves the fee policy
+  AJO_PAYMENTS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
   RAZORPAY_MONTHLY_COUNT: z.coerce.number().int().min(1).max(120).default(12),
   TURNSTILE_SECRET: optional,
   TURNSTILE_INVISIBLE_SECRET: optional,
@@ -87,6 +100,8 @@ const schema = z.object({
   // On by default like Aviral Ganga; mail still needs SMTP. The staff email falls back to FORM_NOTIFY_EMAIL.
   ICA_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("true").transform(value => value === "true"),
   ICA_STAFF_EMAIL: optional.pipe(z.email().optional()),
+  CLINIC_DONATIONS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
+  CLINIC_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
   ANN_SEWA_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("true").transform(value => value === "true"),
   ANN_SEWA_STAFF_EMAIL: optional.pipe(z.email().optional()),
   // Swachh & Swasth Bharat Sankalp: visitor acknowledgements and team alerts (src/secure/ssbsNotifications.ts). On by default
@@ -101,6 +116,10 @@ const schema = z.object({
   BDWE_STAFF_WHATSAPP: optional.pipe(z.string().regex(/^\+[1-9]\d{7,14}$/).optional()),
   // Bachchon Ki Rangshala mission enquiries (src/secure/bkrNotifications.ts); staff email falls back to FORM_NOTIFY_EMAIL
   BKR_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
+  AM_REG_STAFF_EMAIL: optional.pipe(z.email().optional()),
+  AM_ENQ_STAFF_EMAIL: optional.pipe(z.email().optional()),
+  AM_REG_STAFF_WHATSAPP: optional.pipe(z.string().regex(/^\+[1-9]\d{7,14}$/).optional()),
+  AM_ENQ_STAFF_WHATSAPP: optional.pipe(z.string().regex(/^\+[1-9]\d{7,14}$/).optional()),
   BKR_STAFF_EMAIL: optional.pipe(z.email().optional()),
   BKR_STAFF_WHATSAPP: optional.pipe(z.string().regex(/^\+[1-9]\d{7,14}$/).optional()),
   AG_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("true").transform(value => value === "true"),

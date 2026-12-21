@@ -150,6 +150,7 @@ export async function sendMedia360TemplateMessage(
   let parameters = payload.parameters;
   if (appTemplateKey) {
     const appTemplate = await messageTemplatesCollection().findOne({ _id: appTemplateKey, channel: "whatsapp", deletedAt: null });
+    if (appTemplateKey.startsWith("wa.am.") && !appTemplate) return { sent: false, retryable: false };
     if (appTemplate && appTemplate.approvalStatus !== "approved") return { sent: false, retryable: false };
     if (appTemplate?.params?.length && variableValues) {
       const mapped: Record<string, string> = {};

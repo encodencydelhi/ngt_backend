@@ -1,5 +1,20 @@
+import { clinicInbox, clinicTopic, clinicPath, clinicConsent, clinicFollowUpSchema, parseClinicSubmission } from "./clinicIntake.ts";
+import { clinicEmailJob } from "./clinicNotifications.ts";
 import { icoaConsent, icoaFeePaise, icoaPaymentToken, icoaPath, icoaSubmission, icoaTopic, icoaWhatsAppConsent } from "./icoaIntake.ts";
 import { notifyIcoa } from "./icoaNotifications.ts";
+import { ajoBookingForms, ajoConsent, ajoConsentVersion, ajoFeeConsent, ajoFeePaise, ajoFeeToken, ajoPath, ajoReference, ajoTopic, ajoVendorToken, ajoWhatsAppConsent, parseAjoSubmission } from "./ajoIntake.ts";
+import { notifyAjo } from "./ajoNotifications.ts";
+import { ajoClaimFee, ajoVendorForFee } from "./ajoPayments.ts";
+import {
+  yogshalaClinicConsent,
+  yogshalaClinicPath,
+  yogshalaClinicSubmission,
+  yogshalaClinicTopic,
+  yogshalaClinicWhatsAppConsent,
+} from "./yogshalaClinicIntake.ts";
+import { notifyYogshalaClinic } from "./yogshalaClinicNotifications.ts";
+import { notifyArogyaMantra } from "./arogyaMantraNotifications.ts";
+import amOptions from "./arogyaMantraOptions.json" with { type: "json" };
 import { sendManaged } from "./messageTemplates/delivery.ts";
 import { log } from "./log.ts";
 import { Router, type Request } from "express";
@@ -75,6 +90,10 @@ const bkrContactTopics = [
   "Bachchon Ki Rangshala — CSR Partnership",
   "Bachchon Ki Rangshala — Support Initiative",
 ] as const;
+const arogyaMantraTopics = [
+  "Arogya Mantra — Programme Registration",
+  "Arogya Mantra — Enquiry",
+] as const;
 const contactFields = { name, email, message: text(2, 2000) };
 const campusCommon = { email, city: text(2, 120), phone: mobile.optional(), details: optional(2000), consent: z.literal(true) };
 // Shrimad Bhagwat Katha (handoff "Form Fields"): phone numbers are 8–15 digits once spaces, dots, dashes and brackets are
@@ -89,10 +108,25 @@ const hasLetter = (value: string | undefined) => !value || /\p{L}/u.test(value);
 const kathaWords = (min: number, max: number) => text(min, max).refine(hasLetter, "Enter words, not only numbers or symbols");
 const kathaOptionalWords = (max: number) => optional(max).refine(hasLetter, "Enter words, not only numbers or symbols");
 export const kathaSupport = ["Volunteer Sewa", "Local Event Support", "Institutional Partnership", "Yajman Support"] as const;
+const mantraFields = {
+  name, email: email.refine(intakeGmail, "Enter a valid @gmail.com address"),
+  phone: mobile, city: kathaPlace,
+  consent: z.literal(true), whatsappConsent: z.boolean().default(false),
+};
+export const mantraRegistration = z.strictObject({
+  ...mantraFields, enquiryType: z.literal(arogyaMantraTopics[0]),
+  interest: z.enum(amOptions.programmeInterests), mode: z.enum(amOptions.preferredFormats),
+  message: optional(1000),
+});
+export const mantraEnquiry = z.strictObject({
+  ...mantraFields, enquiryType: z.literal(arogyaMantraTopics[1]),
+  subject: z.enum(amOptions.enquiryTypes), message: text(5, 1000),
+});
 const schemas = {
   contact: z.discriminatedUnion("enquiryType", [
     z.strictObject({ ...contactFields, enquiryType: z.enum(contactTopics), phone: mobile.optional(), consent: z.boolean().optional() }),
     z.strictObject({ ...contactFields, enquiryType: z.enum(bkrContactTopics), phone: mobile, consent: z.boolean().optional() }),
+    mantraRegistration, mantraEnquiry,
     z.strictObject({
       message: contactFields.message,
       enquiryType: z.enum(awardsContactTopics),
@@ -112,14 +146,19 @@ const schemas = {
     if (data.purpose === "Request project documents" && !data.documentsNeeded) ctx.addIssue({ code: "custom", path: ["documentsNeeded"], message: "Required" });
     if (data.purpose !== "Request project documents" && data.project === "Other mission" && !data.missionName) ctx.addIssue({ code: "custom", path: ["missionName"], message: "Required" });
   }),
-  support: z.strictObject({ name, email, mobile, gender: z.enum(["Male", "Female", "Other"]), dob: z.iso.date(),
+  support: z.strictObject({
+    name, email, mobile, gender: z.enum(["Male", "Female", "Other"]), dob: z.iso.date(),
     supportType: z.literal("Individual"), fullAddress: text(5, 250), city: text(2, 100), state: text(2, 100),
-    prefferedContribution: z.enum(["Time", "Financial"]), message: text(2, 2000), emailProof: opaqueToken, mobileProof: opaqueToken, consent: z.boolean().optional() }),
-  volunteer: z.strictObject({ firstName: name, lastName: name, email, mobile, language: optional(100), contactTime: optional(100),
+    prefferedContribution: z.enum(["Time", "Financial"]), message: text(2, 2000), emailProof: opaqueToken, mobileProof: opaqueToken, consent: z.boolean().optional()
+  }),
+  volunteer: z.strictObject({
+    firstName: name, lastName: name, email, mobile, language: optional(100), contactTime: optional(100),
     isAdult: z.literal(true), stateUt: text(2, 100), district: text(2, 120), city: text(2, 120), locality: text(2, 200), pinCode: pincode,
     preferredMission: optional(160), sewaInterests: z.array(text(1, 120)).min(1).max(30), availability: z.array(text(1, 80)).min(1).max(10),
-    preferredHours: optional(120), skillsExp: optional(1000), consentAccurate: z.literal(true), consentCode: z.literal(true), consentData: z.literal(true) }),
-  member: z.strictObject({ firstName: name, lastName: name, email, mobile, title: optional(20), parentName: name.optional(),
+    preferredHours: optional(120), skillsExp: optional(1000), consentAccurate: z.literal(true), consentCode: z.literal(true), consentData: z.literal(true)
+  }),
+  member: z.strictObject({
+    firstName: name, lastName: name, email, mobile, title: optional(20), parentName: name.optional(),
     gender: optional(30), qualification: optional(150), occupation: optional(100), organisationType: optional(100), designation: optional(100),
     dob: z.iso.date().optional(), alternateMobile: mobile.optional(), address: text(5, 250), state: optional(100), country: optional(100), city: optional(100),
     pinCode: pincode, bloodGroup: optional(5), emergencyRelation: optional(80), emergencyContact: mobile.optional(),
@@ -131,21 +170,27 @@ const schemas = {
   }),
   // one form, three ways to join: an institution registers, a student joins, or a campus asks to start a chapter
   campus: z.discriminatedUnion("formType", [
-    z.strictObject({ formType: z.literal("institution"), institutionName: text(2, 200), institutionType: text(2, 120), contactPerson: name,
-      programme: z.enum(campusProgrammes), groupSize: optional(60), ...campusCommon }),
+    z.strictObject({
+      formType: z.literal("institution"), institutionName: text(2, 200), institutionType: text(2, 120), contactPerson: name,
+      programme: z.enum(campusProgrammes), groupSize: optional(60), ...campusCommon
+    }),
     z.strictObject({ formType: z.literal("student"), fullName: name, institutionName: optional(200), programme: z.enum(campusProgrammes), ...campusCommon }),
     z.strictObject({ formType: z.literal("chapter"), institutionName: text(2, 200), facultyContact: name, groupSize: optional(60), ...campusCommon }),
   ]),
   // Careers page: an application for one opening, or a general profile when no opening fits
-  career: z.strictObject({ fullName: name, email, mobile, opening: text(2, 160), openingId: objectId.optional(), city: text(2, 120),
+  career: z.strictObject({
+    fullName: name, email, mobile, opening: text(2, 160), openingId: objectId.optional(), city: text(2, 120),
     experience: optional(60), currentRole: optional(160), resumeLink: z.literal("").or(z.url({ protocol: /^https$/ }).max(500)).optional(),
-    coverNote: optional(2000), consent: z.literal(true) }),
+    coverNote: optional(2000), consent: z.literal(true)
+  }),
   // Ayush Mitra page: a service request (or a general / group enquiry). The service names come from the page's CMS.
   // A booking or group request carries a preferred date (today to a year ahead, India time) and a half-hour slot.
-  ayush: z.strictObject({ service: text(2, 120), fullName: name, mobile, email, area: text(2, 90),
+  ayush: z.strictObject({
+    service: text(2, 120), fullName: name, mobile, email, area: text(2, 90),
     format: z.enum(["", "Home visit", "At a clinic or venue", "Online"]).optional(),
     preferredDate: z.iso.date().optional(), preferredTime: z.string().regex(/^(0[6-9]|1\d|2[01]):(00|30)$/).optional(), notes: optional(500),
-    consentShare: z.literal(true), whatsappOptIn: z.boolean().optional() }).superRefine((data, ctx) => {
+    consentShare: z.literal(true), whatsappOptIn: z.boolean().optional()
+  }).superRefine((data, ctx) => {
     if (data.service === "General enquiry") return;
     const now = new Date(Date.now() + 330 * 60_000).toISOString(), today = now.slice(0, 10);
     const lastDay = new Date(Date.now() + 330 * 60_000 + 366 * 86_400_000).toISOString().slice(0, 10);
@@ -156,28 +201,38 @@ const schemas = {
   }),
   // Ayush Mitra page: a practitioner asking to join the provider network. No payment is taken online: the team
   // verifies the qualifications and then shares the registration fee and activation steps.
-  ayushProvider: z.strictObject({ fullName: name, mobile, email, area: text(2, 90), services: text(2, 160),
-    qualifications: text(2, 160), whatsappOptIn: z.boolean().optional(), consent: z.literal(true) }),
+  ayushProvider: z.strictObject({
+    fullName: name, mobile, email, area: text(2, 90), services: text(2, 160),
+    qualifications: text(2, 160), whatsappOptIn: z.boolean().optional(), consent: z.literal(true)
+  }),
   // The Grand Master of Yoga 2027 (src/secure/tgmy): the entry form of "Register to Participate". The age, the window
   // and duplicates are checked in tgmyBeforeSave; the fee is paid right after, from the same browser.
   // Junior entries use the parent or guardian's email and mobile (handoff "Registration" 2).
-  tgmy: z.strictObject({ track: z.enum(["adult", "junior"]), dob: z.iso.date(), certificate: z.boolean().optional(), guardianConsent: z.boolean().optional(),
-    guardianName: name.optional(), participantName: name, email, mobile, cityState: text(2, 120), reviewed: z.literal(true) }).superRefine((data, ctx) => {
+  tgmy: z.strictObject({
+    track: z.enum(["adult", "junior"]), dob: z.iso.date(), certificate: z.boolean().optional(), guardianConsent: z.boolean().optional(),
+    guardianName: name.optional(), participantName: name, email, mobile, cityState: text(2, 120), reviewed: z.literal(true)
+  }).superRefine((data, ctx) => {
     if (data.track === "adult" && data.certificate !== true) ctx.addIssue({ code: "custom", path: ["certificate"], message: "Required for the Adult track" });
     if (data.track === "junior" && data.guardianConsent !== true) ctx.addIssue({ code: "custom", path: ["guardianConsent"], message: "Required for the Junior track" });
     if (data.track === "junior" && !data.guardianName) ctx.addIssue({ code: "custom", path: ["guardianName"], message: "Required for the Junior track" });
     if (data.track === "adult" && (data.guardianConsent || data.guardianName)) ctx.addIssue({ code: "custom", path: ["guardianName"], message: "Not used for the Adult track" });
   }),
   // TGMY Championship Enquiry Form: never a registration. Email is optional.
-  tgmyEnquiry: z.strictObject({ role: z.enum(["Participant", "Partner", "Coordinator"]), fullName: name, mobile, cityState: text(2, 120),
-    email: email.optional(), message: text(2, 1600), consent: z.literal(true) }),
+  tgmyEnquiry: z.strictObject({
+    role: z.enum(["Participant", "Partner", "Coordinator"]), fullName: name, mobile, cityState: text(2, 120),
+    email: email.optional(), message: text(2, 1600), consent: z.literal(true)
+  }),
   // TGMY "Get Registration Updates" before registration opens: interest only, no entry is created
-  tgmyUpdate: z.strictObject({ fullName: name, email, mobile: mobile.optional(), cityState: text(2, 120).optional(), track: z.enum(["", "adult", "junior"]).optional(),
-    whatsappOptIn: z.boolean().optional(), consent: z.literal(true) }),
+  tgmyUpdate: z.strictObject({
+    fullName: name, email, mobile: mobile.optional(), cityState: text(2, 120).optional(), track: z.enum(["", "adult", "junior"]).optional(),
+    whatsappOptIn: z.boolean().optional(), consent: z.literal(true)
+  }),
   // Katha Updates: updates only, not attendance registration. The contact is a WhatsApp number or an email address,
   // checked against the chosen channel and stored as the record's mobile or email (the other is left empty).
-  kathaUpdate: z.strictObject({ fullName: kathaPerson, city: kathaPlace, channel: z.enum(["WhatsApp", "Email"]), contact: z.string().max(254),
-    consent: z.literal(true) }).transform((data, ctx) => {
+  kathaUpdate: z.strictObject({
+    fullName: kathaPerson, city: kathaPlace, channel: z.enum(["WhatsApp", "Email"]), contact: z.string().max(254),
+    consent: z.literal(true)
+  }).transform((data, ctx) => {
     const { contact, ...rest } = data;
     if (data.channel === "Email") {
       const parsed = email.safeParse(contact);
@@ -191,11 +246,15 @@ const schemas = {
     return z.NEVER;
   }),
   // Hosting Enquiry: never a booking
-  kathaHosting: z.strictObject({ fullName: kathaPerson, mobile: kathaPhone, cityDistrict: kathaPlace, group: kathaOptionalWords(120),
-    preferredDates: optional(120), venue: kathaOptionalWords(160), request: kathaWords(10, 1500), consent: z.literal(true) }),
+  kathaHosting: z.strictObject({
+    fullName: kathaPerson, mobile: kathaPhone, cityDistrict: kathaPlace, group: kathaOptionalWords(120),
+    preferredDates: optional(120), venue: kathaOptionalWords(160), request: kathaWords(10, 1500), consent: z.literal(true)
+  }),
   // Sewa Interest: never assigns a role
-  kathaSewa: z.strictObject({ fullName: kathaPerson, mobile: kathaPhone, city: kathaPlace, support: z.enum(kathaSupport),
-    organisation: kathaOptionalWords(120), email: email.optional(), availability: kathaOptionalWords(1500), consent: z.literal(true) }),
+  kathaSewa: z.strictObject({
+    fullName: kathaPerson, mobile: kathaPhone, city: kathaPlace, support: z.enum(kathaSupport),
+    organisation: kathaOptionalWords(120), email: email.optional(), availability: kathaOptionalWords(1500), consent: z.literal(true)
+  }),
 };
 type FormRow = {
   _id: ObjectId; kind: Kind; reference: string; name: string; email: string; mobile?: string; data: Record<string, unknown>;
@@ -216,8 +275,11 @@ type FormRow = {
   ngtfRequest?: string; ngtfPayload?: string;
   ngtfDelivery?: NgtFarmsDelivery;
   icoaRequest?: string; icoaPayload?: string;
+  ajoRequest?: string; ajoPayload?: string; ajoFeeVendor?: ObjectId;
+  yogshalaRequest?: string; yogshalaPayload?: string;
   icaRequest?: string; icaPayload?: string;
   icaDelivery?: IcaDelivery;
+  clinicRequest?: string; clinicPayload?: string; clinicEmail?: ReturnType<typeof clinicEmailJob>; clinicFollowUpEmail?: ReturnType<typeof clinicEmailJob>;
   annSewaRequest?: string; annSewaPayload?: string;
   annSewaDelivery?: AnnSewaDelivery;
   ssbsRequest?: string; ssbsPayload?: string;
@@ -234,9 +296,11 @@ const dedup = () => database().collection<{ _id: string; formId: ObjectId; expir
 function duplicate(error: unknown) { return Boolean(error && typeof error === "object" && "code" in error && error.code === 11000); }
 const isFestivalEntry = (row: FormRow) => row.kind === "contact" && row.data.enquiryType === festivalTopic;
 /** IHWE 2027 bell titles, by the handoff's form id */
-const ihweFormTitles: Record<string, string> = { stall: "stall booking enquiry", visitor: "visitor registration", partner: "partnership enquiry",
+const ihweFormTitles: Record<string, string> = {
+  stall: "stall booking enquiry", visitor: "visitor registration", partner: "partnership enquiry",
   buyer: "Buyer–Seller Meet request", group: "group visit enquiry", general: "general enquiry", delegate: "delegate registration",
-  abstract: "abstract submission", award: "award nomination" };
+  abstract: "abstract submission", award: "award nomination"
+};
 const festivalInbox = "/film-festival-submissions";
 
 export async function formIndexes() {
@@ -249,7 +313,10 @@ export async function formIndexes() {
     forms().createIndex({ mbmaRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ ngtfRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ icoaRequest: 1 }, { unique: true, sparse: true }),
+    forms().createIndex({ ajoRequest: 1 }, { unique: true, sparse: true }),
+    forms().createIndex({ yogshalaRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ icaRequest: 1 }, { unique: true, sparse: true }),
+    forms().createIndex({ clinicRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ annSewaRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ ssbsRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ agRequest: 1 }, { unique: true, sparse: true }),
@@ -283,7 +350,7 @@ export async function deliverPublicOtp(config: Config, kind: "email" | "mobile",
     return;
   }
   if (!whatsappConfigured(config)) throw new HttpError(503, "WhatsApp verification is not configured");
-  if (!await sendManaged(config,address,otpWhatsApp(code),"otp","wa.careers.otp",{otp:code})) throw new HttpError(503, "WhatsApp verification temporarily unavailable");
+  if (!await sendManaged(config, address, otpWhatsApp(code), "otp", "wa.careers.otp", { otp: code })) throw new HttpError(503, "WhatsApp verification temporarily unavailable");
 }
 
 /**
@@ -306,7 +373,7 @@ export async function turnstileSelfCheck(config: Config) {
     const codes = body["error-codes"] ?? [];
     const result = codes.includes("invalid-input-secret") || codes.includes("missing-input-secret") ? "secret_rejected"
       : codes.includes("invalid-input-response") || codes.includes("timeout-or-duplicate") ? "secret_ok"
-      : shape.testKey ? "test_key_in_use" : "unexpected";
+        : shape.testKey ? "test_key_in_use" : "unexpected";
     log[result === "secret_ok" ? "info" : "error"]({ event: "turnstile_selfcheck", result, status: res.status, codes, verifyHost: new URL(config.TURNSTILE_VERIFY_URL).host, secret: shape });
   } catch (error) {
     log.error({ event: "turnstile_selfcheck", result: "unreachable", error: error instanceof Error ? `${error.name}: ${error.message}` : String(error), verifyHost: new URL(config.TURNSTILE_VERIFY_URL).host, secret: shape });
@@ -318,13 +385,15 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
 
   // A festival screener password is never part of a record view; reviewers reveal it on its own (audited) action.
   function show(row: FormRow, detail = false) {
-    return { id: row._id, reference: row.reference, name: row.name, email: row.email, mobile: row.mobile,
+    return {
+      id: row._id, reference: row.reference, name: row.name, email: row.email, mobile: row.mobile,
       status: row.status, notes: row.notes, version: row.version, createdAt: row.createdAt, deletedAt: row.deletedAt,
-      ...((row.data?.enquiryType === icaTopic || row.data?.enquiryType === icoaTopic || row.data?.enquiryType === ssbsTopic || row.data?.enquiryType === annSewaTopic) && { requestType: row.data.requestType }),
+      ...((row.data?.enquiryType === icaTopic || row.data?.enquiryType === icoaTopic || row.data?.enquiryType === ajoTopic || row.data?.enquiryType === ssbsTopic || row.data?.enquiryType === annSewaTopic || row.data?.enquiryType === yogshalaClinicTopic || row.data?.enquiryType === clinicTopic) && { requestType: row.data.requestType }),
       ...(detail && { data: (row.boeDelivery || row.ihexDelivery || row.phweDelivery || row.mbmaDelivery || row.ngtfDelivery || row.ssbsDelivery || row.agDelivery || row.bdweDelivery)
         ? { ...row.data, ...Object.fromEntries(Object.entries(row.boeDelivery ?? row.ihexDelivery ?? row.phweDelivery ?? row.mbmaDelivery ?? row.ngtfDelivery ?? row.ssbsDelivery ?? row.agDelivery ?? row.bdweDelivery ?? {})
           .map(([channel, delivery]) => [channel + "Delivery", delivery.state])) }
-        : row.data, files: row.fileIds ?? [], ...(row.encryptedScreenerPassword && { hasScreenerPassword: true }), ...(row.protectedPan && { hasPan: true }) }) };
+        : row.data?.enquiryType === clinicTopic ? { ...row.data, visitorEmailDelivery: row.clinicEmail?.state,
+          clinicFollowUpEmailDelivery: row.clinicFollowUpEmail?.state } : row.data, files: row.fileIds ?? [], ...(row.encryptedScreenerPassword && { hasScreenerPassword: true }), ...(row.protectedPan && { hasPan: true }) }) };
   }
 
   function origin(req: Request) {
@@ -339,9 +408,9 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     const elapsed = Date.now() - Number(timestamp);
     const reason = honeypot ? "honeypot_filled"
       : !/^\d{13}$/.test(timestamp ?? "") || !opaqueToken.safeParse(nonce).success || !signature ? "ticket_malformed"
-      : !compareSecret(hmac(key, "form:" + kind + ":" + host + ":" + timestamp + ":" + nonce), signature) ? "ticket_signature"
-      : elapsed < 3_000 ? "ticket_too_fast"
-      : elapsed > hour ? "ticket_expired" : null;
+        : !compareSecret(hmac(key, "form:" + kind + ":" + host + ":" + timestamp + ":" + nonce), signature) ? "ticket_signature"
+          : elapsed < 3_000 ? "ticket_too_fast"
+            : elapsed > hour ? "ticket_expired" : null;
     if (reason) log.warn({ event: "form_dropped", kind, reason, requestId: req.get("X-Request-Id") ?? undefined });
     return !reason;
   }
@@ -426,16 +495,18 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       const boePayload = hmac(key, JSON.stringify([input.screen, input.data]));
       const respond = (row: FormRow, created: boolean) => {
         if (row.boePayload !== boePayload) throw new HttpError(409, "This submission has already been used. Start a new form.");
-        res.status(created ? 201 : 200).json({ success: true, data: registration
-          ? { visitor_id: row.reference, visit_date: row.data.visit_date }
-          : { reference: row.reference } });
+        res.status(created ? 201 : 200).json({
+          success: true, data: registration
+            ? { visitor_id: row.reference, visit_date: row.data.visit_date }
+            : { reference: row.reference }
+        });
       };
       const prior = await forms().findOne({ boeRequest });
       if (prior) { respond(prior, false); return; }
       await ensureOpen("contact");
       await limit(req, "boe:ip:hour", ip(req), 15, hour);
       await limit(req, "boe:ip:day", ip(req), 40, day);
-      await captcha(req, "contact", body.guard.turnstileToken);
+      await captcha(req, "contact", body.guard.turnstileToken, body.guard.formTicket);
       const boePhoneDate = registration ? hmac(key, "boe:phone:" + input.mobile + ":" + input.visitDate) : undefined;
       const boeEmailDate = registration ? hmac(key, "boe:email:" + input.email + ":" + input.visitDate) : undefined;
       const _id = new ObjectId(), now = new Date();
@@ -444,8 +515,10 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       const row: FormRow = {
         _id, kind: "contact", reference, name: input.name, email: input.email, mobile: input.mobile, boeRequest, boePayload,
         ...(boePhoneDate && { boePhoneDate }), ...(boeEmailDate && { boeEmailDate }),
-        data: { ...input.data, enquiryType: boeTopic, screen: input.screen, requestType: input.requestType, messageId: input.messageId,
-          consentAt: now.toISOString(), consentVersion: boeConsentVersion, consentWording: boeConsent },
+        data: {
+          ...input.data, enquiryType: boeTopic, screen: input.screen, requestType: input.requestType, messageId: input.messageId,
+          consentAt: now.toISOString(), consentVersion: boeConsentVersion, consentWording: boeConsent
+        },
         boeDelivery: initialBoeDelivery(config, settings.notifications, input, now),
         status: "NEW", notes: "", version: 0, createdAt: now, updatedAt: now, deletedAt: null,
       };
@@ -485,7 +558,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     await ensureOpen("contact");
     await limit(req, "ihex:ip:hour", ip(req), 15, hour);
     await limit(req, "ihex:ip:day", ip(req), 40, day);
-    await captcha(req, "contact", body.guard.turnstileToken);
+    await captcha(req, "contact", body.guard.turnstileToken, body.guard.formTicket);
     const _id = new ObjectId(), now = new Date();
     const reference = "IHEX-2027-" + randomBytes(6).toString("hex").toUpperCase();
     const settings = await siteSettings(config);
@@ -540,10 +613,15 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     const membership = form === "membership";
     function respond(row: FormRow, created: boolean) {
       if (row.deletedAt || row.icoaPayload !== icoaPayload) throw new HttpError(409, "Start a new form to submit these details.");
-      res.status(created ? 201 : 200).json({ data: { reference: row.reference, form,
-        ...(membership && { token: icoaPaymentToken(config, row.reference), amountPaise: icoaFeePaise,
-          onlineAvailable: config.ICOA_PAYMENTS_ENABLED && razorpay(config).configured }),
-      } });
+      res.status(created ? 201 : 200).json({
+        data: {
+          reference: row.reference, form,
+          ...(membership && {
+            token: icoaPaymentToken(config, row.reference), amountPaise: icoaFeePaise,
+            onlineAvailable: config.ICOA_PAYMENTS_ENABLED && razorpay(config).configured
+          }),
+        }
+      });
     }
     const prior = await forms().findOne({ icoaRequest });
     if (prior) { respond(prior, false); return; }
@@ -551,12 +629,13 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     await ensureOpen("contact");
     await limit(req, "icoa:submission:hour", ip(req), 15, hour);
     await limit(req, "icoa:submission:day", ip(req), 40, day);
-    await captcha(req, "contact", body.guard.turnstileToken);
+    await captcha(req, "contact", body.guard.turnstileToken, body.guard.formTicket);
     const _id = new ObjectId(), now = new Date();
     const reference = readableReference(definition.prefix, _id.toHexString(), now).slice(4);
     const row: FormRow = {
       _id, kind: "contact", reference, name, email, mobile, icoaRequest, icoaPayload,
-      data: { ...data, form, enquiryType: icoaTopic, requestType: definition.name, sourcePage: icoaPath, consent: true,
+      data: {
+        ...data, form, enquiryType: icoaTopic, requestType: definition.name, sourcePage: icoaPath, consent: true,
         consentAt: now.toISOString(), consentVersion: "icoa-v1", consentWording: icoaConsent, whatsappOptIn,
         ...(whatsappOptIn && { whatsappConsentAt: now.toISOString(), whatsappConsentVersion: "icoa-wa-v1", whatsappConsentWording: icoaWhatsAppConsent }),
         ...(membership && { paymentStatus: "NOT_STARTED", membershipStatus: "APPLICATION_RECEIVED" }),
@@ -583,6 +662,179 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     respond(row, true);
   });
 
+  // AcharyaJiOnline.com (/activities/missions/acharyaji-online): the eight handoff forms (src/secure/ajoIntake.ts).
+  // Validated and saved first; only then is the server reference AJO-FLOW-YYYY-NNNNNN given and the messages sent.
+  // The fee form must name a live provider application and its registered mobile; it opens the ₹2,500 fee record
+  // that src/secure/ajoPayments.ts takes to the online checkout. One fee record per application.
+  router.post("/acharyaji-online/submissions", async (req, res) => {
+    parse(empty, req.query);
+    if (!req.is("application/json")) throw new HttpError(415, "Send the form as JSON");
+    const body = parse(z.strictObject({ guard: bot, fields: z.unknown() }), req.body);
+    if (!timed(req, "contact", body.guard.formTicket, body.guard.website)) { res.sendStatus(204); return; }
+    const parsed = parseAjoSubmission(body.fields);
+    if (!parsed.ok) { res.status(400).json({ success: false, message: "Check the information in the form and try again.", fieldErrors: parsed.fieldErrors }); return; }
+    const { form, idempotencyKey, definition, name, email, mobile, data, whatsappOptIn } = parsed.value;
+    const ajoRequest = hmac(key, "ajo:request:" + idempotencyKey);
+    const ajoPayload = hmac(key, JSON.stringify([form, name, email, mobile, data, whatsappOptIn]));
+    const onlineAvailable = config.AJO_PAYMENTS_ENABLED && razorpay(config).configured;
+    function respond(row: FormRow, created: boolean) {
+      if (row.deletedAt) throw new HttpError(409, "Start a new form to submit these details.");
+      if (row.ajoRequest === ajoRequest && row.ajoPayload !== ajoPayload) throw new HttpError(409, "Start a new form to submit these details.");
+      const fee = row.data.form === "fee";
+      res.status(created ? 201 : 200).json({ data: { reference: row.reference, form: row.data.form,
+        ...(row.data.form === "vendor" && { vendorToken: ajoVendorToken(config, row.reference) }),
+        ...(fee && { token: ajoFeeToken(config, row.reference), vendorRef: row.data.vendorRef, amountPaise: ajoFeePaise, onlineAvailable,
+          status: row.data.paymentStatus ?? "NOT_STARTED" }),
+      } });
+    }
+    const prior = await forms().findOne({ ajoRequest });
+    if (prior) { respond(prior, false); return; }
+
+    await ensureOpen("contact");
+    await limit(req, "ajo:submission:hour", ip(req), 15, hour);
+    await limit(req, "ajo:submission:day", ip(req), 40, day);
+    await captcha(req, "contact", body.guard.turnstileToken, body.guard.formTicket);
+    let vendor: FormRow | null = null;
+    if (form === "fee") {
+      await limit(req, "ajo:fee-match:hour", ip(req), 10, hour);
+      vendor = await ajoVendorForFee(String(data.vendor_ref), mobile) as FormRow | null;
+      if (!vendor) {
+        res.status(400).json({ success: false, message: "We could not match this application reference with the registered mobile number.", fieldErrors: ["vendor_ref", "phone"] });
+        return;
+      }
+      if (vendor.data.feeStatus === "PAID") throw new HttpError(409, "The registration fee for this application is already paid.");
+    }
+    const _id = new ObjectId(), now = new Date();
+    if (vendor) {
+      // The application already has a fee record: the provider continues with it instead of opening a second one
+      const owner = await ajoClaimFee(vendor._id, _id);
+      const open = owner.equals(_id) ? null : await forms().findOne({ _id: owner, deletedAt: null });
+      if (open) { respond(open, false); return; }
+    }
+    const reference = await ajoReference(form, now);
+    const { vendor_ref: vendorRef, ...fields } = data;
+    const row: FormRow = {
+      _id, kind: "contact", reference, name, email, mobile, ajoRequest, ajoPayload,
+      ...(vendor && { ajoFeeVendor: vendor._id }),
+      data: { ...fields, form, enquiryType: ajoTopic, requestType: definition.title, queue: definition.queue, sourcePage: ajoPath,
+        consent: true, consentAt: now.toISOString(), consentVersion: ajoConsentVersion, consentWording: ajoConsent, whatsappOptIn,
+        ...(whatsappOptIn && { whatsappConsentAt: now.toISOString(), whatsappConsentWording: ajoWhatsAppConsent }),
+        ...((form === "vendor" || form === "fee") && { feeAcknowledged: true, feeAcknowledgementWording: ajoFeeConsent }),
+        ...(ajoBookingForms.has(form) && { bookingStage: "REQUESTED" }),
+        ...(form === "vendor" && { providerReview: "PENDING", providerStatus: "PENDING", feeStatus: "NOT_PAID" }),
+        ...(form === "fee" && { vendorRef, vendorId: vendor!._id.toHexString(), paymentStatus: "NOT_STARTED" }),
+      },
+      status: "NEW", notes: "", version: 0, createdAt: now, updatedAt: now, deletedAt: null,
+    };
+    try { await forms().insertOne(row); }
+    catch (error) {
+      if (!duplicate(error)) throw error;
+      const existing = await forms().findOne({ ajoRequest });
+      if (!existing) throw error;
+      respond(existing, false);
+      return;
+    }
+    if (vendor) await forms().updateOne({ _id: vendor._id }, { $set: { "data.feeReference": reference, updatedAt: now }, $inc: { version: 1 } });
+    await audit(req, "AJO_SUBMISSION_CREATED", "contact", _id.toHexString(), undefined, { form, reference });
+    void notifyAjo(config, row, { stage: "received" });
+    respond(row, true);
+  });
+
+  router.post("/the-yogshala-clinic/submissions", async (req, res) => {
+    parse(empty, req.query);
+    if (!req.is("application/json")) throw new HttpError(415, "Send the form as JSON");
+    const body = parse(z.strictObject({ guard: bot, fields: z.unknown() }), req.body);
+    if (!timed(req, "contact", body.guard.formTicket, body.guard.website)) { res.sendStatus(204); return; }
+
+    const submitted = yogshalaClinicSubmission.safeParse(body.fields);
+    if (!submitted.success) {
+      const fieldErrors = [...new Set(submitted.error.issues.flatMap(({ path }) =>
+        path[0] === "values" && typeof path[1] === "string" ? [path[1]] : path[0] === "consent" ? ["consent"] : [],
+      ))];
+      res.status(400).json({ success: false, message: "Check the information in the form and try again.", fieldErrors });
+      return;
+    }
+
+    const { form, idempotencyKey, definition, name, email, mobile, data, whatsappOptIn } = submitted.data;
+    const yogshalaRequest = hmac(key, "ysc:request:" + idempotencyKey);
+    const yogshalaPayload = hmac(key, JSON.stringify([form, name, email, mobile, data, whatsappOptIn]));
+
+    function respond(row: FormRow, created: boolean) {
+      if (row.deletedAt || row.yogshalaPayload !== yogshalaPayload) {
+        throw new HttpError(409, "Start a new form to submit these details.");
+      }
+      res.status(created ? 201 : 200).json({
+        data: {
+          reference: row.reference,
+          form,
+          message: definition.next,
+        },
+      });
+    }
+
+    const prior = await forms().findOne({ yogshalaRequest });
+    if (prior) { respond(prior, false); return; }
+
+    await ensureOpen("contact");
+    await limit(req, "ysc:submission:hour", ip(req), 15, hour);
+    await limit(req, "ysc:submission:day", ip(req), 40, day);
+    await captcha(req, "contact", body.guard.turnstileToken, body.guard.formTicket);
+
+    const _id = new ObjectId(), now = new Date();
+    const reference = readableReference(definition.prefix, _id.toHexString(), now).slice(4);
+    const row: FormRow = {
+      _id,
+      kind: "contact",
+      reference,
+      name,
+      email,
+      mobile,
+      yogshalaRequest,
+      yogshalaPayload,
+      data: {
+        ...data,
+        form,
+        enquiryType: yogshalaClinicTopic,
+        requestType: definition.name,
+        sourcePage: yogshalaClinicPath,
+        consent: true,
+        consentAt: now.toISOString(),
+        consentVersion: "ysc-v1",
+        consentWording: yogshalaClinicConsent,
+        whatsappOptIn,
+        ...(whatsappOptIn && {
+          whatsappConsentAt: now.toISOString(),
+          whatsappConsentVersion: "ysc-wa-v1",
+          whatsappConsentWording: yogshalaClinicWhatsAppConsent,
+        }),
+        appointmentStatus: "REQUEST_RECEIVED",
+      },
+      status: "NEW",
+      notes: "",
+      version: 0,
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: null,
+    };
+
+    try { await forms().insertOne(row); }
+    catch (error) {
+      if (!duplicate(error)) throw error;
+      const existing = await forms().findOne({ yogshalaRequest });
+      if (!existing) throw error;
+      respond(existing, false);
+      return;
+    }
+
+    await audit(req, "YOGSHALA_CLINIC_SUBMISSION_CREATED", "contact", _id.toHexString(), undefined, { form, reference });
+    notifyYogshalaClinic(config, row, {
+      subject: form === "enquiry" ? "The Yogshala Clinic — Enquiry received" : "The Yogshala Clinic — Request received",
+      next: definition.next,
+      teamTitle: "New " + definition.name,
+    });
+    respond(row, true);
+  });
+
   router.post("/indian-folk-tribal-art/submissions", async (req, res) => {
     parse(empty, req.query);
     if (!req.is("application/json")) throw new HttpError(415, "Send the form as JSON");
@@ -603,7 +855,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     await ensureOpen("contact");
     await limit(req, "ica:ip:hour", ip(req), 15, hour);
     await limit(req, "ica:ip:day", ip(req), 40, day);
-    await captcha(req, "contact", body.guard.turnstileToken);
+    await captcha(req, "contact", body.guard.turnstileToken, body.guard.formTicket);
 
     const settings = await siteSettings(config);
     const _id = new ObjectId(), now = new Date();
@@ -634,6 +886,54 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     respond(row, true);
   });
 
+  router.post("/vaidhyashala-clinic/submissions", async (req, res) => {
+    parse(empty, req.query);
+    if (!req.is("application/json")) throw new HttpError(415, "Send the form as JSON");
+    const body = parse(z.strictObject({ guard: bot, fields: z.unknown() }), req.body);
+    if (!timed(req, "contact", body.guard.formTicket, body.guard.website)) { res.sendStatus(204); return; }
+
+    const input = parseClinicSubmission(body.fields);
+    const clinicRequest = hmac(key, "clinic:request:" + input.key);
+    const clinicPayload = hmac(key, JSON.stringify([input.form, input.name, input.mobile, input.email, input.data]));
+    const respond = (row: FormRow, created: boolean) => {
+      if (row.deletedAt || row.clinicPayload !== clinicPayload) throw new HttpError(409, "Start a new form to submit these details.");
+      res.status(created ? 201 : 200).json({ success: true, data: { reference: row.reference, form: input.form } });
+    };
+    const prior = await forms().findOne({ clinicRequest });
+    if (prior) { respond(prior, false); return; }
+
+    await ensureOpen("contact");
+    await limit(req, "clinic:ip:hour", ip(req), 15, hour);
+    await limit(req, "clinic:ip:day", ip(req), 40, day);
+    await captcha(req, "contact", body.guard.turnstileToken, body.guard.formTicket);
+
+    const _id = new ObjectId(), now = new Date();
+    const reference = readableReference("VCL-" + input.code, _id.toHexString(), now);
+    const pendingAcknowledgement = config.CLINIC_NOTIFICATIONS_ENABLED ? clinicEmailJob(input.email, now) : undefined;
+    const row: FormRow = {
+      _id, kind: "contact", reference, name: input.name, email: input.email, mobile: input.mobile,
+      clinicRequest, clinicPayload,
+      ...(pendingAcknowledgement && { clinicEmail: pendingAcknowledgement }),
+      data: { ...input.data, form: input.form, requestType: input.type, enquiryType: clinicTopic, sourcePage: clinicPath,
+        consentAt: now.toISOString(), consentVersion: "clinic-v1", consentWording: clinicConsent },
+      status: "NEW", notes: "", version: 0, createdAt: now, updatedAt: now, deletedAt: null,
+    };
+    try { await forms().insertOne(row); }
+    catch (error) {
+      if (!duplicate(error)) throw error;
+      const existing = await forms().findOne({ clinicRequest });
+      if (!existing) throw error;
+      respond(existing, false);
+      return;
+    }
+    await audit(req, "FORM_SUBMITTED", "contact", _id.toHexString(), undefined, { reference });
+    void pushNotification({
+      type: "ENQUIRY", title: clinicTopic + ": " + input.type, team: clinicTopic, message: reference,
+      link: clinicInbox + "?open=" + _id.toHexString(), permission: "contact.read", entity: { collection: "forms", id: _id },
+    });
+    respond(row, true);
+  });
+
   // Ann Sewa: seven forms on one page (help, cash donation enquiry, dry ration offer, volunteer, CSR, empty bag, bag pickup).
   // Online donations from the same page go through the donation checkout (/donations/orders), never through this route.
   router.post("/ann-sewa/submissions", async (req, res) => {
@@ -656,7 +956,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     await ensureOpen("contact");
     await limit(req, "ann-sewa:ip:hour", ip(req), 15, hour);
     await limit(req, "ann-sewa:ip:day", ip(req), 40, day);
-    await captcha(req, "contact", body.guard.turnstileToken);
+    await captcha(req, "contact", body.guard.turnstileToken, body.guard.formTicket);
 
     const settings = await siteSettings(config);
     const _id = new ObjectId(), now = new Date();
@@ -704,7 +1004,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     await ensureOpen("contact");
     await limit(req, "ag:ip:hour", ip(req), 15, hour);
     await limit(req, "ag:ip:day", ip(req), 40, day);
-    await captcha(req, "contact", body.guard.turnstileToken);
+    await captcha(req, "contact", body.guard.turnstileToken, body.guard.formTicket);
     const _id = new ObjectId(), now = new Date();
     const reference = `${input.messageId}-${now.getFullYear()}-${randomBytes(3).toString("hex").toUpperCase()}`;
     const settings = await siteSettings(config);
@@ -758,7 +1058,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     await ensureOpen("contact");
     await limit(req, "phwe:ip:hour", ip(req), 15, hour);
     await limit(req, "phwe:ip:day", ip(req), 40, day);
-    await captcha(req, "contact", body.guard.turnstileToken);
+    await captcha(req, "contact", body.guard.turnstileToken, body.guard.formTicket);
     const _id = new ObjectId(), now = new Date();
     const reference = "PHWE-2018-" + randomBytes(6).toString("hex").toUpperCase();
     const settings = await siteSettings(config);
@@ -814,7 +1114,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     await ensureOpen("contact");
     await limit(req, "mbma:ip:hour", ip(req), 15, hour);
     await limit(req, "mbma:ip:day", ip(req), 40, day);
-    await captcha(req, "contact", body.guard.turnstileToken);
+    await captcha(req, "contact", body.guard.turnstileToken, body.guard.formTicket);
     const settings = await siteSettings(config);
     const now = new Date();
     // The six-digit suffix is random; the unique reference index catches the rare clash and a new one is drawn
@@ -870,7 +1170,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     await ensureOpen("contact");
     await limit(req, "ngtf:ip:hour", ip(req), 15, hour);
     await limit(req, "ngtf:ip:day", ip(req), 40, day);
-    await captcha(req, "contact", body.guard.turnstileToken);
+    await captcha(req, "contact", body.guard.turnstileToken, body.guard.formTicket);
     const settings = await siteSettings(config);
     const now = new Date();
     const _id = new ObjectId(), reference = await ngtFarmsReference(input.form);
@@ -1079,8 +1379,10 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
     try {
       await otp().updateOne({ _id: id, $or: [{ sentAt: { $lte: new Date(now.getTime() - minute) } }, { sentAt: { $exists: false } }] },
-        { $set: { destination: address, codeHash: hmac(key, id + ":" + code), sentAt: now, expiresAt: new Date(now.getTime() + 5 * minute), attempts: 0 },
-          $unset: { verifiedAt: "", proofDigest: "" } }, { upsert: true });
+        {
+          $set: { destination: address, codeHash: hmac(key, id + ":" + code), sentAt: now, expiresAt: new Date(now.getTime() + 5 * minute), attempts: 0 },
+          $unset: { verifiedAt: "", proofDigest: "" }
+        }, { upsert: true });
     } catch (error) {
       if (!duplicate(error)) throw error;
       const previous = await otp().findOne({ _id: id });
@@ -1108,8 +1410,10 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     const data = parse(z.union([z.strictObject({ email, otp: totp }), z.strictObject({ mobile: otpMobile, otp: totp })]), req.body);
     const id = hmac(key, "otp:" + ("email" in data ? data.email : data.mobile));
     const now = new Date();
-    const row = await otp().findOneAndUpdate({ _id: id, expiresAt: { $gt: now }, verifiedAt: { $exists: false },
-      attempts: { $lt: 5 } }, { $inc: { attempts: 1 } }, { returnDocument: "after" });
+    const row = await otp().findOneAndUpdate({
+      _id: id, expiresAt: { $gt: now }, verifiedAt: { $exists: false },
+      attempts: { $lt: 5 }
+    }, { $inc: { attempts: 1 } }, { returnDocument: "after" });
     if (!row) {
       const known = await otp().findOne({ _id: id, expiresAt: { $gt: now }, attempts: { $gte: 5 } });
       if (known) {
@@ -1180,20 +1484,25 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       if (kind === "support") {
         const now = new Date();
         const [primary, secondary] = await Promise.all([otp().findOne({ destination: address, proofDigest: sha256(String(emailProof)), expiresAt: { $gt: now } }),
-          otp().findOne({ destination: String(phone), proofDigest: sha256(String(mobileProof)), expiresAt: { $gt: now } })]);
+        otp().findOne({ destination: String(phone), proofDigest: sha256(String(mobileProof)), expiresAt: { $gt: now } })]);
         if (!primary || !secondary) throw new HttpError(400, "Verify your email and mobile before submitting");
       }
       const fileIds = await attach?.();
       const encryptedScreenerPassword = typeof screenerPassword === "string" && screenerPassword
         ? packSecret(screenerPassword, config.DATA_ENCRYPTION_KEY, "festival-screener:" + id)
         : undefined;
-      const reference = readableReference(prefix, id.toHexString(), now);
-      await forms().insertOne({ _id: id, kind, reference, name: String(data.name ?? data.contactName ?? data.participantName ?? data.fullName ?? data.contactPerson ?? data.facultyContact ?? (data.firstName + " " + data.lastName)),
+      const mantraCode = kind !== "contact" ? undefined
+        : data.enquiryType === arogyaMantraTopics[0] ? "REG"
+        : data.enquiryType === arogyaMantraTopics[1] ? "ENQ" : undefined;
+      const reference = readableReference(mantraCode ? "AM-" + mantraCode : prefix, id.toHexString(), now);
+      await forms().insertOne({
+        _id: id, kind, reference, name: String(data.name ?? data.contactName ?? data.participantName ?? data.fullName ?? data.contactPerson ?? data.facultyContact ?? (data.firstName + " " + data.lastName)),
         email: address, mobile: typeof phone === "string" ? phone : undefined, data: fields, status: "NEW", notes: "", version: 0,
         createdAt: now, updatedAt: now, deletedAt: null, ...(fileIds?.length && { fileIds }),
         ...((kind === "contact" || kind === "support" || kind === "member") && data.consent === true && { consentAt: now, policyVersion: "2026-12" }),
         ...(encryptedScreenerPassword && { encryptedScreenerPassword }),
-        ...(kind === "support" && { emailProofDigest: sha256(String(emailProof)), mobileProofDigest: sha256(String(mobileProof)) }) });
+        ...(kind === "support" && { emailProofDigest: sha256(String(emailProof)), mobileProofDigest: sha256(String(mobileProof)) })
+      });
       await audit(req, "FORM_SUBMITTED", kind, id.toHexString(), undefined, { reference });
       const saved = await forms().findOne({ _id: id });
       if (saved) notify(saved).catch(() => log.warn({ event: "form_notify_unavailable", formId: saved._id }));
@@ -1233,13 +1542,15 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     const [type, title, detail, team] = festival
       ? ["ENQUIRY" as const, d.submissionType === "film" ? "New festival film submission" : "New festival attendee request", festivalTopic, festivalTopic]
       : ihwe ? ["ENQUIRY" as const, "New IHWE 2027 " + (ihweFormTitles[s(d.formId)] ?? "submission"), ihweTopic, ihweTopic]
-      : copy[row.kind];
+        : copy[row.kind];
     const inbox = festival ? festivalInbox : ihwe ? ihweInbox
       : row.kind === "contact" && d.enquiryType === "Media & Press" ? "/media-enquiries" : "/forms/" + row.kind;
     // Festival alerts follow the event rule: no visitor name in the bell, the record holds it
-    return { type, title, team, message: [festival ? "" : row.name, detail, row.reference].filter(Boolean).join(" · "),
+    return {
+      type, title, team, message: [festival ? "" : row.name, detail, row.reference].filter(Boolean).join(" · "),
       link: inbox + "?open=" + row._id.toHexString(), permission: (row.kind + ".read") as Permission,
-      entity: { collection: "forms" as const, id: row._id } };
+      entity: { collection: "forms" as const, id: row._id }
+    };
   }
 
   function letterRecord(row: FormRow): FormRecord {
@@ -1259,6 +1570,10 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   // Emails and WhatsApp messages go out after the record is safely stored and never delay or fail the submission.
   // Each channel can be switched off in Settings → Notifications.
   async function notify(row: FormRow) {
+    if (row.kind === "contact") {
+      if (row.data.enquiryType === arogyaMantraTopics[0]) return notifyArogyaMantra(config, row, "REG");
+      if (row.data.enquiryType === arogyaMantraTopics[1]) return notifyArogyaMantra(config, row, "ENQ");
+    }
     // TGMY sends its own approved messages (src/secure/tgmy/messages.ts)
     if (row.kind === "tgmy" || row.kind === "tgmyEnquiry" || row.kind === "tgmyUpdate") return tgmyAfterSubmit(config, row as Parameters<typeof tgmyAfterSubmit>[1]);
     // Bhagwat Katha sends its own approved messages (src/secure/katha/messages.ts)
@@ -1274,8 +1589,10 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     // A filmmaker registration is not confirmed until the fee is paid (src/secure/festivalPayments.ts sends AFF-06 and
     // alerts the desk then). Here the filmmaker only gets the link to finish paying, by email.
     if (festival && row.data.submissionType === "registration") {
-      const pending = buildEventMessage("AFF-05", { recipient_name: row.name, enquiry_id: row.reference,
-        fee_amount: formatInr(FILM_REGISTRATION_FEE_RUPEES * 100), payment_link: festivalLinks(config).payment(row.reference) });
+      const pending = buildEventMessage("AFF-05", {
+        recipient_name: row.name, enquiry_id: row.reference,
+        fee_amount: formatInr(FILM_REGISTRATION_FEE_RUPEES * 100), payment_link: festivalLinks(config).payment(row.reference)
+      });
       if (visitorEmail && row.email) sendLetter(config, row.email, pending.letter).catch(() => log.warn({ event: "form_email_unavailable", audience: "visitor", formId: row._id }));
       return;
     }
@@ -1285,7 +1602,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     const letter = ihwe?.applicantLetter ?? eventReceipt?.letter ?? visitorLetter(record);
     if (ihwe) {
       letter.templateKey = "website.ihwe.visitor";
-      letter.templateVars = {name:row.name,reference:row.reference};
+      letter.templateVars = { name: row.name, reference: row.reference };
     }
     // Ayush Mitra providers can pay the registration fee later from their acknowledgement email
     if (row.kind === "ayushProvider" && config.WEBSITE_URL) {
@@ -1306,24 +1623,28 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     // Ayush Mitra asks "updates on WhatsApp?" on the form, so its confirmation goes only to those who ticked it
     const declined = (festival || row.kind === "ayush" || row.kind === "ayushProvider") && row.data.whatsappOptIn !== true;
     if (visitorWhatsApp && visitorText && row.mobile && !declined) void sendManaged(
-      config,row.mobile,visitorText,"form:"+row.kind+":visitor",
-      eventReceipt ? "wa."+letter.templateKey!.split(".")[1]+".visitor" : ihwe ? "wa.events.all" : "wa."+(row.kind==="ayushProvider" ? "ayush" : row.kind)+".visitor",
-      {name:row.name,reference:row.reference,eventName:"IHWE 2027",...letter.templateVars},eventReceipt ? "wa.aff.visitor" : ihwe ? "wa.ihwe.visitor" : undefined,
+      config, row.mobile, visitorText, "form:" + row.kind + ":visitor",
+      eventReceipt ? "wa." + letter.templateKey!.split(".")[1] + ".visitor" : ihwe ? "wa.events.all" : "wa." + (row.kind === "ayushProvider" ? "ayush" : row.kind) + ".visitor",
+      { name: row.name, reference: row.reference, eventName: "IHWE 2027", ...letter.templateVars }, eventReceipt ? "wa.aff.visitor" : ihwe ? "wa.ihwe.visitor" : undefined,
       { optedIn: row.data.whatsappOptIn === true });
   }
 
   const publicRoutes: Array<[string, Kind]> = [["/contact-enquiry", "contact"], ["/csr-partnerships/create", "csr"], ["/support/create", "support"], ["/volunteers/create", "volunteer"],
-    ["/campus-engagement/create", "campus"], ["/ayush-mitra/requests", "ayush"], ["/ayush-mitra/providers", "ayushProvider"],
-    ["/tgmy/registrations", "tgmy"], ["/tgmy/enquiries", "tgmyEnquiry"], ["/tgmy/updates", "tgmyUpdate"],
-    ["/bhagwat-katha/updates", "kathaUpdate"], ["/bhagwat-katha/hosting", "kathaHosting"], ["/bhagwat-katha/sewa", "kathaSewa"]];
+  ["/campus-engagement/create", "campus"], ["/ayush-mitra/requests", "ayush"], ["/ayush-mitra/providers", "ayushProvider"],
+  ["/tgmy/registrations", "tgmy"], ["/tgmy/enquiries", "tgmyEnquiry"], ["/tgmy/updates", "tgmyUpdate"],
+  ["/bhagwat-katha/updates", "kathaUpdate"], ["/bhagwat-katha/hosting", "kathaHosting"], ["/bhagwat-katha/sewa", "kathaSewa"]];
   for (const [path, kind] of publicRoutes) {
     router.post(path, async (req, res) => {
       parse(empty, req.query);
       const reference = await submit(req, kind);
       if (!reference) { res.sendStatus(204); return; }
       // Ayush Mitra providers pay the registration fee right after submitting: the token opens that payment
-      res.status(201).json({ success: true, data: { referenceNumber: reference, ...(kind === "ayushProvider" && { paymentToken: ayushPayToken(config, reference) }),
-        ...(kind === "tgmy" && { paymentToken: tgmyToken(config, reference) }) } });
+      res.status(201).json({
+        success: true, data: {
+          referenceNumber: reference, ...(kind === "ayushProvider" && { paymentToken: ayushPayToken(config, reference) }),
+          ...(kind === "tgmy" && { paymentToken: tgmyToken(config, reference) })
+        }
+      });
     });
   }
 
@@ -1382,13 +1703,15 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     const query = parse(z.strictObject({ ...pagination, active: z.enum(["true", "false"]).default("true") }), req.query);
     const filter = { active: query.active === "true" };
     const [total, items] = await Promise.all([festivalRegistrations().countDocuments(filter),
-      festivalRegistrations().find(filter).sort({ verifiedAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray()]);
+    festivalRegistrations().find(filter).sort({ verifiedAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray()]);
     res.json({ total, items: items.map(item => ({ email: item._id, reference: item.reference, active: item.active, verifiedAt: item.verifiedAt })) });
   });
 
   const festivalEntry = async (id: string, type?: "film" | "attendee") => {
-    const row = await forms().findOne({ _id: new ObjectId(id), kind: "contact", deletedAt: null, "data.enquiryType": festivalTopic,
-      ...(type && { "data.submissionType": type }) });
+    const row = await forms().findOne({
+      _id: new ObjectId(id), kind: "contact", deletedAt: null, "data.enquiryType": festivalTopic,
+      ...(type && { "data.submissionType": type })
+    });
     if (!row) throw new HttpError(404, "Festival entry not found");
     return row;
   };
@@ -1426,11 +1749,13 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     parse(empty, req.query);
     const { id } = parse(z.strictObject({ id: objectId }), req.params);
     const input = parse(z.discriminatedUnion("decision", [
-      z.strictObject({ decision: z.literal("confirmed"), version: z.number().int().min(0), sessionDetails: text(3, 200),
+      z.strictObject({
+        decision: z.literal("confirmed"), version: z.number().int().min(0), sessionDetails: text(3, 200),
         instructionsLink: z.string().max(400).refine(value => {
           const url = URL.parse(value);
           return Boolean(url && url.protocol === "https:" && !url.username && !url.password && !/[\\\s]/u.test(value));
-        }, "Enter the HTTPS link to the session, venue and entry instructions") }),
+        }, "Enter the HTTPS link to the session, venue and entry instructions")
+      }),
       z.strictObject({ decision: z.literal("waitlisted"), version: z.number().int().min(0), sessionDetails: text(3, 200) }),
     ]), req.body);
     const row = await festivalEntry(id, "attendee");
@@ -1457,12 +1782,37 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       try { sent.email = (await sendLetter(config, row.email, message.letter)) !== false; }
       catch { log.warn({ event: "festival_decision_email_unavailable", formId: row._id }); }
     }
-    if (row.mobile && row.data.whatsappOptIn === true) sent.whatsapp = await sendManaged(config,row.mobile,message.whatsapp,"festival:decision","wa."+message.letter.templateKey!.split(".")[1]+".visitor",message.letter.templateVars!,"wa.aff.visitor",{ optedIn: true }).catch(() => false);
+    if (row.mobile && row.data.whatsappOptIn === true) sent.whatsapp = await sendManaged(config, row.mobile, message.whatsapp, "festival:decision", "wa." + message.letter.templateKey!.split(".")[1] + ".visitor", message.letter.templateVars!, "wa.aff.visitor", { optedIn: true }).catch(() => false);
     res.json({ ...show(updated, true), sent });
   });
 
+  router.post("/forms/admin/contact/:id/clinic-follow-up", ...auth.requirePermission("contact.update"), async (req, res) => {
+    parse(empty, req.query);
+    const { id } = parse(z.strictObject({ id: objectId }), req.params);
+    const { form, version, notify, ...followUp } = parse(clinicFollowUpSchema, req.body);
+    const filter = { _id: new ObjectId(id), kind: "contact" as const, "data.enquiryType": clinicTopic, "data.form": form, deletedAt: null };
+    const before = await forms().findOne(filter);
+    if (!before) throw new HttpError(404, "Clinic request not found");
+    if (notify && (!config.CLINIC_NOTIFICATIONS_ENABLED || !before.email || !(await siteSettings(config)).notifications.visitorEmail)) {
+      throw new HttpError(409, "Clinic email is unavailable. Save without email and contact the requester directly.");
+    }
+    const now = new Date();
+    const clinicFollowUpEmail = notify ? clinicEmailJob(before.email, now) : undefined;
+    const updated = await forms().findOneAndUpdate(
+      { ...filter, version, "data.clinicFollowUp": { $exists: false } },
+      { $set: { "data.clinicFollowUp": followUp, "data.clinicFollowUpAt": now.toISOString(),
+        status: form === "enquiry" ? "CLOSED" : "IN_PROGRESS", updatedAt: now, updatedBy: res.locals.actor._id,
+        ...(clinicFollowUpEmail && { clinicFollowUpEmail }),
+      }, $inc: { version: 1 } },
+      { returnDocument: "after" },
+    );
+    if (!updated) throw new HttpError(409, "A follow-up already exists or the record has changed. Reload the request.");
+    await audit(req, "CLINIC_FOLLOW_UP_SAVED", "contact", id, undefined, { form, emailQueued: Boolean(clinicFollowUpEmail) });
+    res.json(show(updated, true));
+  });
+
   const topicFor = (kind: Kind) => kind === "contact"
-    ? z.enum([...contactTopics, ...awardsContactTopics, ...bkrContactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, ngtFarmsTopic, aviralGangaTopic, bdweTopic, icaTopic, icoaTopic, ssbsTopic, annSewaTopic]).optional()
+    ? z.enum([...contactTopics, ...awardsContactTopics, ...bkrContactTopics, ...arogyaMantraTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, ngtFarmsTopic, aviralGangaTopic, bdweTopic, icaTopic, icoaTopic, ajoTopic, ssbsTopic, annSewaTopic, yogshalaClinicTopic, clinicTopic]).optional()
     : z.never().optional();
 
   for (const kind of csrfActions) {
@@ -1471,14 +1821,14 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       const query = parse(z.strictObject({ ...pagination, archived: z.enum(["true", "false"]).default("false"),
         status: z.enum(["NEW", "IN_PROGRESS", "CLOSED"]).optional(), topic: topicFor(kind) }), req.query);
       const filter = { kind, deletedAt: query.archived === "true" ? { $type: "date" as const } : null, ...(query.status && { status: query.status }),
-        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic, boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, icoaTopic, ssbsTopic, annSewaTopic] } }) };
+        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic, boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, icoaTopic, ajoTopic, ssbsTopic, annSewaTopic, yogshalaClinicTopic, clinicTopic] } }) };
       const [total, items] = await Promise.all([forms().countDocuments(filter),
-        forms().find(filter).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray()]);
+      forms().find(filter).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray()]);
       res.json({ total, items: items.map(item => show(item)) });
     });
     router.get(prefix + "/export", ...auth.requirePermission((kind + ".export") as Permission, "exportData"), async (req, res) => {
       const query = parse(z.strictObject({ ...pagination, topic: topicFor(kind) }), req.query);
-      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, icoaTopic, ssbsTopic, annSewaTopic] } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
+      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, icoaTopic, ajoTopic, ssbsTopic, annSewaTopic, yogshalaClinicTopic, clinicTopic] } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
       await audit(req, "FORM_EXPORTED", kind, undefined, undefined, { count: items.length });
       res.attachment(kind + ".csv").type("text/csv").send(["Reference,Name,Email,Phone,Status",
         ...items.map(item => [item.reference, item.name, item.email, item.mobile, item.status].map(csvCell).join(","))].join("\r\n"));
@@ -1493,19 +1843,23 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     const change = (operation: "update" | "archive" | "restore") => async (req: Request, res: NonNullable<Request["res"]>) => {
       parse(empty, req.query);
       const { id } = parse(z.strictObject({ id: objectId }), req.params);
-      const input = parse(z.strictObject({ version: z.number().int().min(0), ...(operation === "update" ? {
-        notes: text(0, 2000).optional(), status: z.enum(["NEW", "IN_PROGRESS", "CLOSED"]).optional(),
-      } : {}) }), req.body);
+      const input = parse(z.strictObject({
+        version: z.number().int().min(0), ...(operation === "update" ? {
+          notes: text(0, 2000).optional(), status: z.enum(["NEW", "IN_PROGRESS", "CLOSED"]).optional(),
+        } : {})
+      }), req.body);
       const filter = { _id: new ObjectId(id), kind, deletedAt: operation === "restore" ? { $type: "date" as const } : null };
       const before = await forms().findOne(filter);
       if (!before) throw new HttpError(404, "Record not found");
-      const updated = await forms().findOneAndUpdate({ ...filter, version: input.version }, { $set: {
-        updatedAt: new Date(), updatedBy: res.locals.actor._id,
-        ...(typeof input.notes === "string" && { notes: input.notes }),
-        ...(typeof input.status === "string" && ["NEW", "IN_PROGRESS", "CLOSED"].includes(input.status) && { status: input.status as FormRow["status"] }),
-        ...(operation === "archive" && { deletedAt: new Date(), deletedBy: res.locals.actor._id }),
-        ...(operation === "restore" && { deletedAt: null, deletedBy: null }),
-      }, $inc: { version: 1 } }, { returnDocument: "after" });
+      const updated = await forms().findOneAndUpdate({ ...filter, version: input.version }, {
+        $set: {
+          updatedAt: new Date(), updatedBy: res.locals.actor._id,
+          ...(typeof input.notes === "string" && { notes: input.notes }),
+          ...(typeof input.status === "string" && ["NEW", "IN_PROGRESS", "CLOSED"].includes(input.status) && { status: input.status as FormRow["status"] }),
+          ...(operation === "archive" && { deletedAt: new Date(), deletedBy: res.locals.actor._id }),
+          ...(operation === "restore" && { deletedAt: null, deletedBy: null }),
+        }, $inc: { version: 1 }
+      }, { returnDocument: "after" });
       if (!updated) throw new HttpError(409, "Record changed. Reload before saving.");
       await audit(req, "FORM_" + operation.toUpperCase(), kind, id, { status: before.status, archived: Boolean(before.deletedAt) },
         { status: updated.status, archived: Boolean(updated.deletedAt) });

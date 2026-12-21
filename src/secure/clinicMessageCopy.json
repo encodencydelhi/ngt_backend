@@ -1,0 +1,58 @@
+{
+  "appointment": {
+    "label": "Appointment request received",
+    "trigger": "After successful live request creation.",
+    "visitorEmailSubject": "Appointment request received — {{reference}}",
+    "visitorEmail": "Dear {{first_name}},\n\nThank you for contacting Vaidhyashala Clinic. Your appointment request has been received under reference {{reference}}. Our team will review it and contact you regarding clinic location, availability and applicable charges. Please wait for confirmation before visiting.",
+    "visitorWhatsApp": "Dear {{first_name}}, we have received your Vaidhyashala Clinic appointment request (Ref: {{reference}}). Our team will contact you to confirm availability and next steps. This is not a confirmed appointment."
+  },
+  "appointment-confirmed": {
+    "label": "Appointment confirmed",
+    "trigger": "Staff confirms actual visit details.",
+    "visitorEmailSubject": "Your appointment is confirmed — {{reference}}",
+    "visitorEmail": "Dear {{first_name}},\n\nYour appointment has been confirmed for {{visit_date}} at {{visit_time}} at {{clinic_address}}. Your reference is {{reference}}. Please follow any instructions shared directly by the clinic team. For questions or rescheduling, contact {{clinic_contact}}.",
+    "visitorWhatsApp": "Dear {{first_name}}, your clinic appointment is confirmed for {{visit_date}} at {{visit_time}}, {{clinic_address}}. Ref: {{reference}}. For rescheduling, contact {{clinic_contact}}."
+  },
+  "free": {
+    "label": "Free-treatment request received",
+    "trigger": "After successful live request creation.",
+    "visitorEmailSubject": "Free-treatment request received — {{reference}}",
+    "visitorEmail": "Dear {{first_name}},\n\nThank you for reaching out. Your request has been received under reference {{reference}}. Our team will review the request respectfully and contact you to discuss the next steps. This acknowledgement does not confirm free care or treatment.",
+    "visitorWhatsApp": "Dear {{first_name}}, we have received your free-treatment request (Ref: {{reference}}). Our team will contact you privately to discuss eligibility, availability and next steps."
+  },
+  "eligibility-update": {
+    "label": "Eligibility review update",
+    "trigger": "Staff sends an approved update after review.",
+    "visitorEmailSubject": "Update on your free-treatment request — {{reference}}",
+    "visitorEmail": "Dear {{first_name}},\n\nOur team has reviewed your request {{reference}}. We will explain the eligibility decision, scope of any approved free care, availability and the next steps privately. Please contact {{clinic_contact}} if you need clarification.",
+    "visitorWhatsApp": "Dear {{first_name}}, your request {{reference}} has been reviewed. Please contact {{clinic_contact}} or follow the next steps shared privately by our team."
+  },
+  "enquiry": {
+    "label": "Enquiry received",
+    "trigger": "After successful live enquiry creation.",
+    "visitorEmailSubject": "Clinic enquiry received — {{reference}}",
+    "visitorEmail": "Dear {{first_name}},\n\nWe have received your enquiry under reference {{reference}}. Our team will review your question and respond with the relevant information. Please do not send sensitive medical records through email or WhatsApp.",
+    "visitorWhatsApp": "Dear {{first_name}}, thank you for contacting Vaidhyashala Clinic. Your enquiry reference is {{reference}}. Our clinic team will respond after reviewing your request."
+  },
+  "enquiry-response": {
+    "label": "Enquiry response",
+    "trigger": "Staff sends verified information.",
+    "visitorEmailSubject": "Response to your clinic enquiry — {{reference}}",
+    "visitorEmail": "Dear {{first_name}},\n\nThank you for your enquiry. Please find the clinic team’s response below:\n\n{{approved_response}}\n\nIf you would like to request a consultation or need further assistance, contact {{clinic_contact}}.",
+    "visitorWhatsApp": "Dear {{first_name}}, regarding enquiry {{reference}}: {{approved_response}}. For further assistance, contact {{clinic_contact}}."
+  },
+  "donation-confirmed": {
+    "label": "Donation confirmation",
+    "trigger": "Only after verified successful payment and receipt creation.",
+    "visitorEmailSubject": "Thank you for supporting Vaidhyashala Clinic — {{payment_reference}}",
+    "visitorEmail": "Dear {{first_name}},\n\nWe acknowledge your successful contribution of ₹{{amount}} towards the Vaidhyashala Clinic programme. Your payment reference is {{payment_reference}}. Your receipt is available at {{receipt_link}}. Thank you for supporting our mission of accessible care.",
+    "visitorWhatsApp": "Dear {{first_name}}, thank you for your contribution of ₹{{amount}} towards Vaidhyashala Clinic. Payment reference: {{payment_reference}}. Receipt: {{receipt_link}}. Your support helps sustain compassionate care."
+  },
+  "payment-pending": {
+    "label": "Payment not confirmed",
+    "trigger": "Gateway reports failure or payment status remains unresolved; suppress if successful.",
+    "visitorEmailSubject": "Donation payment status — {{payment_reference}}",
+    "visitorEmail": "Dear {{first_name}},\n\nYour donation payment has not been confirmed. Please check the payment status through {{support_link}}. If an amount has been debited, contact support before attempting another payment. No donation receipt is issued until successful payment is verified.",
+    "visitorWhatsApp": "Dear {{first_name}}, payment for your clinic donation has not been confirmed. Ref: {{payment_reference}}. If debited, please contact {{support_link}} before attempting another payment."
+  }
+}

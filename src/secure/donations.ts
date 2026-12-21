@@ -20,6 +20,8 @@ import { contactPhone, siteSettings, type SiteSettings } from "./siteSettings.ts
 import { donationTeamLetter, donationVisitorLetter, formatInr, type DonationLetterData } from "./emailTemplates.ts";
 import { pushNotification } from "./notifications.ts";
 
+import { clinicDonationSlug, clinicTopic } from "./clinicIntake.ts";
+
 const empty = z.strictObject({});
 const minute = 60_000;
 const amount = z.number().int().min(1).max(999999999);
@@ -35,13 +37,13 @@ const donorSchema = z.strictObject({
   remark: text(0, 250).optional(), name, email, mobile: mobile.optional(), confirmed: z.literal(true),
   privacyConsent: z.boolean().optional(), whatsappOptIn: z.boolean().default(false),
   taxReceipt: z.boolean().default(false), pan: pan.optional(), address: text(8, 250).optional(), requestKey: opaqueToken,
-  turnstileToken: z.string().max(4096).optional(),
+  turnstileToken: z.string().max(4096).optional(), city: text(1, 100).optional(),
 });
 type Settings = z.infer<typeof settingsSchema>;
 interface Donation {
   _id: ObjectId; requestHash: string; accessDigest: string; payloadDigest: string;
   amountPaise: number; frequency: "one-time" | "monthly"; missionSlug: string; activityId: string;
-  missionTitle: string; activityTitle: string; donorName: string; email: string; phone?: string; remark?: string;
+  missionTitle: string; activityTitle: string; donorName: string; email: string; phone?: string; remark?: string; city?: string;
   taxReceipt: boolean; protectedPan?: string; panMask?: string; protectedAddress?: string;
   privacyConsentAt?: Date; policyVersion?: string; whatsappOptIn?: boolean;
   orderId?: string; subscriptionId?: string; offline?: boolean; paymentMethod?: string; paymentReference?: string;
@@ -126,6 +128,7 @@ const methods: Record<string, string> = { cash: "Cash", cheque: "Cheque", bank_t
 
 function activityDesc(record: Donation) {
   const mission = catalog.find(item => item.slug === record.missionSlug);
+  if (record.missionSlug === clinicDonationSlug) return "Support clinic operations and free care for eligible families.";
   const [section, index] = record.activityId.split("-").map(Number);
   const card = mission && [mission, ...(mission.additional_sections ?? [])][section - 1]?.cards[index - 1];
   return card && "desc" in card && typeof card.desc === "string" ? card.desc : undefined;
@@ -150,6 +153,7 @@ function view(record: Donation, payment?: Payment | null) {
   return {
     _id: record._id, receiptNumber: payment?.receipt, sewaTitle: record.activityTitle, sewaId: record.activityId, frequency: record.frequency,
     amount: record.amountPaise / 100, fullName: record.donorName, phone: record.phone ?? "", email: record.email, pan: record.panMask,
+    ...(record.city && { city: record.city }),
     keepPrivate: true, paymentMethod: record.offline ? record.paymentMethod : "other", notes: record.notes,
     status: payment?.refundedAt ? "refunded" : payment ? "completed" : record.status === "CANCELLED" ? "cancelled" : "pending",
     paidAt: payment?.capturedAt, createdAt: record.createdAt, updatedAt: record.updatedAt, deletedAt: record.deletedAt, version: record.version
@@ -198,6 +202,10 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
   }
 
   function activity(slug: string, activityId: string) {
+    if (slug === clinicDonationSlug) {
+      if (activityId !== "1-1" || !config.CLINIC_DONATIONS_ENABLED) throw new HttpError(400, "Clinic donations are currently unavailable");
+      return { mission: { slug, title: clinicTopic }, card: { title: clinicTopic + " programme" }, suggestions: choiceAmounts };
+    }
     const mission = catalog.find(item => item.slug === slug && item.status === "Active");
     const [section, index] = activityId.split("-").map(Number);
     const sections = mission ? [mission, ...(mission.additional_sections ?? [])] : [];
@@ -350,9 +358,14 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
   });
 
   router.get("/donations/config", async (req, res) => {
-    parse(empty, req.query);
+    const { purpose } = parse(z.strictObject({ purpose: z.literal(clinicDonationSlug).optional() }), req.query);
     await limit(req, "donation-config", ip(req), 60, 15 * minute);
     const { minimum, maximum, oneTime, monthly, taxReceipt } = await policy();
+    if (purpose === clinicDonationSlug) {
+      res.json({ minimum, maximum, oneTime, monthly: false, taxReceipt: false, onlineAvailable: provider.configured && config.CLINIC_DONATIONS_ENABLED,
+        clinicPresets: choiceAmounts.filter(value => value >= minimum && value <= maximum), panThreshold: DONATION_PAN_LIMIT });
+      return;
+    }
     res.json({ minimum, maximum, oneTime, monthly, taxReceipt, onlineAvailable: provider.configured });
   });
 
@@ -360,7 +373,13 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     parse(empty, req.query);
     await limit(req, "donation-create-ip", ip(req), 10, 15 * minute);
     const input = parse(donorSchema, req.body);
-    if (config.CONSENT_REQUIRED && input.privacyConsent !== true) {
+    const clinic = input.missionSlug === clinicDonationSlug;
+    if (clinic && (!config.CLINIC_DONATIONS_ENABLED || !provider.configured)) throw new HttpError(503, "Clinic donations are currently unavailable");
+    if (clinic && (!input.mobile || input.frequency !== "one-time" || input.taxReceipt || input.whatsappOptIn)) {
+      throw new HttpError(400, "Invalid clinic donation details");
+    }
+    if (!clinic && input.city) throw new HttpError(400, "Unexpected donor city");
+    if ((clinic || config.CONSENT_REQUIRED) && input.privacyConsent !== true) {
       throw new HttpError(400, "Privacy consent is required");
     }
     await limit(req, "donation-create-email", input.email, 5, 15 * minute);
@@ -384,7 +403,7 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     const { mission, card, suggestions } = activity(input.missionSlug, input.activityId);
     if (input.amount < rules.minimum || input.amount > rules.maximum) throw new HttpError(400, "Donation is outside the configured amount limits");
     if (input.frequency === "monthly" ? !rules.monthly : !rules.oneTime) throw new HttpError(400, "This donation schedule is unavailable");
-    if (!suggestions.includes(input.amount) && (mission.slug === "ann-sewa" || (!("amount" in card) || card.amount !== input.amount)) && (input.remark?.length ?? 0) < 50) {
+    if (!clinic && !suggestions.includes(input.amount) && (mission.slug === "ann-sewa" || (!("amount" in card) || card.amount !== input.amount)) && (input.remark?.length ?? 0) < 50) {
       throw new HttpError(400, "Custom amounts require a remark of 50\u2013250 characters");
     }
     const needsPan = input.taxReceipt || input.amount > DONATION_PAN_LIMIT;
@@ -394,12 +413,13 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     }
     const requestHash = sha256(input.requestKey);
     const accessToken = hmac(tokens, "donor:" + input.requestKey);
-    const payloadDigest = hmac(tokens, JSON.stringify(input));
+    const donorDetails = { ...input, turnstileToken: undefined };
+    const payloadDigest = hmac(tokens, JSON.stringify(clinic ? donorDetails : input));
     const id = new ObjectId(), now = new Date();
     const record: Donation = {
       _id: id, requestHash, payloadDigest, accessDigest: sha256(accessToken), amountPaise: input.amount * 100, frequency: input.frequency,
       missionSlug: mission.slug, activityId: input.activityId, missionTitle: mission.title, activityTitle: card.title,
-      donorName: input.name, email: input.email, phone: input.mobile, remark: input.remark,
+      donorName: input.name, email: input.email, phone: input.mobile, remark: input.remark, ...(input.city && { city: input.city }),
       taxReceipt: input.taxReceipt, ...(input.pan && panFields(config.DATA_ENCRYPTION_KEY, input.pan, id)),
       ...(input.privacyConsent === true && { privacyConsentAt: now, policyVersion: "2026-12" }), whatsappOptIn: input.whatsappOptIn,
       ...(input.address && { protectedAddress: packSecret(input.address, config.DATA_ENCRYPTION_KEY, "address:" + id) }),

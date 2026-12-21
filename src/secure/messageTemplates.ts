@@ -2,7 +2,7 @@ import { sendConfigured } from "./messageTemplates/delivery.ts";
 import { applyEmail, colourKeys, hexColour } from "./messageTemplates/render.ts";
 import { sanitizeRichHtml } from "./richHtml.ts";
 import { Router } from "express";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { z } from "zod";
 import type { Config } from "./env.ts";
 import type { createAuth } from "./auth.ts";
@@ -12,7 +12,7 @@ import { isEventMessageId, festivalMessages, eventMessageList, sampleEventMessag
 import { HttpError, parse } from "./http.ts";
 import { mail } from "./mail.ts";
 import { supportsCustom, clearMessageTemplateCache, messageTemplatesCollection as collection, resolveMessageTemplateOverride } from "./messageTemplates/store.ts";
-import type { EmailTemplateDef, StoredTemplateDoc, TemplateField, TemplateVariable, WhatsAppTemplateDef } from "./messageTemplates/types.ts";
+import type { EmailTemplateDef, StoredTemplateDoc, TemplateField, TemplateVariable, WhatsAppTemplateDef, WhatsAppComponents } from "./messageTemplates/types.ts";
 import {
   createTemplateSchema as createSchema,
   emptyQuery as empty,
@@ -24,6 +24,8 @@ import {
   validateHeroImageUrl,
   validateSafeText,
   validateTemplateVariables,
+  validateWhatsAppComponents,
+  validateEmailAttachments,
 } from "./messageTemplates/validation.ts";
 import { limit, ip } from "./rate.ts";
 import { audit } from "./store.ts";
@@ -59,9 +61,14 @@ const REGISTRATION_SERVICES: { path: string; label: string }[] = [
   { path: "/activities/missions/meri-beti-mera-abhiman", label: "Meri Beti Mera Abhiman" },
   { path: "/activities/missions/ngt-farms", label: "NGT Farms" },
   { path: "/activities/missions/indian-folk-tribal-art", label: "Indian Folk & Tribal Art (ICA)" },
+  { path: "/activities/missions/vaidhyashala-clinic", label: "Vaidhyashala Clinic" },
   { path: "/activities/missions/ann-sewa", label: "Ann Sewa" },
   { path: "/activities/missions/swachh-swasth-bharat-sankalp", label: "Swachh & Swasth Bharat Sankalp" },
   { path: "/activities/missions/icoa", label: "International Council of AYUSH (ICOA)" },
+  { path: "/activities/missions/acharyaji-online", label: "AcharyaJiOnline.com" },
+  { path: "/activities/missions/the-yogshala-clinic", label: "The Yogshala Clinic" },
+  { path: "/activities/missions/bachchon-ki-rangshala", label: "Bachchon Ki Rangshala" },
+  { path: "/activities/missions/arogya-mantra", label: "Arogya Mantra" },
 ];
 
 const visitorFields = (subject: string, heading: string, intro: string, outro: string): TemplateField[] => [
@@ -947,6 +954,8 @@ const META_CAMPAIGN_CATALOG: WhatsAppTemplateDef[] = META_CAMPAIGN_SPECS.map((sp
 });
 
 type MessageCopyEntry = {
+  label?: string;
+  trigger?: string;
   visitorEmailSubject?: string;
   visitorEmail?: string;
   visitorWhatsApp?: string;
@@ -956,7 +965,9 @@ type MessageCopyEntry = {
 };
 
 const MESSAGE_COPY_SOURCES: Array<{ file: string; servicePath: string; serviceLabel: string; prefix: string }> = [
+  { file: "arogyaMantraMessageCopy.json", servicePath: "/activities/missions/arogya-mantra", serviceLabel: "Arogya Mantra", prefix: "AM" },
   { file: "icaMessageCopy.json", servicePath: "/activities/missions/indian-folk-tribal-art", serviceLabel: "Indian Folk & Tribal Art", prefix: "ICA" },
+  { file: "clinicMessageCopy.json", servicePath: "/activities/missions/vaidhyashala-clinic", serviceLabel: "Vaidhyashala Clinic", prefix: "VCL" },
   { file: "annSewaMessageCopy.json", servicePath: "/activities/missions/ann-sewa", serviceLabel: "Ann Sewa", prefix: "AS" },
   { file: "aviralGangaMessageCopy.json", servicePath: "/activities/missions/aviral-ganga", serviceLabel: "Aviral Ganga", prefix: "AG" },
   { file: "bdweMessageCopy.json", servicePath: "/event/bharat-development-welfare-expo", serviceLabel: "Bharat Development & Welfare Expo", prefix: "BDWE" },
@@ -968,13 +979,17 @@ const MESSAGE_COPY_SOURCES: Array<{ file: string; servicePath: string; serviceLa
   { file: "ssbsMessageCopy.json", servicePath: "/activities/missions/swachh-swasth-bharat-sankalp", serviceLabel: "Swachh & Swasth Bharat Sankalp", prefix: "SSBS" },
   { file: "phweMessageCopy.json", servicePath: "/event/punjab-health-wellness-expo", serviceLabel: "Punjab Health & Wellness Expo", prefix: "PHWE" },
   { file: "icoaMessageCopy.json", servicePath: "/activities/missions/icoa", serviceLabel: "International Council of AYUSH (ICOA)", prefix: "ICOA" },
+  // AcharyaJiOnline.com: ajoNotifications.ts reads the saved templates on every send
+  { file: "ajoMessageCopy.json", servicePath: "/activities/missions/acharyaji-online", serviceLabel: "AcharyaJiOnline.com", prefix: "AJO" },
+  { file: "yogshalaClinicMessageCopy.json", servicePath: "/activities/missions/the-yogshala-clinic", serviceLabel: "The Yogshala Clinic", prefix: "YSC" },
+  { file: "bkrMessageCopy.json", servicePath: "/activities/missions/bachchon-ki-rangshala", serviceLabel: "Bachchon Ki Rangshala", prefix: "BKR" },
 ];
 
 /** Copy files whose worker reads the saved email template on every send, so an admin edit changes the next message */
-const LIVE_COPY_PREFIXES = new Set(MESSAGE_COPY_SOURCES.map(source => source.prefix));
+const LIVE_COPY_PREFIXES = new Set(discoverMessageCopySources().map(source => source.prefix));
 
 /** What a stored document overrides; a reset archives these and a later edit starts again from the built-in copy */
-const OVERRIDE_FIELDS = ["enabled", "name", "values", "campaignName", "category", "headerImage", "recipient", "params", "body", "opusBody"] as const;
+const OVERRIDE_FIELDS = ["enabled", "name", "values", "campaignName", "category", "headerImage", "recipient", "params", "body", "opusBody", "components", "variableMapping", "internalDescription", "preheader", "attachments", "variableFallbacks"] as const;
 /** Cleared too when an archived override is reused after a reset, so an old review (e.g. "pending") never comes back */
 const REVIEW_FIELDS = ["approvalStatus", "enabledBeforeReview", "approvalRequestedAt", "approvalRequestedBy", "reviewedAt", "reviewedBy", "rejectionReason", "language", "purpose"] as const;
 
@@ -983,6 +998,12 @@ const stateBeforeReview = (doc: StoredTemplateDoc | null | undefined, enabledNow
   (doc?.approvalStatus === "pending" || doc?.approvalStatus === "rejected") && doc.enabledBeforeReview !== undefined ? doc.enabledBeforeReview : enabledNow;
 
 const SAMPLE_VAR_VALUES: Record<string, { label: string; sample: string }> = {
+  first_name: { label: "First name", sample: "Sample" },
+  visit_date: { label: "Confirmed visit date", sample: "15 March 2027" },
+  visit_time: { label: "Confirmed visit time", sample: "11:30 AM" },
+  clinic_address: { label: "Verified clinic address", sample: "Sample clinic address" },
+  clinic_contact: { label: "Verified clinic contact", sample: "Clinic team" },
+  approved_response: { label: "Approved enquiry response", sample: "The clinic team will share available timings." },
   full_name: { label: "Full Name", sample: "Aarav Sharma" },
   name: { label: "Name", sample: "Aarav Sharma" },
   recipient_name: { label: "Recipient Name", sample: "Aarav Sharma" },
@@ -1010,6 +1031,20 @@ const SAMPLE_VAR_VALUES: Record<string, { label: string; sample: string }> = {
   receipt_link: { label: "Receipt Link", sample: "https://namogange.org/icoa/receipt/ICOA-MEM-2026-000124" },
   status_link: { label: "Status Link", sample: "https://namogange.org/icoa/status/ICOA-MEM-2026-000124" },
   programme_title: { label: "Programme Title", sample: "AYUSH Training & Research Dialogue 2026" },
+  service: { label: "Service / Category", sample: "Satyanarayan Puja" },
+  city: { label: "City", sample: "Ghaziabad" },
+  vendor_ref: { label: "Provider Application", sample: "AJO-VND-2026-000001" },
+  amount: { label: "Amount", sample: "₹2,500" },
+  milestone_status: { label: "Status", sample: "Approved" },
+  milestone_note: { label: "Staff Note", sample: "Pandit confirmed for 12 January, 10:00 AM; quotation agreed directly." },
+  date: { label: "Appointment Date", sample: "15 Jan 2027" },
+  time: { label: "Appointment Time", sample: "10:30 AM" },
+  practitioner_or_team: { label: "Practitioner / Team", sample: "Ayurveda Practitioner" },
+  visit_details: { label: "Visit Details", sample: "In-clinic · Kalkaji, New Delhi" },
+  alternative_date: { label: "Alternative Date", sample: "17 Jan 2027" },
+  alternative_time: { label: "Alternative Time", sample: "11:00 AM" },
+  adult_contact_name: { label: "Adult Contact Name", sample: "Aarav Sharma" },
+  secure_record_url: { label: "Secure Record URL", sample: "https://admin.namogange.org/bachchon-ki-rangshala-submissions" },
 };
 
 function extractVariablesFromTexts(texts: string[]): TemplateVariable[] {
@@ -1026,11 +1061,47 @@ function extractVariablesFromTexts(texts: string[]): TemplateVariable[] {
   }));
 }
 
+type MessageCopySource = { file: string; servicePath: string; serviceLabel: string; prefix: string };
+
+/**
+ * Combines explicit MESSAGE_COPY_SOURCES with any newly added *MessageCopy.json file in this directory
+ * so new mission/event message copy files automatically appear in /message-templates.
+ */
+function discoverMessageCopySources(): MessageCopySource[] {
+  const known = new Set(MESSAGE_COPY_SOURCES.map((src) => src.file));
+  const discovered: MessageCopySource[] = [...MESSAGE_COPY_SOURCES];
+  let files: string[] = [];
+  try {
+    files = readdirSync(new URL(".", import.meta.url));
+  } catch {
+    return discovered;
+  }
+  for (const file of files.sort()) {
+    if (!file.endsWith("MessageCopy.json") || known.has(file)) continue;
+    const base = file.slice(0, -"MessageCopy.json".length);
+    const words = base.replace(/([a-z0-9])([A-Z])/g, "$1 $2").trim();
+    const slug = words.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const label = words
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(" ");
+    const prefix = base.replace(/[^a-zA-Z0-9]/g, "").toUpperCase() || slug.toUpperCase();
+    discovered.push({
+      file,
+      servicePath: `/activities/missions/${slug}`,
+      serviceLabel: label || base,
+      prefix,
+    });
+  }
+  return discovered;
+}
+
 function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: WhatsAppTemplateDef[] } {
   const emails: EmailTemplateDef[] = [];
   const whatsapps: WhatsAppTemplateDef[] = [];
 
-  for (const src of MESSAGE_COPY_SOURCES) {
+  for (const src of discoverMessageCopySources()) {
     let raw: Record<string, MessageCopyEntry> = {};
     try {
       raw = JSON.parse(readFileSync(new URL(`./${src.file}`, import.meta.url), "utf8")) as Record<string, MessageCopyEntry>;
@@ -1040,15 +1111,27 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
     for (const [code, entry] of Object.entries(raw)) {
       const pfx = src.prefix.toLowerCase();
       const keyCode = code.toLowerCase();
+      const label = entry.label
+        ? entry.label.toLowerCase().includes(src.serviceLabel.toLowerCase())
+          ? entry.label
+          : `${src.serviceLabel} — ${entry.label}`
+        : `${src.serviceLabel} (${code})`;
+      const visitorTrigger = entry.trigger
+        ? entry.trigger.toLowerCase().includes(src.serviceLabel.toLowerCase())
+          ? entry.trigger
+          : `${src.serviceLabel}: ${entry.trigger}`
+        : `Sent to visitor for ${src.serviceLabel} (${code}).`;
+      const clinic = src.prefix === "VCL";
+      const clinicRequestEmail = !["donation-confirmed", "payment-pending"].includes(code);
       if (entry.visitorEmail && entry.visitorEmailSubject) {
         const vars = extractVariablesFromTexts([entry.visitorEmailSubject, entry.visitorEmail]);
         emails.push({
           key: `copy.${pfx}.${keyCode}.visitor.email`,
           channel: "email",
-          name: `${src.serviceLabel} (${code}) — Visitor Email`,
+          name: `${label} — Visitor Email`,
           group: "Website",
-          trigger: `Sent to visitor for ${src.serviceLabel} (${code}).`,
-          live: true,
+          trigger: visitorTrigger,
+          live: !clinic || clinicRequestEmail,
           editsLive: LIVE_COPY_PREFIXES.has(src.prefix),
           required: false,
           layout: "visitor",
@@ -1057,7 +1140,8 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
           servicePath: src.servicePath,
           serviceLabel: src.serviceLabel,
           variables: vars,
-          fields: visitorFields(entry.visitorEmailSubject, `${src.serviceLabel} (${code})`, entry.visitorEmail, `Namo Gange Trust — ${src.serviceLabel}`),
+          fields: visitorFields(entry.visitorEmailSubject, label, entry.visitorEmail,
+            src.prefix === "AM" ? "Namo Gange Trust — Arogya Mantra" : `Warm regards,\nNamo Gange Trust — ${src.serviceLabel}`),
         });
       }
       if (entry.staffEmail && entry.staffEmailSubject) {
@@ -1086,12 +1170,18 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
         whatsapps.push({
           key: `wa.${pfx}.${keyCode}.visitor`,
           channel: "whatsapp",
-          name: `${src.serviceLabel} (${code}) — Visitor WhatsApp`,
+          name: `${label} — Visitor WhatsApp`,
           group: "Website",
-          trigger: `Sent via WhatsApp to visitor for ${src.serviceLabel} (${code}).`,
-          live: true,
+          trigger: entry.trigger
+            ? entry.trigger.toLowerCase().includes(src.serviceLabel.toLowerCase())
+              ? entry.trigger
+              : `${src.serviceLabel}: ${entry.trigger}`
+            : `Sent via WhatsApp to visitor for ${src.serviceLabel} (${code}).`,
+          live: !clinic,
           editsLive: true,
           required: false,
+          servicePath: src.servicePath,
+          serviceLabel: src.serviceLabel,
           campaignName: `ngt_${campaignSlug}_visitor`,
           campaignEnv: `MEDIA360_${src.prefix}_VISITOR`,
           recipient: "Visitor mobile",
@@ -1115,6 +1205,8 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
           live: true,
           editsLive: true,
           required: false,
+          servicePath: src.servicePath,
+          serviceLabel: src.serviceLabel,
           campaignName: `ngt_${campaignSlug}_staff`,
           campaignEnv: `MEDIA360_${src.prefix}_STAFF`,
           recipient: "Team mobile",
@@ -1227,6 +1319,11 @@ function materializeEmail(def: EmailTemplateDef, doc?: StoredTemplateDoc, custom
     custom,
     servicePath: doc?.servicePath ?? def.servicePath,
     serviceLabel: doc?.serviceLabel ?? def.serviceLabel,
+    preheader: doc?.preheader ?? def.preheader,
+    attachments: doc?.attachments ?? def.attachments,
+    variableFallbacks: doc?.variableFallbacks ?? def.variableFallbacks,
+    internalDescription: doc?.internalDescription ?? def.internalDescription,
+    language: doc?.language ?? "en",
     sampleTable: null,
   };
 }
@@ -1272,7 +1369,7 @@ function materializeWhatsApp(config: Config, def: WhatsAppTemplateDef, doc?: Sto
     opusBodyDefault: def.opusBodyDefault,
     opusVariables: def.opusVariables ?? def.variables,
     sendsVia,
-    appApprovalStatus: doc?.approvalStatus ?? "approved",
+    appApprovalStatus: doc?.approvalStatus ?? (def.key.startsWith("wa.vcl.") || def.key.startsWith("wa.am.") ? "pending" : "approved"),
     /** pending: the on/off state approval brings back (as the approve route decides it); otherwise null */
     enabledAfterReview: doc?.approvalStatus === "pending" ? (doc.enabledBeforeReview ?? doc.enabled === true) : null,
     approvalRequestedAt: doc?.approvalRequestedAt?.toISOString() ?? null,
@@ -1282,6 +1379,11 @@ function materializeWhatsApp(config: Config, def: WhatsAppTemplateDef, doc?: Sto
     rejectionReason: doc?.rejectionReason ?? null,
     language: doc?.language ?? "en",
     purpose: doc?.purpose ?? (doc?.category === "MARKETING" || def.category === "MARKETING" ? "marketing" : "transactional"),
+    components: doc?.components ?? def.components,
+    variableMapping: doc?.variableMapping ?? def.variableMapping,
+    internalDescription: doc?.internalDescription ?? def.internalDescription,
+    servicePath: doc?.servicePath ?? def.servicePath ?? null,
+    serviceLabel: doc?.serviceLabel ?? def.serviceLabel ?? null,
     providerApprovalStatus: "unknown" as "unknown" | "approved" | "pending" | "rejected",
     providerRejectionReason: null as string | null,
     history: (doc?.history ?? []).slice(-30).reverse().map((entry) => ({
@@ -1326,6 +1428,9 @@ function customDefFromDoc(doc: StoredTemplateDoc): EmailTemplateDef {
 function customWhatsAppDefFromDoc(doc: StoredTemplateDoc): WhatsAppTemplateDef {
   const serviceLabel = REGISTRATION_SERVICES.find((s) => s.path === doc.servicePath)?.label ?? doc.serviceLabel ?? "Custom";
   const body = doc.body ?? `Namaste {{name}}, thank you for connecting with ${serviceLabel}. Reference: {{reference}}.`;
+  const components: WhatsAppComponents = doc.components ?? {
+    body: { text: body, variables: ["{{name}}", "{{reference}}"] },
+  };
   return {
     key: doc._id,
     channel: "whatsapp",
@@ -1347,6 +1452,12 @@ function customWhatsAppDefFromDoc(doc: StoredTemplateDoc): WhatsAppTemplateDef {
       { name: "name", label: "Recipient Name", sample: "Aarav Sharma" },
       { name: "reference", label: "Reference ID", sample: "NGT-2026-0001" },
     ],
+    components,
+    variableMapping: doc.variableMapping ?? [
+      { variable: "{{1}}", dynamicSource: "Recipient Name" },
+      { variable: "{{2}}", dynamicSource: "Reference ID" },
+    ],
+    internalDescription: doc.internalDescription ?? null,
   };
 }
 
@@ -1436,8 +1547,8 @@ function renderEmailPreview(item: ReturnType<typeof materializeEmail>, overrideV
   const edits = Object.fromEntries(item.fields.filter(f=>vals[f.key] && vals[f.key]!==f.default).map(f=>[f.key,vals[f.key]]));
   const draft = sample ? applyEmail({...sample,templateVars:vars},edits) : applyEmail({subject,templateVars:vars,spec:{
     title:subject,preheader:subject,department:item.serviceLabel ?? item.group, eyebrow:item.serviceLabel ?? item.group,
-    headline:heading,headlineAccent:"", greeting:`Namaste ${sampleName},`,intro:paragraphs,
-    reference:{label:"Reference",value:sampleRef},note:outro,signoff:"Namo Gange Trust",
+    headline:heading,headlineAccent:"", greeting:item.key.startsWith("copy.am.") ? "" : `Namaste ${sampleName},`,intro:paragraphs,
+    reference:{label:"Reference",value:sampleRef},note:item.key.startsWith("copy.am.") ? vals.outro : outro,signoff:"Namo Gange Trust",
   }},vals);
   const {html,text} = renderEmail(draft.spec);
   return { subject:draft.subject, html, text };
@@ -1503,6 +1614,16 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
       body: found.item.body, opusBody: found.item.opusBody, params: found.item.params,
       language: found.doc?.language ?? "en", purpose: found.doc?.purpose ?? "transactional",
     };
+    // A built-in AM template starts pending before its first edit creates an override.
+    if (key.startsWith("wa.am.") && !found.doc && !found.custom) {
+      const initial = await collection().updateOne(
+        { _id: key },
+        { $setOnInsert: { channel: "whatsapp", custom: false, enabled: true, deletedAt: null, approvalStatus: "pending" } },
+        { upsert: true },
+      );
+      if (!initial.upsertedCount) throw new HttpError(409, "Save the template and review its latest version.");
+      found.doc = await collection().findOne({ _id: key, deletedAt: null });
+    }
     if (found.doc?.approvalStatus !== "pending") throw new HttpError(409, "Template is not awaiting approval.");
     // The template goes back to its on/off state from before the review (a live message keeps sending, now with the
     // approved wording). Reviews started before this field existed keep their current state. A custom template is not
@@ -1516,7 +1637,7 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
       if (!servicePath || !audience || taken || !supportsCustom(servicePath, "whatsapp", audience)) enabled = false;
     }
     const result = await collection().updateOne(
-      { _id: key, deletedAt: null, approvalStatus: "pending" },
+      { _id: key, deletedAt: null, approvalStatus: "pending", ...(key.startsWith("wa.am.") && { updatedAt: found.doc.updatedAt ?? null }) },
       { $set: { approvalStatus: "approved", reviewedAt: now, reviewedBy: actor, rejectionReason: null, enabled, ...(found.custom ? { bound: enabled } : {}) },
         $unset: { enabledBeforeReview: "" },
         $push: { history: { $each: [{ at: now, by: actor, action: "approved", snapshot }], $slice: -30 } } },
@@ -1618,6 +1739,12 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
     if (input.channel === "whatsapp" && input.headerImage) {
       validateHeroImageUrl(input.headerImage, config);
     }
+    if (input.channel === "whatsapp" && input.components) {
+      validateWhatsAppComponents(input.components, input.variableFallbacks ?? {}, config);
+    }
+    if (input.channel === "email" && input.attachments) {
+      validateEmailAttachments(input.attachments, config);
+    }
     const service = REGISTRATION_SERVICES.find((s) => s.path === input.servicePath);
     if (!service || !supportsCustom(service.path,input.channel,input.audience)) throw new HttpError(400,"No existing delivery trigger for this service and audience.");
     if (input.campaignName && !/^[a-z0-9_]{2,120}$/.test(input.campaignName)) throw new HttpError(400,"Invalid campaign name.");
@@ -1638,9 +1765,12 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
       serviceLabel: service?.label ?? input.servicePath,
       enabled: false,
       ...(input.channel === "whatsapp" ? { approvalStatus: "pending" as const, approvalRequestedAt: now, approvalRequestedBy: actor,
-        language: "en", purpose: input.purpose ?? (input.category === "MARKETING" ? "marketing" : "transactional") } : {}),
+        language: input.language ?? "en", purpose: input.purpose ?? (input.category === "MARKETING" ? "marketing" : "transactional") } : {
+        ...(input.language ? { language: input.language } : {}),
+      }),
       bound: false,
       values: {},
+      ...(input.internalDescription !== undefined ? { internalDescription: input.internalDescription } : {}),
       ...(input.channel === "whatsapp"
         ? {
             campaignName: input.campaignName || `ngt_${slug.replace(/-/g, "_")}`,
@@ -1649,12 +1779,29 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
             body: input.body || `Namaste {{name}}, thank you for connecting with ${service?.label ?? input.name}. Reference: {{reference}}.`,
             opusBody: input.body || `Namaste {{name}}, thank you for connecting with ${service?.label ?? input.name}. Ref: {{reference}}.`,
             params: ["{{name}}", "{{reference}}"],
+            ...(input.components ? { components: input.components } : {}),
+            ...(input.variableMapping?.length ? { variableMapping: input.variableMapping } : {}),
           }
-        : {}),
+        : {
+            ...(input.preheader !== undefined ? { preheader: input.preheader } : {}),
+            ...(input.attachments ? { attachments: input.attachments } : {}),
+            ...(Object.keys(input.variableFallbacks ?? {}).length ? { variableFallbacks: input.variableFallbacks } : {}),
+          }),
       updatedAt: now,
       updatedBy: actor,
     };
-    if (doc.channel==="email") doc.values=buildEmailValues(customDefFromDoc(doc));
+    if (doc.channel === "email") {
+      const emailDef = customDefFromDoc(doc);
+      doc.values = buildEmailValues(emailDef);
+      if (input.values) {
+        validateFields(input.values, emailDef.fields, config);
+        for (const field of emailDef.fields) {
+          const value = input.values[field.key];
+          if (value === undefined) continue;
+          if (value.trim()) doc.values[field.key] = field.rich ? sanitizeRichHtml(value) : value;
+        }
+      }
+    }
     await collection().insertOne(doc);
     clearMessageTemplateCache(key);
     await audit(req, "MESSAGE_TEMPLATE_CREATED", "message_template", key, undefined, { name: input.name, channel: input.channel, servicePath: input.servicePath });
@@ -1722,6 +1869,12 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
         validateTemplateVariables(waTexts, found.item.variables);
       }
     }
+    if (found.kind === "whatsapp" && body.components) {
+      validateWhatsAppComponents(body.components, body.variableFallbacks ?? {}, config);
+    }
+    if (found.kind === "email" && body.attachments) {
+      validateEmailAttachments(body.attachments, config);
+    }
 
     const before = {
       enabled: found.item.enabled,
@@ -1765,11 +1918,22 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
     if (body.opusBody !== undefined) $set.opusBody = body.opusBody;
       if (body.language !== undefined) $set.language = body.language;
       if (body.purpose !== undefined) $set.purpose = body.purpose;
+      if (found.kind === "whatsapp") {
+        if (body.components !== undefined) $set.components = body.components;
+        if (body.variableMapping !== undefined) $set.variableMapping = body.variableMapping;
+        if (body.internalDescription !== undefined) $set.internalDescription = body.internalDescription;
+      }
+      if (found.kind === "email") {
+        if (body.preheader !== undefined) $set.preheader = body.preheader;
+        if (body.attachments !== undefined) $set.attachments = body.attachments;
+        if (body.variableFallbacks !== undefined) $set.variableFallbacks = body.variableFallbacks;
+        if (body.internalDescription !== undefined) $set.internalDescription = body.internalDescription;
+      }
       const inReview = found.doc?.approvalStatus === "pending" || found.doc?.approvalStatus === "rejected";
       const hasMaterialChange = body.name !== undefined || campaignChanged || body.category !== undefined ||
         body.headerImage !== undefined || body.params !== undefined || body.body !== undefined || body.opusBody !== undefined ||
         body.language !== undefined || body.purpose !== undefined;
-      if (found.kind === "whatsapp" && hasMaterialChange) {
+      if (found.kind === "whatsapp" && (hasMaterialChange || (key.startsWith("wa.am.") && !found.doc?.approvalStatus))) {
         const now = new Date();
         const editor = res.locals.actor?.name ?? "Admin";
         const previousSnapshot = { name: found.item.name, campaignName: found.item.campaignName, category: found.item.category,
@@ -1833,6 +1997,70 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
     res.json(afterItem);
   });
 
+  router.post("/admin/message-templates/:key/duplicate", ...auth.requirePermission("settings.manage"), async (req, res) => {
+    parse(empty, req.query);
+    const { key } = parse(keyParams, req.params);
+    const found = await findTemplate(config, key);
+    const sourceService = found.kind === "email" ? found.item.servicePath : found.doc?.servicePath;
+    const servicePath = sourceService && supportsCustom(sourceService, found.kind, found.kind === "email" ? (found.item.audience ?? "visitor") : (found.doc?.audience ?? "visitor"))
+      ? sourceService
+      : REGISTRATION_SERVICES.find((s) => supportsCustom(s.path, found.kind, "visitor"))?.path;
+    if (!servicePath) throw new HttpError(400, "No supported service found for duplicating this template.");
+    const audience = found.kind === "email" ? (found.item.audience ?? "visitor") : (found.doc?.audience ?? "visitor");
+    const serviceLabel = REGISTRATION_SERVICES.find((s) => s.path === servicePath)?.label ?? servicePath;
+    const baseName = `${found.item.name} (Copy)`.slice(0, 120);
+    const slug = baseName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "template";
+    const newKey = `custom.${found.kind === "whatsapp" ? "wa." : ""}${slug}.${Date.now().toString(36)}`;
+    const now = new Date();
+    const actor = res.locals.actor?.name ?? "Admin";
+    const doc: StoredTemplateDoc = {
+      _id: newKey,
+      custom: true,
+      channel: found.kind,
+      name: baseName,
+      group: "Website",
+      audience,
+      servicePath,
+      serviceLabel,
+      enabled: false,
+      bound: false,
+      values: found.kind === "email" ? { ...found.item.values } : {},
+      ...(found.item.internalDescription ? { internalDescription: found.item.internalDescription } : {}),
+      ...(found.kind === "whatsapp"
+        ? {
+            approvalStatus: "pending" as const,
+            approvalRequestedAt: now,
+            approvalRequestedBy: actor,
+            language: found.item.language ?? "en",
+            purpose: found.item.purpose ?? "transactional",
+            campaignName: `${found.item.campaignName || `ngt_${slug.replace(/-/g, "_")}`}_copy`.slice(0, 120),
+            category: found.item.category ?? "UTILITY",
+            headerImage: found.item.headerImage ?? "",
+            body: found.item.body ?? "",
+            opusBody: found.item.opusBody ?? "",
+            params: [...found.item.params],
+            ...(found.item.components ? { components: found.item.components } : {}),
+            ...(found.item.variableMapping ? { variableMapping: found.item.variableMapping } : {}),
+          }
+        : {
+            language: found.item.language ?? "en",
+            ...(found.item.preheader ? { preheader: found.item.preheader } : {}),
+            ...(found.item.attachments ? { attachments: found.item.attachments } : {}),
+            ...(found.item.variableFallbacks ? { variableFallbacks: found.item.variableFallbacks } : {}),
+          }),
+      updatedAt: now,
+      updatedBy: actor,
+    };
+    await collection().insertOne(doc);
+    clearMessageTemplateCache(newKey);
+    await audit(req, "MESSAGE_TEMPLATE_DUPLICATED", "message_template", newKey, { sourceKey: key }, { name: baseName, channel: found.kind });
+    if (found.kind === "whatsapp") {
+      res.status(201).json({ ...materializeWhatsApp(config, customWhatsAppDefFromDoc(doc), doc), custom: true });
+      return;
+    }
+    res.status(201).json(materializeEmail(customDefFromDoc(doc), doc, true));
+  });
+
   router.delete("/admin/message-templates/:key", ...auth.requirePermission("settings.manage"), async (req, res) => {
     parse(empty, req.query);
     const { key } = parse(keyParams, req.params);
@@ -1894,6 +2122,12 @@ export function createMessageTemplateRoutes(config: Config, auth: ReturnType<typ
     }
     const item = found.item;
     if (item.appApprovalStatus !== "approved") throw new HttpError(409, "Approve this WhatsApp template before sending a test.");
+    if (key.startsWith("wa.am.") && (
+      (body.body !== undefined && body.body !== item.body) ||
+      (body.opusBody !== undefined && body.opusBody !== item.opusBody) ||
+      (body.campaignName !== undefined && body.campaignName !== item.campaignName) ||
+      (body.params !== undefined && JSON.stringify(body.params) !== JSON.stringify(item.params))
+    )) throw new HttpError(409, "Save and approve the changes before sending a test.");
     validateTemplateVariables([body.body ?? "",body.opusBody ?? "",...(body.params ?? [])],item.variables);
     const vars = Object.fromEntries(item.variables.map(v=>[v.name,v.sample]));
     const campaignName = body.campaignName ?? item.campaignName;

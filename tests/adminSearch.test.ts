@@ -157,3 +157,67 @@ test("ICOA requests resolve to their scoped inbox for staff with contact read ac
   }
   assert.equal((await search(emptyToken, { query: "ICOA-TRD-FIXTURE", category: "forms" })).status, 403);
 });
+
+test("clinic requests are visible only with contact permission, and follow-up is versioned and audited", async () => {
+  const id = new ObjectId(), now = new Date();
+  const collection = database().collection("ngt_public_intake");
+  await collection.insertOne({
+    _id: id, kind: "contact", reference: "NGT-VCL-ENQ-FIXTURE", name: "Synthetic Clinic Visitor",
+    email: "clinic-search@example.invalid", mobile: "+0000000791", status: "NEW", notes: "", version: 0, createdAt: now, deletedAt: null,
+    data: { form: "enquiry", enquiryType: "Vaidhyashala Clinic", requestType: "Clinic enquiry",
+      city: "Fixture Clinic City", topic: "Clinic Location / Timings", consent: true },
+  });
+  for (const query of ["NGT-VCL-ENQ-FIXTURE", "clinic-search@example.invalid", "0000000791", "Clinic Location / Timings"]) {
+    const { rows } = await allMatches(contactToken, query, "forms");
+    assert.equal(rows.find(row => row.reference === "NGT-VCL-ENQ-FIXTURE")?.href, "/vaidhyashala-clinic-submissions?open=" + id);
+  }
+  assert.equal((await search(emptyToken, { query: "NGT-VCL-ENQ-FIXTURE", category: "forms" })).status, 403);
+  const list = await fetch(base + "/forms/admin/contact?topic=Vaidhyashala+Clinic", { headers: { Authorization: "Bearer " + contactToken } });
+  assert.equal(list.status, 200);
+  assert.equal((await list.json()).total, 1);
+  const followUp = (token: string | undefined, payload: unknown) => fetch(base + "/forms/admin/contact/" + id + "/clinic-follow-up", {
+    method: "POST", headers: { Origin: origin, "Content-Type": "application/json", ...(token && { Authorization: "Bearer " + token }) },
+    body: JSON.stringify(payload),
+  });
+  const details = { form: "enquiry", version: 0, notify: false, clinic_contact: "Fixture clinic information desk", approved_response: "Synthetic reply for QA." };
+  assert.equal((await followUp(undefined, details)).status, 401);
+  assert.equal((await followUp(contactToken, details)).status, 403);
+  assert.equal((await followUp(superToken, { ...details, approved_response: "" })).status, 400);
+  assert.equal((await followUp(superToken, { ...details, notify: true })).status, 409, "email remains gated when clinic delivery is off");
+  assert.equal((await followUp(superToken, { ...details, version: 2 })).status, 409);
+  const response = await followUp(superToken, details);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).status, "CLOSED");
+  assert.equal((await followUp(superToken, details)).status, 409);
+  assert.equal(await database().collection("ngt_audit_events").countDocuments({ action: "CLINIC_FOLLOW_UP_SAVED", entityId: id.toHexString() }), 1);
+});
+
+test("clinic CMS edits appear publicly, draft content is hidden, and clinic messaging is managed", async () => {
+  const endpoint = "/site-pages/vaidhyashalaClinic";
+  const request = (path: string, method = "GET", body?: unknown, token?: string) =>
+    fetch(base + path, { method, headers: { Origin: origin, ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      ...(token && { Authorization: "Bearer " + token }) }, body: body ? JSON.stringify(body) : undefined });
+  const { data: original } = await (await request(endpoint)).json();
+  const description = "Synthetic clinic homepage description.";
+  const section = { ...original.sections.hero, description };
+  assert.equal((await request(endpoint + "/section/hero", "PUT", section, contactToken)).status, 403);
+  assert.equal((await request(endpoint + "/section/hero", "PUT", section, superToken)).status, 200);
+  assert.equal((await (await request(endpoint)).json()).data.sections.hero.description, description);
+  assert.equal((await request(endpoint + "/publish", "PUT", { status: "Draft", visibility: "Private" }, superToken)).status, 200);
+  const { data: hidden } = await (await request(endpoint)).json();
+  assert.deepEqual(hidden.sections, {});
+  assert.equal(hidden.publish.status, "Draft");
+
+  const catalog = await request("/admin/message-templates", "GET", undefined, superToken);
+  assert.equal(catalog.status, 200);
+  const entries = await catalog.json() as Array<{ key: string; appApprovalStatus?: string; live: boolean }>;
+  assert.ok(entries.some(entry => entry.key === "copy.vcl.appointment.visitor.email" && entry.live));
+  assert.ok(entries.some(entry => entry.key === "copy.vcl.enquiry-response.visitor.email" && entry.live));
+  assert.equal(entries.filter(entry => entry.key.startsWith("wa.vcl.")).length, 8);
+  assert.ok(entries.filter(entry => entry.key.startsWith("wa.vcl.")).every(entry => entry.appApprovalStatus === "pending"));
+  const preview = await request("/admin/message-templates/copy.vcl.appointment.visitor.email/preview", "POST", {}, superToken);
+  assert.equal(preview.status, 200);
+  assert.match(await preview.text(), /Appointment request received/);
+  const send = await request("/admin/message-templates/wa.vcl.appointment.visitor/test", "POST", { to: "+916900000001" }, superToken);
+  assert.equal(send.status, 409);
+});

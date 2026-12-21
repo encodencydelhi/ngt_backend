@@ -11,10 +11,14 @@ import {
 import { AROGYA_SANGOSHTHI_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsArogyaSangoshthi.js";
 import { THE_YOGSHALA_EXPO_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsTheYogshalaExpo.js";
 import { INDIAN_FOLK_TRIBAL_ART_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsIndianFolkTribalArt.js";
+import { ICOA_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsIcoa.js";
 import { normalize } from "../../secure/validation.ts";
 import { HttpError, parse } from "../../secure/http.ts";
 import { audit } from "../../secure/store.ts";
 import { sanitizeRichHtml } from "../../secure/richHtml.ts";
+
+// Pages whose hidden sections are sent to the public site as { isActive: false } only
+const HIDDEN_SECTION_PAGE_KEYS = new Set([INDIAN_FOLK_TRIBAL_ART_PAGE_KEY, ICOA_PAGE_KEY]);
 
 const sitePageKeyPattern = /^[a-z][a-zA-Z0-9]{0,30}$/;
 const sectionKeyPattern = /^[a-zA-Z][a-zA-Z0-9_]{0,40}$/;
@@ -464,7 +468,7 @@ function sendPage(doc, res, editor = false) {
   delete data.defaults;
   for (const meta of data.definition?.sections ?? []) {
     const section = data.sections?.[meta.key];
-    if (!editor && data.key === INDIAN_FOLK_TRIBAL_ART_PAGE_KEY && section?.isActive === false) {
+    if (!editor && HIDDEN_SECTION_PAGE_KEYS.has(data.key) && section?.isActive === false) {
       data.sections[meta.key] = { isActive: false };
       continue;
     }

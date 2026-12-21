@@ -746,3 +746,80 @@ test("event delivery queues honor consent, channel settings and environment acro
     assert.deepEqual(schedule({ ...enabled, NODE_ENV: "test" }, settings, submission, now), {}, schedule.name);
   }
 });
+
+test("Arogya Mantra CMS accepts every default section and publishes edits", async () => {
+  const path = "/site-pages/arogyaMantra";
+  const { data } = await (await admin(path)).json();
+  assert.equal(data.path, "/activities/missions/arogya-mantra");
+  assert.equal(data.definition.sections.length, 16);
+  data.sections.hero.titleLead = "Updated mission";
+  for (const section of data.definition.sections) {
+    const response = await admin(path + "/section/" + section.key, "PUT", data.sections[section.key]);
+    assert.equal(response.status, 200, section.key + " " + await response.text());
+  }
+  const saved = await (await fetch(api + path)).json();
+  assert.equal(saved.data.sections.hero.titleLead, "Updated mission");
+});
+
+test("Arogya Mantra stores separate opt-in and deduplicates contact submissions", async (t) => {
+  const sent: string[] = [];
+  const transport = nodemailer.createTransport({ streamTransport: true });
+  t.mock.method(transport, "sendMail", async (message: { text: string }) => { sent.push(message.text); });
+  t.mock.method(nodemailer, "createTransport", () => transport);
+  const provider = { ...config, SMTP_HOST: "am.example.test", SMTP_FROM: "forms@example.test",
+    FORM_NOTIFY_EMAIL: "staff@example.test", OPUS_API_KEY: "test", PUBLIC_OTP_WHATSAPP_URL: "https://am.example.test/send" };
+  const instance = await new Promise<typeof server>(resolve => {
+    const running = createApp(provider).listen(0, "127.0.0.1", () => resolve(running));
+  });
+  t.after(() => instance.close());
+  const base = "http://127.0.0.1:" + instance.address().port + "/api/v1";
+  const campaigns = ["reg", "enq"].map(code => ({
+    _id: "wa.am." + code + ".visitor", channel: "whatsapp", enabled: true, deletedAt: null,
+    approvalStatus: "approved",
+  }));
+  await mongoose.connection.db!.collection<{ _id: string }>("ngt_message_templates").insertMany(campaigns);
+  const whatsapp: string[] = [];
+  const original = globalThis.fetch;
+  t.mock.method(globalThis, "fetch", async (url: string | URL, init?: RequestInit) => {
+    if (!String(url).startsWith(provider.PUBLIC_OTP_WHATSAPP_URL)) return original(url, init);
+    whatsapp.push(new URL(url).searchParams.get("msg") ?? "");
+    return Response.json({ status: "success" });
+  });
+  const headers = { Origin: origin, "Content-Type": "application/json", "X-Forwarded-For": "192.0.2.151" };
+  const { formTicket } = await (await fetch(base + "/forms/contact/ticket", { headers })).json();
+  await setTimeout(3050);
+  const send = (fields: unknown) => fetch(base + "/contact-enquiry", {
+    method: "POST", headers, body: JSON.stringify({ guard: { formTicket }, fields }),
+  });
+  const common = { name: "Test Visitor", phone: "9123456789", email: "am.test+fixture@gmail.com", city: "Delhi", consent: true };
+  const reg = { ...common, enquiryType: "Arogya Mantra \u2014 Programme Registration", interest: "AYUSH awareness", mode: "Online", message: "" };
+  const enq = { ...common, enquiryType: "Arogya Mantra \u2014 Enquiry", subject: "Topic suggestion", message: "Educational topics", whatsappConsent: true };
+  assert.equal((await send({ ...reg, consent: false })).status, 400);
+  assert.equal((await send({ ...reg, mode: "invalid" })).status, 400);
+  assert.equal((await send({ ...enq, message: "a".repeat(1001) })).status, 400);
+  for (const invalid of [{ phone: "912345678" }, { phone: "91234567890" }, { phone: "+919123456789" },
+    { phone: "5123456789" }, { email: "am@example.test" }, { email: "am..test@gmail.com" }]) {
+    assert.equal((await send({ ...reg, ...invalid })).status, 400);
+  }
+  assert.equal((await send({ ...enq, email: "am@gmail.co" })).status, 400);
+  assert.equal((await send({ ...enq, phone: "912345678901" })).status, 400);
+  const refs: string[] = [];
+  for (const fields of [reg, enq]) {
+    const result = await send(fields);
+    assert.equal(result.status, 201, await result.clone().text());
+    const { data } = await result.json();
+    assert.ok(data.referenceNumber.startsWith(fields === reg ? "NGT-AM-REG-" : "NGT-AM-ENQ-"));
+    const retry = await send(fields);
+    assert.equal((await retry.json()).data.referenceNumber, data.referenceNumber);
+    const saved = await mongoose.connection.db!.collection("ngt_public_intake").findOne({ reference: data.referenceNumber });
+    refs.push(data.referenceNumber);
+    assert.ok(saved?.consentAt);
+    assert.equal(saved.data.whatsappConsent, fields === enq);
+  }
+  for (let i = 0; i < 50 && (sent.length < 4 || !whatsapp.length); i++) await setTimeout(20);
+  assert.equal(sent.length, 4);
+  for (const ref of refs) assert.equal(sent.filter(text => text.includes(ref)).length, 2);
+  assert.equal(whatsapp.length, 1);
+  assert.ok(whatsapp[0].includes(refs[1]) && whatsapp[0].includes(enq.subject));
+  assert.ok(!whatsapp[0].includes("{{"));
+});
