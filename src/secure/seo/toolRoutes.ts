@@ -18,7 +18,7 @@ import { getSiteHost, getSiteId, isAuditedOrigin } from "./audit/seoSite.ts";
 import { autoFixPage, type FixResult } from "./fixes.ts";
 import { actorOf, type Auth, rethrow, TESTS_OF_FIX } from "./routes.ts";
 import { acknowledgeAlert, allBacklinks, archiveBacklink, BACKLINK_STATUSES, BACKLINK_TYPES, type BacklinkInput, backlinkView, brokenLinksOf, createBacklinks, listAlerts, listBacklinks, pageRecommendation, planKeywords, searchInsights, siteRecommendation } from "./searchTools.ts";
-import { fixLogs, latestSnapshot, type SiteSeoSettingsDoc, siteSeoSettings } from "./store.ts";
+import { fixLogs, latestSnapshot, seoRedirects, type SiteSeoSettingsDoc, siteSeoSettings } from "./store.ts";
 
 /* ------------------------------------------------------------------ input contracts */
 
@@ -370,6 +370,14 @@ export function createSeoTools(_config: Config, auth: Auth) {
     const settings = await readSiteSettings();
     res.set("Cache-Control", "public, max-age=300");
     res.json({ success: true, data: { ga4MeasurementId: settings.ga4MeasurementId, gtmContainerId: settings.gtmContainerId, googleSearchConsoleVerification: settings.googleSearchConsoleVerification, socialLinks: settings.socialLinks } });
+  });
+
+  /** Active redirects made in the SEO tools, applied by the website's proxy (at most 1000 rules) */
+  router.get("/public/seo-redirects", async (req, res) => {
+    await limit(req, "public_seo_redirects", ip(req), 120, 60_000);
+    const rows = await seoRedirects().find({ isActive: true, deletedAt: null }, { projection: { fromUrl: 1, toUrl: 1, statusCode: 1 } }).sort({ createdAt: -1 }).limit(1000).toArray();
+    res.set("Cache-Control", "public, max-age=300");
+    res.json({ success: true, data: rows.map((row) => ({ from: row.fromUrl, to: row.toUrl, status: row.statusCode })) });
   });
 
   return router;

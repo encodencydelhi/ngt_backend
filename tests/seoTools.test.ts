@@ -176,6 +176,18 @@ test("advanced SEO settings: scripts are refused, tracking IDs are validated, sa
   assert.deepEqual(afterRead, before, "reading changes nothing");
 });
 
+test("public redirects list only active, live rules and expose no internal fields", async () => {
+  const now = new Date();
+  await database().collection("ngt_seo_redirects").insertMany([
+    { _id: new ObjectId(), fromUrl: "/old-page", toUrl: "/new-page", statusCode: 301, isActive: true, hits: 0, createdBy: "Test", createdAt: now, updatedAt: now, deletedAt: null },
+    { _id: new ObjectId(), fromUrl: "/archived", toUrl: "/x", statusCode: 301, isActive: true, hits: 0, createdBy: "Test", createdAt: now, updatedAt: now, deletedAt: now },
+    { _id: new ObjectId(), fromUrl: "/inactive", toUrl: "/x", statusCode: 302, isActive: false, hits: 0, createdBy: "Test", createdAt: now, updatedAt: now, deletedAt: null },
+  ]);
+  const res = await fetch(api + "/public/seo-redirects");
+  assert.equal(res.status, 200);
+  assert.deepEqual((await res.json()).data, [{ from: "/old-page", to: "/new-page", status: 301 }]);
+});
+
 test("the public SEO settings read is rate limited", async () => {
   let limited = false;
   for (let i = 0; i < 125 && !limited; i += 1) limited = (await fetch(api + "/public/seo-settings")).status === 429;
