@@ -303,6 +303,7 @@ export async function seoIndexes() {
     internalLinks().createIndex({ fromPath: 1, toPath: 1 }, { unique: true }),
     internalLinks().createIndex({ status: 1, similarity: -1 }),
     outreachDrafts().createIndex({ mentionUrl: 1 }, { unique: true }),
+    imageAlts().createIndex({ route: 1 }),
     aiImageChecks().createIndex({ key: 1 }, { unique: true }),
     keywordAnalyses().createIndex({ url: 1, contentHash: 1, version: 1 }, { unique: true }),
     autoPilotProposals().createIndex({ state: 1, createdAt: -1 }),

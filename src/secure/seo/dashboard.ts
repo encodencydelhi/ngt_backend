@@ -99,15 +99,15 @@ function source<T>(status: Status, message: string, data: T | null, provider?: s
 }
 
 /** Short-lived cache so the dashboard's polling does not spend Google quota on every request. */
-const cache = new Map<string, { at: number; value: unknown }>();
+const cache = new Map<string, { expiresAt: number; value: unknown }>();
 const inFlight = new Map<string, Promise<unknown>>();
 async function cached<T>(key: string, ttlMs: number, load: () => Promise<T>): Promise<T> {
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < ttlMs) return hit.value as T;
+  if (hit && Date.now() < hit.expiresAt) return hit.value as T;
   const running = inFlight.get(key);
   if (running) return running as Promise<T>;
   const promise = load().then(value => {
-    cache.set(key, { at: Date.now(), value });
+    cache.set(key, { expiresAt: Date.now() + ttlMs, value });
     return value;
   }).finally(() => inFlight.delete(key));
   inFlight.set(key, promise);
@@ -321,8 +321,8 @@ export async function pageSpeedSource(config: Config, force = false): Promise<So
     const url = siteOrigin(config) + "/";
     const [checks, mobile, desktop] = await Promise.all([
       homepageSeoChecks(config).catch(() => []),
-      runPageSpeed(url, "mobile").catch(() => null),
-      runPageSpeed(url, "desktop").catch(() => null),
+      runPageSpeed(url, "mobile", true).catch(() => null),
+      runPageSpeed(url, "desktop", true).catch(() => null),
     ]);
     const group = (run: typeof mobile): MetricsGroup | undefined => run?.ok ? {
       performanceScore: run.scores.performance, fcp: run.metrics.fcpMs, lcp: run.metrics.lcpMs, ttfb: run.metrics.ttfbMs, tbt: run.metrics.tbtMs, cls: run.metrics.cls,
@@ -568,7 +568,7 @@ export async function buildDashboardOverview(config: Config, key: DashboardRange
   const pending = <T>(message: string): Source<T> => source<T>("not_connected", message, null);
   const peek = <T>(cacheKey: string, start: () => Promise<Source<T>>, message: string): Source<T> => {
     const hit = cache.get(cacheKey);
-    if (hit) return hit.value as Source<T>;
+    if (hit && Date.now() < hit.expiresAt) return hit.value as Source<T>;
     void start().catch(() => undefined);
     return pending<T>(message);
   };
