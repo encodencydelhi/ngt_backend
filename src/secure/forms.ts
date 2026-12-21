@@ -3,6 +3,14 @@ import { notifyIcoa } from "./icoaNotifications.ts";
 import { ajoBookingForms, ajoConsent, ajoConsentVersion, ajoFeeConsent, ajoFeePaise, ajoFeeToken, ajoPath, ajoReference, ajoTopic, ajoVendorToken, ajoWhatsAppConsent, parseAjoSubmission } from "./ajoIntake.ts";
 import { notifyAjo } from "./ajoNotifications.ts";
 import { ajoClaimFee, ajoVendorForFee } from "./ajoPayments.ts";
+import {
+  yogshalaClinicConsent,
+  yogshalaClinicPath,
+  yogshalaClinicSubmission,
+  yogshalaClinicTopic,
+  yogshalaClinicWhatsAppConsent,
+} from "./yogshalaClinicIntake.ts";
+import { notifyYogshalaClinic } from "./yogshalaClinicNotifications.ts";
 import { sendManaged } from "./messageTemplates/delivery.ts";
 import { log } from "./log.ts";
 import { Router, type Request } from "express";
@@ -220,6 +228,7 @@ type FormRow = {
   ngtfDelivery?: NgtFarmsDelivery;
   icoaRequest?: string; icoaPayload?: string;
   ajoRequest?: string; ajoPayload?: string; ajoFeeVendor?: ObjectId;
+  yogshalaRequest?: string; yogshalaPayload?: string;
   icaRequest?: string; icaPayload?: string;
   icaDelivery?: IcaDelivery;
   annSewaRequest?: string; annSewaPayload?: string;
@@ -254,6 +263,7 @@ export async function formIndexes() {
     forms().createIndex({ ngtfRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ icoaRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ ajoRequest: 1 }, { unique: true, sparse: true }),
+    forms().createIndex({ yogshalaRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ icaRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ annSewaRequest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ ssbsRequest: 1 }, { unique: true, sparse: true }),
@@ -663,6 +673,101 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     if (vendor) await forms().updateOne({ _id: vendor._id }, { $set: { "data.feeReference": reference, updatedAt: now }, $inc: { version: 1 } });
     await audit(req, "AJO_SUBMISSION_CREATED", "contact", _id.toHexString(), undefined, { form, reference });
     void notifyAjo(config, row, { stage: "received" });
+    respond(row, true);
+  });
+
+  router.post("/the-yogshala-clinic/submissions", async (req, res) => {
+    parse(empty, req.query);
+    if (!req.is("application/json")) throw new HttpError(415, "Send the form as JSON");
+    const body = parse(z.strictObject({ guard: bot, fields: z.unknown() }), req.body);
+    if (!timed(req, "contact", body.guard.formTicket, body.guard.website)) { res.sendStatus(204); return; }
+
+    const submitted = yogshalaClinicSubmission.safeParse(body.fields);
+    if (!submitted.success) {
+      const fieldErrors = [...new Set(submitted.error.issues.flatMap(({ path }) =>
+        path[0] === "values" && typeof path[1] === "string" ? [path[1]] : path[0] === "consent" ? ["consent"] : [],
+      ))];
+      res.status(400).json({ success: false, message: "Check the information in the form and try again.", fieldErrors });
+      return;
+    }
+
+    const { form, idempotencyKey, definition, name, email, mobile, data, whatsappOptIn } = submitted.data;
+    const yogshalaRequest = hmac(key, "ysc:request:" + idempotencyKey);
+    const yogshalaPayload = hmac(key, JSON.stringify([form, name, email, mobile, data, whatsappOptIn]));
+
+    function respond(row: FormRow, created: boolean) {
+      if (row.deletedAt || row.yogshalaPayload !== yogshalaPayload) {
+        throw new HttpError(409, "Start a new form to submit these details.");
+      }
+      res.status(created ? 201 : 200).json({
+        data: {
+          reference: row.reference,
+          form,
+          message: definition.next,
+        },
+      });
+    }
+
+    const prior = await forms().findOne({ yogshalaRequest });
+    if (prior) { respond(prior, false); return; }
+
+    await ensureOpen("contact");
+    await limit(req, "ysc:submission:hour", ip(req), 15, hour);
+    await limit(req, "ysc:submission:day", ip(req), 40, day);
+    await captcha(req, "contact", body.guard.turnstileToken);
+
+    const _id = new ObjectId(), now = new Date();
+    const reference = readableReference(definition.prefix, _id.toHexString(), now).slice(4);
+    const row: FormRow = {
+      _id,
+      kind: "contact",
+      reference,
+      name,
+      email,
+      mobile,
+      yogshalaRequest,
+      yogshalaPayload,
+      data: {
+        ...data,
+        form,
+        enquiryType: yogshalaClinicTopic,
+        requestType: definition.name,
+        sourcePage: yogshalaClinicPath,
+        consent: true,
+        consentAt: now.toISOString(),
+        consentVersion: "ysc-v1",
+        consentWording: yogshalaClinicConsent,
+        whatsappOptIn,
+        ...(whatsappOptIn && {
+          whatsappConsentAt: now.toISOString(),
+          whatsappConsentVersion: "ysc-wa-v1",
+          whatsappConsentWording: yogshalaClinicWhatsAppConsent,
+        }),
+        appointmentStatus: "REQUEST_RECEIVED",
+      },
+      status: "NEW",
+      notes: "",
+      version: 0,
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: null,
+    };
+
+    try { await forms().insertOne(row); }
+    catch (error) {
+      if (!duplicate(error)) throw error;
+      const existing = await forms().findOne({ yogshalaRequest });
+      if (!existing) throw error;
+      respond(existing, false);
+      return;
+    }
+
+    await audit(req, "YOGSHALA_CLINIC_SUBMISSION_CREATED", "contact", _id.toHexString(), undefined, { form, reference });
+    notifyYogshalaClinic(config, row, {
+      subject: form === "enquiry" ? "The Yogshala Clinic — Enquiry received" : "The Yogshala Clinic — Request received",
+      next: definition.next,
+      teamTitle: "New " + definition.name,
+    });
     respond(row, true);
   });
 
@@ -1545,7 +1650,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   });
 
   const topicFor = (kind: Kind) => kind === "contact"
-    ? z.enum([...contactTopics, ...awardsContactTopics, ...bkrContactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, ngtFarmsTopic, aviralGangaTopic, bdweTopic, icaTopic, icoaTopic, ajoTopic, ssbsTopic, annSewaTopic]).optional()
+    ? z.enum([...contactTopics, ...awardsContactTopics, ...bkrContactTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, ngtFarmsTopic, aviralGangaTopic, bdweTopic, icaTopic, icoaTopic, ajoTopic, ssbsTopic, annSewaTopic, yogshalaClinicTopic]).optional()
     : z.never().optional();
 
   for (const kind of csrfActions) {
@@ -1554,14 +1659,14 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       const query = parse(z.strictObject({ ...pagination, archived: z.enum(["true", "false"]).default("false"),
         status: z.enum(["NEW", "IN_PROGRESS", "CLOSED"]).optional(), topic: topicFor(kind) }), req.query);
       const filter = { kind, deletedAt: query.archived === "true" ? { $type: "date" as const } : null, ...(query.status && { status: query.status }),
-        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic, boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, icoaTopic, ajoTopic, ssbsTopic, annSewaTopic] } }) };
+        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic, boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, icoaTopic, ajoTopic, ssbsTopic, annSewaTopic, yogshalaClinicTopic] } }) };
       const [total, items] = await Promise.all([forms().countDocuments(filter),
         forms().find(filter).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray()]);
       res.json({ total, items: items.map(item => show(item)) });
     });
     router.get(prefix + "/export", ...auth.requirePermission((kind + ".export") as Permission, "exportData"), async (req, res) => {
       const query = parse(z.strictObject({ ...pagination, topic: topicFor(kind) }), req.query);
-      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, icoaTopic, ajoTopic, ssbsTopic, annSewaTopic] } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
+      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, icoaTopic, ajoTopic, ssbsTopic, annSewaTopic, yogshalaClinicTopic] } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
       await audit(req, "FORM_EXPORTED", kind, undefined, undefined, { count: items.length });
       res.attachment(kind + ".csv").type("text/csv").send(["Reference,Name,Email,Phone,Status",
         ...items.map(item => [item.reference, item.name, item.email, item.mobile, item.status].map(csvCell).join(","))].join("\r\n"));

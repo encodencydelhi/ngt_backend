@@ -1,0 +1,90 @@
+{
+  "ayurveda": {
+    "name": "Ayurveda Consultation",
+    "prefix": "YSC-AYU",
+    "team": "Clinic appointment desk / Ayurveda practitioner",
+    "subtitle": "Request a consultation. The clinic will confirm availability and discuss free-treatment support or applicable charges privately.",
+    "next": "Thank you. Your request for ayurveda consultation has been received. The clinic team will contact you to confirm availability and next steps. Your appointment is not yet confirmed.",
+    "submitLabel": "Submit Request",
+    "fields": [
+      { "key": "name", "label": "Full name", "type": "text", "required": true, "placeholder": "Enter your full name", "options": [] },
+      { "key": "mobile", "label": "Mobile number", "type": "tel", "required": true, "placeholder": "10-digit mobile number", "options": [] },
+      { "key": "email", "label": "Email address", "type": "email", "required": false, "placeholder": "name@example.com (optional)", "options": [] },
+      { "key": "date", "label": "Preferred appointment date", "type": "date", "required": false, "placeholder": "", "options": [] },
+      { "key": "time", "label": "Preferred time", "type": "select", "required": false, "placeholder": "Select an option", "options": ["Morning", "Afternoon", "Evening", "Any available time"] },
+      { "key": "visit", "label": "Consultation preference", "type": "select", "required": true, "placeholder": "Select an option", "options": ["In-clinic", "Online (if available)", "Please advise"] },
+      { "key": "support", "label": "Care arrangement (optional)", "type": "select", "required": false, "placeholder": "Select an option", "options": ["Request free-treatment support", "Able to pay applicable charges", "Prefer to discuss privately"] },
+      { "key": "patient", "label": "Request for", "type": "select", "required": true, "placeholder": "Select an option", "options": ["Myself", "Another adult (with permission)", "Child (parent/guardian)"] }
+    ]
+  },
+  "yoga": {
+    "name": "Yoga Consultation",
+    "prefix": "YSC-YOG",
+    "team": "Clinic appointment desk / Yoga instructor",
+    "subtitle": "Tell us your preferred session format; suitability and availability will be discussed with the clinic.",
+    "next": "Thank you. Your request for yoga consultation has been received. The clinic team will contact you to confirm availability and next steps. Your appointment is not yet confirmed.",
+    "submitLabel": "Submit Request",
+    "fields": [
+      { "key": "name", "label": "Full name", "type": "text", "required": true, "placeholder": "Enter your full name", "options": [] },
+      { "key": "mobile", "label": "Mobile number", "type": "tel", "required": true, "placeholder": "10-digit mobile number", "options": [] },
+      { "key": "email", "label": "Email address", "type": "email", "required": false, "placeholder": "name@example.com (optional)", "options": [] },
+      { "key": "date", "label": "Preferred appointment date", "type": "date", "required": false, "placeholder": "", "options": [] },
+      { "key": "time", "label": "Preferred time", "type": "select", "required": false, "placeholder": "Select an option", "options": ["Morning", "Afternoon", "Evening", "Any available time"] },
+      { "key": "visit", "label": "Consultation preference", "type": "select", "required": true, "placeholder": "Select an option", "options": ["In-clinic", "Online (if available)", "Please advise"] },
+      { "key": "support", "label": "Care arrangement (optional)", "type": "select", "required": false, "placeholder": "Select an option", "options": ["Request free-treatment support", "Able to pay applicable charges", "Prefer to discuss privately"] },
+      { "key": "format", "label": "Session preference", "type": "select", "required": true, "placeholder": "Select an option", "options": ["Individual consultation", "Group session", "Please advise"] }
+    ]
+  },
+  "therapy": {
+    "name": "Ayurveda Therapy Enquiry",
+    "prefix": "YSC-THR",
+    "team": "Clinic therapy coordination / Ayurveda practitioner",
+    "subtitle": "Request information about therapy. A practitioner will assess which options are suitable.",
+    "next": "Thank you. Your request for ayurveda therapy enquiry has been received. The clinic team will contact you to confirm availability and next steps. Your appointment is not yet confirmed.",
+    "submitLabel": "Submit Request",
+    "fields": [
+      { "key": "name", "label": "Full name", "type": "text", "required": true, "placeholder": "Enter your full name", "options": [] },
+      { "key": "mobile", "label": "Mobile number", "type": "tel", "required": true, "placeholder": "10-digit mobile number", "options": [] },
+      { "key": "email", "label": "Email address", "type": "email", "required": false, "placeholder": "name@example.com (optional)", "options": [] },
+      { "key": "date", "label": "Preferred appointment date", "type": "date", "required": false, "placeholder": "", "options": [] },
+      { "key": "time", "label": "Preferred time", "type": "select", "required": false, "placeholder": "Select an option", "options": ["Morning", "Afternoon", "Evening", "Any available time"] },
+      { "key": "visit", "label": "Consultation preference", "type": "select", "required": true, "placeholder": "Select an option", "options": ["In-clinic", "Online (if available)", "Please advise"] },
+      { "key": "support", "label": "Care arrangement (optional)", "type": "select", "required": false, "placeholder": "Select an option", "options": ["Request free-treatment support", "Able to pay applicable charges", "Prefer to discuss privately"] },
+      { "key": "interest", "label": "Enquiry type", "type": "select", "required": true, "placeholder": "Select an option", "options": ["Therapy suitability", "Available therapies", "Session arrangements", "Follow-up"] }
+    ]
+  },
+  "panch": {
+    "name": "Panchakarma Assessment",
+    "prefix": "YSC-PAN",
+    "team": "Clinic appointment desk / Ayurveda practitioner",
+    "subtitle": "Request an initial assessment. No therapy or programme is confirmed by this request.",
+    "next": "Thank you. Your request for panchakarma assessment has been received. The clinic team will contact you to confirm availability and next steps. Your appointment is not yet confirmed.",
+    "submitLabel": "Submit Request",
+    "fields": [
+      { "key": "name", "label": "Full name", "type": "text", "required": true, "placeholder": "Enter your full name", "options": [] },
+      { "key": "mobile", "label": "Mobile number", "type": "tel", "required": true, "placeholder": "10-digit mobile number", "options": [] },
+      { "key": "email", "label": "Email address", "type": "email", "required": false, "placeholder": "name@example.com (optional)", "options": [] },
+      { "key": "date", "label": "Preferred appointment date", "type": "date", "required": false, "placeholder": "", "options": [] },
+      { "key": "time", "label": "Preferred time", "type": "select", "required": false, "placeholder": "Select an option", "options": ["Morning", "Afternoon", "Evening", "Any available time"] },
+      { "key": "visit", "label": "Consultation preference", "type": "select", "required": true, "placeholder": "Select an option", "options": ["In-clinic", "Online (if available)", "Please advise"] },
+      { "key": "support", "label": "Care arrangement (optional)", "type": "select", "required": false, "placeholder": "Select an option", "options": ["Request free-treatment support", "Able to pay applicable charges", "Prefer to discuss privately"] },
+      { "key": "interest", "label": "Enquiry type", "type": "select", "required": true, "placeholder": "Select an option", "options": ["Initial assessment", "Programme information", "Follow-up"] }
+    ]
+  },
+  "enquiry": {
+    "name": "Clinic Enquiry",
+    "prefix": "YSC-ENQ",
+    "team": "Clinic enquiries desk",
+    "subtitle": "Ask about clinic services, availability or appointment arrangements. Please do not enter health records or sensitive medical information here.",
+    "next": "Thank you for contacting The Yogshala Clinic. Your enquiry has been received. The clinic team will contact you to discuss your question.",
+    "submitLabel": "Send Enquiry",
+    "fields": [
+      { "key": "name", "label": "Full name", "type": "text", "required": true, "placeholder": "Enter your full name", "options": [] },
+      { "key": "mobile", "label": "Mobile number", "type": "tel", "required": true, "placeholder": "10-digit mobile number", "options": [] },
+      { "key": "email", "label": "Email address", "type": "email", "required": false, "placeholder": "name@example.com (optional)", "options": [] },
+      { "key": "support", "label": "Care arrangement (optional)", "type": "select", "required": false, "placeholder": "Select an option", "options": ["Request free-treatment support", "Able to pay applicable charges", "Prefer to discuss privately"] },
+      { "key": "topic", "label": "Enquiry topic", "type": "select", "required": true, "placeholder": "Select an option", "options": ["Ayurveda consultation", "Yoga consultation", "Therapies", "Panchakarma", "Free-treatment support", "Appointment or charges", "General information"] },
+      { "key": "message", "label": "Your enquiry (no medical records)", "type": "textarea", "required": true, "placeholder": "Write your question here (max 600 characters). Do not share medical records.", "options": [] }
+    ]
+  }
+}
