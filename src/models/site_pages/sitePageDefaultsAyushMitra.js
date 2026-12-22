@@ -52,7 +52,7 @@ export const AYUSH_MITRA_PAGE_DEFAULTS = {
         badge: "Namo Gange Trust · Est. 2015",
         eyebrow: "Health & Holistic Wellness",
         title: "Ayush Mitra",
-        subtitle: "Find AYUSH services or offer yours",
+        subtitle: "",
         description: "Learn about AYUSH and request a service. Qualified providers can join the network and connect directly with clients.",
         primaryCtaLabel: "Find an AYUSH Service",
         secondaryCtaLabel: "Register as an Ayush Mitra",
