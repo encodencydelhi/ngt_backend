@@ -15,6 +15,7 @@
     "openStateText": "Registration open · 1 January – 1 June 2027.",
     "closedStateText": "Registration closed on 1 June 2027.",
     "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797244744/site_pages/defaults/event/grand-master-of-yoga/hero.png",
+    "mobileImage": "/event/grand-master-of-yoga/hero-mobile.webp",
     "imageAlt": "Visual of an adult yoga practitioner outdoors."
   },
   "upcoming": {
