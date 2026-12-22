@@ -45,8 +45,8 @@
     "isActive": true,
     "kicker": "ABOUT THE EXPO",
     "heading": "A Platform for Inclusive Growth",
-    "description": "Bharat Development & Govt. Welfare Schemes Expo is a Namo Gange Trust exhibition initiative focused on public awareness, inclusive growth and development opportunities.",
-    "secondaryDescription": "Held in 2025 at Hall No. 12, Pragati Maidan, New Delhi, alongside the International Health & Wellness Expo (IHWE).",
+    "description": "Bharat Development & Govt. Welfare Schemes Expo is a Namo Gange Trust exhibition initiative focused on public awareness, inclusive growth, and accessible development opportunities. It creates a structured space where citizens, social organisations, and institutions can explore practical information, community programmes, and regional support initiatives.",
+    "secondaryDescription": "The previous edition was held in 2025 at Hall No. 12, Pragati Maidan, New Delhi, alongside the International Health & Wellness Expo (IHWE), bringing development-focused outreach together with public health, wellness, and community engagement under one roof.",
     "note": "",
     "ctaLabel": "Explore Previous Edition",
     "spotlightHeading": "A meeting place for development",
@@ -56,11 +56,11 @@
     "items": [
       {
         "title": "ORGANISED BY",
-        "text": "Namo Gange Trust"
+        "text": "Namo Gange Trust — public awareness & outreach"
       },
       {
         "title": "EVENT FORMAT",
-        "text": "Concurrent Expo"
+        "text": "Concurrent Expo alongside IHWE (2025 edition)"
       }
     ]
   },

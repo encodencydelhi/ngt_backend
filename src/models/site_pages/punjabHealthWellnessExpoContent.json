@@ -279,15 +279,15 @@
         "kicker": "YOGA AUDITION",
         "title": "The Grand Master of Yoga",
         "text": "Punjab regional audition with 80 contestants competing from across districts and 30 shortlisted for the next stage.",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797922273/site_pages/defaults/punjab-health-wellness-expo/yoga-hd.webp",
-        "imageAlt": "Yoga audition visual"
+        "image": "/event/punjab-health-wellness-expo/highlights-yoga-audition.jpg",
+        "imageAlt": "The Grand Master of Yoga Punjab audition, 14 October 2018"
       },
       {
         "kicker": "ACTIVITIES",
         "title": "Parallel Activities",
         "text": "Live painting, on-the-spot photography, academic quiz, Nukkad Natak street theatre and free public medical check-ups.",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417999/site_pages/defaults/punjab-health-wellness-expo/phwe-14-26cc321f.webp",
-        "imageAlt": "Original programme signage"
+        "image": "/event/punjab-health-wellness-expo/highlights-parallel-activities.jpg",
+        "imageAlt": "Punjab Health & Wellness Expo 2018 parallel activities"
       }
     ],
     "cta1Label": "Event archive"
