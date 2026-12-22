@@ -18,7 +18,7 @@
     "isActive": true,
     "kicker": "Event history",
     "heading": "Two editions in Haridwar",
-    "description": "Shri Prem Nagar Ashram in Haridwar, Uttarakhand, hosted both editions of the Indo Himalayan Expo.",
+    "description": "Shri Prem Nagar Ashram in Haridwar, Uttarakhand, hosted both previous editions of the Indo Himalayan Expo, bringing together mountain producers, artisans, wellness institutions, and regional trade buyers under one roof.",
     "tag": "Indo Himalayan Expo",
     "caption": "Haridwar • February 2025",
     "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402928/site_pages/defaults/indo-himalayan-expo/ihex-03-c1cdb506f78b.webp",
@@ -26,11 +26,11 @@
     "items": [
       {
         "title": "First edition / 20–22 October 2023",
-        "text": "The inaugural exhibition brought Himalayan products and wellness enterprises together in Haridwar."
+        "text": "The inaugural exhibition brought Himalayan products, traditional crafts, and wellness enterprises together in Haridwar, creating a direct marketplace for regional growers and buyers."
       },
       {
         "title": "Second edition / 21–23 February 2025",
-        "text": "Visitors met exhibitors at their stalls, explored product displays and spoke with participating institutions."
+        "text": "Visitors met exhibitors at their stalls, explored live product displays, sampled regional foods and herbal formulations, and spoke directly with participating institutions."
       }
     ],
     "cta1Label": "View 2025 Photographs",
@@ -40,7 +40,7 @@
     "isActive": true,
     "kicker": "The exhibition",
     "heading": "About the Expo",
-    "description": "A handwoven shawl tells a buyer more when the weaver can explain its fibre, pattern and production time. The Expo makes room for that conversation.",
+    "description": "A handwoven shawl tells a buyer far more when the weaver can explain its fibre, natural dye, pattern, and production time. The Expo makes room for that direct conversation between mountain makers and trade visitors.",
     "tag": "Indo Himalayan Expo",
     "caption": "A conversation with the maker",
     "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402929/site_pages/defaults/indo-himalayan-expo/ihex-04-bead7b6ee66f.webp",
@@ -48,11 +48,11 @@
     "items": [
       {
         "title": "What you can explore",
-        "text": "Compare regional produce, learn how crafts are made and meet local tourism operators."
+        "text": "Compare regional farm produce, herbal remedies, and natural foods, learn how traditional crafts are made, and meet responsible local tourism operators."
       },
       {
         "title": "Who comes together",
-        "text": "Producer groups, small enterprises, retailers, institutions and visitors interested in the Himalayan region."
+        "text": "Producer cooperatives, small enterprises, retail buyers, educational institutions, and visitors looking for authentic, traceable Himalayan goods."
       }
     ],
     "cta1Label": "Explore Sectors",
@@ -84,7 +84,7 @@
     "isActive": true,
     "kicker": "Regional enterprise",
     "heading": "Why this platform matters",
-    "description": "Buying from mountain communities requires a clear understanding of seasons, distances and production capacity.",
+    "description": "Buying from mountain communities requires a clear understanding of harvest seasons, terrain distances, and realistic production capacity so partnerships last beyond a single order.",
     "tag": "Indo Himalayan Expo",
     "caption": "Where the supply chain begins",
     "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402932/site_pages/defaults/indo-himalayan-expo/ihex-07-fd0dd116633a.webp",
@@ -92,15 +92,15 @@
     "items": [
       {
         "title": "Origin and quality",
-        "text": "Ask a grower how a harvest was processed and stored."
+        "text": "Ask a grower directly how a harvest was cultivated, processed, graded, and stored before it reaches the market."
       },
       {
         "title": "Realistic order sizes",
-        "text": "Discuss how much a cooperative can supply each month."
+        "text": "Discuss how much a cooperative or self-help group can reliably supply each month and plan seasonal lead times together."
       },
       {
         "title": "Repeat business",
-        "text": "Agree on samples, delivery dates and a point of contact."
+        "text": "Agree on product samples, packaging standards, delivery schedules, and a dedicated point of contact for ongoing trade."
       }
     ],
     "cta1Label": "Request a Buyer Meeting"
@@ -109,7 +109,7 @@
     "isActive": true,
     "kicker": "Regional focus",
     "heading": "The Himalayan region",
-    "description": "The Indian Himalayan region spans parts of 13 states and union territories. Its producers work across very different climates and traditions.",
+    "description": "The Indian Himalayan region spans parts of 13 states and union territories. Its producers work across diverse altitudes, climates, and craft traditions—each bringing distinct products and stories to the Expo floor.",
     "tag": "Indo Himalayan Expo",
     "caption": "From mountain farms to markets",
     "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402933/site_pages/defaults/indo-himalayan-expo/ihex-08-8f6269a6b5c1.webp",
@@ -117,15 +117,15 @@
     "items": [
       {
         "title": "Western Himalayas",
-        "text": "Explore orchard produce, wool, natural fibres and mountain travel."
+        "text": "Explore temperate orchard produce, raw honey, natural wool, handwoven fibres, and sustainable mountain travel initiatives."
       },
       {
         "title": "Eastern Himalayas and the Northeast",
-        "text": "Discover tea, spices, bamboo crafts and community tourism."
+        "text": "Discover single-origin teas, aromatic spices, intricate bamboo and cane crafts, and community-led eco-tourism."
       },
       {
         "title": "Regional participation",
-        "text": "Ask about bringing a delegation or a shared pavilion."
+        "text": "Connect with the organising team to bring a state delegation, artisan cluster, or shared regional pavilion to Haridwar."
       }
     ],
     "cta1Label": "Enquire About a Pavilion"
@@ -211,13 +211,13 @@
     "rightHeading": "Activities under consideration",
     "proposed1Number": "01",
     "proposed1Title": "Buyer–seller meetings",
-    "proposed1Text": "Share sourcing needs and request introductions to suppliers.",
+    "proposed1Text": "Share your sourcing needs, product categories, and order volumes in advance to request structured one-to-one introductions with verified Himalayan suppliers and cooperatives.",
     "proposed2Number": "02",
     "proposed2Title": "Himalayan Enterprise Forum",
-    "proposed2Text": "Propose a session on production, transport or tourism.",
+    "proposed2Text": "Propose a practical session or panel on sustainable mountain production, cold-chain transport, packaging, market access, or responsible community tourism.",
     "proposed3Number": "03",
     "proposed3Title": "Enterprise recognition",
-    "proposed3Text": "Suggest a regional enterprise for consideration.",
+    "proposed3Text": "Suggest a deserving regional enterprise, artisan cluster, or producer group for consideration under the proposed 2027 Himalayan Enterprise Awards.",
     "items": [
       {
         "title": "Regional exhibits",
@@ -344,7 +344,7 @@
     "isActive": true,
     "kicker": "Business meetings",
     "heading": "Buyer–Seller Meet",
-    "description": "Request a meeting with a supplier or buyer whose needs match yours.",
+    "description": "Request a structured one-to-one meeting with a supplier, cooperative, or institutional buyer whose sourcing needs and capacity match yours.",
     "tag": "Indo Himalayan Expo",
     "caption": "Discuss a sourcing brief",
     "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402937/site_pages/defaults/indo-himalayan-expo/ihex-13-3b40cb2a2f87.webp",
@@ -352,15 +352,15 @@
     "items": [
       {
         "title": "01 Share your requirements",
-        "text": "Include product category, order volume and delivery market."
+        "text": "Include your product category, expected order volume, packaging preferences, and target delivery market."
       },
       {
         "title": "02 Review the proposed match",
-        "text": "The team will check availability with both participants."
+        "text": "The Expo coordination team will check product readiness and slot availability with both participants."
       },
       {
         "title": "03 Confirm the meeting",
-        "text": "Wait for a time and location before making travel plans."
+        "text": "Receive a confirmed time slot and meeting area at the venue before finalising your travel plans."
       }
     ],
     "cta1Label": "Request a Meeting",
@@ -370,7 +370,7 @@
     "isActive": true,
     "kicker": "Proposed recognition",
     "heading": "Himalayan Enterprise Awards",
-    "description": "The 2027 awards are under consideration. Suggestions are welcome while categories and eligibility are being reviewed.",
+    "description": "The 2027 Himalayan Enterprise Awards are currently under consideration to honour grass-roots quality and sustainable livelihoods. Suggestions are welcome while categories and eligibility criteria are being reviewed.",
     "tag": "Indo Himalayan Expo",
     "caption": "Celebrating regional skills",
     "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402947/site_pages/defaults/indo-himalayan-expo/ihex-23-630c654e50c6.webp",
@@ -378,15 +378,15 @@
     "items": [
       {
         "title": "Suggested categories",
-        "text": "Handloom and crafts, regional foods and responsible tourism."
+        "text": "Handloom and traditional crafts, natural and organic regional foods, herbal wellness, and responsible mountain tourism."
       },
       {
         "title": "Supporting information",
-        "text": "Describe the work and provide a link to examples or evidence."
+        "text": "Describe the enterprise's community impact, craft authenticity, and share links to product examples or supporting evidence."
       },
       {
         "title": "Review process",
-        "text": "The team will contact nominees if further details are needed."
+        "text": "Our team will review all recommendations and contact shortlisted nominees directly if further details are needed."
       }
     ],
     "cta1Label": "Suggest an Enterprise"
@@ -395,7 +395,7 @@
     "isActive": true,
     "kicker": "Collaborate",
     "heading": "Partnerships & Sponsorship",
-    "description": "Explore ways to support producers and bring a regional delegation to the Expo.",
+    "description": "Explore meaningful ways to support mountain producers, sponsor live craft demonstrations, or bring a regional trade delegation to the 2027 Expo in Haridwar.",
     "tag": "Indo Himalayan Expo",
     "caption": "A shared regional pavilion",
     "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797402948/site_pages/defaults/indo-himalayan-expo/ihex-24-fff98d3f0710.webp",
@@ -403,15 +403,15 @@
     "items": [
       {
         "title": "Institutions and associations",
-        "text": "Coordinate participation for members or producer groups."
+        "text": "Coordinate group participation, shared stalls, or regional pavilions for your members and producer cooperatives."
       },
       {
         "title": "Sponsors",
-        "text": "Discuss support for demonstrations, sessions or visitor services."
+        "text": "Discuss branding and support opportunities for live artisan demonstrations, knowledge sessions, or visitor facilities."
       },
       {
         "title": "Trade delegations",
-        "text": "Share your sectors of interest and preferred meeting format."
+        "text": "Share your sectors of interest, delegation size, and preferred meeting format so we can arrange tailored introductions."
       }
     ],
     "cta1Label": "Partnership Enquiry",
