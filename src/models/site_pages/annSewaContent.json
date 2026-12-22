@@ -20,7 +20,7 @@
     "heading": "Every household deserves the dignity of food.",
     "lead": "Ann Sewa is a humanitarian initiative of Namo Gange Trust dedicated to helping vulnerable households meet their basic food needs. Together with donors, volunteers and partners, we collect and distribute essential dry ration with dignity.",
     "points": "Essential dry ration support for households in need\nReceive and fill an Ann Sewa bag at your own pace\nRequest help or refer a household in need",
-    "image": "/missions/ann-sewa/household-bag-handover-hd.webp",
+    "image": "/missions/ann-sewa/hq-household-bag-handover.webp",
     "imageAlt": "Two volunteers hand a cloth bag to a smiling mother holding her child at her doorstep",
     "primaryCtaLabel": "Get an Ann Sewa Bag",
     "secondaryCtaLabel": "Request Ration Support"
@@ -68,7 +68,7 @@
       {
         "title": "Dignity First",
         "text": "Treat every person with care, respect and privacy.",
-        "image": "/missions/ann-sewa/dignity-first.webp",
+        "image": "/missions/ann-sewa/hq-dignity-first.webp",
         "imageAlt": "A volunteer shows an elderly woman the groceries packed in her ration bag"
       },
       {
@@ -80,7 +80,7 @@
       {
         "title": "Community Partnership",
         "text": "Work with volunteers and local organisations.",
-        "image": "/missions/ann-sewa/volunteers-packing-hd.webp",
+        "image": "/missions/ann-sewa/hq-volunteers-packing.webp",
         "imageAlt": "Volunteers pack dry ration bags together at a long table"
       },
       {
@@ -101,19 +101,19 @@
       {
         "title": "Low-Income Families",
         "text": "Households struggling to meet basic grocery needs.",
-        "image": "/missions/ann-sewa/household-bag-handover-hd.webp",
+        "image": "/missions/ann-sewa/hq-household-bag-handover.webp",
         "imageAlt": "Volunteers hand a cloth bag to a mother holding her child"
       },
       {
         "title": "Elderly & Vulnerable",
         "text": "Older people and individuals lacking reliable support.",
-        "image": "/missions/ann-sewa/elderly-support-hd.webp",
+        "image": "/missions/ann-sewa/hq-elderly-support.webp",
         "imageAlt": "A volunteer hands a cloth bag to an elderly couple"
       },
       {
         "title": "Women-Led Households",
         "text": "Families facing financial or social vulnerabilities.",
-        "image": "/missions/ann-sewa/dignity-first.webp",
+        "image": "/missions/ann-sewa/hq-dignity-first.webp",
         "imageAlt": "A volunteer shows an elderly woman the groceries packed in her ration bag"
       },
       {
@@ -196,7 +196,7 @@
     "heading": "Reach out. We are here to listen.",
     "lead": "If your household is facing difficulty obtaining basic groceries, or you know a family in need, share the details with our team. Requests are reviewed and assistance is subject to eligibility and available resources.",
     "points": "Submit the household or referral details\nOur team reviews the information and may contact you\nConfirmed cases are coordinated with local programme teams",
-    "image": "/missions/ann-sewa/elderly-support-hd.webp",
+    "image": "/missions/ann-sewa/hq-elderly-support.webp",
     "imageAlt": "A volunteer hands a cloth bag to an elderly couple",
     "primaryCtaLabel": "Request Support",
     "secondaryCtaLabel": "Refer a Family"
@@ -229,7 +229,7 @@
       {
         "title": "Local Partner Drives",
         "text": "Coordinate with community groups and institutions.",
-        "image": "/missions/ann-sewa/volunteers-packing-hd.webp",
+        "image": "/missions/ann-sewa/hq-volunteers-packing.webp",
         "imageAlt": "Volunteers pack dry ration bags together at a long table"
       }
     ]
@@ -273,7 +273,7 @@
     "heading": "Make community giving part of your organisation.",
     "lead": "Companies, institutions and community groups can support Ann Sewa with monetary donations, dry ration materials, sponsored bag programmes or employee volunteering.",
     "points": "Sponsor ration kits or recurring collection drives\nOrganise employee participation and bag collection points\nAgree on responsible distribution, reporting and privacy requirements",
-    "image": "/missions/ann-sewa/volunteers-packing-hd.webp",
+    "image": "/missions/ann-sewa/hq-volunteers-packing.webp",
     "imageAlt": "Volunteers pack dry ration bags together at a long table",
     "primaryCtaLabel": "Corporate / CSR Support"
   },
@@ -315,7 +315,7 @@
     "eyebrow": "Frequently Asked Questions",
     "heading": "Your questions, answered.",
     "lead": "Find out how to request ration support or contribute to the mission.",
-    "image": "/missions/ann-sewa/dignity-first.webp",
+    "image": "/missions/ann-sewa/hq-dignity-first.webp",
     "imageAlt": "A volunteer shows an elderly woman the groceries packed in her ration bag",
     "items": [
       {
@@ -366,7 +366,7 @@
     "heading": "Choose how you want to be part of Ann Sewa.",
     "lead": "Refill a bag whenever you wish, volunteer your time or support through your organisation. If you need ration support, reach out to us.",
     "points": "Support Ann Sewa or take part in a bag collection drive\nRequest an empty bag or arrange collection of a full bag\nVolunteer, refer a family or explore corporate support",
-    "image": "/missions/ann-sewa/volunteers-with-bags-hd.webp",
+    "image": "/missions/ann-sewa/join-volunteers-with-bags.webp",
     "imageAlt": "Volunteers walk together carrying cloth ration bags",
     "primaryCtaLabel": "Donate",
     "secondaryCtaLabel": "Request Ration Support",

@@ -1,5 +1,5 @@
 import { sendManaged } from "../messageTemplates/delivery.ts";
-import { Router, type Request, type RequestHandler } from "express";
+import { Router, type Request, type RequestHandler, type Response } from "express";
 import { ObjectId, type Filter } from "mongodb";
 import multer from "multer";
 import { randomBytes, createHash } from "node:crypto";
@@ -52,7 +52,6 @@ import {
 const mb = 1024 * 1024;
 const minute = 60_000, hour = 60 * minute, day = 24 * hour;
 const anyQuery = z.object({ _: z.string().max(20).optional() }).strict();
-const KEY_HEADER = "X-Candidate-Key";
 const ended = () => new HttpError(403, "This application session has ended. Please upload your CV again to continue.");
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const str = (value: unknown) => typeof value === "string" ? value.trim() : "";
@@ -271,11 +270,24 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
     return file ? "data:" + file.contentType + ";base64," + file.content.toString("base64") : undefined;
   };
 
-  async function keyedCandidate(req: Request, id: string) {
+  // The candidate's edit key lives only in this httpOnly cookie, never in the page's storage. The website calls these
+  // routes through its own /api/v1/careers proxy, so the cookie is first-party there even when the API is on another site.
+  const candidateCookie = (id: string) => "ngt_career_" + id.toLowerCase();
+  const candidateCookieOptions = { httpOnly: true, secure: config.COOKIE_SECURE, sameSite: "strict" as const, path: "/api/v1/careers" };
+  const candidateSessionMs = 2 * hour;
+  const setCandidateCookie = (res: Response, id: string, key: string) =>
+    res.cookie(candidateCookie(id), key, { ...candidateCookieOptions, maxAge: candidateSessionMs });
+
+  /** Loads the candidate this browser holds the key for and renews the cookie, so the session ends after 2 idle hours. */
+  async function keyedCandidate(req: Request, res: Response, id: string) {
     if (!/^[a-f\d]{24}$/i.test(id)) throw ended();
-    const key = req.get(KEY_HEADER) ?? "";
+    if (!config.CORS_ORIGINS.includes(req.get("Origin") ?? "")) throw ended();
+    const cookieName = candidateCookie(id);
+    const cookie = (req.get("Cookie") ?? "").split(";").map(part => part.trim()).find(part => part.startsWith(cookieName + "="));
+    const key = cookie ? cookie.slice(cookieName.length + 1) : "";
     const candidate = await candidates().findOne({ _id: new ObjectId(id), deletedAt: null });
     if (!candidate || !/^[A-Za-z0-9_-]{32}$/.test(key) || !compareSecret(candidate.editKeyHash, keyHash(key))) throw ended();
+    setCandidateCookie(res, id, key);
     return candidate;
   }
 
@@ -435,9 +447,11 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
       }
     } catch { /* a CV without a usable photo is fine */ }
     await candidates().insertOne({ _id: id, editKeyHash: keyHash(key), createdAt: now, updatedAt: now, deletedAt: null,
-      cv: { fileId, originalFileName: fileName, fileType: kind, fileSize: file.buffer.length, rawText },
+      cv: { fileId, originalFileName: fileName, fileType: kind, fileSize: file.buffer.length,
+        rawText: packSecret(rawText, config.DATA_ENCRYPTION_KEY, "career-cv-text:" + id.toHexString()) },
       ...(photoFileId ? { photoFileId, photoChecked } : {}) });
-    res.json({ success: true, message: "CV uploaded.", data: { cvId: id.toHexString(), candidateId: id.toHexString(), candidateKey: key,
+    setCandidateCookie(res, id.toHexString(), key);
+    res.json({ success: true, message: "CV uploaded.", data: { cvId: id.toHexString(), candidateId: id.toHexString(),
       fileName, fileSize: file.buffer.length, fileType: kind, hasPhoto: Boolean(photoFileId) } });
   });
 
@@ -445,7 +459,14 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
     parse(anyQuery, req.query);
     const body = parse(candidateRef, req.body);
     await intakeOpen();
-    let candidate = await keyedCandidate(req, body.candidateId);
+    let candidate = await keyedCandidate(req, res, body.candidateId);
+    const rawText = candidate.cv.rawText.startsWith("v1.")
+      ? unpackSecret(candidate.cv.rawText, config.DATA_ENCRYPTION_KEY, "career-cv-text:" + candidate._id.toHexString())
+      : candidate.cv.rawText;
+    if (!candidate.cv.rawText.startsWith("v1.")) {
+      const encryptedText = packSecret(rawText, config.DATA_ENCRYPTION_KEY, "career-cv-text:" + candidate._id.toHexString());
+      await candidates().updateOne({ _id: candidate._id, "cv.rawText": candidate.cv.rawText }, { $set: { "cv.rawText": encryptedText, updatedAt: new Date() } });
+    }
     const job = await findJob(body.jobId, true);
     assertAccepting(job);
     // A finished check for this CV and role is reused: re-running only costs money and can flip the verdict
@@ -461,7 +482,7 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
         explanation: "", createdAt: now, updatedAt: now });
       let result;
       try {
-        result = await runCvAnalysisPipeline(candidate.cv.rawText, { title: job.title, department: job.department, location: job.location,
+        result = await runCvAnalysisPipeline(rawText, { title: job.title, department: job.department, location: job.location,
           experienceMin: job.experienceMin, experienceMax: job.experienceMax, skills: job.skills ?? [], requirements: job.requirements ?? [],
           responsibilities: job.responsibilities ?? [], educationRequirements: job.educationRequirements, eligibilityThreshold: job.eligibilityThreshold });
       } catch {
@@ -509,7 +530,7 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
     parse(anyQuery, req.query);
     const { id } = parse(z.strictObject({ id: objectId }), req.params);
     await limit(req, "career-candidate-edit", ip(req), 60, hour);
-    const candidate = await saveEdits(await keyedCandidate(req, id), parse(candidateEdit, req.body));
+    const candidate = await saveEdits(await keyedCandidate(req, res, id), parse(candidateEdit, req.body));
     res.json({ success: true, message: "Details saved.", data: candidateView(candidate) });
   });
 
@@ -517,7 +538,7 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
     parse(anyQuery, req.query);
     const { id } = parse(z.strictObject({ id: objectId }), req.params);
     await limit(req, "career-photo", ip(req), 15, hour, "Too many photo uploads. Please try again later.");
-    res.locals.candidate = await keyedCandidate(req, id);
+    res.locals.candidate = await keyedCandidate(req, res, id);
     next();
   }, multipart(photoUpload), async (req, res) => {
     const candidate: Candidate = res.locals.candidate;
@@ -535,7 +556,7 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
     const body = parse(applicationInput, req.body);
     await intakeOpen();
     await limit(req, "career-application", ip(req), 30, hour);
-    let candidate = await keyedCandidate(req, body.candidateId);
+    let candidate = await keyedCandidate(req, res, body.candidateId);
     const job = await findJob(body.jobId, true);
     assertAccepting(job);
     candidate = await saveEdits(candidate, body.candidateData);
@@ -579,7 +600,7 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
     await limit(req, "career-submit", ip(req), 10, hour);
     const application = await applications().findOne({ ...(/^[a-f\d]{24}$/i.test(id) ? { _id: new ObjectId(id) } : { applicationId: id.toUpperCase() }), deletedAt: null });
     if (!application) throw ended();
-    let candidate = await keyedCandidate(req, application.candidateId.toHexString());
+    let candidate = await keyedCandidate(req, res, application.candidateId.toHexString());
     if ((SUBMITTED_STATUSES as readonly string[]).includes(application.status)) {
       throw new HttpError(409, "This application has already been submitted. Your application ID is " + application.applicationId + ".");
     }
@@ -628,6 +649,8 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
     ]);
     if (notify.visitorWhatsApp) void sendManaged(config,candidate.verifiedPhone,candidateSubmittedWhatsApp(facts,contactPhone),"career:candidate","wa.career.visitor",candidateSubmittedLetter(facts).templateVars!,undefined,{ optedIn: true });
     if (notify.teamWhatsApp) alertTeam(config, teamSubmittedWhatsApp(facts, adminOrigin), "career");
+    // The application is final, so this browser no longer needs the edit key (it is sent after the renewal above, so it wins)
+    res.clearCookie(candidateCookie(candidate._id.toHexString()), candidateCookieOptions);
     res.json({ success: true, message: "Application submitted.", data: {
       applicationId: updated.applicationId, status: "SUBMITTED", submittedAt: now,
       candidate: { name: candidate.name, email: candidate.email, phone: candidate.verifiedPhone, location: candidate.location },

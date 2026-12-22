@@ -130,7 +130,7 @@ export interface AnalyticsData {
   growth: { users: number | null; sessions: number | null; pageViews: number | null; averageSession: number | null; bounceRate: number | null; conversionRate: number | null };
 }
 
-async function fetchAnalytics(config: Config, range: Range): Promise<Source<AnalyticsData>> {
+export async function fetchAnalytics(config: Config, range: Range): Promise<Source<AnalyticsData>> {
   const propertyId = config.GA4_PROPERTY_ID;
   if (!propertyId || !hasGoogleServiceAccount(config)) {
     return source<AnalyticsData>("not_connected", "Google Analytics 4 is not connected. Set GA4_PROPERTY_ID and the Google service account in the backend environment.", null, "ga4");
@@ -173,7 +173,7 @@ async function fetchAnalytics(config: Config, range: Range): Promise<Source<Anal
       }),
     ]);
     // With two date ranges GA4 adds a "dateRange" dimension: date_range_0 is the current window
-    const rangeRow = (name: string) => summary.find(row => dimensionText(row, 0) === name) ?? (name === "date_range_0" ? summary[0] : summary[1]);
+    const rangeRow = (name: string) => summary.find(row => dimensionText(row, 0) === name);
     const now = rangeRow("date_range_0");
     const before = rangeRow("date_range_1");
     const users = metricNumber(now, 0);
@@ -226,7 +226,7 @@ export interface SearchConsoleData {
   indexedPagesCount?: number;
 }
 
-async function fetchSearchConsole(config: Config, range: Range): Promise<Source<SearchConsoleData>> {
+export async function fetchSearchConsole(config: Config, range: Range): Promise<Source<SearchConsoleData>> {
   const siteUrl = searchConsoleSite(config);
   if (!config.GSC_SITE_URL || !siteUrl || !hasGoogleServiceAccount(config)) {
     return source<SearchConsoleData>("not_connected", "Google Search Console is not connected. Set GSC_SITE_URL and the Google service account in the backend environment.", null, "gsc");
