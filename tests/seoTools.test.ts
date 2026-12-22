@@ -270,3 +270,48 @@ test("applied internal links appear only on their source and disappear on undo",
   await change("dismissed");
   assert.equal(await read("/about"), undefined);
 });
+
+test("audit overview exposes only recent scores for the current origin in chronological order", async () => {
+  const snapshots = database().collection("ngt_seo_audit_snapshots");
+  const origin = "https://site.example.test";
+  const createdAt = new Date();
+  const capturedAt = createdAt.toISOString();
+  const report = {
+    generatedAt: capturedAt, seoScore: 88, categories: [], issues: [],
+    site: { origin, routesCrawled: 2 }, routeSummaries: [{ indexable: true }, { indexable: false }],
+  };
+  await snapshots.insertMany([
+    { origin, report, createdAt, deletedAt: null },
+    { origin, report, createdAt, deletedAt: createdAt },
+    { origin: "https://other.example.test", report, createdAt: new Date(0), deletedAt: null },
+    { origin, report: { ...report, generatedAt: new Date(0).toISOString(), seoScore: 72 }, createdAt: new Date(0), deletedAt: null },
+  ]);
+  const { data } = await (await call("/seo-audit/overview", editorToken)).json();
+  assert.equal(data.counts.indexablePages, 1);
+  assert.deepEqual(data.scoreTrend, [{ capturedAt: new Date(0).toISOString(), score: 72 }, { capturedAt, score: 88 }]);
+});
+
+test("a slow PageSpeed report returns pending and reuses the same run on the next request", async t => {
+  const request = globalThis.fetch;
+  let calls = 0;
+  let finish!: () => void;
+  const ready = new Promise<void>(resolve => { finish = resolve; });
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    assert.ok(url.startsWith("https://www.googleapis.com/pagespeedonline/"));
+    calls++;
+    await ready;
+    return Response.json({ lighthouseResult: { categories: { performance: { score: 0.82 } } } });
+  });
+  const address = api + "/pagespeed?url=" + encodeURIComponent("https://site.example.test/about") + "&strategy=mobile";
+  const headers = { Origin: origin, Authorization: "Bearer " + editorToken, Prefer: "respond-async" };
+  const pending = await request(address + "&refresh=1", { headers });
+  finish();
+  assert.equal(pending.status, 202);
+  assert.equal(pending.headers.get("retry-after"), "1");
+  const response = await request(address, { headers });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.scores.performance, 82);
+  assert.equal(result.strategy, "mobile");
+  assert.equal(calls, 1);
+});

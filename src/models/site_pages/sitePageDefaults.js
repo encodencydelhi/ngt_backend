@@ -4759,7 +4759,7 @@ export const SITE_PAGE_DEFAULTS = {
         titleLine1: "Media &",
         titleAccent: "Press",
         description: "Explore news reports, interviews and press resources about the people and programmes behind the Trust's work.",
-        image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796991994/site_pages/defaults/hero-banner.webp",
+        image: "/media-press/hero-banner.webp",
         imageAlt: "Journalist interviewing a Namo Gange Trust representative",
         primaryCtaLabel: "Explore Coverage",
         secondaryCtaLabel: "Press & Media Enquiries",

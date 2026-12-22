@@ -71,14 +71,15 @@ export function resolveRange(key: DashboardRangeKey, now = new Date()): Range {
     prevEnd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 0, 23, 59, 59, 999));
   } else {
     const days = key === "28d" ? 28 : key === "30d" ? 30 : key === "90d" ? 90 : 7;
-    start = new Date(now.getTime() - days * DAY);
+    // Google includes both dates. Start at midnight so comparison periods never overlap.
+    start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - days + 1));
     prevEnd = new Date(start.getTime() - 1);
     prevStart = new Date(start.getTime() - days * DAY);
   }
   // Search Console has no data for the last ~2 days and no hourly data
   const subDay = key === "1h" || key === "24h";
   const gscEnd = subDay ? new Date(now.getTime() - 2 * DAY) : new Date(Math.min(end.getTime(), now.getTime() - 2 * DAY));
-  const gscSpan = subDay ? 2 : Math.max(1, Math.round((end.getTime() - start.getTime()) / DAY));
+  const gscSpan = subDay ? 2 : Math.max(0, Math.floor((end.getTime() - start.getTime()) / DAY));
   const gscStart = key === "this_month" || key === "prev_month" ? start : new Date(gscEnd.getTime() - gscSpan * DAY);
   const gscPrevEnd = new Date(gscStart.getTime() - DAY);
   const gscPrevStart = new Date(gscPrevEnd.getTime() - gscSpan * DAY);
@@ -130,7 +131,7 @@ export interface AnalyticsData {
   growth: { users: number | null; sessions: number | null; pageViews: number | null; averageSession: number | null; bounceRate: number | null; conversionRate: number | null };
 }
 
-async function fetchAnalytics(config: Config, range: Range): Promise<Source<AnalyticsData>> {
+export async function fetchAnalytics(config: Config, range: Range): Promise<Source<AnalyticsData>> {
   const propertyId = config.GA4_PROPERTY_ID;
   if (!propertyId || !hasGoogleServiceAccount(config)) {
     return source<AnalyticsData>("not_connected", "Google Analytics 4 is not connected. Set GA4_PROPERTY_ID and the Google service account in the backend environment.", null, "ga4");
@@ -173,7 +174,7 @@ async function fetchAnalytics(config: Config, range: Range): Promise<Source<Anal
       }),
     ]);
     // With two date ranges GA4 adds a "dateRange" dimension: date_range_0 is the current window
-    const rangeRow = (name: string) => summary.find(row => dimensionText(row, 0) === name) ?? (name === "date_range_0" ? summary[0] : summary[1]);
+    const rangeRow = (name: string) => summary.find(row => dimensionText(row, 0) === name);
     const now = rangeRow("date_range_0");
     const before = rangeRow("date_range_1");
     const users = metricNumber(now, 0);
@@ -223,10 +224,11 @@ export interface SearchConsoleData {
   growth: { clicks: number | null; impressions: number | null; ctr: number | null; position: number | null };
   daily: Array<{ date: string; clicks: number; impressions: number; ctr: number; position: number }>;
   queries: Array<{ query: string; clicks: number; impressions: number; ctr: number; position: number }>;
+  topPages: Array<{ path: string; clicks: number }>;
   indexedPagesCount?: number;
 }
 
-async function fetchSearchConsole(config: Config, range: Range): Promise<Source<SearchConsoleData>> {
+export async function fetchSearchConsole(config: Config, range: Range): Promise<Source<SearchConsoleData>> {
   const siteUrl = searchConsoleSite(config);
   if (!config.GSC_SITE_URL || !siteUrl || !hasGoogleServiceAccount(config)) {
     return source<SearchConsoleData>("not_connected", "Google Search Console is not connected. Set GSC_SITE_URL and the Google service account in the backend environment.", null, "gsc");
@@ -263,6 +265,13 @@ async function fetchSearchConsole(config: Config, range: Range): Promise<Source<
         query: row.keys?.[0] ?? "", clicks: row.clicks ?? 0, impressions: row.impressions ?? 0,
         ctr: Number(((row.ctr ?? 0) * 100).toFixed(2)), position: Number((row.position ?? 0).toFixed(1)),
       })),
+      topPages: pageRows.flatMap(row => {
+        const url = row.keys?.[0];
+        if (!url || !URL.canParse(url) || !row.clicks || row.clicks < 1) return [];
+        const page = new URL(url);
+        if (page.protocol !== "https:" && page.protocol !== "http:") return [];
+        return [{ path: page.pathname, clicks: row.clicks }];
+      }).sort((a, b) => b.clicks - a.clicks).slice(0, 5),
       // Pages that earned at least one impression in the window: Google has them in its index
       indexedPagesCount: pageRows.length,
     }, "gsc");
@@ -282,6 +291,7 @@ export interface PageSpeedData {
   seoScore: number;
   lcp: number | null;
   inp: number | null;
+  fieldVitals?: { lcp: number | null; cls: number | null };
   cls: number | null;
   fcp: number | null;
   ttfb: number | null;
@@ -330,6 +340,7 @@ export async function pageSpeedSource(config: Config, force = false): Promise<So
     const mobileGroup = group(mobile);
     const desktopGroup = group(desktop);
     const primary = mobileGroup ?? desktopGroup;
+    const field = mobile?.ok ? mobile.fieldData : desktop?.fieldData;
     const good = checks.filter(check => check.status === "good").length;
     const fallbackSeo = checks.length ? Math.round((good / checks.length) * 100) : 0;
     return source<PageSpeedData>("connected", primary ? "PageSpeed Insights live" : "Live HTML SEO checks (PageSpeed unavailable: " + (mobile?.message ?? "no answer") + ")", {
@@ -338,7 +349,8 @@ export async function pageSpeedSource(config: Config, force = false): Promise<So
       performanceScore: primary?.performanceScore ?? null,
       seoScore: (mobile?.ok ? mobile.scores.seo : null) ?? fallbackSeo,
       lcp: primary?.lcp ?? null,
-      inp: null,
+      inp: field?.inpMs ?? null,
+      fieldVitals: { lcp: field?.lcpMs ?? null, cls: field?.cls ?? null },
       cls: primary?.cls ?? null,
       fcp: primary?.fcp ?? null,
       ttfb: primary?.ttfb ?? null,
