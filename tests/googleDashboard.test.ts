@@ -41,6 +41,11 @@ test("Google reports use the requested property, keep dates separate and never s
       return Response.json({ rows });
     }
     if (url.endsWith("/sites/https%3A%2F%2Fsite.example.test%2F/searchAnalytics/query")) {
+      if (String(init.body).includes('"page"')) return Response.json({ rows: [
+        { keys: ["https://site.example.test/about?source=fixture"], clicks: 2 },
+        { keys: ["https://site.example.test/"], clicks: 7 },
+        { keys: ["https://site.example.test/no-clicks"], clicks: 0 },
+      ] });
       return Response.json({ rows: [{ keys: ["2026-12-17"], clicks: 9, impressions: 90, ctr: 0.1, position: 2 }] });
     }
     throw new Error("Unexpected request");
@@ -60,4 +65,41 @@ test("Google reports use the requested property, keep dates separate and never s
   const gsc = await fetchSearchConsole(account, range);
   assert.equal(gsc.data?.clicks, 9);
   assert.equal(gsc.data?.ctr, 10);
+  assert.deepEqual(gsc.data?.topPages, [{ path: "/", clicks: 7 }, { path: "/about", clicks: 2 }]);
+});
+
+test("PageSpeed keeps visitor percentiles separate from Lighthouse and preserves missing metrics", async t => {
+  const { configureSeo } = await import("../src/secure/seo/runtime.ts");
+  const { runPageSpeed } = await import("../src/secure/seo/audit/psi.service.ts");
+  configureSeo(config);
+  const metrics: Record<string, unknown> = {
+    INTERACTION_TO_NEXT_PAINT: { percentile: 175 },
+    LARGEST_CONTENTFUL_PAINT_MS: { percentile: 2400 },
+    CUMULATIVE_LAYOUT_SHIFT_SCORE: { percentile: 3 },
+  };
+  t.mock.method(globalThis, "fetch", async () => Response.json({
+    lighthouseResult: { categories: {}, audits: { "largest-contentful-paint": { numericValue: 4000 } } },
+    loadingExperience: { metrics },
+  }));
+  const run = () => runPageSpeed("https://site.example.test/", "mobile", true);
+  const result = await run();
+  assert.equal(result.metrics.lcpMs, 4000);
+  assert.equal(result.fieldData.lcpMs, 2400);
+  assert.equal(result.fieldData.inpMs, 175);
+  assert.equal(result.fieldData.cls, 0.03);
+  delete metrics.INTERACTION_TO_NEXT_PAINT;
+  metrics.CUMULATIVE_LAYOUT_SHIFT_SCORE = { percentile: 0 };
+  const partial = await run();
+  assert.equal(partial.fieldData.inpMs, null);
+  assert.equal(partial.fieldData.cls, 0);
+});
+
+test("seven-day reports use seven inclusive dates without overlapping the comparison period", () => {
+  const period = resolveRange("7d", new Date("2026-12-22T14:30:00Z"));
+  assert.equal(period.start.toISOString(), "2026-12-16T00:00:00.000Z");
+  assert.equal(period.prevEnd.toISOString(), "2026-12-15T23:59:59.999Z");
+  assert.equal(period.gscStart, "2026-12-14");
+  assert.equal(period.gscEnd, "2026-12-20");
+  assert.equal(period.gscPrevStart, "2026-12-07");
+  assert.equal(period.gscPrevEnd, "2026-12-13");
 });
