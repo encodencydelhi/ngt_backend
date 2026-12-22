@@ -140,7 +140,13 @@ export interface PageSpeedSnapshot {
     fontKb: number | null;
     otherKb: number | null;
   };
-  fieldData: { available: boolean; overall: string | null };
+  fieldData: {
+    available: boolean;
+    overall: string | null;
+    inpMs?: number | null;
+    lcpMs?: number | null;
+    cls?: number | null;
+  };
   /** What Google's Lighthouse run says is slowing the page down (absent on runs stored before it was read) */
   diagnostics?: {
     /** The element that is the Largest Contentful Paint (its label or HTML) */
