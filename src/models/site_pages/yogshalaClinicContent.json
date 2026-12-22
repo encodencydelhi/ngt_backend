@@ -232,7 +232,7 @@
     "items": [
       {
         "title": "Choose a service",
-        "description": "Select Ayurveda, Yoga, therapy enquiry or Panchakarma assessment.",
+        "description": "Select whether you need an Ayurveda consultation, guided Yoga support, a therapy enquiry, or a Panchakarma assessment. Review the service details so you can pick the option that best matches your health goals and needs.",
         "cta": "Choose Service",
         "action": "choice",
         "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827910/ngt/missions/the-yogshala-clinic/journey-choose.webp",
@@ -240,7 +240,7 @@
       },
       {
         "title": "Request an appointment",
-        "description": "Share your contact details, preferred date and consultation preference.",
+        "description": "Share your contact details, preferred date, and consultation mode using the clinic request form. Submitting a request lets our team understand your requirements, though your slot is only finalised once confirmed.",
         "cta": "Request Appointment",
         "action": "choice",
         "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827911/ngt/missions/the-yogshala-clinic/journey-request.webp",
@@ -248,7 +248,7 @@
       },
       {
         "title": "Await clinic confirmation",
-        "description": "The team will confirm availability and discuss free-treatment support or applicable charges privately.",
+        "description": "Our clinic team will review your request, confirm practitioner and slot availability, and reach out to you directly. During this call, they will also discuss free-treatment support or any applicable charges privately.",
         "cta": "Ask the Clinic",
         "action": "enquiry",
         "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827913/ngt/missions/the-yogshala-clinic/journey-confirm.webp",
@@ -256,7 +256,7 @@
       },
       {
         "title": "Visit or consult",
-        "description": "Attend as confirmed. Bring relevant records and questions for the practitioner.",
+        "description": "Attend your session at the confirmed date and time, whether in person or online. Bring any relevant prescriptions, past reports, and a list of current medicines or questions to make the most of your consultation.",
         "cta": "Request Appointment",
         "action": "choice",
         "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827913/ngt/missions/the-yogshala-clinic/journey-visit.webp",
@@ -292,7 +292,7 @@
       },
       {
         "title": "Yoga Practice",
-        "description": "A calm setting for supervised practice.",
+        "description": "A calm, dedicated setting for supervised yoga sessions where participants practise postures, breathing techniques, and relaxation at a comfortable pace. Instructors observe alignment and offer thoughtful guidance suited to individual needs and mobility.",
         "caption": "A calm space for guided sessions.",
         "cta": "View Photo",
         "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827915/ngt/missions/the-yogshala-clinic/gallery-yoga.webp",
@@ -300,7 +300,7 @@
       },
       {
         "title": "Therapy Preparation",
-        "description": "A considered approach to session arrangements.",
+        "description": "A considered approach to preparing each therapy session with traditional oils, herbal formulations, and clean linen arranged before you arrive. Every step follows practitioner guidance so your session begins smoothly and without hurry.",
         "caption": "A professional approach to session preparation.",
         "cta": "View Photo",
         "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827916/ngt/missions/the-yogshala-clinic/gallery-therapy-prep.webp",
@@ -308,7 +308,7 @@
       },
       {
         "title": "Therapy Room",
-        "description": "Space for privacy and patient comfort.",
+        "description": "A quiet, private room designed for patient comfort during traditional Ayurveda therapies, featuring a wooden therapy table and a peaceful atmosphere. Cleanliness, unhurried pacing, and personal privacy remain central to every scheduled session.",
         "caption": "A clean, comfortable setting.",
         "cta": "View Photo",
         "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827917/ngt/missions/the-yogshala-clinic/gallery-therapy-room.webp",

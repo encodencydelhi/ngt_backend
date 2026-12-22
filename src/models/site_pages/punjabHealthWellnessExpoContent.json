@@ -21,23 +21,23 @@
     "heading": "Punjab Health & Wellness Expo",
     "tag": "EXPO SPOTLIGHT",
     "rightHeading": "A Regional Milestone",
-    "caption": "Jointly organised by NGT and LPU. Documented Ministry of AYUSH involvement.",
+    "caption": "Jointly organised by Namo Gange Trust and Lovely Professional University, with documented Ministry of AYUSH and CCRAS pavilion participation.",
     "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417988/site_pages/defaults/punjab-health-wellness-expo/phwe-03-7c3e00b7.webp",
     "imageAlt": "CCRAS Pavilion, Oct–Dec 2018 bulletin",
     "dates": "12–14",
     "monthYear": "OCTOBER 2018",
     "venue": "Lovely Professional University, Phagwara",
-    "description": "First edition of the three-day regional expo.",
+    "description": "Inaugural three-day regional edition jointly organised by Namo Gange Trust and Lovely Professional University, bringing together AYUSH, healthcare, academic dialogue, and community wellness.",
     "items": [
       {
         "kicker": "EXHIBITION",
         "title": "Health, Ayurveda & Industry",
-        "text": "Around 80–100 companies participated, according to the organisers."
+        "text": "Around 80–100 companies and wellness organisations participated, according to the organisers—showcasing Ayurveda, herbal formulations, organic products, healthcare services, and AYUSH research pavilions including CCRAS."
       },
       {
         "kicker": "CONFERENCE & COMMUNITY",
         "title": "Knowledge meets culture",
-        "text": "Arogya Sangoshthi, yoga auditions and public outreach."
+        "text": "Hosted the 6th Arogya Sangoshthi national conference, regional yoga auditions, student competitions, and free public health awareness sessions for visitors, practitioners, and university students."
       }
     ],
     "pillars": [
@@ -67,21 +67,21 @@
     "isActive": true,
     "kicker": "PUNJAB EXPO & ITS ORGANISERS",
     "heading": "About Us",
-    "description": "The Punjab Health & Wellness Expo 2018 brought together Ayurveda, Yoga, agriculture, pharmaceutical science, healthcare institutions and wellness organisations at Lovely Professional University.",
-    "secondaryText": "The inaugural edition combined exhibition participation, an integrated academic conference, competitions and free health awareness activities.",
+    "description": "The Punjab Health & Wellness Expo 2018 brought together Ayurveda, Yoga, agriculture, pharmaceutical science, healthcare institutions and wellness organisations at Lovely Professional University, Phagwara, creating a three-day regional platform for practitioners, exhibitors, researchers, and the general public.",
+    "secondaryText": "Held from 12 to 14 October 2018, the inaugural edition combined an industry exhibition of 80–100 participating companies with the 6th Arogya Sangoshthi academic conference, regional yoga auditions, student competitions, and free public health awareness activities.",
     "tag": "THE PUNJAB EXPO PLATFORM",
     "leftHeading": "A meeting place for health and wellness",
-    "caption": "A shared initiative of Namo Gange Trust and LPU.",
+    "caption": "A shared regional health and wellness initiative of Namo Gange Trust and Lovely Professional University.",
     "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417989/site_pages/defaults/punjab-health-wellness-expo/phwe-04-cff38aa0.webp",
     "imageAlt": "Pre-event brochure release | Collegedunia, Sep 2018",
     "items": [
       {
         "title": "JOINTLY ORGANISED BY",
-        "text": "Namo Gange Trust and Lovely Professional University"
+        "text": "Namo Gange Trust and Lovely Professional University, uniting community outreach with academic hospitality and regional coordination across Punjab."
       },
       {
         "title": "INSTITUTIONAL INVOLVEMENT",
-        "text": "Ministry of AYUSH and participating research bodies"
+        "text": "Ministry of AYUSH and participating research bodies including CCRAS, supporting traditional medicine awareness, public health guidance, and research dissemination."
       }
     ]
   },
@@ -115,19 +115,27 @@
     "items": [
       {
         "title": "Connect disciplines",
-        "text": "Bring Ayurveda, agriculture, pharmaceutical science and wellness into the same conversation."
+        "text": "Bring Ayurveda, agriculture, pharmaceutical science and holistic wellness into the same conversation, encouraging cross-disciplinary research and shared regional understanding.",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797922275/site_pages/defaults/punjab-health-wellness-expo/ayurveda-hd.webp",
+        "imageAlt": "Ayurveda and traditional wellness disciplines"
       },
       {
         "title": "Make knowledge easier to share",
-        "text": "Give practitioners, students and researchers space for academic dialogue."
+        "text": "Give practitioners, university students, faculty and researchers a structured forum for academic dialogue, paper presentations and practical exchange.",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797922273/site_pages/defaults/punjab-health-wellness-expo/yoga-hd.webp",
+        "imageAlt": "Yoga and holistic wellness practice"
       },
       {
         "title": "Support industry and institutions",
-        "text": "Connect participants with products, services and professional organisations."
+        "text": "Connect exhibitors, growers, healthcare providers and academic institutions with quality wellness products, traditional formulations and professional organisations.",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797922274/site_pages/defaults/punjab-health-wellness-expo/healthcare-hd.webp",
+        "imageAlt": "Healthcare and clinical institutions"
       },
       {
         "title": "Create public awareness",
-        "text": "Promote healthy living through competitions and free consultation and check-ups."
+        "text": "Promote everyday preventive health and mindful living through student competitions, live demonstrations, free medical consultation and community health check-ups.",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797922276/site_pages/defaults/punjab-health-wellness-expo/nutrition-hd.webp",
+        "imageAlt": "Agriculture, medicinal plants and nutrition"
       }
     ]
   },
@@ -179,15 +187,15 @@
     "notes": [
       {
         "title": "Industry showcase",
-        "text": "Exhibitors and visitors engaged with wellness products and services."
+        "text": "Around 80–100 exhibitors and wellness organisations engaged visitors with Ayurvedic formulations, organic products, herbal remedies and healthcare services."
       },
       {
         "title": "Academic dialogue",
-        "text": "Students, faculty and researchers exchanged knowledge."
+        "text": "Nearly 1,000 students, faculty members and researchers exchanged insights across Ayurveda, agriculture and pharmaceutical science during the 6th Arogya Sangoshthi."
       },
       {
         "title": "Cultural engagement",
-        "text": "Yoga, painting, photography, quiz and Nukkad Natak."
+        "text": "Community participation featured regional yoga auditions, live painting, photography, academic quizzes and Nukkad Natak street theatre performances."
       }
     ],
     "focusImage1": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417988/site_pages/defaults/punjab-health-wellness-expo/phwe-02-6a69de64.webp",
@@ -195,11 +203,11 @@
     "focusImage2": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417988/site_pages/defaults/punjab-health-wellness-expo/phwe-03-7c3e00b7.webp",
     "focusImage2Alt": "CCRAS pavilion | bulletin",
     "note1Title": "Industry showcase",
-    "note1Text": "Exhibitors and visitors engaged with wellness products and services.",
+    "note1Text": "Around 80–100 exhibitors and wellness organisations engaged visitors with Ayurvedic formulations, organic products, herbal remedies and healthcare services.",
     "note2Title": "Academic dialogue",
-    "note2Text": "Students, faculty and researchers exchanged knowledge.",
+    "note2Text": "Nearly 1,000 students, faculty members and researchers exchanged insights across Ayurveda, agriculture and pharmaceutical science during the 6th Arogya Sangoshthi.",
     "note3Title": "Cultural engagement",
-    "note3Text": "Yoga, painting, photography, quiz and Nukkad Natak."
+    "note3Text": "Community participation featured regional yoga auditions, live painting, photography, academic quizzes and Nukkad Natak street theatre performances."
   },
   "sectors": {
     "isActive": true,
@@ -210,37 +218,37 @@
     "items": [
       {
         "title": "Ayurveda & AYUSH",
-        "text": "Traditional systems of medicine, Ayurveda and related practices.",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417992/site_pages/defaults/punjab-health-wellness-expo/phwe-08-718df531.webp",
-        "imageAlt": "Expo theme"
+        "text": "Traditional systems of medicine, classical Ayurveda, Unani, Siddha, Homoeopathy and evidence-based AYUSH practices.",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797922275/site_pages/defaults/punjab-health-wellness-expo/ayurveda-hd.webp",
+        "imageAlt": "Ayurveda & AYUSH"
       },
       {
         "title": "Yoga & Holistic Wellness",
-        "text": "Yoga, awareness, lifestyle and wellbeing.",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417993/site_pages/defaults/punjab-health-wellness-expo/phwe-09-2065aa30.webp",
-        "imageAlt": "Expo theme"
+        "text": "Yoga traditions, preventive lifestyle awareness, stress management and everyday holistic wellbeing for all age groups.",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797922273/site_pages/defaults/punjab-health-wellness-expo/yoga-hd.webp",
+        "imageAlt": "Yoga & Holistic Wellness"
       },
       {
         "title": "Agriculture & Nutrition",
-        "text": "Agriculture, medicinal plants, food and nutritional security.",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417994/site_pages/defaults/punjab-health-wellness-expo/phwe-10-b18e38ca.webp",
-        "imageAlt": "Expo theme"
+        "text": "Sustainable agriculture, medicinal plant cultivation, organic food systems and regional nutritional security.",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797922276/site_pages/defaults/punjab-health-wellness-expo/nutrition-hd.webp",
+        "imageAlt": "Agriculture & Nutrition"
       },
       {
         "title": "Pharmaceutical Science",
-        "text": "Pharmaceutical research, herbal drugs and quality of formulations.",
+        "text": "Pharmaceutical research, herbal drug standardisation, pharmacognosy and quality assurance of traditional formulations.",
         "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417991/site_pages/defaults/punjab-health-wellness-expo/phwe-06-d207e38e.webp",
         "imageAlt": "Expo theme"
       },
       {
         "title": "Health & Wellness Industry",
-        "text": "Health and wellness organisations, healthcare services and products.",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417995/site_pages/defaults/punjab-health-wellness-expo/phwe-11-19ab375d.webp",
-        "imageAlt": "Expo theme"
+        "text": "Health and wellness organisations, natural personal care brands, clinical services and preventive healthcare products.",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797922274/site_pages/defaults/punjab-health-wellness-expo/healthcare-hd.webp",
+        "imageAlt": "Health & Wellness Industry"
       },
       {
         "title": "Government & Academic Institutions",
-        "text": "Government bodies, ministries, research and academic organisations.",
+        "text": "Government ministries, national research councils including CCRAS and CCRH, and collaborating academic universities.",
         "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417988/site_pages/defaults/punjab-health-wellness-expo/phwe-03-7c3e00b7.webp",
         "imageAlt": "CCRAS bulletin"
       }
@@ -256,28 +264,28 @@
       {
         "kicker": "EXHIBITION",
         "title": "Exhibition Floor",
-        "text": "Around 80–100 participating companies.",
+        "text": "Around 80–100 participating companies showcasing Ayurveda, herbal formulations, organic nutrition and wellness services.",
         "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417988/site_pages/defaults/punjab-health-wellness-expo/phwe-02-6a69de64.webp",
         "imageAlt": "Expo entrance, Kairali"
       },
       {
         "kicker": "CONFERENCE",
         "title": "Arogya Sangoshthi",
-        "text": "6th edition of the integrated conference.",
+        "text": "6th edition of the integrated national conference bringing nearly 1,000 delegates across Ayurveda, agriculture and pharmacy.",
         "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417996/site_pages/defaults/punjab-health-wellness-expo/phwe-12-3f2361d2.webp",
         "imageAlt": "Pre-event poster launch"
       },
       {
         "kicker": "YOGA AUDITION",
         "title": "The Grand Master of Yoga",
-        "text": "Punjab audition: 80 contestants, 30 shortlisted.",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417998/site_pages/defaults/punjab-health-wellness-expo/phwe-13-c8ed6d1a.webp",
-        "imageAlt": "Expo theme"
+        "text": "Punjab regional audition with 80 contestants competing from across districts and 30 shortlisted for the next stage.",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797922273/site_pages/defaults/punjab-health-wellness-expo/yoga-hd.webp",
+        "imageAlt": "Yoga audition visual"
       },
       {
         "kicker": "ACTIVITIES",
         "title": "Parallel Activities",
-        "text": "Live painting, photography, quiz, Nukkad Natak and free medical check-ups.",
+        "text": "Live painting, on-the-spot photography, academic quiz, Nukkad Natak street theatre and free public medical check-ups.",
         "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417999/site_pages/defaults/punjab-health-wellness-expo/phwe-14-26cc321f.webp",
         "imageAlt": "Original programme signage"
       }
@@ -474,7 +482,7 @@
     "tag": "DAY THREE",
     "leftKicker": "PUNJAB AUDITIONS",
     "caption": "Candidates from various districts of Punjab demonstrated their yoga skills. The 30 shortlisted contestants were selected for the next round.",
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417993/site_pages/defaults/punjab-health-wellness-expo/phwe-09-2065aa30.webp",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797922273/site_pages/defaults/punjab-health-wellness-expo/yoga-hd.webp",
     "imageAlt": "Yoga audition visual",
     "items": [
       {
@@ -519,27 +527,27 @@
     "items": [
       {
         "title": "Live Painting Competition",
-        "text": "Bhartiya Yog Sanskriti"
+        "text": "Themed around Bhartiya Yog Sanskriti, inviting students and artists to depict traditional yoga heritage."
       },
       {
         "title": "On-the-Spot Photography Contest",
-        "text": "Creative observation and storytelling"
+        "text": "Creative observation and visual storytelling capturing campus wellness, cultural moments and exhibition life."
       },
       {
         "title": "Nukkad Natak",
-        "text": "Jai Kisan Jai Vigyan"
+        "text": "Street theatre performances on Jai Kisan Jai Vigyan highlighting rural health, agriculture and scientific awareness."
       },
       {
         "title": "Quiz Competition",
-        "text": "Knowledge and academic engagement"
+        "text": "Inter-institutional academic quiz encouraging student engagement across Ayurveda, health sciences and general wellness."
       },
       {
         "title": "Free Medical Consultation",
-        "text": "Access to health professionals"
+        "text": "Direct public access to Ayurvedic and healthcare practitioners for personalised wellness guidance."
       },
       {
         "title": "Free Health Check-ups",
-        "text": "Community health screening"
+        "text": "Complimentary community health screening and preventive check-up camps for expo visitors and local residents."
       }
     ],
     "cta1Label": "Competition archive"
@@ -642,15 +650,15 @@
     "items": [
       {
         "title": "12 October",
-        "text": "Inauguration and opening exhibition."
+        "text": "Inauguration ceremony, dignitaries' address and opening of the three-day health and wellness exhibition floor."
       },
       {
         "title": "13 October",
-        "text": "6th Arogya Sangoshthi inauguration at Shanti Devi Mittal Auditorium, LPU."
+        "text": "Inauguration and technical sessions of the 6th Arogya Sangoshthi national conference at Shanti Devi Mittal Auditorium, LPU."
       },
       {
         "title": "14 October",
-        "text": "Punjab auditions for The Grand Master of Yoga Contest 2019."
+        "text": "Punjab regional auditions for The Grand Master of Yoga Contest 2019, cultural competitions and valedictory proceedings."
       }
     ],
     "cta1Label": "View Event Archive",
