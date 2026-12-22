@@ -13,6 +13,7 @@ import { seoConfig } from "../runtime.ts";
 const PSI_ENDPOINT = "https://www.googleapis.com/pagespeedonline/v5/runPagespeed";
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours, mirrors Google's own cadence
 
+const pending = new Map<string, Promise<PageSpeedSnapshot>>();
 const cache = new Map<string, { at: number; payload: PageSpeedSnapshot }>();
 
 function num(audit: unknown): number | null {
@@ -112,12 +113,23 @@ export async function runPageSpeed(
   strategy: "mobile" | "desktop" = "mobile",
   refresh = false,
 ): Promise<PageSpeedSnapshot> {
-  const cacheKey = `${strategy}:${url}`;
+  const cacheKey = strategy + ":" + new URL(url).href;
+  const active = pending.get(cacheKey);
+  if (active) return active;
   const hit = cache.get(cacheKey);
-  if (!refresh && hit && Date.now() - hit.at < CACHE_TTL_MS) {
+  // Keep failures briefly so a poll arriving just after completion receives the actual error.
+  if (!refresh && hit && Date.now() - hit.at < (hit.payload.ok ? CACHE_TTL_MS : 15_000)) {
     return { ...hit.payload, cached: true };
   }
+  const run = measurePageSpeed(url, strategy).then(payload => {
+    cache.set(cacheKey, { at: Date.now(), payload });
+    return payload;
+  }).finally(() => pending.delete(cacheKey));
+  pending.set(cacheKey, run);
+  return run;
+}
 
+async function measurePageSpeed(url: string, strategy: "mobile" | "desktop"): Promise<PageSpeedSnapshot> {
   const key = seoConfig().PAGESPEED_API_KEY;
   const buildParams = (categories: string[]) => {
     const p = new URLSearchParams({ url, strategy, source: "seo-audit-admin" });
@@ -149,11 +161,11 @@ export async function runPageSpeed(
 
     if (!response || !response.ok) {
       const status = response?.status ?? 0;
-      const detail = await response?.text().catch(() => "");
+      await response?.body?.cancel().catch(() => undefined);
       const reason =
         status === 429
           ? "Google PageSpeed quota is used up for now; try again in a few minutes"
-          : `Google PageSpeed could not measure this page (HTTP ${status}${detail ? `: ${detail.replace(/\s+/g, " ").slice(0, 160)}` : ""})`;
+          : `Google PageSpeed could not measure this page (HTTP ${status}).`;
       return unavailable(url, strategy, reason);
     }
 
@@ -231,13 +243,12 @@ export async function runPageSpeed(
     };
 
     payload.diagnostics = readDiagnostics(audits, url);
-    cache.set(cacheKey, { at: Date.now(), payload });
     return payload;
   } catch (caught) {
     return unavailable(
       url,
       strategy,
-      caught instanceof Error ? caught.message : "PageSpeed Insights is unreachable right now",
+      caught instanceof Error && caught.name === "TimeoutError" ? "PageSpeed timed out. Please retry." : "PageSpeed Insights is unreachable right now",
     );
   }
 }
