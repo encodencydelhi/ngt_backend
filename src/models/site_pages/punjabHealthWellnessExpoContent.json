@@ -22,7 +22,7 @@
     "tag": "EXPO SPOTLIGHT",
     "rightHeading": "A Regional Milestone",
     "caption": "Jointly organised by Namo Gange Trust and Lovely Professional University, with documented Ministry of AYUSH and CCRAS pavilion participation.",
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417988/site_pages/defaults/punjab-health-wellness-expo/phwe-03-7c3e00b7.webp",
+    "image": "/event/punjab-health-wellness-expo/ccras-pavilion-spotlight.jpg",
     "imageAlt": "CCRAS Pavilion, Oct–Dec 2018 bulletin",
     "dates": "12–14",
     "monthYear": "OCTOBER 2018",
@@ -72,7 +72,7 @@
     "tag": "THE PUNJAB EXPO PLATFORM",
     "leftHeading": "A meeting place for health and wellness",
     "caption": "A shared regional health and wellness initiative of Namo Gange Trust and Lovely Professional University.",
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417989/site_pages/defaults/punjab-health-wellness-expo/phwe-04-cff38aa0.webp",
+    "image": "/event/punjab-health-wellness-expo/about-expo-brochure.webp",
     "imageAlt": "Pre-event brochure release | Collegedunia, Sep 2018",
     "items": [
       {
@@ -94,14 +94,14 @@
       {
         "title": "Our Mission",
         "text": "Bring together health professionals, industry, academics and the public to share knowledge of Ayurveda, Yoga and wellness. Promote awareness through exhibition, research dialogue and public consultation.",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417990/site_pages/defaults/punjab-health-wellness-expo/phwe-05-70270f81.webp",
-        "imageAlt": "Expo theme visual"
+        "image": "/event/punjab-health-wellness-expo/mission-dialogue.webp",
+        "imageAlt": "Health professionals, academics and community representatives in dialogue"
       },
       {
         "title": "Our Vision",
         "text": "A connected health and wellness ecosystem in which traditional knowledge, agriculture and pharmaceutical science can inform responsible research and public awareness.",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417991/site_pages/defaults/punjab-health-wellness-expo/phwe-06-d207e38e.webp",
-        "imageAlt": "Expo theme visual"
+        "image": "/event/punjab-health-wellness-expo/vision-research.webp",
+        "imageAlt": "Researchers reviewing herbal specimens and data for traditional medicine and wellness"
       }
     ]
   },
@@ -301,20 +301,20 @@
       {
         "title": "Visitors & Professionals",
         "text": "Health seekers, practitioners, doctors, students and people interested in learning about health and wellness.",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797417999/site_pages/defaults/punjab-health-wellness-expo/phwe-15-d439ce08.webp",
-        "imageAlt": "Expo participant profile"
+        "image": "/event/punjab-health-wellness-expo/participants-visitors.webp",
+        "imageAlt": "Visitors and health professionals discussing at the expo"
       },
       {
         "title": "Exhibitors & Institutions",
         "text": "Health and wellness companies, research organisations, universities and AYUSH institutions.",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797418000/site_pages/defaults/punjab-health-wellness-expo/phwe-16-beb8e792.webp",
-        "imageAlt": "Expo participant profile"
+        "image": "/event/punjab-health-wellness-expo/participants-exhibitors.webp",
+        "imageAlt": "Exhibitor and wellness representative at an Ayurveda and herbal booth"
       },
       {
         "title": "Academics & Delegates",
         "text": "Professors, faculty, students, scholars and researchers, alongside representatives from relevant institutions.",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797418001/site_pages/defaults/punjab-health-wellness-expo/phwe-17-2fa89f15.webp",
-        "imageAlt": "Expo participant profile"
+        "image": "/event/punjab-health-wellness-expo/participants-delegates.webp",
+        "imageAlt": "Academics and conference delegates walking through the exhibition"
       }
     ],
     "cta1Label": "Archive enquiry"
