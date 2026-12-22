@@ -137,7 +137,7 @@
     "isActive": true,
     "eyebrow": "ON DISPLAY",
     "title": "Exhibition Sectors",
-    "badge": "ILLUSTRATIVE VISUALS",
+    "badge": "",
     "items": [
       {
         "eyebrow": "PRACTICE",
@@ -166,7 +166,7 @@
     "isActive": true,
     "eyebrow": "PROGRAMME",
     "title": "Expo Highlights & Activities",
-    "badge": "ILLUSTRATIVE VISUALS",
+    "badge": "",
     "footerLeft": "The Yogshala Expo",
     "footerRight": "Programme archive",
     "footerCtaLabel": "View Original Photos",
@@ -212,7 +212,7 @@
     "isActive": true,
     "eyebrow": "PARTICIPATION",
     "title": "Who Took Part?",
-    "badge": "ILLUSTRATIVE VISUALS",
+    "badge": "",
     "items": [
       {
         "eyebrow": "VISITORS",
@@ -241,7 +241,7 @@
     "isActive": true,
     "eyebrow": "PARTICIPATION",
     "title": "Benefits of Participation",
-    "badge": "ILLUSTRATIVE VISUALS",
+    "badge": "",
     "spotlightCaption": "Conversations at the stalls",
     "spotlightImage": "/event/the-yogshala-expo/benefits-stalls.png",
     "spotlightImageAlt": "Visitors and exhibitor inspecting wellness bottles at an expo stall",
