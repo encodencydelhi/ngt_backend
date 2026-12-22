@@ -174,6 +174,15 @@ export async function runPageSpeed(
     const fieldMetrics = (raw.loadingExperience as { metrics?: Record<string, unknown> } | undefined)?.metrics || raw.loadingExperience?.initial_record?.metrics;
     const hasFieldData = Boolean(fieldMetrics && Object.keys(fieldMetrics).length > 0);
 
+    const percentile = (key: string) => {
+      const metric = fieldMetrics?.[key];
+      if (!metric || typeof metric !== "object" || !("percentile" in metric)) return null;
+      const value = metric.percentile;
+      return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
+    };
+    // PSI reports field CLS in hundredths. Lighthouse reports a unitless score.
+    const clsHundredths = percentile("CUMULATIVE_LAYOUT_SHIFT_SCORE");
+
     type ResourceRow = { resourceType?: string; requestCount?: number; transferSize?: number };
     const resourceSummary = (audits["resource-summary"] as { details?: { items?: ResourceRow[] } } | undefined)?.details?.items || [];
     const getResource = (type: string) => resourceSummary.find((item) => item.resourceType === type);
@@ -214,6 +223,9 @@ export async function runPageSpeed(
       },
       fieldData: {
         available: hasFieldData,
+        inpMs: percentile("INTERACTION_TO_NEXT_PAINT") ?? percentile("EXPERIMENTAL_INTERACTION_TO_NEXT_PAINT"),
+        lcpMs: percentile("LARGEST_CONTENTFUL_PAINT_MS"),
+        cls: clsHundredths == null ? null : clsHundredths / 100,
         overall: hasFieldData ? (raw.loadingExperience?.overall_category ?? null) : null,
       },
     };
