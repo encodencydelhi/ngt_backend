@@ -3,7 +3,7 @@
     "badge": "Namo Gange Trust · Spiritual & Cultural Initiative",
     "hindi": "श्रीमद्भागवत कथा",
     "title": "Shrimad Bhagwat Katha",
-    "description": "Hear stories from the Bhagavata Purana, reflect together and carry the spirit of sewa into everyday life.",
+    "description": "Hear stories from the Bhagavata Purana, reflect together, and explore its timeless teachings of devotion, compassion and everyday sewa.",
     "upcomingLabel": "Upcoming Katha",
     "when": "April 2027",
     "where": "Ghaziabad, Uttar Pradesh",
@@ -11,6 +11,7 @@
     "updatesCta": "Get Next Katha Updates",
     "hostCta": "Host a Katha in Your Area",
     "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319308/site_pages/defaults/event/shrimad-bhagwat-katha/hero.webp",
+    "mobileImage": "/event/shrimad-bhagwat-katha/hero-mobile.webp",
     "imageAlt": "A Kathavachak narrating the Bhagavata Purana to families seated in a decorated courtyard"
   },
   "upcoming": {

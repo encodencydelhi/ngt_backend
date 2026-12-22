@@ -88,37 +88,37 @@
     "items": [
       {
         "title": "Ayurveda",
-        "description": "Understand concepts, heritage and the role of qualified practitioners.",
+        "description": "Learn how Ayurvedic practitioners explain daily routines, seasonal changes and the traditional use of herbs. What changes with the seasons?",
         "image": "/missions/arogya-mantra/ayurveda.webp",
         "alt": "Ayurveda practitioner examining traditional herbs"
       },
       {
         "title": "Yoga & Mindful Living",
-        "description": "Explore yoga traditions, movement and awareness.",
+        "description": "How does breathing change as you move? Explore the connection between breath, posture and attention in yoga. Notice pauses between poses.",
         "image": "/missions/arogya-mantra/yoga.webp",
         "alt": "Yoga instructor guiding mindful breathing in a sunlit studio"
       },
       {
         "title": "Naturopathy",
-        "description": "Learn about approaches to natural living and health education.",
+        "description": "Explore how naturopathy approaches rest, outdoor activity and time in nature as part of a daily routine. Consider a morning outdoors.",
         "image": "/missions/arogya-mantra/naturopathy.webp",
         "alt": "Group practicing outdoor morning pranayama in a garden"
       },
       {
         "title": "Lifestyle & Nutrition",
-        "description": "Explore balanced routines, food awareness and sustainable habits.",
+        "description": "Plan meals around seasonal produce, compare food labels and find habits that fit your schedule and budget. Start with a weekly menu.",
         "image": "/missions/arogya-mantra/nutrition.webp",
         "alt": "Nutrition educator explaining whole foods and seasonal produce"
       },
       {
         "title": "Preventive Health Awareness",
-        "description": "Discuss informed decision-making and the importance of professional guidance.",
+        "description": "Prepare questions for your next check-up about family health history, screening options and follow-up care. Bring a list of past tests.",
         "image": "/missions/arogya-mantra/preventive.webp",
         "alt": "Doctor discussing preventive health awareness at a community camp"
       },
       {
         "title": "Mental & Emotional Well-being",
-        "description": "Encourage supportive conversations about balance and everyday well-being.",
+        "description": "Explore ways to talk about stress, listen without judgement and ask for support. Practise a gentle check-in.",
         "image": "/missions/arogya-mantra/mental.webp",
         "alt": "Two people having a calm, supportive well-being conversation"
       }
@@ -156,21 +156,21 @@
     "isActive": true,
     "eyebrow": "AYUSH AWARENESS",
     "title": "India’s wellness heritage, explained",
-    "description": "Arogya Mantra creates an educational space to explore Ayurveda, Yoga and Naturopathy, Unani, Siddha, Sowa-Rigpa and Homoeopathy in their own contexts.",
+    "description": "Arogya Mantra introduces Ayurveda, Yoga and Naturopathy, Unani, Siddha, Sowa-Rigpa and Homoeopathy. Explore where these traditions developed, how practitioners describe their work and what familiar ideas like balance and daily routine mean in each tradition.",
     "image": "/missions/arogya-mantra/ayush.webp",
     "imageAlt": "An educator and a doctor reviewing AYUSH literature together",
     "items": [
       {
         "title": "Understand the systems",
-        "description": "Introductory discussions with relevant practitioners."
+        "description": "Hear practitioners explain key terms through everyday examples, from meal routines to breathing exercises."
       },
       {
         "title": "Ask informed questions",
-        "description": "Encourage curiosity about evidence, qualifications and appropriate use."
+        "description": "What training has the practitioner completed? What evidence supports a particular claim, and what questions remain open?"
       },
       {
         "title": "Respect professional care",
-        "description": "General education is not a substitute for individual medical diagnosis or treatment."
+        "description": "Use the discussion to prepare questions for your next consultation. General education cannot replace individual diagnosis or treatment."
       }
     ],
     "ctaLabel": "Enquiry"
@@ -263,15 +263,15 @@
     "items": [
       {
         "title": "Creative support",
-        "description": "Help create accessible educational media."
+        "description": "Turn expert interviews into short videos, add captions or illustrate a wellness topic in simple steps."
       },
       {
         "title": "Community outreach",
-        "description": "Share reviewed information and invite meaningful dialogue."
+        "description": "Share reviewed stories with local groups and collect questions for future conversations with experts."
       },
       {
         "title": "Volunteer interest",
-        "description": "Tell us your skills and availability."
+        "description": "Tell us which languages you speak, what you enjoy doing and how much time you can offer each month."
       }
     ],
     "ctaLabel": "Enquiry"

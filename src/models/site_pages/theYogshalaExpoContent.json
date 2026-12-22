@@ -137,7 +137,7 @@
     "isActive": true,
     "eyebrow": "ON DISPLAY",
     "title": "Exhibition Sectors",
-    "badge": "ILLUSTRATIVE VISUALS",
+    "badge": "",
     "items": [
       {
         "eyebrow": "PRACTICE",
@@ -166,7 +166,7 @@
     "isActive": true,
     "eyebrow": "PROGRAMME",
     "title": "Expo Highlights & Activities",
-    "badge": "ILLUSTRATIVE VISUALS",
+    "badge": "",
     "footerLeft": "The Yogshala Expo",
     "footerRight": "Programme archive",
     "footerCtaLabel": "View Original Photos",
@@ -212,7 +212,7 @@
     "isActive": true,
     "eyebrow": "PARTICIPATION",
     "title": "Who Took Part?",
-    "badge": "ILLUSTRATIVE VISUALS",
+    "badge": "",
     "items": [
       {
         "eyebrow": "VISITORS",
@@ -241,7 +241,7 @@
     "isActive": true,
     "eyebrow": "PARTICIPATION",
     "title": "Benefits of Participation",
-    "badge": "ILLUSTRATIVE VISUALS",
+    "badge": "",
     "spotlightCaption": "Conversations at the stalls",
     "spotlightImage": "/event/the-yogshala-expo/benefits-stalls.png",
     "spotlightImageAlt": "Visitors and exhibitor inspecting wellness bottles at an expo stall",
@@ -286,6 +286,11 @@
       },
       {
         "num": "02",
+        "title": "Research in practice",
+        "copy": "Students could ask AYUSH practitioners how study findings relate to everyday patient care."
+      },
+      {
+        "num": "03",
         "title": "Looking for a paper?",
         "copy": "Choose “Seminar or paper” and share the author, subject or year."
       }
@@ -301,6 +306,8 @@
     "imageAlt": "Exhibitor presenting herbal oil bottles and catalogue to buyers",
     "card1Title": "At the stall",
     "card1Copy": "Buyers examined samples and asked about ingredients, packaging, quantities and supply.",
+    "supplyTitle": "Supply and distribution",
+    "supplyCopy": "Buyers could ask how many units to order, which regions suppliers served and how soon they could deliver repeat orders.",
     "card2Title": "Tracing an exhibitor",
     "card2Copy": "Choose “Buyer or exhibitor” and include the company name, product category or stall number you remember.",
     "footerLeft": "Namo Gange Trust",
@@ -317,6 +324,8 @@
     "imageAlt": "Participant holding Vrikshasana posture on stage at The Yogshala Expo",
     "card1Title": "The Performance",
     "card1Copy": "Visitors could follow each movement as competitors entered a posture, held it steadily and returned to rest.",
+    "balanceTitle": "Balance in Tree Pose",
+    "balanceCopy": "In Vrikshasana (Tree Pose), the competitor balances on one leg, palms together and gaze fixed straight ahead.",
     "card2Title": "Find a Participation Record",
     "card2Copy": "Choose “Yoga competition” and provide the participant’s name, school or institute and year.",
     "tags": "Asanas, Balance, Concentration",
@@ -332,10 +341,10 @@
     "badge": "THE YOGSHALA EXPO / 2016 – 2021",
     "image": "/event/the-yogshala-expo/partners.png",
     "imageAlt": "Research and institutional leaders conversing at The Yogshala Expo",
-    "card1Title": "Research councils",
-    "card1Copy": "The Central Council for Research in Ayurvedic Sciences exhibited publications in 2017. The Central Council for Research in Homoeopathy documented the 2018 Expo.",
-    "card2Title": "Institutional enquiries",
-    "card2Copy": "For help identifying an organisation’s contribution, share its name and the year of participation.",
+    "card1Title": "Research councils at the Expo",
+    "card1Copy": "2017 — Visitors could browse publications on display from the Central Council for Research in Ayurvedic Sciences.\n2018 — The Central Council for Research in Homoeopathy documented that year’s edition of The Yogshala Expo.",
+    "card2Title": "Which institution took part?",
+    "card2Copy": "Share the organisation’s name and the Expo year. If you remember a publication title or a stall display, include that detail to help us identify its contribution.",
     "footerLeft": "Namo Gange Trust",
     "footerRight": "Pragati Maidan, New Delhi",
     "footerCtaLabel": "Enquire about a partner"

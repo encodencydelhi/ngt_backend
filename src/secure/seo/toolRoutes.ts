@@ -323,7 +323,18 @@ export function createSeoTools(_config: Config, auth: Auth) {
   router.get("/pagespeed", ...read, async (req, res) => {
     const query = parse(pageSpeedQuery, req.query);
     if (!/^https?:\/\//i.test(query.url) || !isAuditedOrigin(query.url)) throw new HttpError(400, `Enter a valid URL on ${getSiteHost()}`);
-    res.json(await runPageSpeed(query.url, query.strategy, query.refresh === "1"));
+    const run = runPageSpeed(query.url, query.strategy, query.refresh === "1");
+    if (req.get("Prefer") !== "respond-async") {
+      res.json(await run);
+      return;
+    }
+    // Return before the admin transport timeout. The same URL and device rejoin this run.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), 15_000); });
+    const result = await Promise.race([run, deadline]).finally(() => clearTimeout(timer));
+    res.set("Cache-Control", "no-store");
+    if (result) res.json(result);
+    else res.status(202).set("Retry-After", "1").json({ pending: true });
   });
 
   // ---- Advanced SEO settings
