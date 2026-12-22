@@ -639,7 +639,7 @@
     "isActive": true,
     "kicker": "PUNJAB HEALTH & WELLNESS EXPO 2018",
     "heading": "Venue & Three-Day Programme",
-    "description": "Punjab Health & Wellness Expo 2018 | historical venue information",
+    "description": "Punjab Health & Wellness Expo 2018 | historical venue and three-day programme schedule hosted at Lovely Professional University, Phagwara.",
     "tag": "HISTORICAL VENUE",
     "dates": "12–14 OCT",
     "venue": "Lovely Professional University",
@@ -650,15 +650,15 @@
     "items": [
       {
         "title": "12 October",
-        "text": "Inauguration ceremony, dignitaries' address and opening of the three-day health and wellness exhibition floor."
+        "text": "Inauguration ceremony, dignitaries' address, ceremonial lamp lighting, and opening of the three-day health, Ayurveda, and wellness exhibition floor for visitors and institutions."
       },
       {
         "title": "13 October",
-        "text": "Inauguration and technical sessions of the 6th Arogya Sangoshthi national conference at Shanti Devi Mittal Auditorium, LPU."
+        "text": "Inauguration and technical sessions of the 6th Arogya Sangoshthi national conference at Shanti Devi Mittal Auditorium, LPU, alongside practitioner dialogues and pavilion visits."
       },
       {
         "title": "14 October",
-        "text": "Punjab regional auditions for The Grand Master of Yoga Contest 2019, cultural competitions and valedictory proceedings."
+        "text": "Punjab regional auditions for The Grand Master of Yoga Contest 2019, student and cultural competitions, exhibitor recognition, and formal valedictory proceedings."
       }
     ],
     "cta1Label": "View Event Archive",
@@ -713,6 +713,30 @@
       {
         "title": "Is a new edition open for registration?",
         "text": "No upcoming dates or active registration are displayed."
+      },
+      {
+        "title": "Which national institutions participated?",
+        "text": "Documentary records highlight participation from CCRAS (Central Council for Research in Ayurvedic Sciences) alongside wellness and academic exhibitors."
+      },
+      {
+        "title": "Where was the 6th Arogya Sangoshthi hosted?",
+        "text": "Technical sessions and conference proceedings took place at Shanti Devi Mittal Auditorium on the LPU Phagwara campus."
+      },
+      {
+        "title": "What cultural and student competitions were held?",
+        "text": "Alongside yoga auditions, the programme featured student and cultural competitions on 14 October 2018 before the valedictory session."
+      },
+      {
+        "title": "Who are the credited photo and media sources?",
+        "text": "Archive images and records on this page credit Kairali, CCRAS Bulletin, Collegedunia, Asian News Agency, and LPU Media Kit."
+      },
+      {
+        "title": "How can institutions enquire about future collaborations?",
+        "text": "Organisations and academic partners can use the Partnership or General Enquiry forms on this page to reach Namo Gange Trust."
+      },
+      {
+        "title": "Are original brochures and press clippings available?",
+        "text": "Researchers and media teams can request historical press notes, brochures, or high-resolution event photographs via the Media & Photo Request form."
       }
     ],
     "cta1Label": "General Enquiry"
