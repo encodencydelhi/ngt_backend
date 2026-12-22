@@ -3563,9 +3563,9 @@ export const SITE_PAGE_DEFAULTS = {
         primaryCtaHref: "#mission-directory",
         secondaryCtaLabel: "Become a Volunteer",
         secondaryCtaHref: "/join/volunteer",
-        image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797005330/site_pages/defaults/site_pages/defaults/missions/ann-sewa-hero.webp",
-        imageAlt: "Ann Sewa volunteers prepare packed dry ration kits",
-        caption: "Ann Sewa · Packed dry ration kits",
+        image: "/missions/missions-hero.png",
+        imageAlt: "Namo Gange Trust volunteers prepare for a community outreach day",
+        caption: "Community outreach · United in sewa",
         areasEyebrow: "Our Five Service Areas",
         areasHeading: "Explore our work",
         areasSubtitle: "Choose a service area to jump straight to its missions.",
@@ -3723,7 +3723,7 @@ export const SITE_PAGE_DEFAULTS = {
           {
             id: "icayush",
             group: "Associated Initiatives & Institutions",
-            title: "International Council of AYUSH (ICAYUSH)",
+            title: "International Council of AYUSH (ICOA)",
             label: "AYUSH Institution",
             description: "An institution associated with the AYUSH sector.",
             details: "",
@@ -3831,7 +3831,7 @@ export const SITE_PAGE_DEFAULTS = {
         heading: "Missions FAQs",
         description:
           "Find the right mission, learn what support is available, and see how to take part.",
-        languageNote: "10 questions · Hindi & English",
+        languageNote: "10 questions",
         image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797005344/site_pages/defaults/site_pages/defaults/missions/faq.webp",
         imageAlt: "A woman reads a guide in a courtyard",
         items: [
@@ -3839,110 +3839,70 @@ export const SITE_PAGE_DEFAULTS = {
             question: "How do I find the right mission?",
             answer:
               "Choose one of the five service areas or search the Mission Directory by name or keyword. Each listing explains what the mission does.",
-            questionHi: "मैं अपने लिए सही मिशन कैसे खोजूँ?",
-            answerHi:
-              "पाँच सेवा क्षेत्रों में से कोई एक चुनें या मिशन डायरेक्टरी में नाम या कीवर्ड से खोजें। हर सूची में मिशन का काम बताया गया है।",
             actionLabel: "Browse the Mission Directory",
-            actionLabelHi: "मिशन डायरेक्टरी देखें",
             href: "#mission-directory",
           },
           {
             question: "How can a school or community group take part?",
             answer:
               "Contact the Trust with the name of your school or group, your location, and the mission or activity you are interested in. This helps the team understand what you would like to organise.",
-            questionHi: "स्कूल या सामुदायिक समूह कैसे जुड़ सकते हैं?",
-            answerHi:
-              "ट्रस्ट को अपने स्कूल या समूह का नाम, स्थान और उस मिशन या गतिविधि के बारे में बताएँ जिसमें आपकी रुचि है। इससे टीम समझ सकेगी कि आप क्या आयोजित करना चाहते हैं।",
             actionLabel: "Contact the Trust",
-            actionLabelHi: "ट्रस्ट से संपर्क करें",
             href: "/contact",
           },
           {
             question: "Does Ann Sewa provide cooked meals?",
             answer:
               "No. Ann Sewa provides packed dry ration kits to care institutions and communities affected by disasters or drought.",
-            questionHi: "क्या अन्न सेवा में पका हुआ भोजन दिया जाता है?",
-            answerHi:
-              "नहीं। अन्न सेवा देखभाल संस्थानों और आपदा या सूखे से प्रभावित समुदायों को पैक किए हुए सूखे राशन किट देती है।",
             actionLabel: "",
-            actionLabelHi: "",
             href: "",
           },
           {
             question: "Who can request Moksha Sewa assistance?",
             answer:
               "Free last-rites assistance is for eligible families facing financial hardship, people without family support, and authorised unclaimed cases. Use the Help & Get Involved section to request assistance or speak with the team.",
-            questionHi: "मोक्ष सेवा से सहायता कौन माँग सकता है?",
-            answerHi:
-              "निःशुल्क अंतिम संस्कार सहायता आर्थिक कठिनाई वाले पात्र परिवारों, पारिवारिक सहारे से वंचित लोगों और अधिकृत लावारिस मामलों के लिए है। सहायता माँगने या टीम से बात करने के लिए सहायता सेक्शन देखें।",
             actionLabel: "Find the assistance options",
-            actionLabelHi: "सहायता के विकल्प देखें",
             href: "#get-involved",
           },
           {
             question: "Where can I find upcoming events?",
             answer:
               "The Events page is separate from the Mission Directory. Check it for announcements, schedules and participation details when they are available.",
-            questionHi: "आगामी कार्यक्रमों की जानकारी कहाँ मिलेगी?",
-            answerHi:
-              "कार्यक्रमों का पेज मिशन डायरेक्टरी से अलग है। घोषणाएँ, कार्यक्रम का समय और भाग लेने की जानकारी उपलब्ध होने पर वहीं देखें।",
             actionLabel: "Go to the Events section",
-            actionLabelHi: "आयोजन सेक्शन देखें",
             href: "/event/upcoming",
           },
           {
             question: "How are the associated initiatives listed?",
             answer:
               "The Trust’s core missions are grouped under five service areas. Associated platforms, clinics and institutions appear separately in the same directory, under Associated Initiatives & Institutions.",
-            questionHi: "संबद्ध पहलें कैसे सूचीबद्ध की गई हैं?",
-            answerHi:
-              "ट्रस्ट के मुख्य मिशन पाँच सेवा क्षेत्रों में रखे गए हैं। संबद्ध मंच, क्लिनिक और संस्थाएँ उसी डायरेक्टरी में “संबद्ध पहलें एवं संस्थाएँ” के अंतर्गत अलग दिखाई देती हैं।",
             actionLabel: "",
-            actionLabelHi: "",
             href: "",
           },
           {
             question: "How do I volunteer for a mission?",
             answer:
               "Fill out the volunteer form and indicate the service area, location and type of work you are interested in. You can also note your skills and when you are available.",
-            questionHi: "किसी मिशन में स्वयंसेवक कैसे बनूँ?",
-            answerHi:
-              "स्वयंसेवक फ़ॉर्म में अपना पसंदीदा सेवा क्षेत्र, स्थान और काम का प्रकार बताएँ। आप अपना कौशल और उपलब्ध समय भी बता सकते हैं।",
             actionLabel: "Volunteer registration",
-            actionLabelHi: "स्वयंसेवक पंजीकरण",
             href: "/join/volunteer",
           },
           {
             question: "Can I donate to a specific cause?",
             answer:
               "Visit the Donate page for the available options. If you have a particular mission in mind, contact the Trust before donating to ask how to direct your contribution.",
-            questionHi: "क्या मैं किसी खास सेवा पहल के लिए दान कर सकता हूँ?",
-            answerHi:
-              "उपलब्ध विकल्पों के लिए दान पेज देखें। अगर आप किसी खास मिशन की मदद करना चाहते हैं, तो दान से पहले ट्रस्ट से पूछें कि उस पहल के लिए सहयोग कैसे भेजें।",
             actionLabel: "View donation options",
-            actionLabelHi: "दान के विकल्प देखें",
             href: "/donate",
           },
           {
             question: "How can my organisation partner through CSR?",
             answer:
               "Contact the Trust with the service area, community or location you want to support and a brief outline of what your organisation can contribute.",
-            questionHi: "मेरी संस्था CSR के ज़रिए कैसे जुड़ सकती है?",
-            answerHi:
-              "जिस सेवा क्षेत्र, समुदाय या स्थान में सहयोग करना चाहते हैं, उसकी जानकारी और अपनी संस्था के संभावित योगदान का संक्षिप्त विवरण ट्रस्ट को भेजें।",
             actionLabel: "See partnership options",
-            actionLabelHi: "साझेदारी के विकल्प देखें",
             href: "/csr-partnerships",
           },
           {
             question: "Can I suggest a community initiative?",
             answer:
               "Yes. Describe the local need, whom it affects, and the activity you propose. Share your location and contact details so the Trust can follow up if needed.",
-            questionHi: "क्या मैं कोई सामुदायिक पहल सुझा सकता हूँ?",
-            answerHi:
-              "हाँ। स्थानीय ज़रूरत क्या है, उससे कौन प्रभावित है और आप कौन-सी गतिविधि सुझाना चाहते हैं, यह बताएँ। अपना स्थान और संपर्क विवरण भी दें ताकि ज़रूरत होने पर ट्रस्ट आपसे बात कर सके।",
             actionLabel: "Contact the Trust",
-            actionLabelHi: "ट्रस्ट से संपर्क करें",
             href: "/contact",
           },
         ],
@@ -4084,17 +4044,14 @@ export const SITE_PAGE_DEFAULTS = {
             { key: "imageAlt" },
           ],
           items: {
-            label: "FAQ Item (EN & HI)",
+            label: "FAQ Item",
             addLabel: "Add FAQ",
             canAdd: true,
             max: 20,
             fields: [
               { key: "question", required: true },
               { key: "answer", required: true, max: 800 },
-              { key: "questionHi" },
-              { key: "answerHi", max: 800 },
               { key: "actionLabel" },
-              { key: "actionLabelHi" },
               { key: "href" },
             ],
           },
