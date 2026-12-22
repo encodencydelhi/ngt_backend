@@ -105,7 +105,7 @@ test("ICOA is listed in Pages & CMS, its defaults match the website copy and rea
   assert.equal(await database().collection("ngt_site_pages").countDocuments({ key }), 0);
 });
 
-test("ICOA sections validate, save for an authorised editor only and respect visibility", async () => {
+test("ICOA sections validate, save for an authorised editor only and respect visibility", async (t) => {
   const edit = endpoint + "/section/hero";
   const page = (await (await request(endpoint, editorToken)).json()).data;
   assert.equal((await request(edit, undefined, "PUT", page.sections.hero)).status, 401);
@@ -120,6 +120,21 @@ test("ICOA sections validate, save for an authorised editor only and respect vis
     const result = await request(endpoint + "/section/" + sectionKey, editorToken, "PUT", section);
     assert.equal(result.status, 200, sectionKey + " " + await result.text());
   }
+  await t.test("the public page refreshes old AYUSH card copy and keeps editor changes", async () => {
+    const pages = database().collection("ngt_site_pages");
+    const oldText = "Indian traditional system of medicine";
+    const editedText = "Custom copy for the Yoga and Naturopathy card";
+    await pages.updateOne({ key }, { $set: {
+      "sections.systems.items.0.text": oldText,
+      "sections.systems.items.1.text": editedText,
+    } });
+    const response = await request(endpoint);
+    assert.equal(response.status, 200);
+    const { data } = await response.json();
+    assert.equal(data.sections.systems.items[0].text, page.sections.systems.items[0].text);
+    assert.equal(data.sections.systems.items[1].text, editedText);
+    assert.equal((await pages.findOne({ key }))?.sections.systems.items[0].text, oldText);
+  });
   const lead = "Edited ICOA hero copy";
   assert.equal((await request(edit, editorToken, "PUT", { ...page.sections.hero, lead })).status, 200);
   assert.equal((await (await request(endpoint)).json()).data.sections.hero.lead, lead);
