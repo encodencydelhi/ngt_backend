@@ -68,37 +68,37 @@
     "items": [
       {
         "title": "Ayurveda",
-        "text": "Indian traditional system of medicine",
+        "text": "Ayurveda is a traditional Indian system of medicine. Its classical texts connect diet and daily routines with seasonal changes and a person’s constitution, known as prakriti. These ideas are central to how the tradition approaches health.",
         "image": "/missions/icoa/ayurveda.webp",
         "imageAlt": "A researcher examines a dried herb and takes notes beside jars of herbs"
       },
       {
         "title": "Yoga & Naturopathy",
-        "text": "Yoga practice and naturopathy traditions",
+        "text": "Yoga brings together physical postures, breathing exercises and meditation. Naturopathy is a separate tradition that focuses on everyday habits such as diet, physical activity and rest. Both are represented in the AYUSH ecosystem.",
         "image": "/missions/icoa/yoga-and-naturopathy.webp",
         "imageAlt": "People practise seated meditation on yoga mats in a bright hall"
       },
       {
         "title": "Unani",
-        "text": "Greco-Arabic medical tradition",
+        "text": "Unani is a Greco-Arabic medical tradition that took root in India during the medieval period. Its practitioners consider individual temperament alongside factors such as diet, physical activity and a person’s surroundings.",
         "image": "/missions/icoa/our-approach.webp",
         "imageAlt": "Two researchers review a document beside stacked books in a library"
       },
       {
         "title": "Siddha",
-        "text": "Traditional system rooted in South India",
+        "text": "Siddha is a traditional system of medicine with deep roots in Tamil-speaking South India. Its knowledge has been passed down through Tamil texts that describe the system’s ideas about the body, diet and medicinal preparations.",
         "image": "/missions/icoa/our-mission.webp",
         "imageAlt": "A senior practitioner shows a medicinal herb to students in lab coats"
       },
       {
         "title": "Sowa-Rigpa",
-        "text": "Traditional Himalayan system of medicine",
+        "text": "Sowa-Rigpa, also known as Amchi medicine, is practised in Himalayan communities including Ladakh and parts of Himachal Pradesh. Its name means ‘knowledge of healing’ in Bhoti. The tradition includes teachings on diet and herbal preparations.",
         "image": "/missions/icoa/ayurveda.webp",
         "imageAlt": "A researcher examines a dried herb and takes notes beside jars of herbs"
       },
       {
         "title": "Homoeopathy",
-        "text": "A distinct system of medicine",
+        "text": "Homoeopathy developed in Europe in the late eighteenth century and later became part of India’s AYUSH framework. Its history centres on the principle known as ‘like cures like’. In India, dedicated institutions teach and study the discipline.",
         "image": "/missions/icoa/our-approach.webp",
         "imageAlt": "Two researchers review a document beside stacked books in a library"
       }
@@ -112,37 +112,37 @@
     "items": [
       {
         "title": "AYUSH promotion",
-        "text": "Members help spread responsible awareness through outreach, dialogue and education.",
+        "text": "Members build awareness of AYUSH traditions through community outreach, educational activities and conversations with practitioners and the public.",
         "image": "/missions/icoa/about.webp",
         "imageAlt": "AYUSH professionals in discussion around a conference table"
       },
       {
         "title": "Training & skill development",
-        "text": "Learning initiatives and practical professional development for members.",
+        "text": "Workshops, seminars and expert discussions help students and practitioners build practical skills and learn from peers.",
         "image": "/missions/icoa/our-mission.webp",
         "imageAlt": "A senior practitioner shows a medicinal herb to students in lab coats"
       },
       {
         "title": "Career & job assistance",
-        "text": "Career guidance, job-related connections and employment assistance.",
+        "text": "Members can seek career guidance, connect with AYUSH organisations and explore roles suited to their skills and interests.",
         "image": "/missions/icoa/career-and-job-assistance.webp",
         "imageAlt": "Professionals talk beside a table of herbal products at an industry gathering"
       },
       {
         "title": "AYUSH issue support",
-        "text": "A platform to raise industry and professional concerns for constructive assistance.",
+        "text": "Members can raise challenges from their practice or industry and discuss possible next steps with their peers.",
         "image": "/missions/icoa/about.webp",
         "imageAlt": "AYUSH professionals in discussion around a conference table"
       },
       {
         "title": "Research & knowledge",
-        "text": "Encourage AYUSH research, scholarly collaboration and evidence-informed dialogue.",
+        "text": "Practitioners, researchers and institutions share findings, discuss evidence and explore opportunities to work together on research.",
         "image": "/missions/icoa/our-approach.webp",
         "imageAlt": "Two researchers review a document beside stacked books in a library"
       },
       {
         "title": "Networking & collaboration",
-        "text": "Connect practitioners, institutions, industry and professional peers.",
+        "text": "Members connect with practitioners, educators and industry peers to exchange ideas and explore training or research partnerships.",
         "image": "/missions/icoa/career-and-job-assistance.webp",
         "imageAlt": "Professionals talk beside a table of herbal products at an industry gathering"
       }
@@ -178,10 +178,10 @@
   },
   "connect": {
     "eyebrow": "MEMBERSHIP & ADVOCACY",
-    "heading": "Be a voice for the growth of AYUSH.",
-    "lead": "Become an ICOA member, actively support AYUSH awareness and contribute your skills, ideas and experience to the community.",
+    "heading": "Help shape the future of AYUSH",
+    "lead": "Join ICOA to connect with peers, share what you know and help more people understand AYUSH through outreach and education.",
     "ctaLabel": "Apply for Membership →",
-    "image": "/missions/icoa/about.webp"
+    "image": "/missions/icoa/membership-advocacy.webp"
   },
   "audience": {
     "eyebrow": "WHO CAN JOIN ICOA",
