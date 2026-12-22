@@ -17,7 +17,7 @@ import type { SeoCheckupReportData } from "./audit/types.ts";
 import { type Actor, autoFixPage, createRedirect, FixError, ISSUE_TYPES, listFixLogs, rollbackFix } from "./fixes.ts";
 import { activeJob, autoPilotOverview, cancelRunning, decideProposal, forceUnlock, jobStatus, runAuditNow, ScheduleError, scheduleStatus, triggerAudit, triggerAutoFixAll, updateSchedule } from "./jobs.ts";
 import { computePendingState } from "./pending.ts";
-import { type AuditSnapshotDoc, fixLogs, latestSnapshot, seoRedirects } from "./store.ts";
+import { type AuditSnapshotDoc, auditSnapshots, fixLogs, latestSnapshot, liveSnapshot, seoRedirects } from "./store.ts";
 
 export type Auth = ReturnType<typeof createAuth>;
 
@@ -211,7 +211,13 @@ export function createSeoAudit(_config: Config, auth: Auth) {
       res.json({ success: true, hasData: false, message: "No live audit has been run yet. Run an audit to crawl the live site.", data: null });
       return;
     }
-    res.json({ success: true, hasData: true, data: overviewOf(snapshot) });
+    const recent = await auditSnapshots()
+      .find({ ...liveSnapshot, origin: snapshot.origin, createdAt: { $lte: snapshot.createdAt } },
+        { projection: { _id: 0, "report.generatedAt": 1, "report.seoScore": 1 } })
+      .sort({ createdAt: -1 }).limit(10).toArray();
+    const scoreTrend = recent.reverse().flatMap(({ report }) =>
+      report?.generatedAt && Number.isFinite(report.seoScore) ? [{ capturedAt: report.generatedAt, score: report.seoScore }] : []);
+    res.json({ success: true, hasData: true, data: { ...overviewOf(snapshot), scoreTrend } });
   });
 
   router.get("/seo-audit/pending", ...read, async (_req, res) => {
@@ -351,6 +357,7 @@ export function overviewOf(snapshot: AuditSnapshotDoc) {
     },
     counts: {
       urlsCrawled: report.site.routesCrawled,
+      indexablePages: summaries.filter((s) => s.indexable).length,
       healthyPages: summaries.filter((s) => s.score >= 90).length,
       criticalIssues: summaries.filter((s) => s.score < 90).length,
       warnings: report.warningCount,

@@ -270,3 +270,23 @@ test("applied internal links appear only on their source and disappear on undo",
   await change("dismissed");
   assert.equal(await read("/about"), undefined);
 });
+
+test("audit overview exposes only recent scores for the current origin in chronological order", async () => {
+  const snapshots = database().collection("ngt_seo_audit_snapshots");
+  const origin = "https://site.example.test";
+  const createdAt = new Date();
+  const capturedAt = createdAt.toISOString();
+  const report = {
+    generatedAt: capturedAt, seoScore: 88, categories: [], issues: [],
+    site: { origin, routesCrawled: 2 }, routeSummaries: [{ indexable: true }, { indexable: false }],
+  };
+  await snapshots.insertMany([
+    { origin, report, createdAt, deletedAt: null },
+    { origin, report, createdAt, deletedAt: createdAt },
+    { origin: "https://other.example.test", report, createdAt: new Date(0), deletedAt: null },
+    { origin, report: { ...report, generatedAt: new Date(0).toISOString(), seoScore: 72 }, createdAt: new Date(0), deletedAt: null },
+  ]);
+  const { data } = await (await call("/seo-audit/overview", editorToken)).json();
+  assert.equal(data.counts.indexablePages, 1);
+  assert.deepEqual(data.scoreTrend, [{ capturedAt: new Date(0).toISOString(), score: 72 }, { capturedAt, score: 88 }]);
+});
