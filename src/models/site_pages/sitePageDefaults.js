@@ -3597,7 +3597,7 @@ export const SITE_PAGE_DEFAULTS = {
             title: "Meri Beti Mera Abhiman",
             label: "Women’s Empowerment",
             description:
-              "Every girl deserves the chance to stay in school and shape her future. Through school and college outreach, including street theatre, we start conversations about girls’ education, rights, safety and practical skills.",
+              "Every girl deserves the chance to stay in school, build confidence and shape her future. Through interactive school and college outreach, workshops and street theatre, we spark meaningful conversations with students, teachers and families about girls’ education, legal rights, personal safety, health awareness and practical life skills that support long-term independence.",
             details:
               "What does it take for girls to keep learning and make their own choices? Our school and college outreach uses formats such as street theatre to help students discuss equality, safety and opportunity in their own communities. If you represent a school or college, get in touch to discuss an awareness programme for your campus.",
             image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797005331/site_pages/defaults/site_pages/defaults/missions/meri-beti.webp",
@@ -3611,7 +3611,7 @@ export const SITE_PAGE_DEFAULTS = {
             title: "Ayush Mitra",
             label: "Health & Holistic Wellness",
             description:
-              "Want to know more about AYUSH? Ayush Mitra brings clear information about India’s traditional health and wellness practices to communities and gives people space to ask questions.",
+              "Want to know more about AYUSH? Ayush Mitra brings clear, accessible information about India’s traditional health and wellness systems—Ayurveda, Yoga, Naturopathy, Unani, Siddha and Homoeopathy—directly to communities. Through local awareness sessions and guided discussions, people get practical preventive care insights and a welcoming space to ask questions.",
             details: "",
             image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797005332/site_pages/defaults/site_pages/defaults/missions/ayush-mitra.webp",
             imageAlt: "An outreach worker shares an illustrated AYUSH guide",
