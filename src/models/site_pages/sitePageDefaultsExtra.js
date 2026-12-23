@@ -1409,7 +1409,7 @@ export const EXTRA_SITE_PAGE_DEFAULTS = {
             image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796991984/site_pages/defaults/sewa-01-hd.jpg",
             imageAlt: "Moksha Sewa last-rites counselling and support",
             ctaLabel: "Request Assistance",
-            href: "/objectives/moksha-sewa",
+            href: "/activities/missions/moksha-sewa",
           },
           {
             category: "Humanitarian Services",

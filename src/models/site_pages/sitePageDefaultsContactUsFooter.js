@@ -32,7 +32,7 @@ export const CONTACT_US_FOOTER_PAGE_DEFAULT = {
       ctaIcon: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796976563/site_pages/defaults/contact_icons_footer-cta-phone.png",
       ctaIconAlt: "Find support",
       primaryCtaLabel: "Request help",
-      primaryCtaHref: "/support",
+      primaryCtaHref: "/contact#write-to-trust",
       secondaryCtaLabel: "Become a volunteer",
       secondaryCtaHref: "/join/volunteer",
       tertiaryCtaLabel: "Donate",
@@ -67,8 +67,8 @@ export const CONTACT_US_FOOTER_PAGE_DEFAULT = {
       title: "Get Involved",
       items: [
         { label: "Become a Volunteer", href: "/join/volunteer" },
-        { label: "CSR & Partnerships", href: "/support" },
-        { label: "Support a Cause", href: "/support" },
+        { label: "CSR & Partnerships", href: "/csr-partnerships" },
+        { label: "Support a Cause", href: "/donate" },
         { label: "Donate", href: "/donate" },
         { label: "Careers Enquiry", href: "/career" },
       ],
@@ -79,8 +79,8 @@ export const CONTACT_US_FOOTER_PAGE_DEFAULT = {
       items: [
         { label: "Contact Us", href: "/contact" },
         { label: "Office Locations", href: "#office-directory" },
-        { label: "Moksha Sewa", href: "/objectives/moksha-sewa" },
-        { label: "Request Free Assistance", href: "/support" },
+        { label: "Moksha Sewa", href: "/activities/missions/moksha-sewa" },
+        { label: "Request Free Assistance", href: "/contact#write-to-trust" },
       ],
     },
     officeMap: {

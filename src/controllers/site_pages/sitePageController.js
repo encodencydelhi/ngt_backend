@@ -205,6 +205,16 @@ const shouldFillOrMigrateImage = (currentVal, defaultVal) =>
   currentVal === undefined ||
   (isLocalImagePath(currentVal) && isCloudinaryUrl(defaultVal)) ||
   isRetiredImage(currentVal, defaultVal);
+const normalizeLegacyPageLinks = (value) => {
+  if (Array.isArray(value)) return value.map(normalizeLegacyPageLinks);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value).map(([key, child]) => [
+    key,
+    key === "href" && child === "/objectives/moksha-sewa"
+      ? "/activities/missions/moksha-sewa"
+      : normalizeLegacyPageLinks(child),
+  ]));
+};
 
 const pageKey = (value) => {
   const result = pageKeySchema.safeParse(value);
@@ -242,8 +252,10 @@ async function syncDocWithDefaults(doc, source = SITE_PAGE_DEFAULTS[doc?.key], p
   }
 
   const allowedKeys = new Set((nextDef?.sections || []).map((s) => s.key));
-  const currentSections = doc.sections && typeof doc.sections === "object" ? { ...doc.sections } : {};
-  let sectionsChanged = false;
+  const currentSections = normalizeLegacyPageLinks(
+    doc.sections && typeof doc.sections === "object" ? doc.sections : {},
+  );
+  let sectionsChanged = JSON.stringify(currentSections) !== JSON.stringify(doc.sections || {});
 
   for (const existingKey of Object.keys(currentSections)) {
     if (!allowedKeys.has(existingKey)) {
