@@ -17,6 +17,7 @@ export const EXTRA_SITE_PAGE_DEFAULTS = {
         primaryCtaLabel: "Register Your Institution",
         secondaryCtaLabel: "Join as a Student",
         image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797005364/site_pages/defaults/site_pages/defaults/student-campus-engagement/hero-planting.webp",
+        mobileImage: "/student-campus-engagement/hero-mobile.webp",
         imageAlt: "Students planting saplings together",
       },
       intro: {
@@ -408,6 +409,7 @@ export const EXTRA_SITE_PAGE_DEFAULTS = {
             { key: "primaryCtaLabel" },
             { key: "secondaryCtaLabel" },
             { key: "image" },
+            { key: "mobileImage" },
             { key: "imageAlt" },
           ],
           items: null,
@@ -1407,7 +1409,7 @@ export const EXTRA_SITE_PAGE_DEFAULTS = {
             image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796991984/site_pages/defaults/sewa-01-hd.jpg",
             imageAlt: "Moksha Sewa last-rites counselling and support",
             ctaLabel: "Request Assistance",
-            href: "/objectives/moksha-sewa",
+            href: "/activities/missions/moksha-sewa",
           },
           {
             category: "Humanitarian Services",

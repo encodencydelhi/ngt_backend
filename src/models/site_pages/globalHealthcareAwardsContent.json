@@ -291,7 +291,7 @@
     "eyebrow": "JURY & DIGNITARIES",
     "heading": "Jury Panel and Distinguished Guests",
     "cardTitle": "Jury & dignitaries",
-    "description": "The awards platform brings together healthcare and wellness stakeholders. Names, profiles and roles of the jury members and distinguished guests will be made available once confirmed by the organising team.",
+    "description": "An independent jury will review eligible nominations for the 2027 awards. The panel will consider each nominee?s achievements, how they relate to the award category and the evidence behind them.\n\nOnce the organising team confirms the panel and guests, you?ll find their profiles here. Each profile will highlight the person?s expertise and role in the awards programme.",
     "notice": "Names and profiles to be announced.",
     "primaryCtaLabel": "Request Jury Updates",
     "secondaryCtaLabel": "Media Enquiry",
@@ -309,6 +309,7 @@
     "venue": "Hall No. 12, Pragati Maidan",
     "venueCity": "New Delhi, India",
     "note": "Exact ceremony date, time, entry arrangements and programme will be announced separately.",
+    "attendanceGuide": "Planning to attend? Use the enquiry form to tell us how you?ll participate, share any accessibility needs or ask about entry for your group.",
     "primaryCtaLabel": "Attendance Enquiry",
     "secondaryCtaLabel": "Venue Directions",
     "secondaryCtaHref": "https://maps.google.com/?q=Hall+12+Pragati+Maidan+New+Delhi",
@@ -408,6 +409,18 @@
     "imageAlt": "Namo Gange Trust and IHWE leaders standing together at the exhibition",
     "cardTitle": "Need Assistance?",
     "cardDescription": "Our team can help you find the relevant category or participation route.",
+    "enquiryHeading": "What to include in your enquiry",
+    "enquiryTips": [
+      {
+        "text": "Your name and organisation, if applicable"
+      },
+      {
+        "text": "How you?d like to take part in the awards"
+      },
+      {
+        "text": "Your question about eligibility, documents or the next steps"
+      }
+    ],
     "cardCtaLabel": "Contact Awards Team",
     "phone": "+91 96549 00525",
     "email": "info@namogange.org",

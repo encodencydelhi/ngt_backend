@@ -1,0 +1,109 @@
+{
+  "YJ-CAN": {
+    "label": "Job Seeker Registration",
+    "trigger": "Sent once after a Job Seeker Registration request is accepted and saved (YJ_CANDIDATE_ACK to the visitor, YJ_CANDIDATE_STAFF to the Candidate support team).",
+    "visitorEmailSubject": "Job Seeker Registration received – {{reference_number}}",
+    "visitorEmail": "Dear {{recipient_name}},\n\nThank you for submitting your request to The Yogshala Jobs. Your profile request will be reviewed before access to suitable opportunities.\n\nYour reference number is {{reference_number}}. Please quote it in further correspondence. You can explore the career portal at {{portal_url}} when available. For support, email {{support_email}}.\n\nRegards,\nThe Yogshala Jobs Team\nNamo Gange Trust",
+    "visitorWhatsApp": "Hello {{recipient_name}},\n\nThank you for your job seeker registration request with The Yogshala Jobs. Your profile request will be reviewed before access to suitable opportunities.\n\nReference: {{reference_number}}\n\nPlease keep this reference for follow-up. For support, contact {{support_email}}.\n\nNamo Gange Trust – The Yogshala Jobs",
+    "staffEmailSubject": "New Job Seeker Registration – {{reference_number}}",
+    "staffEmail": "A new request has been accepted by the production system.\n\nReference: {{reference_number}}\nQueue: Candidate support\nReceived: {{submitted_at}}\nAction: Review profile and optional CV; do not promise employment.\n\nOpen the authenticated CRM record: {{staff_record_url}}",
+    "staffWhatsApp": "New job seeker registration request received.\nReference: {{reference_number}}\nQueue: Candidate support\nReceived: {{submitted_at}}\nOpen the restricted record: {{staff_record_url}}"
+  },
+  "YJ-EMP": {
+    "label": "Employer Registration",
+    "trigger": "Sent once after a Employer Registration request is accepted and saved (YJ_EMPLOYER_ACK to the visitor, YJ_EMPLOYER_STAFF to the Employer verification team).",
+    "visitorEmailSubject": "Employer Registration received – {{reference_number}}",
+    "visitorEmail": "Dear {{recipient_name}},\n\nThank you for submitting your request to The Yogshala Jobs. Our team will review your organisation before vacancy publication.\n\nYour reference number is {{reference_number}}. Please quote it in further correspondence. For support, email {{support_email}}.\n\nRegards,\nThe Yogshala Jobs Team\nNamo Gange Trust",
+    "visitorWhatsApp": "Hello {{recipient_name}},\n\nThank you for your employer registration request with The Yogshala Jobs. Our team will review your organisation before vacancy publication.\n\nReference: {{reference_number}}\n\nPlease keep this reference for follow-up. For support, contact {{support_email}}.\n\nNamo Gange Trust – The Yogshala Jobs",
+    "staffEmailSubject": "New Employer Registration – {{reference_number}}",
+    "staffEmail": "A new request has been accepted by the production system.\n\nReference: {{reference_number}}\nQueue: Employer verification\nReceived: {{submitted_at}}\nAction: Verify organisation and contact details before enabling vacancy publication.\n\nOpen the authenticated CRM record: {{staff_record_url}}",
+    "staffWhatsApp": "New employer registration request received.\nReference: {{reference_number}}\nQueue: Employer verification\nReceived: {{submitted_at}}\nOpen the restricted record: {{staff_record_url}}"
+  },
+  "YJ-JOB": {
+    "label": "Post a Job",
+    "trigger": "Sent once after a Post a Job request is accepted and saved (YJ_JOB_ACK to the visitor, YJ_JOB_STAFF to the Vacancy moderation team).",
+    "visitorEmailSubject": "Post a Job received – {{reference_number}}",
+    "visitorEmail": "Dear {{recipient_name}},\n\nThank you for submitting your request to The Yogshala Jobs. Your listing will be reviewed against employer and role details.\n\nYour reference number is {{reference_number}}. Please quote it in further correspondence. For support, email {{support_email}}.\n\nRegards,\nThe Yogshala Jobs Team\nNamo Gange Trust",
+    "visitorWhatsApp": "Hello {{recipient_name}},\n\nThank you for your post a job request with The Yogshala Jobs. Your listing will be reviewed against employer and role details.\n\nReference: {{reference_number}}\n\nPlease keep this reference for follow-up. For support, contact {{support_email}}.\n\nNamo Gange Trust – The Yogshala Jobs",
+    "staffEmailSubject": "New Post a Job – {{reference_number}}",
+    "staffEmail": "A new request has been accepted by the production system.\n\nReference: {{reference_number}}\nQueue: Vacancy moderation\nReceived: {{submitted_at}}\nAction: Verify employer registration/identity and role information; approve before publication.\n\nOpen the authenticated CRM record: {{staff_record_url}}",
+    "staffWhatsApp": "New post a job request received.\nReference: {{reference_number}}\nQueue: Vacancy moderation\nReceived: {{submitted_at}}\nOpen the restricted record: {{staff_record_url}}"
+  },
+  "YJ-INT": {
+    "label": "Internship Interest",
+    "trigger": "Sent once after a Internship Interest request is accepted and saved (YJ_INTERNSHIP_ACK to the visitor, YJ_INTERNSHIP_STAFF to the Internships & campus team).",
+    "visitorEmailSubject": "Internship Interest received – {{reference_number}}",
+    "visitorEmail": "Dear {{recipient_name}},\n\nThank you for submitting your request to The Yogshala Jobs. Our team will review your interests and available opportunities.\n\nYour reference number is {{reference_number}}. Please quote it in further correspondence. For support, email {{support_email}}.\n\nRegards,\nThe Yogshala Jobs Team\nNamo Gange Trust",
+    "visitorWhatsApp": "Hello {{recipient_name}},\n\nThank you for your internship interest request with The Yogshala Jobs. Our team will review your interests and available opportunities.\n\nReference: {{reference_number}}\n\nPlease keep this reference for follow-up. For support, contact {{support_email}}.\n\nNamo Gange Trust – The Yogshala Jobs",
+    "staffEmailSubject": "New Internship Interest – {{reference_number}}",
+    "staffEmail": "A new request has been accepted by the production system.\n\nReference: {{reference_number}}\nQueue: Internships & campus\nReceived: {{submitted_at}}\nAction: Review learning interests and actual available placements.\n\nOpen the authenticated CRM record: {{staff_record_url}}",
+    "staffWhatsApp": "New internship interest request received.\nReference: {{reference_number}}\nQueue: Internships & campus\nReceived: {{submitted_at}}\nOpen the restricted record: {{staff_record_url}}"
+  },
+  "YJ-INTL": {
+    "label": "International Job Interest",
+    "trigger": "Sent once after a International Job Interest request is accepted and saved (YJ_GLOBAL_ACK to the visitor, YJ_GLOBAL_STAFF to the International careers team).",
+    "visitorEmailSubject": "International Job Interest received – {{reference_number}}",
+    "visitorEmail": "Dear {{recipient_name}},\n\nThank you for submitting your request to The Yogshala Jobs. Our team will review opportunities and eligibility requirements.\n\nYour reference number is {{reference_number}}. Please quote it in further correspondence. For support, email {{support_email}}.\n\nRegards,\nThe Yogshala Jobs Team\nNamo Gange Trust",
+    "visitorWhatsApp": "Hello {{recipient_name}},\n\nThank you for your international job interest request with The Yogshala Jobs. Our team will review opportunities and eligibility requirements.\n\nReference: {{reference_number}}\n\nPlease keep this reference for follow-up. For support, contact {{support_email}}.\n\nNamo Gange Trust – The Yogshala Jobs",
+    "staffEmailSubject": "New International Job Interest – {{reference_number}}",
+    "staffEmail": "A new request has been accepted by the production system.\n\nReference: {{reference_number}}\nQueue: International careers\nReceived: {{submitted_at}}\nAction: Review professional credentials, country rules, work authorisation and actual openings.\n\nOpen the authenticated CRM record: {{staff_record_url}}",
+    "staffWhatsApp": "New international job interest request received.\nReference: {{reference_number}}\nQueue: International careers\nReceived: {{submitted_at}}\nOpen the restricted record: {{staff_record_url}}"
+  },
+  "YJ-PAR": {
+    "label": "Institutional Partnership",
+    "trigger": "Sent once after a Institutional Partnership request is accepted and saved (YJ_PARTNER_ACK to the visitor, YJ_PARTNER_STAFF to the Partnerships team).",
+    "visitorEmailSubject": "Institutional Partnership received – {{reference_number}}",
+    "visitorEmail": "Dear {{recipient_name}},\n\nThank you for submitting your request to The Yogshala Jobs. The partnership team will review your proposal and contact you.\n\nYour reference number is {{reference_number}}. Please quote it in further correspondence. For support, email {{support_email}}.\n\nRegards,\nThe Yogshala Jobs Team\nNamo Gange Trust",
+    "visitorWhatsApp": "Hello {{recipient_name}},\n\nThank you for your institutional partnership request with The Yogshala Jobs. The partnership team will review your proposal and contact you.\n\nReference: {{reference_number}}\n\nPlease keep this reference for follow-up. For support, contact {{support_email}}.\n\nNamo Gange Trust – The Yogshala Jobs",
+    "staffEmailSubject": "New Institutional Partnership – {{reference_number}}",
+    "staffEmail": "A new request has been accepted by the production system.\n\nReference: {{reference_number}}\nQueue: Partnerships\nReceived: {{submitted_at}}\nAction: Review proposal and assign partnership contact.\n\nOpen the authenticated CRM record: {{staff_record_url}}",
+    "staffWhatsApp": "New institutional partnership request received.\nReference: {{reference_number}}\nQueue: Partnerships\nReceived: {{submitted_at}}\nOpen the restricted record: {{staff_record_url}}"
+  },
+  "YJ-RPT": {
+    "label": "Report a Recruitment Concern",
+    "trigger": "Sent once after a Report a Recruitment Concern request is accepted and saved (YJ_CONCERN_ACK to the visitor, YJ_CONCERN_STAFF to the Designated complaints team team).",
+    "visitorEmailSubject": "Report a Recruitment Concern received – {{reference_number}}",
+    "visitorEmail": "Dear {{recipient_name}},\n\nThank you for submitting your request to The Yogshala Jobs. The team will review the report confidentially and follow up if needed.\n\nYour reference number is {{reference_number}}. Please quote it in further correspondence. For support, email {{support_email}}.\n\nRegards,\nThe Yogshala Jobs Team\nNamo Gange Trust",
+    "visitorWhatsApp": "Hello {{recipient_name}},\n\nThank you for your report a recruitment concern request with The Yogshala Jobs. The team will review the report confidentially and follow up if needed.\n\nReference: {{reference_number}}\n\nPlease keep this reference for follow-up. For support, contact {{support_email}}.\n\nNamo Gange Trust – The Yogshala Jobs",
+    "staffEmailSubject": "New Report a Recruitment Concern – {{reference_number}}",
+    "staffEmail": "A new request has been accepted by the production system.\n\nReference: {{reference_number}}\nQueue: Designated complaints team\nReceived: {{submitted_at}}\nAction: Restricted-access review; follow up privately if necessary; avoid sensitive data in notifications.\n\nOpen the authenticated CRM record: {{staff_record_url}}",
+    "staffWhatsApp": "New report a recruitment concern request received.\nReference: {{reference_number}}\nQueue: Designated complaints team\nReceived: {{submitted_at}}\nOpen the restricted record: {{staff_record_url}}"
+  },
+  "YJ-ENQ": {
+    "label": "General Enquiry",
+    "trigger": "Sent once after a General Enquiry request is accepted and saved (YJ_ENQUIRY_ACK to the visitor, YJ_ENQUIRY_STAFF to the General support team).",
+    "visitorEmailSubject": "General Enquiry received – {{reference_number}}",
+    "visitorEmail": "Dear {{recipient_name}},\n\nThank you for submitting your request to The Yogshala Jobs. The support team will review your enquiry and respond through your provided contact details.\n\nYour reference number is {{reference_number}}. Please quote it in further correspondence. For support, email {{support_email}}.\n\nRegards,\nThe Yogshala Jobs Team\nNamo Gange Trust",
+    "visitorWhatsApp": "Hello {{recipient_name}},\n\nThank you for your general enquiry request with The Yogshala Jobs. The support team will review your enquiry and respond through your provided contact details.\n\nReference: {{reference_number}}\n\nPlease keep this reference for follow-up. For support, contact {{support_email}}.\n\nNamo Gange Trust – The Yogshala Jobs",
+    "staffEmailSubject": "New General Enquiry – {{reference_number}}",
+    "staffEmail": "A new request has been accepted by the production system.\n\nReference: {{reference_number}}\nQueue: General support\nReceived: {{submitted_at}}\nAction: Assign to the appropriate support team.\n\nOpen the authenticated CRM record: {{staff_record_url}}",
+    "staffWhatsApp": "New general enquiry request received.\nReference: {{reference_number}}\nQueue: General support\nReceived: {{submitted_at}}\nOpen the restricted record: {{staff_record_url}}"
+  },
+  "YJ-STATUS": {
+    "label": "Request Status Update",
+    "trigger": "Sent when staff record an approved status update on any Yogshala Jobs request (YJ_STATUS). No guarantee or sensitive data.",
+    "visitorEmailSubject": "Update on request {{reference_number}}",
+    "visitorEmail": "Dear {{recipient_name}},\n\nYour request {{reference_number}} is now {{status}}.\n\n{{case_update}}\n\nNext step: {{next_step}}\n\nFor support, email {{support_email}}.\n\nRegards, The Yogshala Jobs Team",
+    "visitorWhatsApp": "Hello {{recipient_name}}, your Yogshala Jobs request {{reference_number}} is now {{status}}. {{next_step}} Please quote your reference when contacting {{support_email}}."
+  },
+  "YJ-INFO": {
+    "label": "Additional Information Required",
+    "trigger": "Sent when staff review a Yogshala Jobs request and need non-sensitive clarification (YJ_INFO).",
+    "visitorEmailSubject": "Information needed for {{reference_number}}",
+    "visitorEmail": "Dear {{recipient_name}},\n\nTo continue reviewing your request {{reference_number}}, please provide {{missing_items}} through the approved secure channel. Do not send passwords, OTPs or sensitive identity documents. Contact {{support_email}} if you need help.\n\nRegards, The Yogshala Jobs Team",
+    "visitorWhatsApp": "Hello {{recipient_name}}, we need a little more information to review your request {{reference_number}}: {{missing_items}}. Please reply through the approved secure channel. Do not send passwords, OTPs or sensitive identity documents."
+  },
+  "YJ-CLOSE": {
+    "label": "Request Closure",
+    "trigger": "Sent when staff close a Yogshala Jobs request (YJ_CLOSE). Does not imply a concern is resolved unless confirmed.",
+    "visitorEmailSubject": "Request {{reference_number}} – {{status}}",
+    "visitorEmail": "Dear {{recipient_name}},\n\nYour request {{reference_number}} has been marked {{status}}. {{case_update}}\n\nFor further support, quote your reference at {{support_email}}.\n\nRegards, The Yogshala Jobs Team",
+    "visitorWhatsApp": "Hello {{recipient_name}}, your Yogshala Jobs request {{reference_number}} has been marked {{status}}. {{case_update}} If you need further help, contact {{support_email}}."
+  },
+  "YJ-NOTIFY-FAIL": {
+    "label": "Notification Retry Required",
+    "trigger": "Sent to operations when a Yogshala Jobs visitor email or WhatsApp could not be delivered (YJ_NOTIFY_FAIL_EMAIL).",
+    "staffEmailSubject": "Notification retry required – {{reference_number}}",
+    "staffEmail": "Notification did not complete for reference {{reference_number}}. Review the notification log and retry the failed channel using the same deduplication key. Do not resubmit the form or create a duplicate case.\n\nOpen the authorised record: {{staff_record_url}}"
+  }
+}

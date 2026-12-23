@@ -23,11 +23,23 @@ const seo = z.strictObject({
   h1Tag: optionalText, breadcrumbName: optionalText, robotsIndex: z.boolean().optional(), robotsFollow: z.boolean().optional(),
   internalLinks: z.array(z.strictObject({ label: text(1, 160), url: image })).max(30).optional(),
 });
+const blogSection = z.strictObject({
+  id: text(1, 80),
+  heading: text(1, 200),
+  body: z.string().trim().min(1).max(16_000).transform(sanitizeRichHtml).pipe(z.string().min(1)),
+});
 const blog = z.strictObject({
   title: text(1, 250), slug, content: html, excerpt: optionalText, category: optionalText,
-  author: text(1, 120), tags: z.array(text(1, 60)).max(30).optional(),
+  author: text(1, 120), authorRole: optionalText, authorBio: optionalText,
+  language: z.enum(["English", "Hindi", "English / Hindi"]).optional(),
+  readingTime: optionalText,
+  tags: z.array(text(1, 60)).max(30).optional(),
+  sections: z.array(blogSection).max(30).optional(),
+  relatedMissionName: optionalText, relatedMissionHref: image.optional(),
   coverImage: image.optional(), coverImageAlt: optionalText, bannerImage: image.optional(), bannerImageAlt: optionalText,
-  isPublished: z.boolean().optional(), featured: z.boolean().optional(), isAwareness: z.boolean().optional(), seo: seo.optional(),
+  isPublished: z.boolean().optional(), featured: z.boolean().optional(),
+  isEditorsPick: z.boolean().optional(), isExpertInsight: z.boolean().optional(),
+  isAwareness: z.boolean().optional(), seo: seo.optional(),
 });
 const faq = z.strictObject({
   question: text(1, 500), answer: z.string().trim().min(1).max(6000).transform(sanitizeRichHtml).pipe(z.string().min(1)),
@@ -54,10 +66,18 @@ function serialize(kind: "blog" | "faq", row: EditorialRow) {
     metaTitle: row.metaTitle, metaDescription: row.metaDescription,
   };
   return {
-    ...common, title: row.title, author: row.author ?? "Namo Gange Trust", excerpt: row.excerpt,
-    content: sanitizeRichHtml(String(row.description ?? "")), coverImage: row.image,
+    ...common, title: row.title, author: row.author ?? "Namo Gange Trust",
+    authorRole: row.authorRole, authorBio: row.authorBio,
+    language: row.language ?? "English / Hindi", readingTime: row.readingTime,
+    excerpt: row.excerpt,
+    content: sanitizeRichHtml(String(row.description ?? "")),
+    sections: Array.isArray(row.sections) ? row.sections : [],
+    relatedMissionName: row.relatedMissionName, relatedMissionHref: row.relatedMissionHref,
+    coverImage: row.image,
     coverImageAlt: row.image_alt ?? row.imageAlt, bannerImage: row.bannerImage, bannerImageAlt: row.bannerImageAlt,
-    tags: row.tags ?? [], isPublished: active(row), isAwareness: row.isAwareness, seo: row.seo, publishedAt: row.publishedAt,
+    tags: row.tags ?? [], views: typeof row.views === "number" ? row.views : 0,
+    isPublished: active(row), isEditorsPick: Boolean(row.isEditorsPick), isExpertInsight: Boolean(row.isExpertInsight),
+    isAwareness: row.isAwareness, seo: row.seo, publishedAt: row.publishedAt,
   };
 }
 

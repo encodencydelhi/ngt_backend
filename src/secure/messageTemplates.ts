@@ -66,9 +66,11 @@ const REGISTRATION_SERVICES: { path: string; label: string }[] = [
   { path: "/activities/missions/swachh-swasth-bharat-sankalp", label: "Swachh & Swasth Bharat Sankalp" },
   { path: "/activities/missions/icoa", label: "International Council of AYUSH (ICOA)" },
   { path: "/activities/missions/acharyaji-online", label: "AcharyaJiOnline.com" },
+  { path: "/activities/missions/yogshala-jobs", label: "The Yogshala Jobs" },
   { path: "/activities/missions/the-yogshala-clinic", label: "The Yogshala Clinic" },
   { path: "/activities/missions/bachchon-ki-rangshala", label: "Bachchon Ki Rangshala" },
   { path: "/activities/missions/arogya-mantra", label: "Arogya Mantra" },
+  { path: "/blog", label: "Blog" },
 ];
 
 const visitorFields = (subject: string, heading: string, intro: string, outro: string): TemplateField[] => [
@@ -962,6 +964,8 @@ type MessageCopyEntry = {
   staffEmailSubject?: string;
   staffEmail?: string;
   staffWhatsApp?: string;
+  /** false: the WhatsApp copy is catalogued for review but no sender uses it (e.g. a form that collects no phone number) */
+  whatsappLive?: boolean;
 };
 
 const MESSAGE_COPY_SOURCES: Array<{ file: string; servicePath: string; serviceLabel: string; prefix: string }> = [
@@ -981,8 +985,13 @@ const MESSAGE_COPY_SOURCES: Array<{ file: string; servicePath: string; serviceLa
   { file: "icoaMessageCopy.json", servicePath: "/activities/missions/icoa", serviceLabel: "International Council of AYUSH (ICOA)", prefix: "ICOA" },
   // AcharyaJiOnline.com: ajoNotifications.ts reads the saved templates on every send
   { file: "ajoMessageCopy.json", servicePath: "/activities/missions/acharyaji-online", serviceLabel: "AcharyaJiOnline.com", prefix: "AJO" },
+  // The Yogshala Jobs: yogshalaJobsNotifications.ts reads the saved templates on every send
+  { file: "yogshalaJobsMessageCopy.json", servicePath: "/activities/missions/yogshala-jobs", serviceLabel: "The Yogshala Jobs", prefix: "YJ" },
   { file: "yogshalaClinicMessageCopy.json", servicePath: "/activities/missions/the-yogshala-clinic", serviceLabel: "The Yogshala Clinic", prefix: "YSC" },
   { file: "bkrMessageCopy.json", servicePath: "/activities/missions/bachchon-ki-rangshala", serviceLabel: "Bachchon Ki Rangshala", prefix: "BKR" },
+  // Blog (/blog): blogNotifications.ts reads the saved email templates on every send. Its forms collect no phone number,
+  // so the WhatsApp copy is listed for review only (whatsappLive: false) and is never sent.
+  { file: "blogMessageCopy.json", servicePath: "/blog", serviceLabel: "Blog", prefix: "BLOG" },
 ];
 
 /** Copy files whose worker reads the saved email template on every send, so an admin edit changes the next message */
@@ -1045,6 +1054,16 @@ const SAMPLE_VAR_VALUES: Record<string, { label: string; sample: string }> = {
   alternative_time: { label: "Alternative Time", sample: "11:00 AM" },
   adult_contact_name: { label: "Adult Contact Name", sample: "Aarav Sharma" },
   secure_record_url: { label: "Secure Record URL", sample: "https://admin.namogange.org/bachchon-ki-rangshala-submissions" },
+  // The Yogshala Jobs (Yogshala_Jobs_Messages_EN.docx placeholders)
+  reference_number: { label: "Reference Number", sample: "REF-2026-000124" },
+  support_email: { label: "Support Email", sample: "info@namogange.org" },
+  portal_url: { label: "Job Portal URL (careers page)", sample: "https://namogange.org/career" },
+  submitted_at: { label: "Submitted At", sample: "23 Dec 2026, 10:15 am" },
+  staff_record_url: { label: "Staff Record Link", sample: "https://admin.namogange.org/yogshala-jobs-submissions?open=000000000000000000000000" },
+  status: { label: "Request Status", sample: "under review" },
+  case_update: { label: "Case Update", sample: "Our team has reviewed your profile details." },
+  next_step: { label: "Next Step", sample: "We will contact you when a suitable opportunity is available." },
+  missing_items: { label: "Information Needed", sample: "a copy of your latest certification" },
 };
 
 function extractVariablesFromTexts(texts: string[]): TemplateVariable[] {
@@ -1177,7 +1196,7 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
               ? entry.trigger
               : `${src.serviceLabel}: ${entry.trigger}`
             : `Sent via WhatsApp to visitor for ${src.serviceLabel} (${code}).`,
-          live: !clinic,
+          live: !clinic && entry.whatsappLive !== false,
           editsLive: true,
           required: false,
           servicePath: src.servicePath,
@@ -1202,7 +1221,7 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
           name: `${src.serviceLabel} (${code}) — Team WhatsApp`,
           group: "Website",
           trigger: `Sent via WhatsApp to team for ${src.serviceLabel} (${code}).`,
-          live: true,
+          live: entry.whatsappLive !== false,
           editsLive: true,
           required: false,
           servicePath: src.servicePath,
