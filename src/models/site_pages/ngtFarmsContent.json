@@ -113,8 +113,8 @@
         {
           "title": "Organic & Natural Farming",
           "text": "Build knowledge of organic and natural farming, crop planning, composting, biodiversity and soil-friendly practices. Explore locally suitable training and applicable standards.",
-          "image": "/missions/ngt-farms/commitment.webp",
-          "imageAlt": "A basket of fresh organic vegetables beside a cultivated field",
+          "image": "/missions/ngt-farms/organic-farming.webp",
+          "imageAlt": "A woman farmer and two field advisers examine compost beside wooden compost bins in an organic garden",
           "ctaLabel": "Register as a Farmer",
           "ctaHref": "",
           "form": "farmer"
@@ -122,8 +122,8 @@
         {
           "title": "Medicinal Plant Cultivation",
           "text": "Introduce medicinal and aromatic plants, crop selection, cultivation, planting material, harvest readiness and post-harvest handling. Explore guidance and industry connections.",
-          "image": "/missions/ngt-farms/medicinal-harvest.webp",
-          "imageAlt": "Farmers learn about medicinal crops while harvesting in a green field",
+          "image": "/missions/ngt-farms/medicinal-cultivation.webp",
+          "imageAlt": "Farmers and field advisers discuss a young plant seedling in a green field beside a basket of fresh produce",
           "ctaLabel": "Medicinal Plant Enquiry",
           "ctaHref": "",
           "form": "activity"
@@ -140,8 +140,8 @@
         {
           "title": "Market Linkages",
           "text": "Explore product presentation, buyer networks and Bharat Organic Expo for domestic and international visibility, subject to participation and buyer requirements.",
-          "image": "/missions/ngt-farms/trade-expo.webp",
-          "imageAlt": "Farmers present fresh produce to buyers and visitors at an organic trade expo",
+          "image": "/missions/ngt-farms/market-linkages.webp",
+          "imageAlt": "A farmer shows fresh greens to buyers at an organic produce stall with baskets of vegetables and packed products",
           "ctaLabel": "Market Linkage Enquiry",
           "ctaHref": "",
           "form": "market"
@@ -157,8 +157,8 @@
         {
           "title": "Efficient water & farm technology",
           "text": "Explore efficient irrigation, soil-moisture monitoring and machinery suited to crop needs, water availability, affordability and local conditions.",
-          "image": "/missions/ngt-farms/irrigation-demo.webp",
-          "imageAlt": "An expert shows a group of farmers how drip irrigation works on a vegetable plot"
+          "image": "/missions/ngt-farms/water-technology.webp",
+          "imageAlt": "An adviser with a tablet explains drip irrigation lines, a soil-moisture sensor and a solar-powered controller to a group of farmers"
         },
         {
           "title": "Field demonstrations & expert sessions",
@@ -189,20 +189,20 @@
         {
           "title": "Register & assess needs",
           "text": "Share location, crop interests, growing conditions and challenges. We review priorities to identify relevant learning, technical and market-linkage opportunities.",
-          "image": "/missions/ngt-farms/mission.webp",
-          "imageAlt": "A woman farmer and her neighbour talk with an adviser in their field"
+          "image": "/missions/ngt-farms/assess-needs.webp",
+          "imageAlt": "A woman farmer and a farmer talk with a field adviser holding a tablet, seated in a green field"
         },
         {
           "title": "Learn & build capacity",
           "text": "Explore awareness, demonstrations and guidance on organic or medicinal crop cultivation, soil health, suitable technology and market readiness.",
-          "image": "/missions/ngt-farms/compost-awareness.webp",
-          "imageAlt": "Farmers gather around compost baskets and seedlings during a community learning session"
+          "image": "/missions/ngt-farms/build-capacity.webp",
+          "imageAlt": "A field trainer holds a seedling and talks with a group of farmers around seedling trays, compost and seed bowls"
         },
         {
           "title": "Connect with partners",
           "text": "Facilitate introductions to companies, experts and institutions for potential financial assistance, technology, training or procurement discussions.",
-          "image": "/missions/ngt-farms/corporate-meeting.webp",
-          "imageAlt": "A woman farmer and a company representative discuss produce samples at a table in the field"
+          "image": "/missions/ngt-farms/partner-connect.webp",
+          "imageAlt": "Farmers and partner representatives talk at an outdoor table with baskets of vegetables in front of a Partner Connect banner"
         },
         {
           "title": "Showcase & reach markets",
@@ -266,8 +266,8 @@
         {
           "title": "Awareness campaigns",
           "text": "Conduct awareness drives on sustainable agriculture, organic practices, soil health and medicinal crops, engaging growers, families and local institutions.",
-          "image": "/missions/ngt-farms/compost-awareness.webp",
-          "imageAlt": "Farmers gather around compost baskets and seedlings during a community learning session",
+          "image": "/missions/ngt-farms/awareness-campaigns.webp",
+          "imageAlt": "An adviser holding an illustrated booklet talks with village farmers seated under a tree around leaves, seeds and printed guides",
           "ctaLabel": "Propose an Awareness Drive",
           "ctaHref": "",
           "form": "activity"
@@ -275,8 +275,8 @@
         {
           "title": "Farmer training camps",
           "text": "Organise farmer camps with hands-on demonstrations and expert guidance on cultivation, land health, efficient resource use and new techniques.",
-          "image": "/missions/ngt-farms/field-training.webp",
-          "imageAlt": "Farmers learn from an expert during a field training camp",
+          "image": "/missions/ngt-farms/training-camps.webp",
+          "imageAlt": "A trainer holds a seedling and explains planting to farmers gathered around seedling trays, compost and seed bowls in a field",
           "ctaLabel": "Request a Training Camp",
           "ctaHref": "",
           "form": "activity"
@@ -284,8 +284,8 @@
         {
           "title": "Workshops & seminars",
           "text": "Connect farmers, specialists, FPOs, industry and institutions to exchange knowledge, identify challenges and explore responsible collaboration.",
-          "image": "/missions/ngt-farms/soil-health.webp",
-          "imageAlt": "Farmers and an expert discuss soil samples during a workshop",
+          "image": "/missions/ngt-farms/workshops-seminars.webp",
+          "imageAlt": "An expert holds up a jar of soil and talks with farmers seated in a circle around soil samples and testing kits",
           "ctaLabel": "Propose a Workshop",
           "ctaHref": "",
           "form": "activity"
@@ -293,8 +293,8 @@
         {
           "title": "Farmer group learning",
           "text": "Encourage women farmers, FPOs and village groups to share experiences, learn together and request locally relevant training.",
-          "image": "/missions/ngt-farms/mission.webp",
-          "imageAlt": "A woman farmer and her neighbour learn from an adviser in their field",
+          "image": "/missions/ngt-farms/group-learning.webp",
+          "imageAlt": "A group of women farmers sit in a circle taking notes as an adviser talks, with a basket of vegetables and learning materials on a mat",
           "ctaLabel": "Request Group Training",
           "ctaHref": "",
           "form": "activity"

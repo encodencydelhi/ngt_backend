@@ -54,6 +54,7 @@ import { ANN_SEWA_PAGE_DEFAULT, ANN_SEWA_PAGE_KEY } from "./sitePageDefaultsAnnS
 import { YOGSHALA_CLINIC_PAGE_DEFAULT, YOGSHALA_CLINIC_PAGE_KEY } from "./sitePageDefaultsYogshalaClinic.js";
 import { ICOA_PAGE_DEFAULT, ICOA_PAGE_KEY } from "./sitePageDefaultsIcoa.js";
 import { CLINIC_PAGE_DEFAULT, CLINIC_PAGE_KEY } from "./sitePageDefaultsVaidhyashalaClinic.js";
+import { BLOG_PAGE_DEFAULT, BLOG_PAGE_KEY } from "./sitePageDefaultsBlog.js";
 
 export const PUBLISH_PROTECTED_SITE_PAGE_KEYS = new Set([
   AROGYA_SANGOSHTHI_PAGE_KEY,
@@ -79,11 +80,12 @@ export const PUBLISH_PROTECTED_SITE_PAGE_KEYS = new Set([
   CLINIC_PAGE_KEY,
 ]);
 
-export const SITE_PAGE_KEYS = ["contactUs", CONTACT_US_FOOTER_PAGE_KEY, "csr", "support", "volunteer", "membership", "studentCampus", "services", "missions", AYUSH_MITRA_PAGE_KEY, MERI_BETI_MERA_ABHIMAN_PAGE_KEY, NGT_FARMS_PAGE_KEY, MOKSHA_SEWA_PAGE_KEY, "events", "eventLanding", ...PUBLISH_PROTECTED_SITE_PAGE_KEYS, "preBooking", "pastEvents", "donate", ...DONATE_MISSION_PAGE_KEYS, "media", "photos", "tvVideo", "onlineNews", "newsletter", "resources", "blogDetail", "career", "siteLayout", "home", ...Object.keys(SCREEN_COPY_DEFAULTS)];
+export const SITE_PAGE_KEYS = ["contactUs", CONTACT_US_FOOTER_PAGE_KEY, "csr", "volunteer", "membership", "studentCampus", "services", "missions", AYUSH_MITRA_PAGE_KEY, MERI_BETI_MERA_ABHIMAN_PAGE_KEY, NGT_FARMS_PAGE_KEY, MOKSHA_SEWA_PAGE_KEY, "events", "eventLanding", ...PUBLISH_PROTECTED_SITE_PAGE_KEYS, "preBooking", "pastEvents", "donate", ...DONATE_MISSION_PAGE_KEYS, "media", "photos", "tvVideo", "onlineNews", "newsletter", "resources", BLOG_PAGE_KEY, "blogDetail", "career", "siteLayout", "home", ...Object.keys(SCREEN_COPY_DEFAULTS)];
 
 export const SITE_PAGE_DEFAULTS = {
   ...EXTRA_SITE_PAGE_DEFAULTS,
   [CLINIC_PAGE_KEY]: CLINIC_PAGE_DEFAULT,
+  [BLOG_PAGE_KEY]: BLOG_PAGE_DEFAULT,
   [BHARAT_ORGANIC_EXPO_PAGE_KEY]: BHARAT_ORGANIC_EXPO_PAGE_DEFAULT,
   [INDO_HIMALAYAN_EXPO_PAGE_KEY]: INDO_HIMALAYAN_EXPO_PAGE_DEFAULT,
   [PUNJAB_HEALTH_WELLNESS_EXPO_PAGE_KEY]: PUNJAB_HEALTH_WELLNESS_EXPO_PAGE_DEFAULT,
@@ -122,6 +124,7 @@ export const SITE_PAGE_DEFAULTS = {
         description:
           "Questions about our work, volunteering, donations or partnerships? We’ll help you reach the right team.",
         backgroundImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796976548/site_pages/defaults/contact_ganga-ghats-hero-3840x1400.png",
+        backgroundImageMobile: "/contact/contact-hero-mobile.webp",
         backgroundImageAlt: "Historic Ganga riverfront ghats",
         primaryCtaLabel: "Write to the Trust",
         primaryCtaTarget: "#write-to-trust",
@@ -179,7 +182,7 @@ export const SITE_PAGE_DEFAULTS = {
         emailDraftLabel: "Open email draft",
         officialFormPrompt: "Prefer an online form?",
         officialFormLinkLabel: "Use the Trust’s official enquiry form",
-        officialFormHref: "/support",
+        officialFormHref: "/contact#write-to-trust",
         confirmEyebrow: "Enquiry confirmation",
         confirmHeading: "Your enquiry has been received.",
         confirmMessage:
@@ -310,7 +313,7 @@ export const SITE_PAGE_DEFAULTS = {
         title: "Find support. Get involved.",
         subtitle: "Get help, volunteer or support a cause.",
         primaryCtaLabel: "Request help",
-        primaryCtaHref: "/support",
+        primaryCtaHref: "/contact",
         secondaryCtaLabel: "Become a volunteer",
         secondaryCtaHref: "/join/volunteer",
         tertiaryCtaLabel: "Donate",
@@ -361,6 +364,7 @@ export const SITE_PAGE_DEFAULTS = {
             { key: "titleAccent" },
             { key: "description", max: 400 },
             { key: "backgroundImage" },
+            { key: "backgroundImageMobile" },
             { key: "backgroundImageAlt" },
             { key: "primaryCtaLabel" },
             { key: "primaryCtaTarget" },
@@ -546,6 +550,7 @@ export const SITE_PAGE_DEFAULTS = {
         secondaryCtaLabel: "Discuss a Partnership",
         secondaryCtaHref: "#partnership-enquiry",
         backgroundImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796976568/site_pages/defaults/csr-partnerships_hero-workshop.jpg",
+        backgroundImageMobile: "/csr-partnerships/hero-mobile.webp",
         backgroundImageAlt: "CSR partnership workshop",
         items: [
           { label: "CSR Projects", href: "#csr-projects" },
@@ -858,6 +863,7 @@ export const SITE_PAGE_DEFAULTS = {
             { key: "secondaryCtaLabel", max: 40 },
             { key: "secondaryCtaHref", max: 80 },
             { key: "backgroundImage" },
+            { key: "backgroundImageMobile" },
             { key: "backgroundImageAlt" },
           ],
           items: {
@@ -1044,191 +1050,6 @@ export const SITE_PAGE_DEFAULTS = {
       ],
     },
   },
-  support: {
-    title: "Support the Trust",
-    path: "/support",
-    sections: {
-      hero: {
-        isActive: true,
-        title: "Our Support",
-        breadcrumbHome: "Home",
-        breadcrumbCurrent: "Our Support",
-        bannerImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796976574/site_pages/defaults/banner_support.png",
-        bannerAlt: "Support Banner",
-      },
-      intro: {
-        isActive: true,
-        title: "Our Support",
-        quote:
-          "“We extend our support through wellness initiatives, cultural upliftment, women empowerment, compassionate service, and the protection of our environment.”",
-        description:
-          "Each milestone we achieve brings us closer to a more compassionate, environmentally balanced society. Our programs are growing thanks to the dedication of volunteers, partners, and supporters who believe in positive change. As we expand, we remain committed to empowering communities through education, healthcare, spiritual development, and environmental conservation. Guided by integrity and transparency, we strive to build a future that inspires hope, unity and lasting transformation — nurturing meaningful progress for generations to come. Your support helps us innovate, stay inclusive, and scale sustainable solutions for all.",
-      },
-      missionPanel: {
-        isActive: true,
-        title: "Support Our Mission",
-        description:
-          "By submitting this form, you step into a purpose-driven journey dedicated to compassion, responsibility, and service to humanity. Your involvement enables us to design, implement, and scale initiatives that create meaningful and sustainable impact at the grassroots level.",
-        items: [
-          { text: "Volunteer in social, environmental, and humanitarian initiatives" },
-          { text: "Contribute professional skills, expertise, or mentorship support" },
-          { text: "Support programs through donations, resources, or funding assistance" },
-        ],
-      },
-      supportForm: {
-        isActive: true,
-        formTitle: "Support Form",
-        requiredNote: "Fields marked with * are required",
-        fullNameLabel: "Full Name *",
-        fullNamePlaceholder: "Full Name",
-        emailLabel: "Email ID *",
-        emailPlaceholder: "Email Address",
-        mobileLabel: "Mobile *",
-        mobilePlaceholder: "Mobile Number",
-        sendOtpLabel: "SEND OTP",
-        resendOtpLabel: "RESEND OTP",
-        verifyOtpLabel: "Verify",
-        verifiedLabel: "VERIFIED",
-        emailOtpLabel: "EMAIL OTP",
-        mobileOtpLabel: "MOBILE OTP",
-        genderLabel: "Gender *",
-        genderPlaceholder: "Select",
-        genderOptions: "Male\nFemale",
-        dobLabel: "DOB *",
-        stateLabel: "State *",
-        statePlaceholder: "State",
-        stateOptions: "Delhi",
-        cityLabel: "City *",
-        cityPlaceholder: "Select",
-        cityOptions: "Delhi",
-        contributionLabel: "Contribution *",
-        contributionPlaceholder: "Select",
-        contributionOptions: "Time\nFinancial",
-        addressLabel: "Address *",
-        addressPlaceholder: "Full Address",
-        messageLabel: "Message *",
-        submitLabel: "Submit Support",
-        emailOtpSuccess: "OTP sent to your Email successfully!",
-        mobileOtpSuccess: "OTP sent to your WhatsApp successfully!",
-        emailVerifiedSuccess: "Email Verified Successfully!",
-        mobileVerifiedSuccess: "Mobile Verified Successfully!",
-        otpRequiredError: "कृपया मोबाइल नंबर और ईमेल सत्यापित करें।",
-        submitErrorFallback: "Something went wrong. Please try again later.",
-        successTitle: "Support Submitted Successfully!",
-        successMessage:
-          "Thank you for supporting Namo Gange Trust. We truly appreciate your commitment.",
-        referenceLabel: "Reference number:",
-        closeButtonLabel: "Close",
-      },
-    },
-    seo: {
-      metaTitle: "Support the Trust | Namo Gange Trust",
-      metaDescription: "Support Namo Gange Trust’s wellness, cultural, women empowerment, community service and environment programmes. Tell us how you would like to help.",
-      metaKeywords: "support Namo Gange Trust, help NGO, community service, women empowerment, environment protection",
-      canonicalUrl: "https://namogange.org/support",
-      openGraphTags: '<meta property="og:title" content="Support the Trust | Namo Gange Trust" /><meta property="og:description" content="Support Namo Gange Trust’s wellness, cultural, women empowerment, community service and environment programmes. Tell us how you would like to help." /><meta property="og:type" content="website" /><meta property="og:url" content="https://namogange.org/support" /><meta property="og:site_name" content="Namo Gange Trust" />',
-      ogTitle: "Support the Trust | Namo Gange Trust",
-      ogDescription: "Support Namo Gange Trust’s wellness, cultural, women empowerment, community service and environment programmes. Tell us how you would like to help.",
-      ogImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796976574/site_pages/defaults/banner_support.png",
-      h1Tag: "Our Support",
-      breadcrumbName: "Our Support",
-      schemaMarkup: "",
-      robotsIndex: true,
-      robotsFollow: true,
-    },
-    definition: {
-      key: "support",
-      title: "Support the Trust",
-      path: "/support",
-      sections: [
-        {
-          key: "hero",
-          name: "1. Hero Banner",
-          fields: [
-            { key: "title", required: true, max: 120 },
-            { key: "breadcrumbHome" },
-            { key: "breadcrumbCurrent" },
-            { key: "bannerImage" },
-            { key: "bannerAlt" },
-          ],
-          items: null,
-        },
-        {
-          key: "intro",
-          name: "2. Support Overview & Quote",
-          fields: [
-            { key: "title", required: true },
-            { key: "quote", max: 400 },
-            { key: "description", max: 1200 },
-          ],
-          items: null,
-        },
-        {
-          key: "missionPanel",
-          name: "3. Support Our Mission Panel",
-          fields: [
-            { key: "title", required: true },
-            { key: "description", max: 600 },
-          ],
-          items: {
-            label: "Bullet Point",
-            addLabel: "Add bullet",
-            canAdd: true,
-            max: 8,
-            fields: [{ key: "text", required: true }],
-          },
-        },
-        {
-          key: "supportForm",
-          name: "4. Support Form Copy",
-          fields: [
-            { key: "formTitle", required: true },
-            { key: "requiredNote" },
-            { key: "fullNameLabel" },
-            { key: "fullNamePlaceholder" },
-            { key: "emailLabel" },
-            { key: "emailPlaceholder" },
-            { key: "mobileLabel" },
-            { key: "mobilePlaceholder" },
-            { key: "sendOtpLabel" },
-            { key: "resendOtpLabel" },
-            { key: "verifyOtpLabel" },
-            { key: "verifiedLabel" },
-            { key: "emailOtpLabel" },
-            { key: "mobileOtpLabel" },
-            { key: "genderLabel" },
-            { key: "genderPlaceholder" },
-            { key: "genderOptions", max: 300 },
-            { key: "dobLabel" },
-            { key: "stateLabel" },
-            { key: "statePlaceholder" },
-            { key: "stateOptions", max: 300 },
-            { key: "cityLabel" },
-            { key: "cityPlaceholder" },
-            { key: "cityOptions", max: 300 },
-            { key: "contributionLabel" },
-            { key: "contributionPlaceholder" },
-            { key: "contributionOptions", max: 300 },
-            { key: "addressLabel" },
-            { key: "addressPlaceholder" },
-            { key: "messageLabel" },
-            { key: "submitLabel" },
-            { key: "emailOtpSuccess" },
-            { key: "mobileOtpSuccess" },
-            { key: "emailVerifiedSuccess" },
-            { key: "mobileVerifiedSuccess" },
-            { key: "otpRequiredError" },
-            { key: "submitErrorFallback" },
-            { key: "successTitle" },
-            { key: "successMessage", max: 400 },
-            { key: "referenceLabel" },
-            { key: "closeButtonLabel" },
-          ],
-          items: null,
-        },
-      ],
-    },
-  },
   volunteer: {
     title: "Become a Volunteer",
     path: "/join/volunteer",
@@ -1241,6 +1062,7 @@ export const SITE_PAGE_DEFAULTS = {
         description:
           "Welcome visitors at a local programme, help with outreach from home or offer a professional skill. Tell us what you enjoy doing and when you can help.",
         backgroundImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796976685/site_pages/defaults/volunteer_hero-volunteer.webp",
+        backgroundImageMobile: "/volunteer/hero-volunteer-mobile.webp",
         backgroundImageAlt: "Volunteers welcoming visitors at a local programme",
         whereLabel: "WHERE YOU CAN HELP",
         whereValue: "Locally or remotely",
@@ -1604,6 +1426,7 @@ export const SITE_PAGE_DEFAULTS = {
             { key: "titleAccent" },
             { key: "description", max: 400 },
             { key: "backgroundImage" },
+            { key: "backgroundImageMobile" },
             { key: "backgroundImageAlt" },
             { key: "whereLabel" },
             { key: "whereValue" },
@@ -2222,7 +2045,7 @@ export const SITE_PAGE_DEFAULTS = {
             image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796991987/site_pages/defaults/sewa-04-hd.jpg",
             imageAlt: "Woman exploring Namo Gange guide on phone",
             ctaLabel: "Open the Namo Gange Guide",
-            ctaHref: "/support",
+            ctaHref: "/contact",
             variant: "outline",
           },
         ],
@@ -4306,6 +4129,7 @@ export const SITE_PAGE_DEFAULTS = {
         titleAccent: "you believe in.",
         description: "Help put dry rations in a family’s kitchen, bring health check-ups closer to home, support girls’ learning or give someone a dignified final farewell.",
         image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796992261/site_pages/defaults/hero-ann-sewa-clean.png",
+        mobileImage: "/donate/donate-hero-mobile.webp",
         imageAlt: "Ann Sewa dry ration distribution",
         primaryCtaLabel: "Choose a Cause",
         secondaryCtaLabel: "Talk to Our Team",
@@ -4411,7 +4235,7 @@ export const SITE_PAGE_DEFAULTS = {
         onlineFormDescription:
           "Select the mission in the Trust’s form, then choose a donation package and review the amount.",
         onlineCtaLabel: "Open Trust Donation Form",
-        onlineCtaHref: "/support",
+        onlineCtaHref: "/donate",
         enquiryFormTitle: "Namo Gange Trust support & enquiry form",
         enquiryFormDescription:
           "Send an enquiry for the mission and our team will share official donation details.",
@@ -4553,6 +4377,7 @@ export const SITE_PAGE_DEFAULTS = {
             { key: "titleAccent" },
             { key: "description", max: 500 },
             { key: "image" },
+            { key: "mobileImage" },
             { key: "imageAlt" },
             { key: "primaryCtaLabel" },
             { key: "secondaryCtaLabel" },
@@ -4717,6 +4542,7 @@ export const SITE_PAGE_DEFAULTS = {
         titleAccent: "Press",
         description: "Explore news reports, interviews and press resources about the people and programmes behind the Trust's work.",
         image: "/media-press/hero-banner.webp",
+        mobileImage: "/media-press/hero-mobile.webp",
         imageAlt: "Journalist interviewing a Namo Gange Trust representative",
         primaryCtaLabel: "Explore Coverage",
         secondaryCtaLabel: "Press & Media Enquiries",
@@ -4795,6 +4621,7 @@ export const SITE_PAGE_DEFAULTS = {
             { key: "titleAccent" },
             { key: "description", max: 500 },
             { key: "image" },
+            { key: "mobileImage" },
             { key: "imageAlt" },
             { key: "primaryCtaLabel" },
             { key: "secondaryCtaLabel" },
@@ -5551,7 +5378,7 @@ export const SITE_PAGE_DEFAULTS = {
         adminHref: "",
         items: [
           { label: "Ann Sewa", href: "/donate/ann-sewa" },
-          { label: "Moksha Sewa", href: "/objectives/moksha-sewa" },
+          { label: "Moksha Sewa", href: "/activities/missions/moksha-sewa" },
         ],
       },
       music: {
@@ -5596,6 +5423,7 @@ export const SITE_PAGE_DEFAULTS = {
           { label: "The Yogshala Expo", href: "/event/the-yogshala-expo", dropdownMenu: "EVENTS" },
           { label: "MEDIA & PRESS", href: "/media-press", dropdownMenu: "" },
           { label: "CSR & PARTNERSHIPS", href: "/csr-partnerships", dropdownMenu: "" },
+          { label: "Blog", href: "/blog", dropdownMenu: "GET INVOLVED" },
           { label: "Career", href: "/career", dropdownMenu: "GET INVOLVED" },
           { label: "Volunteer", href: "/join/volunteer", dropdownMenu: "GET INVOLVED" },
           { label: "Student & Campus Engagement", href: "/student-campus-engagement", dropdownMenu: "GET INVOLVED" },
@@ -5613,7 +5441,7 @@ export const SITE_PAGE_DEFAULTS = {
         titleAccent: "",
         subtitle: "Get help, volunteer or support a cause.",
         bookLabel: "Request help",
-        bookHref: "/support",
+        bookHref: "/contact",
         volunteerLabel: "Become a volunteer",
         volunteerHref: "/join/volunteer",
         donateLabel: "Donate",
@@ -5649,7 +5477,6 @@ export const SITE_PAGE_DEFAULTS = {
         items: [
           { iconName: "", label: "Become a Volunteer", href: "/join/volunteer" },
           { iconName: "", label: "CSR & Partnerships", href: "/csr-partnerships" },
-          { iconName: "", label: "Support a Cause", href: "/support" },
           { iconName: "", label: "Donate", href: "/donate" },
           { iconName: "", label: "Careers Enquiry", href: "/career" },
         ],
@@ -5660,8 +5487,8 @@ export const SITE_PAGE_DEFAULTS = {
         items: [
           { label: "Contact Us", href: "/contact", iconName: "" },
           { label: "Office Addresses", href: "#office-addresses", iconName: "" },
-          { label: "Moksha Sewa", href: "/objectives/moksha-sewa", iconName: "" },
-          { label: "Request Free Assistance", href: "/support", iconName: "" },
+          { label: "Moksha Sewa", href: "/activities/missions/moksha-sewa", iconName: "" },
+          { label: "Request Free Assistance", href: "/contact", iconName: "" },
         ],
       },
       footerOffices: {
@@ -5723,8 +5550,7 @@ export const SITE_PAGE_DEFAULTS = {
           { group: "Main Pages", label: "Contact Us", href: "/contact" },
           { group: "Events & Media", label: "All Events", href: "/event" },
           { group: "Events & Media", label: "Media & Press", href: "/media-press" },
-          { group: "Sewa & Support", label: "Moksha Sewa", href: "/objectives/moksha-sewa" },
-          { group: "Sewa & Support", label: "Support a Cause", href: "/support" },
+          { group: "Sewa & Support", label: "Moksha Sewa", href: "/activities/missions/moksha-sewa" },
           { group: "Sewa & Support", label: "Donate", href: "/donate" },
           { group: "Sewa & Support", label: "Become a Volunteer", href: "/join/volunteer" },
           { group: "Sewa & Support", label: "Careers", href: "/career" },
@@ -6353,6 +6179,11 @@ export const SITE_PAGE_DEFAULTS = {
   },
 };
 
+for (const page of Object.values(DONATE_MISSION_PAGE_DEFAULTS)) {
+  const slug = page.path.replace(/^\/donate\//, "");
+  page.sections.hero.heroMobileImage ??= `/donate/missions/${slug}-hero-mobile.webp`;
+  page.definition.sections.find(({ key }) => key === "hero").fields.push({ key: "heroMobileImage" });
+}
 
 const chooseMission = SITE_PAGE_DEFAULTS.donate.sections.chooseMission;
 chooseMission.missionCards = DONATE_LANDING_CARDS;

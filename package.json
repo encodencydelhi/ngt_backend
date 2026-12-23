@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test --test-concurrency=4 tests/*.test.ts",
     "bootstrap:super-admin": "node scripts/bootstrap-super-admin.ts",
+    "seed:blog": "node scripts/seed-blog-content.ts",
     "build": "tsc --noEmit",
     "lint": "node scripts/biome.ts lint",
     "format": "node scripts/biome.ts format",

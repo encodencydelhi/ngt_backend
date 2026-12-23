@@ -1,5 +1,6 @@
 import { icoaInbox, icoaTopic } from "./icoaIntake.ts";
 import { ajoInbox, ajoTopic } from "./ajoIntake.ts";
+import { yjInbox, yjTopic } from "./yogshalaJobsIntake.ts";
 import { yogshalaClinicInbox, yogshalaClinicTopic } from "./yogshalaClinicIntake.ts";
 import { Router } from "express";
 import { ObjectId, type Filter } from "mongodb";
@@ -58,10 +59,10 @@ const FORMS: Record<string, [Permission, string, string]> = {
 // Each form names its organisation field differently. Every key is an explicit, non-secret business field.
 const ORG_KEYS = ["data.organisationName", "data.organisation", "data.organizationName", "data.institutionName", "data.companyName", "data.organisation_brand",
   "data.organisation_institution", "data.company_institution", "data.institution_company", "data.institution_group", "data.startup_organisation",
-  "data.enterprise_name", "data.organisation_media", "data.institution_practice", "data.org"];
+  "data.enterprise_name", "data.organisation_media", "data.institution_practice", "data.org", "data.organisation_name", "data.organisation_employer_id"];
 const organisationOf = (data: Record<string, unknown>) => ORG_KEYS.map(key => str(data[key.slice(5)])).find(Boolean) ?? "";
 const CONTACT_TOPICS = new Map<string, string>([[festivalTopic, "/film-festival-submissions"], [ihweTopic, ihweInbox], [boeTopic, boeInbox],
-  [ihexTopic, ihexInbox], [phweTopic, phweInbox], [mbmaTopic, mbmaInbox], [ngtFarmsTopic, ngtFarmsInbox], [icaTopic, icaInbox], [icoaTopic, icoaInbox], [ajoTopic, ajoInbox],
+  [ihexTopic, ihexInbox], [phweTopic, phweInbox], [mbmaTopic, mbmaInbox], [ngtFarmsTopic, ngtFarmsInbox], [icaTopic, icaInbox], [icoaTopic, icoaInbox], [ajoTopic, ajoInbox], [yjTopic, yjInbox],
   [ssbsTopic, ssbsInbox], [aviralGangaTopic, aviralGangaInbox], [bdweTopic, bdweInbox], [annSewaTopic, annSewaInbox],
   [yogshalaClinicTopic, yogshalaClinicInbox], [clinicTopic, clinicInbox]]);
 
@@ -123,8 +124,8 @@ function formsSource(permissions: Permission[]): Source | null {
         "data.session_title", "data.abstract_title", "data.speaker_name", "data.participant_name", "data.author_presenter", "data.coordinator_name", "data.founder_contact_name",
         "data.subject", "data.existing_reference", "data.past_reference", "data.pinCode", "data.message", "data.brief", "data.details", "data.note", "data.schoolName", "data.department",
         "data.discipline", "data.category", "data.type", "data.country", "data.member_id", "data.membershipId", "data.receiptNumber",
-        "data.designation", "data.profession", "data.role", "data.interest", "data.commitment", "data.address", "data.locality", "data.items", "notes", "ayush.providerReference", "tgmy.videoReference"],
-      email: ["email", "data.email", "data.email_address", "data.workEmail"], phone: ["mobile", "data.mobile", "data.mobile_number", "data.phone", "data.contactNumber", "data.whatsappNumber"],
+        "data.designation", "data.profession", "data.role", "data.job_title", "data.contact_person", "data.professional_category", "data.institution_course", "data.preferred_country", "data.city_state_country", "data.city_state", "data.current_country_city", "data.interest", "data.commitment", "data.address", "data.locality", "data.items", "notes", "ayush.providerReference", "tgmy.videoReference"],
+      email: ["email", "data.email", "data.email_address", "data.workEmail", "data.work_email", "data.contact_email"], phone: ["mobile", "data.mobile", "data.mobile_number", "data.phone", "data.contactNumber", "data.whatsappNumber"],
     }, { kind: 1, name: 1, reference: 1, email: 1, mobile: 1, status: 1, createdAt: 1, "data.enquiryType": 1, ...Object.fromEntries(ORG_KEYS.map(key => [key, 1] as const)),
       "data.city": 1, "data.formId": 1, "data.requestType": 1, "data.topic": 1, "data.service": 1, "data.supportType": 1 }, count, { ...live, kind: { $in: kinds } }, offset);
     return rows.map(row => {
@@ -157,6 +158,22 @@ const SOURCES: Source[] = [
     row => record(row, "system", "Roles & permissions", row.name, direct("/roles", idOf(row)), { reference: row.slug, status: row.status })),
   source("content", "content.read", "blogs", { text: ["title", "slug", "author", "category", "tags"] }, { title: 1, slug: 1, author: 1, category: 1, status: 1, createdAt: 1 },
     row => record(row, "content", "Blogs & insights", row.title, `/blogs/new?id=${idOf(row)}`, { reference: row.slug, detail: join(row.category, row.author), status: row.status })),
+  // Blog community records (comments, contributors, article submissions, newsletter) open in the Blogs tabs by opaque id
+  source("content", "content.read", "blog_comments", { text: ["name", "referenceNumber", "blogSlug", "blogTitle", "status"], email: ["email"] },
+    { name: 1, referenceNumber: 1, blogSlug: 1, blogTitle: 1, email: 1, status: 1, createdAt: 1 }, row => record(row, "content", "Blog comments", row.name,
+      `/blogs?tab=comments&open=${idOf(row)}`, { reference: row.referenceNumber, detail: row.blogTitle || row.blogSlug, email: row.email, status: row.status })),
+  source("content", "content.read", "blog_contributors", { text: ["fullName", "referenceNumber", "profession", "primaryCategory", "status"], email: ["email"] },
+    { fullName: 1, referenceNumber: 1, profession: 1, primaryCategory: 1, email: 1, status: 1, createdAt: 1 }, row => record(row, "content", "Blog contributors", row.fullName,
+      `/blogs?tab=contributors&open=${idOf(row)}`, { reference: row.referenceNumber, detail: join(row.primaryCategory, row.profession), email: row.email, status: row.status })),
+  source("content", "content.read", "blog_submissions", { text: ["title", "referenceNumber", "contributorRef", "contactName", "category", "status"], email: ["contactEmail"] },
+    { title: 1, referenceNumber: 1, contactName: 1, contactEmail: 1, category: 1, language: 1, status: 1, createdAt: 1 }, row => record(row, "content", "Blog article submissions", row.title,
+      `/blogs?tab=submissions&open=${idOf(row)}`, { reference: row.referenceNumber, detail: join(row.category, row.language, row.contactName), email: row.contactEmail, status: row.status })),
+  source("content", "content.read", "blog_newsletter_subscribers", { text: ["referenceNumber", "status"], email: ["email"] },
+    { referenceNumber: 1, email: 1, status: 1, createdAt: 1 }, row => record(row, "content", "Blog newsletter", row.referenceNumber || "Newsletter subscriber",
+      `/blogs?tab=newsletter&open=${idOf(row)}`, { reference: row.referenceNumber, email: row.email, status: row.status })),
+  source("content", "content.read", "blog_categories", { text: ["name", "slug", "shortDescription", "parentCategory", "visibility"] },
+    { name: 1, slug: 1, parentCategory: 1, visibility: 1, createdAt: 1 }, row => record(row, "content", "Blog categories", row.name,
+      `/blogs/categories/new?id=${idOf(row)}`, { reference: row.slug, detail: str(row.parentCategory), status: row.visibility })),
   source("content", "content.read", "faqs", { text: ["question", "slug", "category", "subCategory", "shortAnswer"] }, { question: 1, category: 1, subCategory: 1, status: 1, createdAt: 1 },
     row => record(row, "content", "FAQs", row.question, `/faqs/new?id=${idOf(row)}`, { detail: join(row.category, row.subCategory), status: row.status })),
   source("content", "content.read", "ngt_site_pages", { text: ["key", "title", "path", "seo.metaTitle", "seo.metaDescription"] }, { key: 1, title: 1, path: 1, updatedAt: 1 },

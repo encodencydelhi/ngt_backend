@@ -85,7 +85,9 @@ const services: Record<string, string> = {
   phwe: "/event/punjab-health-wellness-expo",
   icoa: "/activities/missions/icoa",
   ajo: "/activities/missions/acharyaji-online",
+  yj: "/activities/missions/yogshala-jobs",
   vcl: "/activities/missions/vaidhyashala-clinic",
+  blog: "/blog",
 };
 const aliases: Record<string, string> = { ag: "aviral-ganga", ntf: "ngt-farms", as: "ann-sewa", ayushProvider: "ayush" };
 export const serviceCode = (prefix: string) => aliases[prefix] ?? prefix;
@@ -95,7 +97,7 @@ export function supportsCustom(path: string, channel: string, audience: string) 
   if (!code) return false;
   if (
     channel === "whatsapp" &&
-    (code === "ica" || code === "ann-sewa" ||
+    (code === "ica" || code === "ann-sewa" || code === "blog" ||
       (audience === "team" &&
         ["contact", "support", "member", "volunteer", "csr", "campus", "career", "ayush"].includes(code)))
   )
