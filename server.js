@@ -18,7 +18,9 @@ import { seoIndexes } from "./src/secure/seo/store.ts";
 import { startSeoScheduler, stopSeoScheduler } from "./src/secure/seo/jobs.ts";
 import { createEditorial, editorialIndexes } from "./src/secure/editorial.ts";
 import { createBlogPublic } from "./src/secure/blogPublic.ts";
+import { blogCategoryIndexes, createBlogCategories } from "./src/secure/blogCategories.ts";
 import { blogCommunityIndexes, createBlogCommunity } from "./src/secure/blogCommunity.ts";
+import { blogNotificationIndexes, startBlogNotifications } from "./src/secure/blogNotifications.ts";
 import { createPublicContent } from "./src/secure/publicContent.ts";
 import { createHealth } from "./src/secure/health.ts";
 import { createDeliveryWebhooks, deliveryWebhookIndexes } from "./src/secure/deliveryWebhooks.ts";
@@ -189,8 +191,9 @@ export function createApp(config, deps = {}) {
   app.use("/api/v1", createAgritech(config, auth, intake));
   // PIN code → city for the public forms (Ayush Mitra "City or PIN code")
   app.use("/api/v1", createPincode());
+  app.use("/api/v1", createBlogCategories(auth));
   app.use("/api/v1", createBlogPublic());
-  app.use("/api/v1", createBlogCommunity(config, auth));
+  app.use("/api/v1", createBlogCommunity(config, auth, intake));
   app.use("/api/v1", createPublicContent());
   app.use("/api/v1", createEditorial(auth));
   app.use("/api/v1", createAdminOverview(auth, config));
@@ -261,7 +264,7 @@ export async function start() {
     socketTimeoutMS: config.MONGO_SOCKET_TIMEOUT_MS,
     maxPoolSize: config.MONGO_MAX_POOL_SIZE,
   });
-  await Promise.all([secureIndexes(), adminSearchIndexes(), agritechIndexes(), editorialIndexes(), blogCommunityIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(config.ADMIN_NOTIFICATION_TTL_DAYS), careerIndexes(), ipLimitIndexes(), ayushIndexes(), tgmyIndexes(), kathaIndexes(), festivalPaymentIndexes(), icoaPaymentIndexes(), ajoPaymentIndexes(), deliveryWebhookIndexes(), seoIndexes()]);
+  await Promise.all([secureIndexes(), adminSearchIndexes(), agritechIndexes(), editorialIndexes(), blogCategoryIndexes(), blogCommunityIndexes(), blogNotificationIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(config.ADMIN_NOTIFICATION_TTL_DAYS), careerIndexes(), ipLimitIndexes(), ayushIndexes(), tgmyIndexes(), kathaIndexes(), festivalPaymentIndexes(), icoaPaymentIndexes(), ajoPaymentIndexes(), deliveryWebhookIndexes(), seoIndexes()]);
   if (config.BOE_NOTIFICATIONS_ENABLED) await boeDeliveryIndexes();
   if (config.IHEX_NOTIFICATIONS_ENABLED) await ihexDeliveryIndexes();
   if (config.PHWE_NOTIFICATIONS_ENABLED) await phweDeliveryIndexes();
@@ -294,6 +297,7 @@ export async function start() {
     startNgtFarmsNotifications(config),
     startIcaNotifications(config),
     startAnnSewaNotifications(config),
+    startBlogNotifications(config),
     startClinicNotifications(config),
     startSsbsNotifications(config),
     startAviralGangaNotifications(config),
