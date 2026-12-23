@@ -35,6 +35,7 @@ export const PROTECTED_APIS: ProtectedApi[] = [
   { key: "meri-beti", label: "Meri Beti Mera Abhiman Forms", method: "POST", paths: [/^\/meri-beti-mera-abhiman\/submissions$/], display: "/meri-beti-mera-abhiman/submissions", maxAttempts: 15, blockHours: 24 },
   { key: "icoa", label: "ICOA Applications & Requests", method: "POST", paths: [/^\/icoa\/submissions$/], display: "/icoa/submissions", maxAttempts: 15, blockHours: 24 },
   { key: "acharyaji-online", label: "AcharyaJiOnline.com Forms", method: "POST", paths: [/^\/acharyaji-online\/submissions$/], display: "/acharyaji-online/submissions", maxAttempts: 15, blockHours: 24 },
+  { key: "yogshala-jobs", label: "The Yogshala Jobs Forms", method: "POST", paths: [/^\/yogshala-jobs\/submissions$/], display: "/yogshala-jobs/submissions", maxAttempts: 15, blockHours: 24 },
   { key: "the-yogshala-clinic", label: "The Yogshala Clinic Forms", method: "POST", paths: [/^\/the-yogshala-clinic\/submissions$/], display: "/the-yogshala-clinic/submissions", maxAttempts: 15, blockHours: 24 },
   { key: "vaidhyashala-clinic", label: "Vaidhyashala Clinic Forms", method: "POST", paths: [/^\/vaidhyashala-clinic\/submissions$/], display: "/vaidhyashala-clinic/submissions", maxAttempts: 15, blockHours: 24 },
   { key: "ngt-farms", label: "NGT Farms Forms", method: "POST", paths: [/^\/ngt-farms\/submissions$/], display: "/ngt-farms/submissions", maxAttempts: 15, blockHours: 24 },

@@ -38,6 +38,7 @@ import { agDeliveryIndexes, startAviralGangaNotifications } from "./src/secure/a
 import { bdweDeliveryIndexes, startBdweNotifications } from "./src/secure/bdweNotifications.ts";
 import { createIhweIntake } from "./src/secure/ihweIntake.ts";
 import { createForms, formIndexes, turnstileSelfCheck } from "./src/secure/forms.ts";
+import { createYogshalaJobsOps } from "./src/secure/yogshalaJobsOps.ts";
 import { createEventTemplateRoutes } from "./src/secure/eventTemplateRoutes.ts";
 import { createMessageTemplateRoutes } from "./src/secure/messageTemplates.ts";
 import { createWhatsAppTemplates } from "./src/secure/whatsappTemplates.ts";
@@ -175,6 +176,8 @@ export function createApp(config, deps = {}) {
   app.use("/api/v1", festival.router);
   app.use("/api/v1", icoa.router);
   app.use("/api/v1", ajo.router);
+  // The Yogshala Jobs: staff follow-ups, failed-message retries and the restricted concern text (Admin → The Yogshala Jobs Requests)
+  app.use("/api/v1", createYogshalaJobsOps(config, auth));
   app.use("/api/v1", katha.router);
   app.use("/api/v1", createCareers(config, auth, intake));
   app.use("/api/v1", createIpLimits(auth));
