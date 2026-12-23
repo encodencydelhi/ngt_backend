@@ -104,6 +104,10 @@ const schema = z.object({
   CLINIC_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("false").transform(value => value === "true"),
   ANN_SEWA_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("true").transform(value => value === "true"),
   ANN_SEWA_STAFF_EMAIL: optional.pipe(z.email().optional()),
+  // Blog (/blog): visitor acknowledgements, editorial alerts and lifecycle emails (src/secure/blogNotifications.ts). Email only;
+  // the staff email falls back to FORM_NOTIFY_EMAIL, and the team template in Admin → Message Templates can name recipients.
+  BLOG_NOTIFICATIONS_ENABLED: z.enum(["true", "false"]).default("true").transform(value => value === "true"),
+  BLOG_STAFF_EMAIL: optional.pipe(z.email().optional()),
   // Swachh & Swasth Bharat Sankalp: visitor acknowledgements and team alerts (src/secure/ssbsNotifications.ts). On by default
   // like ICA; mail still needs SMTP and WhatsApp needs OPUS_API_KEY. Team email falls back to FORM_NOTIFY_EMAIL, and the
   // team template in Admin → Message Templates can name its own recipients.

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { parse } from "./http.ts";
+import { HttpError, parse } from "./http.ts";
 import { ip, limit as rateLimit } from "./rate.ts";
 import { sanitizeRichHtml } from "./richHtml.ts";
 import { database, live } from "./store.ts";
@@ -82,7 +82,9 @@ export function createBlogPublic() {
   const router = Router();
   const blogs = () => database().collection<Record<string, unknown>>("blogs");
 
-  router.get("/blog", async (req, res) => {
+  router.get("/blog", async (req, res, next) => {
+    // Without a query this is the legacy list (home page news, /communication/blog): publicContent.ts keeps its contract
+    if (!Object.keys(req.query).length) { next(); return; }
     await rateLimit(req, "public-content:/blog", ip(req), 120, 15 * 60_000);
     const q = parse(listQuery, req.query);
     const size = q.limit ?? 1000;
@@ -137,15 +139,6 @@ export function createBlogPublic() {
       blogs().countDocuments(filter),
     ]);
 
-    const hasQuery = Object.keys(req.query).length > 0;
-    if (!hasQuery) {
-      res.json({
-        success: true,
-        data: items.map(formatPublicBlog),
-      });
-      return;
-    }
-
     res.json({
       success: true,
       data: items.map(formatPublicBlog),
@@ -161,11 +154,8 @@ export function createBlogPublic() {
     parse(empty, req.query);
     const slug = parse(slugParam, req.params.slug);
 
-    const updated = await blogs().findOneAndUpdate(
-      { slug, ...live, ...ACTIVE_STATUS },
-      { $inc: { views: 1 } as never },
-      { returnDocument: "after", projection: PUBLIC_PROJECTION },
-    );
+    // A read never writes: the website counts a view with POST /blog/slug/:slug/view after the page loads
+    const updated = await blogs().findOne({ slug, ...live, ...ACTIVE_STATUS }, { projection: PUBLIC_PROJECTION });
 
     if (!updated) {
       res.status(404).json({ success: false, message: "Article not found" });
@@ -200,6 +190,25 @@ export function createBlogPublic() {
       data: formatPublicBlog(updated),
       related: related.map(formatPublicBlog),
     });
+  });
+
+  // "Most read" uses actual views only (handoff): one counted view per visitor and article per hour, published articles only
+  router.post("/blog/slug/:slug/view", async (req, res) => {
+    parse(empty, req.query);
+    parse(z.union([empty, z.undefined()]), req.body);
+    const slug = parse(slugParam, req.params.slug);
+    await rateLimit(req, "public-content:/blog/view", ip(req), 120, 15 * 60_000);
+    try { await rateLimit(req, "public-content:/blog/view:" + slug, ip(req), 1, 60 * 60_000); }
+    catch (error) {
+      // Already counted for this visitor within the hour: nothing to do, and nothing to retry
+      if (!(error instanceof HttpError && error.status === 429)) throw error;
+      res.removeHeader("Retry-After");
+      res.sendStatus(204);
+      return;
+    }
+    await database().collection<{ slug: string; views?: number; status?: string; deletedAt?: Date | null }>("blogs")
+      .updateOne({ slug, ...live, ...ACTIVE_STATUS }, { $inc: { views: 1 } });
+    res.sendStatus(204);
   });
 
   return router;

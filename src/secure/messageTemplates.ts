@@ -70,6 +70,7 @@ const REGISTRATION_SERVICES: { path: string; label: string }[] = [
   { path: "/activities/missions/the-yogshala-clinic", label: "The Yogshala Clinic" },
   { path: "/activities/missions/bachchon-ki-rangshala", label: "Bachchon Ki Rangshala" },
   { path: "/activities/missions/arogya-mantra", label: "Arogya Mantra" },
+  { path: "/blog", label: "Blog" },
 ];
 
 const visitorFields = (subject: string, heading: string, intro: string, outro: string): TemplateField[] => [
@@ -963,6 +964,8 @@ type MessageCopyEntry = {
   staffEmailSubject?: string;
   staffEmail?: string;
   staffWhatsApp?: string;
+  /** false: the WhatsApp copy is catalogued for review but no sender uses it (e.g. a form that collects no phone number) */
+  whatsappLive?: boolean;
 };
 
 const MESSAGE_COPY_SOURCES: Array<{ file: string; servicePath: string; serviceLabel: string; prefix: string }> = [
@@ -986,6 +989,9 @@ const MESSAGE_COPY_SOURCES: Array<{ file: string; servicePath: string; serviceLa
   { file: "yogshalaJobsMessageCopy.json", servicePath: "/activities/missions/yogshala-jobs", serviceLabel: "The Yogshala Jobs", prefix: "YJ" },
   { file: "yogshalaClinicMessageCopy.json", servicePath: "/activities/missions/the-yogshala-clinic", serviceLabel: "The Yogshala Clinic", prefix: "YSC" },
   { file: "bkrMessageCopy.json", servicePath: "/activities/missions/bachchon-ki-rangshala", serviceLabel: "Bachchon Ki Rangshala", prefix: "BKR" },
+  // Blog (/blog): blogNotifications.ts reads the saved email templates on every send. Its forms collect no phone number,
+  // so the WhatsApp copy is listed for review only (whatsappLive: false) and is never sent.
+  { file: "blogMessageCopy.json", servicePath: "/blog", serviceLabel: "Blog", prefix: "BLOG" },
 ];
 
 /** Copy files whose worker reads the saved email template on every send, so an admin edit changes the next message */
@@ -1190,7 +1196,7 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
               ? entry.trigger
               : `${src.serviceLabel}: ${entry.trigger}`
             : `Sent via WhatsApp to visitor for ${src.serviceLabel} (${code}).`,
-          live: !clinic,
+          live: !clinic && entry.whatsappLive !== false,
           editsLive: true,
           required: false,
           servicePath: src.servicePath,
@@ -1215,7 +1221,7 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
           name: `${src.serviceLabel} (${code}) — Team WhatsApp`,
           group: "Website",
           trigger: `Sent via WhatsApp to team for ${src.serviceLabel} (${code}).`,
-          live: true,
+          live: entry.whatsappLive !== false,
           editsLive: true,
           required: false,
           servicePath: src.servicePath,
