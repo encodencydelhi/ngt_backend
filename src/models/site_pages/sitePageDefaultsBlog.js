@@ -37,6 +37,7 @@ export const BLOG_PAGE_DEFAULT = {
         fields: [
           { key: "eyebrow", max: 120 },
           { key: "title", required: true, max: 160 },
+          { key: "tagline", max: 200 },
           { key: "description", max: 500 },
           { key: "primaryCtaLabel", max: 80 },
           { key: "secondaryCtaLabel", max: 80 },

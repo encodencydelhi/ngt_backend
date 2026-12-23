@@ -124,6 +124,7 @@ export const SITE_PAGE_DEFAULTS = {
         description:
           "Questions about our work, volunteering, donations or partnerships? We’ll help you reach the right team.",
         backgroundImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796976548/site_pages/defaults/contact_ganga-ghats-hero-3840x1400.png",
+        backgroundImageMobile: "/contact/contact-hero-mobile.webp",
         backgroundImageAlt: "Historic Ganga riverfront ghats",
         primaryCtaLabel: "Write to the Trust",
         primaryCtaTarget: "#write-to-trust",
@@ -363,6 +364,7 @@ export const SITE_PAGE_DEFAULTS = {
             { key: "titleAccent" },
             { key: "description", max: 400 },
             { key: "backgroundImage" },
+            { key: "backgroundImageMobile" },
             { key: "backgroundImageAlt" },
             { key: "primaryCtaLabel" },
             { key: "primaryCtaTarget" },
@@ -1243,6 +1245,7 @@ export const SITE_PAGE_DEFAULTS = {
         description:
           "Welcome visitors at a local programme, help with outreach from home or offer a professional skill. Tell us what you enjoy doing and when you can help.",
         backgroundImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796976685/site_pages/defaults/volunteer_hero-volunteer.webp",
+        backgroundImageMobile: "/volunteer/hero-volunteer-mobile.webp",
         backgroundImageAlt: "Volunteers welcoming visitors at a local programme",
         whereLabel: "WHERE YOU CAN HELP",
         whereValue: "Locally or remotely",
@@ -1606,6 +1609,7 @@ export const SITE_PAGE_DEFAULTS = {
             { key: "titleAccent" },
             { key: "description", max: 400 },
             { key: "backgroundImage" },
+            { key: "backgroundImageMobile" },
             { key: "backgroundImageAlt" },
             { key: "whereLabel" },
             { key: "whereValue" },
@@ -4308,6 +4312,7 @@ export const SITE_PAGE_DEFAULTS = {
         titleAccent: "you believe in.",
         description: "Help put dry rations in a family’s kitchen, bring health check-ups closer to home, support girls’ learning or give someone a dignified final farewell.",
         image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796992261/site_pages/defaults/hero-ann-sewa-clean.png",
+        mobileImage: "/donate/donate-hero-mobile.webp",
         imageAlt: "Ann Sewa dry ration distribution",
         primaryCtaLabel: "Choose a Cause",
         secondaryCtaLabel: "Talk to Our Team",
@@ -4555,6 +4560,7 @@ export const SITE_PAGE_DEFAULTS = {
             { key: "titleAccent" },
             { key: "description", max: 500 },
             { key: "image" },
+            { key: "mobileImage" },
             { key: "imageAlt" },
             { key: "primaryCtaLabel" },
             { key: "secondaryCtaLabel" },
@@ -4719,6 +4725,7 @@ export const SITE_PAGE_DEFAULTS = {
         titleAccent: "Press",
         description: "Explore news reports, interviews and press resources about the people and programmes behind the Trust's work.",
         image: "/media-press/hero-banner.webp",
+        mobileImage: "/media-press/hero-mobile.webp",
         imageAlt: "Journalist interviewing a Namo Gange Trust representative",
         primaryCtaLabel: "Explore Coverage",
         secondaryCtaLabel: "Press & Media Enquiries",
@@ -4797,6 +4804,7 @@ export const SITE_PAGE_DEFAULTS = {
             { key: "titleAccent" },
             { key: "description", max: 500 },
             { key: "image" },
+            { key: "mobileImage" },
             { key: "imageAlt" },
             { key: "primaryCtaLabel" },
             { key: "secondaryCtaLabel" },
@@ -6356,6 +6364,11 @@ export const SITE_PAGE_DEFAULTS = {
   },
 };
 
+for (const page of Object.values(DONATE_MISSION_PAGE_DEFAULTS)) {
+  const slug = page.path.replace(/^\/donate\//, "");
+  page.sections.hero.heroMobileImage ??= `/donate/missions/${slug}-hero-mobile.webp`;
+  page.definition.sections.find(({ key }) => key === "hero").fields.push({ key: "heroMobileImage" });
+}
 
 const chooseMission = SITE_PAGE_DEFAULTS.donate.sections.chooseMission;
 chooseMission.missionCards = DONATE_LANDING_CARDS;

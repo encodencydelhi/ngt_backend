@@ -1,8 +1,9 @@
 {
   "hero": {
     "isActive": true,
-    "eyebrow": "NAMO GANGE TRUST · KNOWLEDGE & STORIES",
-    "title": "Knowledge that inspires change.",
+    "eyebrow": "NAMO GANGE TRUST",
+    "title": "Blog",
+    "tagline": "Knowledge that inspires change.",
     "description": "Discover stories of sewa, wellness, women's empowerment, nature and India's living heritage.",
     "primaryCtaLabel": "Explore Latest Articles",
     "secondaryCtaLabel": "Write for Us",
@@ -11,11 +12,11 @@
   },
   "quickbar": {
     "isActive": true,
-    "item1Label": "Explore Articles",
+    "item1Label": "Explore articles",
     "item1Href": "#latest-articles",
-    "item2Label": "Share Your Knowledge",
+    "item2Label": "Share your knowledge",
     "item2Href": "/blog/contribute",
-    "item3Label": "Subscribe to Updates",
+    "item3Label": "Subscribe to updates",
     "item3Href": "#newsletter"
   },
   "explore": {
