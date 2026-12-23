@@ -550,6 +550,7 @@ export const SITE_PAGE_DEFAULTS = {
         secondaryCtaLabel: "Discuss a Partnership",
         secondaryCtaHref: "#partnership-enquiry",
         backgroundImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796976568/site_pages/defaults/csr-partnerships_hero-workshop.jpg",
+        backgroundImageMobile: "/csr-partnerships/hero-mobile.webp",
         backgroundImageAlt: "CSR partnership workshop",
         items: [
           { label: "CSR Projects", href: "#csr-projects" },
@@ -862,6 +863,7 @@ export const SITE_PAGE_DEFAULTS = {
             { key: "secondaryCtaLabel", max: 40 },
             { key: "secondaryCtaHref", max: 80 },
             { key: "backgroundImage" },
+            { key: "backgroundImageMobile" },
             { key: "backgroundImageAlt" },
           ],
           items: {
