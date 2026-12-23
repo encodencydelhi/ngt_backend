@@ -340,17 +340,21 @@ export function createBlogCommunity(config: Config, auth: ReturnType<typeof crea
 
     // "Contributor email or ID": matched against an approved contributor so staff see whether the author is verified.
     // The answer to the visitor is the same either way, so the form cannot be used to look up contributors.
+    // A registration still under review (or awaiting clarification) gives the acknowledgement its address, but only an
+    // approved one marks the article as verified. Declined registrations are ignored.
     const byEmail = email.safeParse(input.contributorRef);
-    const contributor = await contributorsCol().findOne({
-      ...live, status: "Approved",
+    const registered = await contributorsCol().find({
+      ...live, status: { $in: ["Approved", "Pending", "Clarification Requested"] },
       ...(byEmail.success ? { email: byEmail.data } : { referenceNumber: new RegExp("^" + escapeRegex(input.contributorRef) + "$", "i") }),
-    }, { projection: { _id: 1, fullName: 1, email: 1 } });
+    }, { projection: { _id: 1, fullName: 1, email: 1, status: 1 } }).sort({ createdAt: -1 }).limit(5).toArray();
+    const contributor = registered.find(row => row.status === "Approved") ?? null;
+    const known = contributor ?? registered[0] ?? null;
 
     const now = new Date();
     const row: Doc = {
       _id, referenceNumber: readableReference("BLOG-ART", _id.toHexString(), now),
       contributorRef: input.contributorRef, contributorId: contributor?._id ?? null, contributorVerified: Boolean(contributor),
-      contactName: contributor?.fullName ?? "", contactEmail: contributor?.email ?? (byEmail.success ? byEmail.data : ""),
+      contactName: known?.fullName ?? "", contactEmail: known?.email ?? (byEmail.success ? byEmail.data : ""),
       title: input.title, category: input.category, language: input.language, summary: input.summary,
       draftText: input.draftText, draftFile, sourcesAndRights: input.sourcesAndRights, ...consentFields("article", now),
       status: "Received", editorialNotes: "", convertedBlogId: null,

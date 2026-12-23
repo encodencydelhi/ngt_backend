@@ -168,7 +168,7 @@ test("comments: guard, validation, idempotent retry, published articles only, mo
 });
 
 test("contributor registration and article submission: references, verified contributor, lifecycle emails, conversion and search", async () => {
-  const [a, b, c, d, e] = await tickets(5);
+  const [a, b, c, d, e, f] = await tickets(6);
   assert.equal((await request("/blog/contributors", undefined, "POST", { ...contributor, primaryCategory: "Cooking" }, guarded(a))).status, 400);
   assert.equal((await request("/blog/contributors", undefined, "POST", { ...contributor, portfolioUrl: "javascript:alert(1)" }, guarded(a))).status, 400);
   const registered = await request("/blog/contributors", undefined, "POST", contributor, guarded(a));
@@ -228,7 +228,19 @@ test("contributor registration and article submission: references, verified cont
   assert.ok(conResults.every(row => !row.contact.includes("writer@")));
   const artResults = (await (await search(editorToken, "Fixture river notes")).json()).results as { href: string }[];
   assert.ok(artResults.some(row => row.href === "/blogs?tab=submissions&open=" + art._id));
-  void e;
+
+  // A registration still under review is not verified, but its reference gives the acknowledgement email an address
+  const pendingWriter = await request("/blog/contributors", undefined, "POST", { ...contributor, fullName: "Pending Writer", email: "pending-writer@example.test" }, guarded(e));
+  assert.equal(pendingWriter.status, 201, await pendingWriter.clone().text());
+  const pendingRef = (await pendingWriter.json()).data.referenceNumber as string;
+  const byReference = await request("/blog/submissions", undefined, "POST", { ...article, contributorRef: pendingRef.toLowerCase(), title: "Fixture pending notes", draftText: "Draft text." }, guarded(f));
+  assert.equal(byReference.status, 201, await byReference.clone().text());
+  const pendingArt = await database().collection("blog_submissions").findOne({ _id: new ObjectId((await byReference.json()).data._id) });
+  assert.equal(pendingArt?.contributorVerified, false);
+  assert.equal(pendingArt?.contributorId, null);
+  assert.equal(pendingArt?.contactEmail, "pending-writer@example.test");
+  assert.equal(pendingArt?.contactName, "Pending Writer");
+  assert.ok(await outbox().findOne({ recordId: pendingArt?._id, code: "article", channel: "visitorEmail" }));
 });
 
 test("newsletter: double opt-in, same answer for every address, confirm, unsubscribe", async () => {
