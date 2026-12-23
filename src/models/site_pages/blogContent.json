@@ -15,7 +15,7 @@
     "item1Label": "Explore articles",
     "item1Href": "#latest-articles",
     "item2Label": "Share your knowledge",
-    "item2Href": "/blog/contribute",
+    "item2Href": "#write-for-us",
     "item3Label": "Subscribe to updates",
     "item3Href": "#newsletter"
   },
@@ -156,7 +156,7 @@
     "contributorsTitle": "Share a meaningful perspective.",
     "contributorsDescription": "We welcome educators, researchers, volunteers, artists and practitioners with original, respectful writing.",
     "contributorsCtaLabel": "Become a Contributor",
-    "contributorsCtaHref": "/blog/contribute",
+    "contributorsCtaHref": "#write-for-us",
     "contributorsImage": "/blog/share_a_meaningful_perspective.webp",
     "contributorsImageAlt": "Contributor writing and research"
   },
