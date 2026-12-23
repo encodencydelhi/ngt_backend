@@ -1,5 +1,6 @@
 import { icoaInbox, icoaTopic } from "./icoaIntake.ts";
 import { ajoInbox, ajoTopic } from "./ajoIntake.ts";
+import { yjInbox, yjTopic } from "./yogshalaJobsIntake.ts";
 import { yogshalaClinicInbox, yogshalaClinicTopic } from "./yogshalaClinicIntake.ts";
 import { Router } from "express";
 import { ObjectId, type Filter } from "mongodb";
@@ -58,10 +59,10 @@ const FORMS: Record<string, [Permission, string, string]> = {
 // Each form names its organisation field differently. Every key is an explicit, non-secret business field.
 const ORG_KEYS = ["data.organisationName", "data.organisation", "data.organizationName", "data.institutionName", "data.companyName", "data.organisation_brand",
   "data.organisation_institution", "data.company_institution", "data.institution_company", "data.institution_group", "data.startup_organisation",
-  "data.enterprise_name", "data.organisation_media", "data.institution_practice", "data.org"];
+  "data.enterprise_name", "data.organisation_media", "data.institution_practice", "data.org", "data.organisation_name", "data.organisation_employer_id"];
 const organisationOf = (data: Record<string, unknown>) => ORG_KEYS.map(key => str(data[key.slice(5)])).find(Boolean) ?? "";
 const CONTACT_TOPICS = new Map<string, string>([[festivalTopic, "/film-festival-submissions"], [ihweTopic, ihweInbox], [boeTopic, boeInbox],
-  [ihexTopic, ihexInbox], [phweTopic, phweInbox], [mbmaTopic, mbmaInbox], [ngtFarmsTopic, ngtFarmsInbox], [icaTopic, icaInbox], [icoaTopic, icoaInbox], [ajoTopic, ajoInbox],
+  [ihexTopic, ihexInbox], [phweTopic, phweInbox], [mbmaTopic, mbmaInbox], [ngtFarmsTopic, ngtFarmsInbox], [icaTopic, icaInbox], [icoaTopic, icoaInbox], [ajoTopic, ajoInbox], [yjTopic, yjInbox],
   [ssbsTopic, ssbsInbox], [aviralGangaTopic, aviralGangaInbox], [bdweTopic, bdweInbox], [annSewaTopic, annSewaInbox],
   [yogshalaClinicTopic, yogshalaClinicInbox], [clinicTopic, clinicInbox]]);
 
@@ -123,8 +124,8 @@ function formsSource(permissions: Permission[]): Source | null {
         "data.session_title", "data.abstract_title", "data.speaker_name", "data.participant_name", "data.author_presenter", "data.coordinator_name", "data.founder_contact_name",
         "data.subject", "data.existing_reference", "data.past_reference", "data.pinCode", "data.message", "data.brief", "data.details", "data.note", "data.schoolName", "data.department",
         "data.discipline", "data.category", "data.type", "data.country", "data.member_id", "data.membershipId", "data.receiptNumber",
-        "data.designation", "data.profession", "data.role", "data.interest", "data.commitment", "data.address", "data.locality", "data.items", "notes", "ayush.providerReference", "tgmy.videoReference"],
-      email: ["email", "data.email", "data.email_address", "data.workEmail"], phone: ["mobile", "data.mobile", "data.mobile_number", "data.phone", "data.contactNumber", "data.whatsappNumber"],
+        "data.designation", "data.profession", "data.role", "data.job_title", "data.contact_person", "data.professional_category", "data.institution_course", "data.preferred_country", "data.city_state_country", "data.city_state", "data.current_country_city", "data.interest", "data.commitment", "data.address", "data.locality", "data.items", "notes", "ayush.providerReference", "tgmy.videoReference"],
+      email: ["email", "data.email", "data.email_address", "data.workEmail", "data.work_email", "data.contact_email"], phone: ["mobile", "data.mobile", "data.mobile_number", "data.phone", "data.contactNumber", "data.whatsappNumber"],
     }, { kind: 1, name: 1, reference: 1, email: 1, mobile: 1, status: 1, createdAt: 1, "data.enquiryType": 1, ...Object.fromEntries(ORG_KEYS.map(key => [key, 1] as const)),
       "data.city": 1, "data.formId": 1, "data.requestType": 1, "data.topic": 1, "data.service": 1, "data.supportType": 1 }, count, { ...live, kind: { $in: kinds } }, offset);
     return rows.map(row => {

@@ -66,6 +66,8 @@ import { dispatchAviralGangaNotifications, initialAgDelivery, type AgDelivery } 
 import { bdweConsent, bdweConsentVersion, bdweDisplayName, bdweFileAllowed, bdweInbox, bdweMultipart, bdweReference, bdweTopic, bdweWhatsAppConsent, parseBdweSubmission } from "./bdweIntake.ts";
 import { initialBdweDelivery, type BdweDelivery } from "./bdweNotifications.ts";
 import { savePrivateFiles, type PrivateContentType } from "./uploads.ts";
+import { parseYjSubmission, yjClaim, yjConsent, yjConsentVersion, yjFileAllowed, yjFileField, yjFindClaim, yjMultipart, yjPath, yjReference, yjTopic, yjWhatsAppConsent } from "./yogshalaJobsIntake.ts";
+import { notifyYj, yjRecordDelivery } from "./yogshalaJobsNotifications.ts";
 import { isKathaKind, kathaAfterSubmit } from "./katha/ops.ts";
 
 export const kindSchema = z.enum(["contact", "csr", "support", "volunteer", "member", "campus", "career", "ayush", "ayushProvider", "tgmy", "tgmyEnquiry", "tgmyUpdate", "kathaUpdate", "kathaHosting", "kathaSewa"]);
@@ -276,6 +278,8 @@ type FormRow = {
   ngtfDelivery?: NgtFarmsDelivery;
   icoaRequest?: string; icoaPayload?: string;
   ajoRequest?: string; ajoPayload?: string; ajoFeeVendor?: ObjectId;
+  /** The Yogshala Jobs: the request fingerprint (the idempotency claim is in ngt_yj_requests) and a concern report's encrypted text */
+  yjPayload?: string; protectedConcern?: string;
   yogshalaRequest?: string; yogshalaPayload?: string;
   icaRequest?: string; icaPayload?: string;
   icaDelivery?: IcaDelivery;
@@ -388,12 +392,12 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     return {
       id: row._id, reference: row.reference, name: row.name, email: row.email, mobile: row.mobile,
       status: row.status, notes: row.notes, version: row.version, createdAt: row.createdAt, deletedAt: row.deletedAt,
-      ...((row.data?.enquiryType === icaTopic || row.data?.enquiryType === icoaTopic || row.data?.enquiryType === ajoTopic || row.data?.enquiryType === ssbsTopic || row.data?.enquiryType === annSewaTopic || row.data?.enquiryType === yogshalaClinicTopic || row.data?.enquiryType === clinicTopic) && { requestType: row.data.requestType }),
+      ...((row.data?.enquiryType === icaTopic || row.data?.enquiryType === icoaTopic || row.data?.enquiryType === ajoTopic || row.data?.enquiryType === yjTopic || row.data?.enquiryType === ssbsTopic || row.data?.enquiryType === annSewaTopic || row.data?.enquiryType === yogshalaClinicTopic || row.data?.enquiryType === clinicTopic) && { requestType: row.data.requestType }),
       ...(detail && { data: (row.boeDelivery || row.ihexDelivery || row.phweDelivery || row.mbmaDelivery || row.ngtfDelivery || row.ssbsDelivery || row.agDelivery || row.bdweDelivery)
         ? { ...row.data, ...Object.fromEntries(Object.entries(row.boeDelivery ?? row.ihexDelivery ?? row.phweDelivery ?? row.mbmaDelivery ?? row.ngtfDelivery ?? row.ssbsDelivery ?? row.agDelivery ?? row.bdweDelivery ?? {})
           .map(([channel, delivery]) => [channel + "Delivery", delivery.state])) }
         : row.data?.enquiryType === clinicTopic ? { ...row.data, visitorEmailDelivery: row.clinicEmail?.state,
-          clinicFollowUpEmailDelivery: row.clinicFollowUpEmail?.state } : row.data, files: row.fileIds ?? [], ...(row.encryptedScreenerPassword && { hasScreenerPassword: true }), ...(row.protectedPan && { hasPan: true }) }) };
+          clinicFollowUpEmailDelivery: row.clinicFollowUpEmail?.state } : row.data, files: row.fileIds ?? [], ...(row.encryptedScreenerPassword && { hasScreenerPassword: true }), ...(row.protectedPan && { hasPan: true }), ...(row.protectedConcern && { hasProtectedConcern: true }) }) };
   }
 
   function origin(req: Request) {
@@ -1329,6 +1333,84 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     respond(row, true);
   });
 
+  // The Yogshala Jobs (/activities/missions/yogshala-jobs): the eight handoff forms (src/secure/yogshalaJobsIntake.ts).
+  // Multipart, because the job seeker and international forms take one optional CV; the bot checks run from headers
+  // before any file is read. Validated and saved first; only then is the reference YJ-FLOW-YYYY-NNNNNN returned and
+  // the messages sent. A retry with the same idempotency key returns the original reference (claim in
+  // ngt_yj_requests), so a double click or a lost response never creates a second case or a second set of messages.
+  router.post("/yogshala-jobs/submissions", async (req, res, next) => {
+    parse(empty, req.query);
+    if (!req.is("multipart/form-data")) throw new HttpError(415, "Send the form as multipart/form-data");
+    if (!timed(req, "contact", req.get("X-Form-Ticket") ?? "", req.get("X-Form-Honeypot"))) { res.sendStatus(204); return; }
+    await captcha(req, "contact", req.get("X-Turnstile-Token"));
+    next();
+  }, yjMultipart, async (req, res) => {
+    const { fields } = parse(z.strictObject({ fields: z.string().max(64 * 1024) }), req.body);
+    let decoded: unknown;
+    try { decoded = JSON.parse(fields); } catch { throw new HttpError(400, "Invalid form fields"); }
+    const uploaded = Object.values((req.files ?? {}) as Record<string, Express.Multer.File[]>).flat()[0];
+    const parsed = parseYjSubmission(decoded, uploaded && { field: uploaded.fieldname, name: bdweDisplayName(uploaded.originalname) });
+    if (!parsed.ok) { res.status(400).json({ success: false, message: "Please check your details.", fieldErrors: parsed.fieldErrors }); return; }
+    if (uploaded && !yjFileAllowed(uploaded.originalname)) {
+      res.status(400).json({ success: false, message: "Choose a PDF or DOCX file.", fieldErrors: [yjFileField] });
+      return;
+    }
+    const { form, idempotencyKey, definition, name, email, mobile, whatsappOptIn, data, protectedValues } = parsed.value;
+    const yjRequest = hmac(key, "yj:request:" + idempotencyKey);
+    const yjPayload = hmac(key, JSON.stringify([form, name, email, mobile, data, protectedValues, whatsappOptIn, uploaded ? sha256(uploaded.buffer.toString("base64")) : ""]));
+    const respond = (row: FormRow, created: boolean) => {
+      if (row.deletedAt || row.yjPayload !== yjPayload) throw new HttpError(409, "This submission has already been used. Start a new form.");
+      res.status(created ? 201 : 200).json({ success: true, data: { reference: row.reference, form: row.data.form } });
+    };
+    const prior = await yjFindClaim(yjRequest);
+    if (prior) {
+      if (prior.payload !== yjPayload) throw new HttpError(409, "This submission has already been used. Start a new form.");
+      const saved = await forms().findOne({ _id: prior.formId });
+      if (saved) { respond(saved, false); return; }
+    }
+    await ensureOpen("contact");
+    await limit(req, "yj:ip:hour", ip(req), 15, hour);
+    await limit(req, "yj:ip:day", ip(req), 40, day);
+    let stored: { contentType: PrivateContentType; content: Buffer } | undefined;
+    if (uploaded) {
+      await limit(req, "public-file-upload", ip(req), 10, hour);
+      // Signature, structure (no macros or embedded objects) and, where configured, a virus scan
+      stored = await cleanIhweFile(config, uploaded, false);
+    }
+    const _id = await yjClaim(yjRequest, yjPayload);
+    const raced = await forms().findOne({ _id });
+    if (raced) { respond(raced, false); return; }
+    const fileIds = stored && uploaded ? await savePrivateFiles(config, "contact", [{ field: uploaded.fieldname, ...stored }]) : [];
+    const now = new Date(), reference = await yjReference(form, now);
+    const hasProtected = Object.keys(protectedValues).length > 0;
+    const row: FormRow = {
+      _id, kind: "contact", reference, name, email, ...(mobile && { mobile }), yjPayload,
+      // Concern reports: the description and the employer named are readable only on an audited reveal
+      ...(hasProtected && { protectedConcern: packSecret(JSON.stringify(protectedValues), config.DATA_ENCRYPTION_KEY, "yj-concern:" + _id.toHexString()) }),
+      data: {
+        ...data, form, enquiryType: yjTopic, requestType: definition.title, queue: definition.queue, sourcePage: yjPath,
+        consent: true, consentAt: now.toISOString(), consentVersion: yjConsentVersion, consentWording: yjConsent, whatsappOptIn,
+        ...(whatsappOptIn && { whatsappConsentAt: now.toISOString(), whatsappConsentWording: yjWhatsAppConsent }),
+        ...(hasProtected && { concernDetails: "Restricted · reveal in the record" }),
+        caseStatus: "Received",
+      },
+      ...(fileIds.length && { fileIds }),
+      status: "NEW", notes: "", version: 0, createdAt: now, updatedAt: now, deletedAt: null,
+    };
+    try { await forms().insertOne(row); }
+    catch (error) {
+      if (!duplicate(error)) throw error;
+      // the same request arrived twice at once: answer with the one that was saved
+      const existing = await forms().findOne({ _id });
+      if (existing) { respond(existing, false); return; }
+      throw error;
+    }
+    await audit(req, "YJ_SUBMISSION_CREATED", "contact", _id.toHexString(), undefined, { form, reference });
+    // Messages go after the record is committed; each channel's outcome is written back for staff
+    void notifyYj(config, row, { stage: "received" }).then(delivery => yjRecordDelivery(_id, delivery));
+    respond(row, true);
+  });
+
   const otpMobile = z.string().max(32).transform(v => {
     const clean = normalize(v).replace(/[\s-]/g, "");
     if (/^\+91[6-9]\d{9}$/.test(clean)) return clean;
@@ -1812,7 +1894,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   });
 
   const topicFor = (kind: Kind) => kind === "contact"
-    ? z.enum([...contactTopics, ...awardsContactTopics, ...bkrContactTopics, ...arogyaMantraTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, ngtFarmsTopic, aviralGangaTopic, bdweTopic, icaTopic, icoaTopic, ajoTopic, ssbsTopic, annSewaTopic, yogshalaClinicTopic, clinicTopic]).optional()
+    ? z.enum([...contactTopics, ...awardsContactTopics, ...bkrContactTopics, ...arogyaMantraTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, ngtFarmsTopic, aviralGangaTopic, bdweTopic, icaTopic, icoaTopic, ajoTopic, yjTopic, ssbsTopic, annSewaTopic, yogshalaClinicTopic, clinicTopic]).optional()
     : z.never().optional();
 
   for (const kind of csrfActions) {
@@ -1821,14 +1903,14 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       const query = parse(z.strictObject({ ...pagination, archived: z.enum(["true", "false"]).default("false"),
         status: z.enum(["NEW", "IN_PROGRESS", "CLOSED"]).optional(), topic: topicFor(kind) }), req.query);
       const filter = { kind, deletedAt: query.archived === "true" ? { $type: "date" as const } : null, ...(query.status && { status: query.status }),
-        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic, boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, icoaTopic, ajoTopic, ssbsTopic, annSewaTopic, yogshalaClinicTopic, clinicTopic] } }) };
+        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic, boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, icoaTopic, ajoTopic, yjTopic, ssbsTopic, annSewaTopic, yogshalaClinicTopic, clinicTopic] } }) };
       const [total, items] = await Promise.all([forms().countDocuments(filter),
       forms().find(filter).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray()]);
       res.json({ total, items: items.map(item => show(item)) });
     });
     router.get(prefix + "/export", ...auth.requirePermission((kind + ".export") as Permission, "exportData"), async (req, res) => {
       const query = parse(z.strictObject({ ...pagination, topic: topicFor(kind) }), req.query);
-      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, icoaTopic, ajoTopic, ssbsTopic, annSewaTopic, yogshalaClinicTopic, clinicTopic] } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
+      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, icoaTopic, ajoTopic, yjTopic, ssbsTopic, annSewaTopic, yogshalaClinicTopic, clinicTopic] } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
       await audit(req, "FORM_EXPORTED", kind, undefined, undefined, { count: items.length });
       res.attachment(kind + ".csv").type("text/csv").send(["Reference,Name,Email,Phone,Status",
         ...items.map(item => [item.reference, item.name, item.email, item.mobile, item.status].map(csvCell).join(","))].join("\r\n"));

@@ -85,6 +85,7 @@ const services: Record<string, string> = {
   phwe: "/event/punjab-health-wellness-expo",
   icoa: "/activities/missions/icoa",
   ajo: "/activities/missions/acharyaji-online",
+  yj: "/activities/missions/yogshala-jobs",
   vcl: "/activities/missions/vaidhyashala-clinic",
 };
 const aliases: Record<string, string> = { ag: "aviral-ganga", ntf: "ngt-farms", as: "ann-sewa", ayushProvider: "ayush" };

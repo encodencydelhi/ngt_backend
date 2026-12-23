@@ -1,0 +1,654 @@
+{
+  "candidate": {
+    "key": "candidate",
+    "code": "CAN",
+    "title": "Job Seeker Registration",
+    "description": "Create a professional profile to express interest in wellness career opportunities.",
+    "submit": "Submit Registration",
+    "received": "Your profile request will be reviewed before access to suitable opportunities.",
+    "next": "Explore Job Portal",
+    "nextTarget": "portal",
+    "queue": "Candidate support",
+    "action": "Review profile and optional CV; do not promise employment.",
+    "fields": [
+      {
+        "key": "full_name",
+        "label": "Full name",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "mobile_number",
+        "label": "Mobile number",
+        "type": "tel",
+        "required": true
+      },
+      {
+        "key": "email_address",
+        "label": "Email address",
+        "type": "email",
+        "required": true
+      },
+      {
+        "key": "city_state_country",
+        "label": "City / State / Country",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "professional_category",
+        "label": "Professional category",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Yoga & Meditation",
+          "Ayurveda & AYUSH",
+          "Spa & Wellness",
+          "Nutrition & Dietetics",
+          "Naturopathy & Integrative Wellness",
+          "Physiotherapy & Rehabilitation",
+          "Other"
+        ]
+      },
+      {
+        "key": "experience_level",
+        "label": "Experience level",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Fresher",
+          "1–3 years",
+          "3–5 years",
+          "5+ years"
+        ]
+      },
+      {
+        "key": "highest_qualification_certification",
+        "label": "Highest qualification / certification",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "preferred_employment_type",
+        "label": "Preferred employment type",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Full-time",
+          "Part-time",
+          "Freelance",
+          "Internship",
+          "Any"
+        ]
+      },
+      {
+        "key": "cv_resume_pdf_or_docx",
+        "label": "CV / Resume (PDF or DOCX)",
+        "type": "file",
+        "required": false
+      },
+      {
+        "key": "skills_profile_summary",
+        "label": "Skills / profile summary",
+        "type": "textarea",
+        "required": false
+      }
+    ]
+  },
+  "employer": {
+    "key": "employer",
+    "code": "EMP",
+    "title": "Employer Registration",
+    "description": "Tell us about your organisation and recruitment requirements.",
+    "submit": "Submit Employer Registration",
+    "received": "Our team will review your organisation before vacancy publication.",
+    "next": "Return to Employer Section",
+    "nextTarget": "#employers",
+    "queue": "Employer verification",
+    "action": "Verify organisation and contact details before enabling vacancy publication.",
+    "fields": [
+      {
+        "key": "organisation_name",
+        "label": "Organisation name",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "contact_person",
+        "label": "Contact person",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "designation",
+        "label": "Designation",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "mobile_number",
+        "label": "Mobile number",
+        "type": "tel",
+        "required": true
+      },
+      {
+        "key": "work_email",
+        "label": "Work email",
+        "type": "email",
+        "required": true
+      },
+      {
+        "key": "city_state_country",
+        "label": "City / State / Country",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "organisation_type",
+        "label": "Organisation type",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Yoga studio",
+          "Clinic",
+          "Wellness centre",
+          "Hospital",
+          "Resort",
+          "Training institute",
+          "Other"
+        ]
+      },
+      {
+        "key": "website",
+        "label": "Website",
+        "type": "url",
+        "required": false
+      },
+      {
+        "key": "recruitment_requirements",
+        "label": "Recruitment requirements",
+        "type": "textarea",
+        "required": true
+      }
+    ]
+  },
+  "job": {
+    "key": "job",
+    "code": "JOB",
+    "title": "Post a Job",
+    "description": "Submit role details for review. Employer registration is required before publication.",
+    "submit": "Submit Vacancy for Review",
+    "received": "Your listing will be reviewed against employer and role details.",
+    "next": "Return to Employer Section",
+    "nextTarget": "#employers",
+    "queue": "Vacancy moderation",
+    "action": "Verify employer registration/identity and role information; approve before publication.",
+    "fields": [
+      {
+        "key": "organisation_employer_id",
+        "label": "Organisation / employer ID",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "job_title",
+        "label": "Job title",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "professional_category",
+        "label": "Professional category",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Yoga & Meditation",
+          "Ayurveda & AYUSH",
+          "Spa & Wellness",
+          "Nutrition & Dietetics",
+          "Naturopathy & Integrative Wellness",
+          "Physiotherapy & Rehabilitation",
+          "Other"
+        ]
+      },
+      {
+        "key": "employment_type",
+        "label": "Employment type",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Full-time",
+          "Part-time",
+          "Freelance",
+          "Internship"
+        ]
+      },
+      {
+        "key": "work_location_country",
+        "label": "Work location / country",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "vacancies",
+        "label": "Vacancies",
+        "type": "number",
+        "required": true
+      },
+      {
+        "key": "experience_qualification",
+        "label": "Experience / qualification",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "salary_range_terms",
+        "label": "Salary range / terms",
+        "type": "text",
+        "required": false
+      },
+      {
+        "key": "application_deadline",
+        "label": "Application deadline",
+        "type": "date",
+        "required": false
+      },
+      {
+        "key": "contact_email",
+        "label": "Contact email",
+        "type": "email",
+        "required": true
+      },
+      {
+        "key": "responsibilities_eligibility",
+        "label": "Responsibilities & eligibility",
+        "type": "textarea",
+        "required": true
+      }
+    ]
+  },
+  "internship": {
+    "key": "internship",
+    "code": "INT",
+    "title": "Internship Interest",
+    "description": "Share your learning background and interests for relevant internship opportunities.",
+    "submit": "Submit Internship Interest",
+    "received": "Our team will review your interests and available opportunities.",
+    "next": "Explore Career Categories",
+    "nextTarget": "#categories",
+    "queue": "Internships & campus",
+    "action": "Review learning interests and actual available placements.",
+    "fields": [
+      {
+        "key": "full_name",
+        "label": "Full name",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "mobile_number",
+        "label": "Mobile number",
+        "type": "tel",
+        "required": true
+      },
+      {
+        "key": "email_address",
+        "label": "Email address",
+        "type": "email",
+        "required": true
+      },
+      {
+        "key": "city_state",
+        "label": "City / State",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "institution_course",
+        "label": "Institution / course",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "preferred_internship_field",
+        "label": "Preferred internship field",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Yoga & Meditation",
+          "Ayurveda & AYUSH",
+          "Spa & Wellness",
+          "Nutrition & Dietetics",
+          "Naturopathy & Integrative Wellness",
+          "Physiotherapy & Rehabilitation",
+          "Wellness Operations",
+          "Other"
+        ]
+      },
+      {
+        "key": "available_duration",
+        "label": "Available duration",
+        "type": "select",
+        "required": true,
+        "options": [
+          "1 month",
+          "2–3 months",
+          "3–6 months",
+          "Flexible"
+        ]
+      },
+      {
+        "key": "preferred_location",
+        "label": "Preferred location",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "learning_objectives",
+        "label": "Learning objectives",
+        "type": "textarea",
+        "required": false
+      }
+    ]
+  },
+  "global": {
+    "key": "global",
+    "code": "INTL",
+    "title": "International Job Interest",
+    "description": "Tell us your professional background and preferred country. Openings and eligibility depend on employers and local rules.",
+    "submit": "Submit International Interest",
+    "received": "Our team will review opportunities and eligibility requirements.",
+    "next": "Explore Career Categories",
+    "nextTarget": "#categories",
+    "queue": "International careers",
+    "action": "Review professional credentials, country rules, work authorisation and actual openings.",
+    "fields": [
+      {
+        "key": "full_name",
+        "label": "Full name",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "mobile_number",
+        "label": "Mobile number",
+        "type": "tel",
+        "required": true
+      },
+      {
+        "key": "email_address",
+        "label": "Email address",
+        "type": "email",
+        "required": true
+      },
+      {
+        "key": "current_country_city",
+        "label": "Current country / city",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "preferred_country",
+        "label": "Preferred country",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "profession_specialisation",
+        "label": "Profession / specialisation",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "experience",
+        "label": "Experience",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Fresher",
+          "1–3 years",
+          "3–5 years",
+          "5+ years"
+        ]
+      },
+      {
+        "key": "certifications_registration",
+        "label": "Certifications / registration",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "work_authorisation_status",
+        "label": "Work-authorisation status",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Not obtained",
+          "Existing authorisation",
+          "Needs guidance"
+        ]
+      },
+      {
+        "key": "cv_resume_pdf_or_docx",
+        "label": "CV / Resume (PDF or DOCX)",
+        "type": "file",
+        "required": false
+      },
+      {
+        "key": "additional_details",
+        "label": "Additional details",
+        "type": "textarea",
+        "required": false
+      }
+    ]
+  },
+  "partner": {
+    "key": "partner",
+    "code": "PAR",
+    "title": "Institutional Partnership",
+    "description": "Explore placement drives, internships, skill programmes and responsible workforce partnerships.",
+    "submit": "Submit Partnership Interest",
+    "received": "The partnership team will review your proposal and contact you.",
+    "next": "Return to Partnerships",
+    "nextTarget": "#partnership",
+    "queue": "Partnerships",
+    "action": "Review proposal and assign partnership contact.",
+    "fields": [
+      {
+        "key": "organisation_name",
+        "label": "Organisation name",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "contact_person",
+        "label": "Contact person",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "designation",
+        "label": "Designation",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "mobile_number",
+        "label": "Mobile number",
+        "type": "tel",
+        "required": true
+      },
+      {
+        "key": "work_email",
+        "label": "Work email",
+        "type": "email",
+        "required": true
+      },
+      {
+        "key": "city_state_country",
+        "label": "City / State / Country",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "institution_type",
+        "label": "Institution type",
+        "type": "select",
+        "required": true,
+        "options": [
+          "University",
+          "Yoga institute",
+          "AYUSH college",
+          "Wellness chain",
+          "CSR partner",
+          "Other"
+        ]
+      },
+      {
+        "key": "partnership_interest",
+        "label": "Partnership interest",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Placement drive",
+          "Internships",
+          "Career sessions",
+          "Skill programme",
+          "Other"
+        ]
+      },
+      {
+        "key": "proposed_collaboration",
+        "label": "Proposed collaboration",
+        "type": "textarea",
+        "required": true
+      }
+    ]
+  },
+  "concern": {
+    "key": "concern",
+    "code": "RPT",
+    "title": "Report a Recruitment Concern",
+    "description": "Report a suspicious offer, misleading vacancy or inappropriate recruitment request. Do not upload sensitive credentials.",
+    "submit": "Submit Concern",
+    "received": "The team will review the report confidentially and follow up if needed.",
+    "next": "Return to Safe Recruitment",
+    "nextTarget": "#safety",
+    "queue": "Designated complaints team",
+    "action": "Restricted-access review; follow up privately if necessary; avoid sensitive data in notifications.",
+    "fields": [
+      {
+        "key": "full_name",
+        "label": "Full name",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "email_address",
+        "label": "Email address",
+        "type": "email",
+        "required": true
+      },
+      {
+        "key": "mobile_number_optional",
+        "label": "Mobile number (optional)",
+        "type": "tel",
+        "required": false
+      },
+      {
+        "key": "job_id_employer_name",
+        "label": "Job ID / employer name",
+        "type": "text",
+        "required": false
+      },
+      {
+        "key": "concern_type",
+        "label": "Concern type",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Suspicious payment request",
+          "Misleading listing",
+          "Impersonation",
+          "Privacy concern",
+          "Other"
+        ]
+      },
+      {
+        "key": "date_of_incident",
+        "label": "Date of incident",
+        "type": "date",
+        "required": false
+      },
+      {
+        "key": "describe_your_concern",
+        "label": "Describe your concern",
+        "type": "textarea",
+        "required": true
+      }
+    ]
+  },
+  "enquiry": {
+    "key": "enquiry",
+    "code": "ENQ",
+    "title": "General Enquiry",
+    "description": "For questions about career opportunities, employers or the Yogshala Jobs initiative.",
+    "submit": "Submit Enquiry",
+    "received": "The support team will review your enquiry and respond through your provided contact details.",
+    "next": "Return to Yogshala Jobs",
+    "nextTarget": "#hero",
+    "queue": "General support",
+    "action": "Assign to the appropriate support team.",
+    "fields": [
+      {
+        "key": "full_name",
+        "label": "Full name",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "mobile_number",
+        "label": "Mobile number",
+        "type": "tel",
+        "required": true
+      },
+      {
+        "key": "email_address",
+        "label": "Email address",
+        "type": "email",
+        "required": true
+      },
+      {
+        "key": "city_state",
+        "label": "City / State",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "enquiry_type",
+        "label": "Enquiry type",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Job seeker",
+          "Employer",
+          "Institution",
+          "Portal support",
+          "Other"
+        ]
+      },
+      {
+        "key": "subject",
+        "label": "Subject",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "your_message",
+        "label": "Your message",
+        "type": "textarea",
+        "required": true
+      }
+    ]
+  }
+}
