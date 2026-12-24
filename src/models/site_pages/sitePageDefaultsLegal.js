@@ -1,3 +1,4 @@
+import donationSections from "./donationFundUtilisationPolicyContent.json" with { type: "json" };
 import privacyContent from "./privacyPolicyContent.json" with { type: "json" };
 
 export const TERMS_PAGE_KEY = "terms";
@@ -201,6 +202,42 @@ export const REFUND_POLICY_PAGE_DEFAULT = {
       legalSectionDef("2. Refund Policy Sections"),
       enquiriesSectionDef(),
       sidebarSectionDef(),
+    ],
+  },
+};
+
+export const DONATION_POLICY_KEY = "donationFundUtilisationPolicy";
+const donationPath = "/donation-fund-utilisation-policy";
+const donationTitle = donationSections.hero.title;
+const donationFields = (section) => Object.keys(section).map((key) => ({
+  key, required: true, max: 1000,
+}));
+
+export const DONATION_POLICY_DEFAULT = {
+  title: donationTitle,
+  path: donationPath,
+  sections: donationSections,
+  seo: { metaTitle: donationTitle + " | Namo Gange Trust", metaDescription: donationSections.hero.subtitle },
+  definition: {
+    key: DONATION_POLICY_KEY,
+    title: donationTitle,
+    path: donationPath,
+    sections: [
+      { key: "hero", name: "1. Page header", fields: donationFields(donationSections.hero), items: null },
+      { key: "meta", name: "2. Dates and introduction", fields: donationFields(donationSections.meta), items: null },
+      {
+        key: "sections", name: "3. Policy sections", fields: [],
+        items: {
+          label: "Section", addLabel: "Add section", canAdd: true, min: 1, max: 20,
+          fields: [
+            { key: "id", max: 120 },
+            { key: "number", max: 10 },
+            { key: "title", required: true, max: 180 },
+            { key: "text", required: true, max: 4000 },
+          ],
+        },
+      },
+      { key: "enquiry", name: "4. Donation enquiries", fields: donationFields(donationSections.enquiry), items: null },
     ],
   },
 };

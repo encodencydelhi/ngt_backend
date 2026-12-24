@@ -118,7 +118,7 @@ test("policy pages are listed in Pages & CMS and public defaults are read-only",
 });
 
 test("the shared CMS serves all policy routes and isolates edits by key", async () => {
-  const keys = ["privacyPolicy", "terms", "refundPolicy", ...pages.map(({ key }) => key)];
+  const keys = ["privacyPolicy", "terms", "refundPolicy", "donationFundUtilisationPolicy", ...pages.map(({ key }) => key)];
   const read = async (key: string) => {
     const response = await request("/site-pages/" + key, editorToken);
     assert.equal(response.status, 200);
@@ -129,6 +129,11 @@ test("the shared CMS serves all policy routes and isolates edits by key", async 
   for (const menu of [privacy.sections.ourPolicies, terms.sections.sidebar, refund.sections.sidebar]) {
     assert.deepEqual(menu.items.map((item: { href: string }) => item.href).filter(Boolean).sort(), paths);
   }
+  const donationKey = "donationFundUtilisationPolicy";
+  const donation = await read(donationKey);
+  const updated = { ...donation.sections.hero, title: "Donation test title" };
+  assert.equal((await request("/site-pages/" + donationKey + "/section/hero", editorToken, "PUT", updated)).status, 200);
+  assert.equal((await read(donationKey)).sections.hero.title, updated.title);
   const endpoint = "/site-pages/privacyPolicy/section/hero";
   const hero = { ...privacy.sections.hero, title: "Privacy test title" };
   assert.equal((await request(endpoint, viewerToken, "PUT", hero)).status, 403);
