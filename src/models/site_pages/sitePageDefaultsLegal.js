@@ -1,3 +1,5 @@
+import privacyContent from "./privacyPolicyContent.json" with { type: "json" };
+
 export const TERMS_PAGE_KEY = "terms";
 export const REFUND_POLICY_PAGE_KEY = "refundPolicy";
 
@@ -53,12 +55,7 @@ const defaultSidebar = () => ({
   isActive: true,
   policiesNavTitle: "Our policies",
   tocNavTitle: "On this page",
-  items: [
-    { label: "Privacy Policy", href: "/privacy-policy" },
-    { label: "Terms & Conditions", href: "/terms" },
-    { label: "Refund & Cancellation Policy", href: "/refund-policy" },
-    { label: "Cookie Policy", href: "/cookie-policy" },
-  ],
+  items: privacyContent.ourPolicies.items.filter(({ href }) => href).map((item) => ({ ...item })),
 });
 
 const enquiriesSectionDef = () => ({
