@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js",
+    "dev": "node --watch-path=src --watch-path=server.js server.js",
     "typecheck": "tsc --noEmit",
     "test": "node --test --test-concurrency=4 tests/*.test.ts",
     "bootstrap:super-admin": "node scripts/bootstrap-super-admin.ts",
