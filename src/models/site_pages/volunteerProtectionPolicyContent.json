@@ -1,0 +1,48 @@
+{
+  "hero": {
+    "title": "Volunteer & Beneficiary Protection Policy",
+    "subtitle": "Our commitments to dignity, safety and responsible participation in Trust programmes."
+  },
+  "document": {
+    "effectiveDate": "Pending approval",
+    "updated": "24 Dec 2026",
+    "intro": "The Trust seeks to create safe, respectful and dignified experiences for beneficiaries, volunteers, staff and community partners. Participation and assistance are subject to the programme’s requirements and available resources."
+  },
+  "policy": {
+    "items": [
+      {
+        "heading": "Equal dignity and eligibility",
+        "text": "We assess assistance requests using relevant programme criteria and available resources. We do not tolerate harassment, exploitation or unlawful discrimination. Access to charitable assistance must not be conditioned on publicity, political or religious participation, or an unauthorised payment."
+      },
+      {
+        "heading": "Volunteer conduct",
+        "text": "Volunteers must provide accurate registration details, complete required orientation and checks, follow authorised instructions, protect confidential information and perform only tasks within their competence. They must not claim to represent the Trust without permission, solicit unauthorised payments, handle sensitive case records without access approval or photograph beneficiaries without appropriate consent."
+      },
+      {
+        "heading": "Safety and reporting",
+        "text": "Activities involving waste handling, river care, food distribution, health services or final rites require relevant supervision, protective equipment and safety procedures. Volunteers must stop unsafe work and report incidents. Clinical decisions remain with suitably qualified professionals; volunteers do not provide independent diagnosis or treatment."
+      },
+      {
+        "heading": "Free assistance and programme limits",
+        "text": "Ann Sewa, Moksha Sewa and other assistance advertised as free are provided only under applicable eligibility, geographical coverage and operational capacity. Requests concerning unclaimed deceased persons are coordinated only with the relevant lawful authorities and necessary documented authorisation. Families and beneficiaries should not be asked for unofficial payments."
+      },
+      {
+        "heading": "Health and wellness",
+        "text": "Website health information is for general awareness. Clinic appointments, screening and referrals are subject to professional assessment, applicable clinical consent and service availability. The website and ordinary assistance forms are not emergency medical services. In an emergency, contact appropriate local emergency services without waiting for a website response."
+      },
+      {
+        "heading": "Respect and confidentiality",
+        "text": "Information about people in vulnerable circumstances must be used only for agreed service purposes. Volunteers and beneficiaries can report misconduct without fear of retaliation. The Trust may suspend unsafe participation pending review and take appropriate corrective action. Contact info@namogange.org or the relevant programme coordinator."
+      }
+    ]
+  },
+  "enquiry": {
+    "heading": "Programme enquiries",
+    "organisation": "Namo Gange Trust®",
+    "address": "Plot No. 12/52, Site II Industrial Area, Mohan Nagar, Ghaziabad 201007, Uttar Pradesh, India",
+    "email": "info@namogange.org",
+    "phone": "+91 9654900525",
+    "buttonLabel": "Contact the Trust",
+    "emailSubject": "Programme enquiry"
+  }
+}

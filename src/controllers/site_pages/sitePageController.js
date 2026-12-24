@@ -12,14 +12,14 @@ import { AROGYA_SANGOSHTHI_PAGE_KEY } from "../../models/site_pages/sitePageDefa
 import { THE_YOGSHALA_EXPO_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsTheYogshalaExpo.js";
 import { INDIAN_FOLK_TRIBAL_ART_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsIndianFolkTribalArt.js";
 import { ICOA_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsIcoa.js";
-import { CHILD_SAFEGUARDING_POLICY_PAGE_KEY, COOKIE_POLICY_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsPolicies.js";
+import { CHILD_SAFEGUARDING_POLICY_PAGE_KEY, COOKIE_POLICY_PAGE_KEY, GRIEVANCE_REDRESSAL_POLICY_PAGE_KEY, VOLUNTEER_BENEFICIARY_PROTECTION_POLICY_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsPolicies.js";
 import { normalize } from "../../secure/validation.ts";
 import { HttpError, parse } from "../../secure/http.ts";
 import { audit } from "../../secure/store.ts";
 import { sanitizeRichHtml } from "../../secure/richHtml.ts";
 
 // Pages whose hidden sections are sent to the public site as { isActive: false } only
-const HIDDEN_SECTION_PAGE_KEYS = new Set([INDIAN_FOLK_TRIBAL_ART_PAGE_KEY, ICOA_PAGE_KEY, COOKIE_POLICY_PAGE_KEY, CHILD_SAFEGUARDING_POLICY_PAGE_KEY]);
+const HIDDEN_SECTION_PAGE_KEYS = new Set([INDIAN_FOLK_TRIBAL_ART_PAGE_KEY, ICOA_PAGE_KEY, COOKIE_POLICY_PAGE_KEY, CHILD_SAFEGUARDING_POLICY_PAGE_KEY, VOLUNTEER_BENEFICIARY_PROTECTION_POLICY_PAGE_KEY, GRIEVANCE_REDRESSAL_POLICY_PAGE_KEY]);
 
 const sitePageKeyPattern = /^[a-z][a-zA-Z0-9]{0,30}$/;
 const sectionKeyPattern = /^[a-zA-Z][a-zA-Z0-9_]{0,40}$/;
