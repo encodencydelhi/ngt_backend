@@ -3,7 +3,7 @@ import sections from "./donationFundUtilisationPolicyContent.json" with { type: 
 export const DONATION_FUND_UTILISATION_POLICY_PAGE_KEY = "donationFundUtilisationPolicy";
 const path = "/donation-fund-utilisation-policy";
 const description =
-  "How voluntary contributions support our charitable work and how funds are managed at Namo Gange Trust.";
+  "Read how Namo Gange Trust accepts donations, manages charitable funds and handles receipts, tax benefits, foreign contributions and refunds.";
 
 const sectionNames = {
   hero: "01. Page Banner",

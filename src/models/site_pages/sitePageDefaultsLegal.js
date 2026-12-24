@@ -1,3 +1,4 @@
+import { DONATION_FUND_UTILISATION_POLICY_PAGE_DEFAULT } from "./sitePageDefaultsDonationFundUtilisationPolicy.js";
 import donationSections from "./donationFundUtilisationPolicyContent.json" with { type: "json" };
 import privacyContent from "./privacyPolicyContent.json" with { type: "json" };
 
@@ -217,7 +218,7 @@ export const DONATION_POLICY_DEFAULT = {
   title: donationTitle,
   path: donationPath,
   sections: donationSections,
-  seo: { metaTitle: donationTitle + " | Namo Gange Trust", metaDescription: donationSections.hero.subtitle },
+  seo: DONATION_FUND_UTILISATION_POLICY_PAGE_DEFAULT.seo,
   definition: {
     key: DONATION_POLICY_KEY,
     title: donationTitle,

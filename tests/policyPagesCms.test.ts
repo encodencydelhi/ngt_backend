@@ -117,6 +117,23 @@ test("policy pages are listed in Pages & CMS and public defaults are read-only",
   }
 });
 
+test("public policy SEO matches the CMS defaults before any editor saves", async () => {
+  const policies = [
+    ...pages,
+    { key: "donationFundUtilisationPolicy", path: "/donation-fund-utilisation-policy" },
+  ];
+  for (const { key, path } of policies) {
+    const { data: page } = await (await request("/site-pages/" + key)).json();
+    const response = await request("/seo/page/" + encodeURIComponent(path));
+    assert.equal(response.status, 200, path);
+    const { data } = await response.json();
+    assert.equal(data.metaTitle, page.seo.metaTitle, path);
+    assert.equal(data.metaDescription, page.seo.metaDescription, path);
+    assert.ok(data.metaTitle.length >= 30 && data.metaTitle.length <= 65, path);
+    assert.ok(data.metaDescription.length >= 120 && data.metaDescription.length <= 155, path);
+  }
+});
+
 test("the shared CMS serves all policy routes and isolates edits by key", async () => {
   const keys = ["privacyPolicy", "terms", "refundPolicy", "donationFundUtilisationPolicy", ...pages.map(({ key }) => key)];
   const read = async (key: string) => {
