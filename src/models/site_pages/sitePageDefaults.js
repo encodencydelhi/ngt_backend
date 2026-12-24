@@ -5054,6 +5054,17 @@ export const SITE_PAGE_DEFAULTS = {
         imageAlt: "Blog article management",
         buttonHref: "/communication/blog",
       },
+      commonPanelImages: {
+        "isActive": true,
+        "joinConversationImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798089821/namo-gange/blogs/join-conversation.webp",
+        "joinConversationImageAlt": "Join the conversation",
+        "notFindingArticleImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798089865/namo-gange/blogs/not-finding-article.webp",
+        "notFindingArticleImageAlt": "Illustration of searching for articles by the river ghat",
+        "beforeYouApplyImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798089743/namo-gange/blogs/before-you-apply.webp",
+        "beforeYouApplyImageAlt": "Illustration of verified contributor application checklist by the river ghat",
+        "reviewSubmissionImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798089867/namo-gange/blogs/review-submission.webp",
+        "reviewSubmissionImageAlt": "Illustration of reviewing article submission details by the river ghat"
+      },
       articles: {
         isActive: true,
         items: [
@@ -5137,6 +5148,41 @@ export const SITE_PAGE_DEFAULTS = {
             { key: "buttonHref" },
           ],
           items: null,
+        },
+        {
+          "key": "commonPanelImages",
+          "name": "Common Panel Images",
+          "fields": [
+            {
+              "key": "joinConversationImage"
+            },
+            {
+              "key": "joinConversationImageAlt",
+              "max": 250
+            },
+            {
+              "key": "notFindingArticleImage"
+            },
+            {
+              "key": "notFindingArticleImageAlt",
+              "max": 250
+            },
+            {
+              "key": "beforeYouApplyImage"
+            },
+            {
+              "key": "beforeYouApplyImageAlt",
+              "max": 250
+            },
+            {
+              "key": "reviewSubmissionImage"
+            },
+            {
+              "key": "reviewSubmissionImageAlt",
+              "max": 250
+            }
+          ],
+          "items": null
         },
         {
           key: "articles",
