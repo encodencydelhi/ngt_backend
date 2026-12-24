@@ -33,6 +33,9 @@ export interface Job {
   incentiveType?: string;
   salary?: string;
   description?: string;
+  descriptionHtml?: string;
+  cardImage?: string;
+  heroImage?: string;
   aboutCompany?: string;
   roleObjective?: string;
   skills: string[];

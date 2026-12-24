@@ -17,6 +17,7 @@ import { inspectPdf, virusScan } from "../fileScan.ts";
 import { siteSettings } from "../siteSettings.ts";
 import { pushNotification } from "../notifications.ts";
 import { sendLetter } from "../mail.ts";
+import { safeRichUrl, sanitizeRichHtml } from "../richHtml.ts";
 import { alertTeam } from "../whatsapp.ts";
 import {
   analyses, applicationEvents, applications, candidates, careerConfig, careerEvents, careerFiles, careerOptions, jobs, jobDefaults, nextApplicationId,
@@ -81,13 +82,15 @@ const list = (count: number, each: number) => z.array(clean(each)).max(count).tr
 const money = z.number().min(0).max(1_000_000_000).nullable();
 const when = z.union([z.literal(""), z.null(), z.iso.datetime({ offset: true })]).transform(v => v ? new Date(v) : null);
 const percent = z.number().int().min(0).max(100);
+const imageUrl = z.string().trim().max(2000).refine(value => !value || safeRichUrl(value, true), "Use an HTTPS image URL.").optional();
 
 const jobFields = {
   title: text(2, 140), designation: clean(140), company: clean(140), projectEvent: clean(140), department: text(1, 100), jobCode: clean(40),
   location: text(2, 160), employmentType: clean(40), workplaceType: clean(40), totalOpenings: z.number().int().min(1).max(1000),
   experienceMin: z.number().min(0).max(50), experienceMax: z.number().min(0).max(60), educationRequirements: para(1000),
   ctcMin: money, ctcMax: money, salaryType: clean(80), performanceIncentiveApplicable: z.boolean(), incentiveType: clean(120), salary: clean(120),
-  description: para(5000), aboutCompany: para(10000), roleObjective: para(5000), skills: list(60, 100), preferredSkills: list(60, 100),
+  description: para(5000), descriptionHtml: z.string().max(24000).transform(sanitizeRichHtml).optional(), cardImage: imageUrl, heroImage: imageUrl,
+  aboutCompany: para(10000), roleObjective: para(5000), skills: list(60, 100), preferredSkills: list(60, 100),
   targetIndustrySegments: list(30, 120), specificExperience: para(2000), responsibilities: list(40, 600), requirements: list(40, 600),
   preferredQualifications: list(30, 600), reportingTo: clean(160),
   kras: z.array(z.strictObject({ label: clean(200), result: clean(600) })).max(12),
@@ -195,7 +198,10 @@ export function publicJob(job: Job) {
     _id: job._id.toHexString(), title: job.title, slug: job.slug, designation: job.designation, company: job.company, department: job.department,
     jobCode: job.jobCode, location: job.location, employmentType: job.employmentType, workplaceType: job.workplaceType, totalOpenings: job.totalOpenings,
     experienceMin: job.experienceMin, experienceMax: job.experienceMax, educationRequirements: job.educationRequirements, ctcMin: job.ctcMin ?? undefined,
-    ctcMax: job.ctcMax ?? undefined, salaryType: job.salaryType, salary: job.salary, description: job.description, skills: job.skills ?? [],
+    ctcMax: job.ctcMax ?? undefined, salaryType: job.salaryType, salary: job.salary, description: job.description,
+    descriptionHtml: job.descriptionHtml ? sanitizeRichHtml(job.descriptionHtml) : undefined,
+    cardImage: job.cardImage && safeRichUrl(job.cardImage, true) ? job.cardImage : undefined,
+    heroImage: job.heroImage && safeRichUrl(job.heroImage, true) ? job.heroImage : undefined, skills: job.skills ?? [],
     preferredSkills: job.preferredSkills ?? [], responsibilities: job.responsibilities ?? [], requirements: job.requirements ?? [],
     preferredQualifications: job.preferredQualifications ?? [], acceptOnlineApplications: job.acceptOnlineApplications, cvUploadMandatory: job.cvUploadMandatory,
     candidatePhotoMandatory: job.candidatePhotoMandatory, allowFresherCandidates: job.allowFresherCandidates, featuredJob: job.featuredJob,
@@ -204,9 +210,9 @@ export function publicJob(job: Job) {
   };
 }
 
-const adminJob = (job: Job, applicationsCount = 0) => {
+const adminJob = (job: Job, applicationsCount = 0, filledOpenings = 0) => {
   const { deletedAt: _deleted, ...rest } = job;
-  return { ...rest, _id: job._id.toHexString(), applicationsCount };
+  return { ...rest, _id: job._id.toHexString(), applicationsCount, filledOpenings };
 };
 
 /** What the candidate's own browser gets back: never the key hash, the CV text, the file ids or the OTP proof. */
@@ -699,9 +705,12 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
   router.get("/careers/admin/jobs", ...read, async (req, res) => {
     parse(anyQuery, req.query);
     const rows = await jobs().find({ deletedAt: null }).sort({ createdAt: -1 }).limit(500).toArray();
-    const counts = await applications().aggregate<{ _id: ObjectId; n: number }>([{ $match: { jobId: { $in: rows.map(r => r._id) }, deletedAt: null } }, { $group: { _id: "$jobId", n: { $sum: 1 } } }]).toArray();
-    const byJob = new Map(counts.map(c => [c._id.toHexString(), c.n]));
-    res.json(rows.map(row => adminJob(row, byJob.get(row._id.toHexString()) ?? 0)));
+    const counts = await applications().aggregate<{ _id: ObjectId; n: number; selected: number }>([
+      { $match: { jobId: { $in: rows.map(r => r._id) }, deletedAt: null } },
+      { $group: { _id: "$jobId", n: { $sum: 1 }, selected: { $sum: { $cond: [{ $eq: ["$hrStatus", "Selected"] }, 1, 0] } } } },
+    ]).toArray();
+    const byJob = new Map(counts.map(c => [c._id.toHexString(), c]));
+    res.json(rows.map(row => { const count = byJob.get(row._id.toHexString()); return adminJob(row, count?.n ?? 0, count?.selected ?? 0); }));
   });
 
   router.get("/careers/admin/jobs/:id", ...read, async (req, res) => {
@@ -709,7 +718,8 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
     const { id } = parse(z.strictObject({ id: objectId }), req.params);
     const job = await jobs().findOne({ _id: new ObjectId(id), deletedAt: null });
     if (!job) throw new HttpError(404, "Job not found");
-    res.json(adminJob(job));
+    const filledOpenings = await applications().countDocuments({ jobId: job._id, hrStatus: "Selected", deletedAt: null });
+    res.json(adminJob(job, undefined, filledOpenings));
   });
 
   async function uniqueSlug(title: string, exclude?: ObjectId) {
@@ -750,11 +760,17 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
     checkJob({ ...before, ...input });
     const now = new Date();
     const set: Partial<Job> = { ...input, updatedAt: now };
+    const requestedStatus = input.status ?? before.status;
+    const requestedOpenings = input.totalOpenings ?? before.totalOpenings;
+    if (requestedStatus === "OPEN") {
+      const selectedCount = await applications().countDocuments({ jobId: before._id, hrStatus: "Selected", deletedAt: null });
+      if (selectedCount >= requestedOpenings) set.status = "CLOSED";
+    }
     if (input.title && input.title !== before.title) set.slug = await uniqueSlug(input.title, before._id);
     // closedAt and publishedAt only move when the status really changes
-    if (input.status && input.status !== before.status) {
-      set.closedAt = input.status === "CLOSED" ? now : null;
-      if (input.status === "OPEN" && !before.publishedAt) set.publishedAt = now;
+    if (set.status && set.status !== before.status) {
+      set.closedAt = set.status === "CLOSED" ? now : null;
+      if (set.status === "OPEN" && !before.publishedAt) set.publishedAt = now;
     }
     const updated = await jobs().findOneAndUpdate({ _id: before._id, version: before.version, deletedAt: null }, { $set: set, $inc: { version: 1 } }, { returnDocument: "after" });
     if (!updated) throw new HttpError(409, "This job was changed by someone else. Reload and try again.");
@@ -1063,6 +1079,15 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
 
     const candidate = await candidates().findOne({ _id: app.candidateId });
     const job = await jobs().findOne({ _id: app.jobId });
+    if (job?.status === "OPEN" && body.hrStatus === "Selected") {
+      const selectedCount = await applications().countDocuments({ jobId: job._id, hrStatus: "Selected", deletedAt: null });
+      if (selectedCount >= job.totalOpenings) {
+        const closed = await jobs().findOneAndUpdate({ _id: job._id, status: "OPEN", version: job.version, deletedAt: null },
+          { $set: { status: "CLOSED", closedAt: now, updatedAt: now }, $inc: { version: 1 } }, { returnDocument: "after" });
+        if (closed) await audit(req, "CAREER_JOB_AUTO_CLOSED", "career", job._id.toHexString(), { status: "OPEN" },
+          { status: "CLOSED", reason: "All openings filled", selectedCount, totalOpenings: job.totalOpenings });
+      }
+    }
     let email: { sent: boolean; skipped?: boolean; acceptedCount?: number; rejectedCount?: number; expectedCount?: number; error?: string } | null = null;
     if (mailPlan) {
       if (!hr.notifyHr) email = { sent: false, skipped: true };
