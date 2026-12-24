@@ -1015,8 +1015,10 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
     parse(anyQuery, req.query);
     const app = await findApplication(String(req.params.id));
     const events = await applicationEvents().find({ applicationId: app.applicationId }).sort({ createdAt: -1 }).limit(200).toArray();
+    const analysis = app.cvAnalysisId ? await analyses().findOne({ _id: app.cvAnalysisId, status: "COMPLETED" }, { projection: { createdAt: 1, updatedAt: 1 } }) : null;
     const { candidateSnapshot, scoreSnapshot, ...rest } = app;
-    res.json({ application: { ...rest, candidateSnapshot, scoreSnapshot }, events: events.map(({ actorId: _a, ...e }) => ({ ...e, _id: e._id.toHexString() })) });
+    res.json({ application: { ...rest, candidateSnapshot, scoreSnapshot }, analysisCompletedAt: analysis?.updatedAt ?? analysis?.createdAt ?? null,
+      events: events.map(({ actorId: _a, ...e }) => ({ ...e, _id: e._id.toHexString() })) });
   });
 
   router.patch("/careers/admin/applications/:id/status", ...auth.requirePermission("career.update"), async (req, res) => {
@@ -1061,7 +1063,7 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
 
     const candidate = await candidates().findOne({ _id: app.candidateId });
     const job = await jobs().findOne({ _id: app.jobId });
-    let email: { sent: boolean; skipped?: boolean; error?: string } | null = null;
+    let email: { sent: boolean; skipped?: boolean; acceptedCount?: number; rejectedCount?: number; expectedCount?: number; error?: string } | null = null;
     if (mailPlan) {
       if (!hr.notifyHr) email = { sent: false, skipped: true };
       else {
@@ -1083,8 +1085,13 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
             job: { title: job?.title ?? "Unknown position", department: job?.department, screeningQuestions: job?.screeningQuestions ?? [] },
             analysis: { score, result: aiResultFor(score, s.eligibilityThreshold ?? job?.eligibilityThreshold, s.provider), summary: str(s.explanation), strengths: strings(s.strengths), gaps: strings(s.gaps) },
             whyInterested: str(app.whyInterested), applicationDetails: app.applicationDetails, cvFileName }, adminOrigin);
-          await sendLetter(config, mailPlan.to, letter, { cc: mailPlan.cc, bcc: mailPlan.bcc, attachments });
-          email = { sent: true };
+          const delivery = await sendLetter(config, mailPlan.to, letter, { cc: mailPlan.cc, bcc: mailPlan.bcc, attachments });
+          const receipt = delivery && typeof delivery === "object" ? delivery as { accepted?: unknown[]; rejected?: unknown[] } : null;
+          const acceptedCount = Array.isArray(receipt?.accepted) ? receipt.accepted.length : 0;
+          const rejectedCount = Array.isArray(receipt?.rejected) ? receipt.rejected.length : 0;
+          const expectedCount = mailPlan.to.length + mailPlan.cc.length + mailPlan.bcc.length;
+          const sent = Boolean(receipt) && acceptedCount > 0 && rejectedCount === 0 && acceptedCount >= expectedCount;
+          email = { sent, acceptedCount, rejectedCount, expectedCount, ...(!sent ? { error: "The mail server did not accept delivery to every selected HR recipient." } : {}) };
         } catch {
           email = { sent: false, error: "Email could not be sent" };
         }
