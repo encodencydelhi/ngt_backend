@@ -55,23 +55,7 @@ import { YOGSHALA_CLINIC_PAGE_DEFAULT, YOGSHALA_CLINIC_PAGE_KEY } from "./sitePa
 import { ICOA_PAGE_DEFAULT, ICOA_PAGE_KEY } from "./sitePageDefaultsIcoa.js";
 import { CLINIC_PAGE_DEFAULT, CLINIC_PAGE_KEY } from "./sitePageDefaultsVaidhyashalaClinic.js";
 import { BLOG_PAGE_DEFAULT, BLOG_PAGE_KEY } from "./sitePageDefaultsBlog.js";
-import {
-  REFUND_POLICY_PAGE_DEFAULT,
-  REFUND_POLICY_PAGE_KEY,
-  TERMS_PAGE_DEFAULT,
-  TERMS_PAGE_KEY,
-} from "./sitePageDefaultsLegal.js";
-import {
-  CHILD_SAFEGUARDING_POLICY_PAGE_DEFAULT,
-  CHILD_SAFEGUARDING_POLICY_PAGE_KEY,
-  COOKIE_POLICY_PAGE_DEFAULT,
-  COOKIE_POLICY_PAGE_KEY,
-  GRIEVANCE_REDRESSAL_POLICY_PAGE_DEFAULT,
-  GRIEVANCE_REDRESSAL_POLICY_PAGE_KEY,
-  VOLUNTEER_BENEFICIARY_PROTECTION_POLICY_PAGE_DEFAULT,
-  VOLUNTEER_BENEFICIARY_PROTECTION_POLICY_PAGE_KEY,
-} from "./sitePageDefaultsPolicies.js";
-import { PRIVACY_POLICY_PAGE_DEFAULT, PRIVACY_POLICY_PAGE_KEY } from "./sitePageDefaultsPrivacyPolicy.js";
+import { POLICY_DEFAULTS, PROTECTED_POLICY_KEYS, STANDARD_POLICY_KEYS } from "./policyRegistry.js";
 import {
   DONATION_FUND_UTILISATION_POLICY_PAGE_DEFAULT,
   DONATION_FUND_UTILISATION_POLICY_PAGE_KEY,
@@ -99,28 +83,18 @@ export const PUBLISH_PROTECTED_SITE_PAGE_KEYS = new Set([
   YOGSHALA_CLINIC_PAGE_KEY,
   ICOA_PAGE_KEY,
   CLINIC_PAGE_KEY,
-  COOKIE_POLICY_PAGE_KEY,
-  CHILD_SAFEGUARDING_POLICY_PAGE_KEY,
-  PRIVACY_POLICY_PAGE_KEY,
-  VOLUNTEER_BENEFICIARY_PROTECTION_POLICY_PAGE_KEY,
-  GRIEVANCE_REDRESSAL_POLICY_PAGE_KEY,
+  ...PROTECTED_POLICY_KEYS,
   DONATION_FUND_UTILISATION_POLICY_PAGE_KEY,
 ]);
 
-export const SITE_PAGE_KEYS = ["contactUs", CONTACT_US_FOOTER_PAGE_KEY, "csr", "volunteer", "membership", "studentCampus", "services", "missions", AYUSH_MITRA_PAGE_KEY, MERI_BETI_MERA_ABHIMAN_PAGE_KEY, NGT_FARMS_PAGE_KEY, MOKSHA_SEWA_PAGE_KEY, "events", "eventLanding", ...PUBLISH_PROTECTED_SITE_PAGE_KEYS, "preBooking", "pastEvents", "donate", ...DONATE_MISSION_PAGE_KEYS, "media", "photos", "tvVideo", "onlineNews", "newsletter", "resources", BLOG_PAGE_KEY, "blogDetail", "career", "siteLayout", "home", TERMS_PAGE_KEY, REFUND_POLICY_PAGE_KEY, ...Object.keys(SCREEN_COPY_DEFAULTS)];
+export const SITE_PAGE_KEYS = ["contactUs", CONTACT_US_FOOTER_PAGE_KEY, "csr", "volunteer", "membership", "studentCampus", "services", "missions", AYUSH_MITRA_PAGE_KEY, MERI_BETI_MERA_ABHIMAN_PAGE_KEY, NGT_FARMS_PAGE_KEY, MOKSHA_SEWA_PAGE_KEY, "events", "eventLanding", ...PUBLISH_PROTECTED_SITE_PAGE_KEYS, "preBooking", "pastEvents", "donate", ...DONATE_MISSION_PAGE_KEYS, "media", "photos", "tvVideo", "onlineNews", "newsletter", "resources", BLOG_PAGE_KEY, "blogDetail", "career", "siteLayout", "home", ...STANDARD_POLICY_KEYS, ...Object.keys(SCREEN_COPY_DEFAULTS)];
 
 export const SITE_PAGE_DEFAULTS = {
   ...EXTRA_SITE_PAGE_DEFAULTS,
-  [TERMS_PAGE_KEY]: TERMS_PAGE_DEFAULT,
-  [REFUND_POLICY_PAGE_KEY]: REFUND_POLICY_PAGE_DEFAULT,
+  ...POLICY_DEFAULTS,
   [CLINIC_PAGE_KEY]: CLINIC_PAGE_DEFAULT,
-  [PRIVACY_POLICY_PAGE_KEY]: PRIVACY_POLICY_PAGE_DEFAULT,
   [DONATION_FUND_UTILISATION_POLICY_PAGE_KEY]: DONATION_FUND_UTILISATION_POLICY_PAGE_DEFAULT,
   [BLOG_PAGE_KEY]: BLOG_PAGE_DEFAULT,
-  [COOKIE_POLICY_PAGE_KEY]: COOKIE_POLICY_PAGE_DEFAULT,
-  [CHILD_SAFEGUARDING_POLICY_PAGE_KEY]: CHILD_SAFEGUARDING_POLICY_PAGE_DEFAULT,
-  [VOLUNTEER_BENEFICIARY_PROTECTION_POLICY_PAGE_KEY]: VOLUNTEER_BENEFICIARY_PROTECTION_POLICY_PAGE_DEFAULT,
-  [GRIEVANCE_REDRESSAL_POLICY_PAGE_KEY]: GRIEVANCE_REDRESSAL_POLICY_PAGE_DEFAULT,
   [BHARAT_ORGANIC_EXPO_PAGE_KEY]: BHARAT_ORGANIC_EXPO_PAGE_DEFAULT,
   [INDO_HIMALAYAN_EXPO_PAGE_KEY]: INDO_HIMALAYAN_EXPO_PAGE_DEFAULT,
   [PUNJAB_HEALTH_WELLNESS_EXPO_PAGE_KEY]: PUNJAB_HEALTH_WELLNESS_EXPO_PAGE_DEFAULT,
@@ -5071,6 +5045,17 @@ export const SITE_PAGE_DEFAULTS = {
         imageAlt: "Blog article management",
         buttonHref: "/communication/blog",
       },
+      commonPanelImages: {
+        "isActive": true,
+        "joinConversationImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798089821/namo-gange/blogs/join-conversation.webp",
+        "joinConversationImageAlt": "Join the conversation",
+        "notFindingArticleImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798089865/namo-gange/blogs/not-finding-article.webp",
+        "notFindingArticleImageAlt": "Illustration of searching for articles by the river ghat",
+        "beforeYouApplyImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798089743/namo-gange/blogs/before-you-apply.webp",
+        "beforeYouApplyImageAlt": "Illustration of verified contributor application checklist by the river ghat",
+        "reviewSubmissionImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798089867/namo-gange/blogs/review-submission.webp",
+        "reviewSubmissionImageAlt": "Illustration of reviewing article submission details by the river ghat"
+      },
       articles: {
         isActive: true,
         items: [
@@ -5154,6 +5139,41 @@ export const SITE_PAGE_DEFAULTS = {
             { key: "buttonHref" },
           ],
           items: null,
+        },
+        {
+          "key": "commonPanelImages",
+          "name": "Common Panel Images",
+          "fields": [
+            {
+              "key": "joinConversationImage"
+            },
+            {
+              "key": "joinConversationImageAlt",
+              "max": 250
+            },
+            {
+              "key": "notFindingArticleImage"
+            },
+            {
+              "key": "notFindingArticleImageAlt",
+              "max": 250
+            },
+            {
+              "key": "beforeYouApplyImage"
+            },
+            {
+              "key": "beforeYouApplyImageAlt",
+              "max": 250
+            },
+            {
+              "key": "reviewSubmissionImage"
+            },
+            {
+              "key": "reviewSubmissionImageAlt",
+              "max": 250
+            }
+          ],
+          "items": null
         },
         {
           key: "articles",

@@ -79,7 +79,7 @@ export const PRIVACY_POLICY_PAGE_DEFAULT = {
           "Policy Links",
           "Add Policy Link",
           sections.ourPolicies.items[0],
-          ["label", "href"],
+          ["label"],
           { min: 1, max: 16 },
         ),
       }),
