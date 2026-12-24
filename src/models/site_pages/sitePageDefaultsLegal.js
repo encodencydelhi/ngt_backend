@@ -21,11 +21,44 @@ const headerSectionDef = () => ({
   key: "header",
   name: "1. Page Header & Intro",
   fields: [
+    { key: "breadcrumbHome", max: 40 },
+    { key: "organizationLabel", max: 80 },
     { key: "title", required: true, max: 120 },
     { key: "description", max: 300 },
     { key: "subtitle", rich: true, max: 600 },
   ],
   items: null,
+});
+
+const sidebarSectionDef = () => ({
+  key: "sidebar",
+  name: "4. Sidebar Navigation",
+  fields: [
+    { key: "policiesNavTitle", max: 60 },
+    { key: "tocNavTitle", max: 60 },
+  ],
+  items: {
+    label: "Policy link",
+    addLabel: "Add link",
+    canAdd: true,
+    max: 10,
+    fields: [
+      { key: "label", required: true, max: 80 },
+      { key: "href", required: true, format: "link", max: 200 },
+    ],
+  },
+});
+
+const defaultSidebar = () => ({
+  isActive: true,
+  policiesNavTitle: "Our policies",
+  tocNavTitle: "On this page",
+  items: [
+    { label: "Privacy Policy", href: "/privacy-policy" },
+    { label: "Terms & Conditions", href: "/terms" },
+    { label: "Refund & Cancellation Policy", href: "/refund-policy" },
+    { label: "Cookie Policy", href: "/cookie-policy" },
+  ],
 });
 
 const enquiriesSectionDef = () => ({
@@ -49,6 +82,8 @@ export const TERMS_PAGE_DEFAULT = {
   sections: {
     header: {
       isActive: true,
+      breadcrumbHome: "Home",
+      organizationLabel: "Namo Gange Trust",
       title: "Terms & Conditions",
       description: "Understand the terms that apply when using our website, forms and services.",
       subtitle:
@@ -89,6 +124,7 @@ export const TERMS_PAGE_DEFAULT = {
       ctaLabel: "Contact the Trust",
       ctaHref: "/contact",
     },
+    sidebar: defaultSidebar(),
   },
   seo: {
     metaTitle: "Terms & Conditions | Namo Gange Trust",
@@ -103,6 +139,7 @@ export const TERMS_PAGE_DEFAULT = {
       headerSectionDef(),
       legalSectionDef("2. Terms Sections"),
       enquiriesSectionDef(),
+      sidebarSectionDef(),
     ],
   },
 };
@@ -113,6 +150,8 @@ export const REFUND_POLICY_PAGE_DEFAULT = {
   sections: {
     header: {
       isActive: true,
+      breadcrumbHome: "Home",
+      organizationLabel: "Namo Gange Trust",
       title: "Refund & Cancellation Policy",
       description: "How refunds, cancellations and payment queries are handled by the Trust.",
       subtitle:
@@ -149,6 +188,7 @@ export const REFUND_POLICY_PAGE_DEFAULT = {
       ctaLabel: "Email refund request",
       ctaHref: "mailto:info@namogange.org?subject=Refund%20Request",
     },
+    sidebar: defaultSidebar(),
   },
   seo: {
     metaTitle: "Refund & Cancellation Policy | Namo Gange Trust",
@@ -163,6 +203,7 @@ export const REFUND_POLICY_PAGE_DEFAULT = {
       headerSectionDef(),
       legalSectionDef("2. Refund Policy Sections"),
       enquiriesSectionDef(),
+      sidebarSectionDef(),
     ],
   },
 };
