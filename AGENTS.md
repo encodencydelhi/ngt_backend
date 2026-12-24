@@ -235,6 +235,9 @@ export function createNotes(_config: Config, auth: ReturnType<typeof createAuth>
 - Use `log` from `src/secure/log.ts`. Lint and the guard test block `console.*` in `src/secure` and `server.js`.
 - Log an event name and record ids. Never log `req.body`, headers, tokens, OTPs, passwords, PAN, Aadhaar, or full emails and phone numbers.
 - A new env variable gets a Zod rule in `src/secure/env.ts` (strict in production) and a placeholder in `.env.example`.
+- Admin → Settings → Keys & integrations (`src/secure/runtimeSettings.ts`) can override listed provider keys, AI models, SMTP and team recipients without a deployment. Read those values through `config` (its getters are live) or `runtimeEnv()`, at the moment you use them; never copy one into a variable at startup or cache a client without the value in its cache key.
+  - To make a variable admin-editable, add it to `RUNTIME_SETTINGS`; it is validated by its `env.ts` rule plus the entry's own rule. Secrets are stored only with `packSecret` and no route returns them.
+  - Never make these admin-editable: the database URL, `ACCESS_TOKEN_KEY`, `DATA_ENCRYPTION_KEY`, origins, CORS, proxies, cookies, Razorpay keys, webhook secrets, OTP caps, or any provider URL that receives a key. These need a reviewed pull request and stay in the environment.
 - Never commit `.env*`. Never put a real key in code, tests, docs or commit messages. If a key leaks, report it at once so it can be rotated.
 
 ## Never weaken these

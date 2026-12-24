@@ -1,6 +1,7 @@
 import * as cheerio from "cheerio";
 import type { MediaFormat, MediaKind, MediaPlatform, IMediaFeedSettings, MediaChannel } from "./model.ts";
 import { cleanTitle, clip, decodeEntities, parseDuration, relativeDate, stripTags, titleFingerprint, urlKey } from "./text.ts";
+import { runtimeEnv } from "../runtimeSettings.ts";
 export interface Candidate {
   kind: MediaKind;
   platform: MediaPlatform;
@@ -141,7 +142,7 @@ const runsText = (value: YouTubeText | undefined) => value?.simpleText ?? value?
 /** YouTube search, newest first. With YOUTUBE_API_KEY the Data API; without, the public results page */
 export async function youtubeSearch(queries: string[], ownChannelIds: string[]): Promise<SourceResult> {
   const items: Candidate[] = [];
-  const key = process.env.YOUTUBE_API_KEY;
+  const key = runtimeEnv("YOUTUBE_API_KEY");
   for (const query of queries) {
     if (key) {
       const url = new URL("https://www.googleapis.com/youtube/v3/search");
@@ -327,12 +328,12 @@ export async function findDirectLink(rawTitle: string, sourceName?: string): Pro
 /* ───────────── Reddit (free app keys: reddit.com/prefs/apps → "script") ───────────── */
 
 // Reddit asks every app to name itself: "platform:app id:version (by /u/username)"
-const redditAgent = () => `web:ngt-media-feed:1.0${process.env.REDDIT_USERNAME ? ` (by /u/${process.env.REDDIT_USERNAME})` : ""}`;
+const redditAgent = () => `web:ngt-media-feed:1.0${runtimeEnv("REDDIT_USERNAME") ? ` (by /u/${runtimeEnv("REDDIT_USERNAME")})` : ""}`;
 
 /** An app-only Reddit token from the app's keys (read-only: it can search, never post) */
 export async function redditLogin(): Promise<string | null> {
-  const id = process.env.REDDIT_CLIENT_ID;
-  const secret = process.env.REDDIT_CLIENT_SECRET;
+  const id = runtimeEnv("REDDIT_CLIENT_ID");
+  const secret = runtimeEnv("REDDIT_CLIENT_SECRET");
   if (!id || !secret) return null;
   const tokenRes = await fetch("https://www.reddit.com/api/v1/access_token", {
     method: "POST",
@@ -426,7 +427,7 @@ async function metaPages(token: string): Promise<{ pages: MetaPage[]; error?: st
  * the token is needed. `token` is the page's own token, for the server only (never sent to a browser).
  */
 export async function metaAccounts(settings: Pick<IMediaFeedSettings, "facebookPageId" | "instagramUserId">, fresh = false): Promise<MetaAccounts & { token?: string }> {
-  const token = process.env.META_ACCESS_TOKEN;
+  const token = runtimeEnv("META_ACCESS_TOKEN");
   if (!token) return { error: "No Meta token yet: META_ACCESS_TOKEN in the server's .env is empty." };
   if (fresh || !metaCache || metaCache.token !== token || Date.now() - metaCache.at > 6 * 3600e3) {
     metaCache = { token, at: Date.now(), ...(await metaPages(token)) };
@@ -455,7 +456,7 @@ function metaError(message: string): string {
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
 
 export async function instagram(settings: IMediaFeedSettings): Promise<SourceResult> {
-  const token = process.env.META_ACCESS_TOKEN;
+  const token = runtimeEnv("META_ACCESS_TOKEN");
   if (!token) return { key: "instagram", items: [], skipped: "Not connected yet: needs a Meta page token (META_ACCESS_TOKEN in the server's .env). Until then, add Instagram posts with “Add with full details”." };
   const accounts = await metaAccounts(settings);
   if (!accounts.instagram) {
@@ -485,7 +486,7 @@ export async function instagram(settings: IMediaFeedSettings): Promise<SourceRes
 }
 
 export async function facebook(settings: IMediaFeedSettings): Promise<SourceResult> {
-  const token = process.env.META_ACCESS_TOKEN;
+  const token = runtimeEnv("META_ACCESS_TOKEN");
   if (!token) return { key: "facebook", items: [], skipped: "Not connected yet: needs a Meta page token (META_ACCESS_TOKEN in the server's .env). Until then, add Facebook posts with “Add with full details”." };
   const accounts = await metaAccounts(settings);
   if (!accounts.page) throw new Error(accounts.error || "Could not find the Facebook page for this token.");
@@ -520,7 +521,7 @@ export async function facebook(settings: IMediaFeedSettings): Promise<SourceResu
  * details, so without this the item had only "Instagram reel". Null when it is not ours, older, or Meta is not connected.
  */
 export async function metaPostForLink(url: string, settings: IMediaFeedSettings): Promise<Candidate | null> {
-  if (!process.env.META_ACCESS_TOKEN) return null;
+  if (!runtimeEnv("META_ACCESS_TOKEN")) return null;
   let u: URL;
   try {
     u = new URL(url);

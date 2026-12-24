@@ -2,17 +2,19 @@ import { log } from "../log.ts";
 import { createHash } from "node:crypto";
 import { v2 as cloudinary } from "cloudinary";
 import { HttpError } from "../http.ts";
+import { DEFAULT_MAIN_MODEL, runtimeEnv } from "../runtimeSettings.ts";
 
 /*
  * What the Media Feed module needs from the rest of the backend, in one place: its optional keys, a logger, Cloudinary
  * and the error type. Every key is optional: without one, that source or feature says so in Admin → Media Feed.
  */
 
-const value = (name: string) => process.env[name]?.trim() || undefined;
+// Admin → Settings → Keys & integrations first, then .env (Cloudinary and the data key are .env only)
+const value = runtimeEnv;
 
 export const env = {
   get OPENAI_API_KEY() { return value("OPENAI_API_KEY"); },
-  get OPENAI_MODEL() { return value("OPENAI_MODEL") ?? "gpt-6.2-sol"; },
+  get OPENAI_MODEL() { return value("OPENAI_MODEL") ?? DEFAULT_MAIN_MODEL; },
   // signs the admin's 30-minute links to our saved copies; derived, so the data key itself never leaves this process
   get ENCRYPTION_KEY() {
     const key = value("DATA_ENCRYPTION_KEY");

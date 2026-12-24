@@ -1,5 +1,6 @@
 import type { IMediaPost } from "./model.ts";
 import { logger } from "./deps.ts";
+import { runtimeEnv } from "../runtimeSettings.ts";
 import { safeFetch } from "./ssrf.ts";
 import { readPost, readPostsWhere, setPost } from "./store.ts";
 import { findDirectLink, UA } from "./sources.ts";
@@ -136,7 +137,7 @@ export function archiveSoon(id: string | undefined, anyStatus = false): void {
 async function linkState(p: IMediaPost): Promise<LinkResult> {
   // YouTube: the Data API (with a key) says plainly; else the oEmbed page answers 404 for a removed video
   if (p.platform === "youtube" && p.videoId) {
-    const key = process.env.YOUTUBE_API_KEY;
+    const key = runtimeEnv("YOUTUBE_API_KEY");
     try {
       if (key) {
         const res = await safeFetch(`https://www.googleapis.com/youtube/v3/videos?${new URLSearchParams({ part: "status", id: p.videoId, key })}`, { timeoutMs: 15_000 });

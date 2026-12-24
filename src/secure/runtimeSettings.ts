@@ -1,0 +1,457 @@
+import { createHash, createHmac } from "node:crypto";
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
+import { Router } from "express";
+import type { ObjectId, UpdateFilter } from "mongodb";
+import nodemailer from "nodemailer";
+import { z } from "zod";
+import type { createAuth } from "./auth.ts";
+import { packSecret, unpackSecret } from "./crypto.ts";
+import { type Config, envFieldSchemas } from "./env.ts";
+import { HttpError, parse } from "./http.ts";
+import { log } from "./log.ts";
+import { isPrivateIp } from "./media/ssrf.ts";
+import { DEFAULT_GEMINI_MODEL, GEMINI_MODELS, geminiModel } from "./geminiModels.ts";
+import { modelOption, OPENAI_MODELS, openaiModel } from "./openaiModels.ts";
+import { limit } from "./rate.ts";
+import { audit, database, staff } from "./store.ts";
+
+/*
+ * Keys & integrations (Admin → Settings). Provider keys, AI models, mail settings and team recipients that staff can
+ * change without a deployment. A value saved here wins; when none is saved the server .env value is used.
+ *
+ * - Secrets are encrypted with AES-256-GCM (packSecret, DATA_ENCRYPTION_KEY) and never leave the server: no route
+ *   returns them, so they cannot be viewed or copied, only replaced. The admin sees a short HMAC fingerprint.
+ * - Every value passes the same Zod rule as its .env variable (envFieldSchemas), plus the extra rule below.
+ * - Bootstrap and security-perimeter values stay in .env only: the database URL, the signing and encryption keys,
+ *   origins, CORS, proxies and cookies, payment keys and webhook secrets, and provider endpoint URLs (an editable
+ *   URL could send a stored key to another server).
+ */
+
+export const DEFAULT_MAIN_MODEL = "gpt-6.2-sol";
+export const DEFAULT_FAST_MODEL = "gpt-6-luna";
+// Every model in openaiModels.ts and geminiModels.ts, newest first, under its family in the admin picker
+const MODEL_OPTIONS = OPENAI_MODELS.map(modelOption);
+const GEMINI_OPTIONS = GEMINI_MODELS.map(modelOption);
+const listedModel = z.string().refine(id => Boolean(openaiModel(id)), "Choose a model from the list");
+const listedGemini = z.string().refine(id => Boolean(geminiModel(id)), "Choose a model from the list");
+
+export const RUNTIME_GROUPS = [
+  { id: "ai", title: "AI: OpenAI and Gemini", note: "Main model: careers CV-to-job match, job description writer, Media Feed and SEO. Fast model: reading CV details and checking candidate photos." },
+  { id: "email", title: "Email (SMTP)", note: "Used for every email: staff codes, receipts, form confirmations and team alerts." },
+  { id: "whatsapp", title: "WhatsApp", note: "Provider keys and the team numbers that get an alert for each new form and online donation." },
+  { id: "bots", title: "Bot protection (Cloudflare Turnstile)", note: "Secrets that verify the website's Turnstile check. They must match the site keys built into the website." },
+  { id: "google", title: "Google Analytics, Search Console and PageSpeed", note: "The service account needs read access to the GA4 property and the Search Console property." },
+  { id: "mediaFeed", title: "Media Feed sources", note: "Optional. Without a key, that source says so in Admin → Media Feed." },
+  { id: "teamEmail", title: "Team inboxes", note: "Mailboxes for team alerts. An empty mission inbox falls back to the form notification inbox." },
+  { id: "teamWhatsApp", title: "Team WhatsApp by mission", note: "Use the international format, for example +919876543210." },
+] as const;
+type GroupId = typeof RUNTIME_GROUPS[number]["id"];
+
+type Kind = "secret" | "longSecret" | "text" | "email" | "phone" | "phones" | "select" | "boolean" | "number";
+type Option = { value: string; label: string; group?: string; note?: string; price?: string };
+interface Entry { key: string; group: GroupId; label: string; hint: string; kind: Kind; options?: readonly Option[]; rule?: z.ZodType<string> }
+
+const apiKey = z.string().min(8, "Too short for a key").max(600, "Too long for a key").regex(/^\S+$/, "A key has no spaces or line breaks");
+const plainText = (max: number) => z.string().max(max).regex(/^[^\r\n\0]*$/, "Use a single line");
+const staffPhone = z.string().regex(/^\+[1-9]\d{7,14}$/, "Use the international format, for example +919876543210");
+const hostname = z.string().max(253).regex(/^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/i, "Use a host name such as smtp.example.org");
+// "Name <mail@example.org>" or a bare address; no line breaks, so it cannot inject mail headers
+const fromAddress = z.string().max(200).regex(/^(?:[^\r\n<>"]{1,80} <[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>|[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)$/, "Use mail@example.org or Name <mail@example.org>");
+
+const secret = (key: string, group: GroupId, label: string, hint: string, rule: z.ZodType<string> = apiKey): Entry => ({ key, group, label, hint, kind: "secret", rule });
+const inbox = (key: string, label: string): Entry => ({ key, group: "teamEmail", label, hint: "Team mailbox", kind: "email" });
+const teamPhone = (key: string, label: string): Entry => ({ key, group: "teamWhatsApp", label, hint: "Team WhatsApp number", kind: "phone", rule: staffPhone });
+
+export const RUNTIME_SETTINGS: readonly Entry[] = [
+  secret("OPENAI_API_KEY", "ai", "OpenAI API key", "Starts with sk-. Careers, Media Feed and SEO use it.", z.string().regex(/^sk-[\w-]{20,300}$/, "An OpenAI key starts with sk- and has no spaces")),
+  { key: "OPENAI_MODEL", group: "ai", label: "Main model", hint: "Careers match score, JD writer, Media Feed and SEO", kind: "select", options: MODEL_OPTIONS, rule: listedModel },
+  { key: "OPENAI_MODEL_FAST", group: "ai", label: "Fast model", hint: "Reading CV details and the candidate photo check", kind: "select", options: MODEL_OPTIONS, rule: listedModel },
+  secret("GEMINI_API_KEY", "ai", "Gemini API key", "SEO audit: second AI provider, used when OpenAI is unavailable."),
+  { key: "GEMINI_MODEL", group: "ai", label: "Gemini model", hint: "SEO audit and AI recommendations when Gemini is used", kind: "select", options: GEMINI_OPTIONS, rule: listedGemini },
+
+  { key: "SMTP_HOST", group: "email", label: "Mail server", hint: "Host name of the SMTP relay", kind: "text", rule: hostname },
+  { key: "SMTP_PORT", group: "email", label: "Port", hint: "Usually 587 (STARTTLS) or 465 (TLS)", kind: "number", rule: z.string().regex(/^\d{1,5}$/, "Use a port number") },
+  { key: "SMTP_SECURE", group: "email", label: "Implicit TLS", hint: "On for port 465. Off uses STARTTLS (required in production).", kind: "boolean" },
+  { key: "SMTP_USER", group: "email", label: "Login", hint: "SMTP user name", kind: "text", rule: plainText(254) },
+  secret("SMTP_PASS", "email", "Password", "SMTP password or app password", z.string().min(1).max(500).regex(/^[^\r\n\0]+$/, "Use a single line")),
+  { key: "SMTP_FROM", group: "email", label: "From address", hint: "Name <mail@example.org> or mail@example.org", kind: "text", rule: fromAddress },
+
+  secret("OPUS_API_KEY", "whatsapp", "Opus API key", "OTP, visitor confirmations and team alerts"),
+  secret("MEDIA360_API_KEY", "whatsapp", "Media360 API key", "Approved WhatsApp templates through Media360"),
+  { key: "ADMIN_WHATSAPP_NUMBERS", group: "whatsapp", label: "Team numbers", hint: "Up to 10 Indian mobiles, comma-separated", kind: "phones", rule: plainText(200).regex(/\d/, "Add at least one number") },
+  { key: "WHATSAPP_CONTACT_PHONE", group: "whatsapp", label: "Help number in messages", hint: "Printed at the end of visitor WhatsApp messages when Settings → General has no WhatsApp number", kind: "phone", rule: z.string().regex(/^\+?[\d\s()-]{8,20}$/, "Use a valid phone number") },
+
+  secret("TURNSTILE_SECRET", "bots", "Turnstile secret", "Website forms"),
+  secret("TURNSTILE_INVISIBLE_SECRET", "bots", "Invisible Turnstile secret", "Donation checkout"),
+
+  { key: "GA4_PROPERTY_ID", group: "google", label: "GA4 property ID", hint: "Numbers only", kind: "text" },
+  { key: "GSC_SITE_URL", group: "google", label: "Search Console property", hint: "sc-domain:namogange.org or an https:// prefix ending in /", kind: "text" },
+  { key: "GOOGLE_SERVICE_ACCOUNT_EMAIL", group: "google", label: "Service account email", hint: "…@….iam.gserviceaccount.com", kind: "email" },
+  { key: "GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY", group: "google", label: "Service account private key", hint: "The full PEM block or the base64 JSON key", kind: "longSecret", rule: z.string().min(100, "Paste the complete key").max(8000).regex(/^[^\0]+$/) },
+  secret("PAGESPEED_API_KEY", "google", "PageSpeed API key", "Optional; without it Google allows a small shared quota"),
+
+  secret("YOUTUBE_API_KEY", "mediaFeed", "YouTube API key", "Channel and search results, removed-video checks"),
+  secret("META_ACCESS_TOKEN", "mediaFeed", "Facebook page token", "Our own posts and their likes (with the linked Instagram account)"),
+  { key: "REDDIT_CLIENT_ID", group: "mediaFeed", label: "Reddit app ID", hint: "Script-type Reddit app", kind: "text", rule: z.string().regex(/^[\w-]{10,40}$/, "Use the Reddit app ID") },
+  secret("REDDIT_CLIENT_SECRET", "mediaFeed", "Reddit app secret", "Script-type Reddit app"),
+  { key: "REDDIT_USERNAME", group: "mediaFeed", label: "Reddit user name", hint: "Shown in the request agent", kind: "text", rule: z.string().regex(/^[\w-]{3,20}$/, "Use a Reddit user name") },
+  secret("PEXELS_API_KEY", "mediaFeed", "Pexels API key", "Free stock photos as picture ideas"),
+
+  inbox("FORM_NOTIFY_EMAIL", "Form notifications (default)"),
+  inbox("CSR_TEAM_EMAIL", "CSR team"),
+  inbox("IHWE_TEAM_EMAIL", "IHWE 2027"),
+  inbox("AGRITECH_TEAM_EMAIL", "Agritech desk"),
+  inbox("ANN_SEWA_STAFF_EMAIL", "Ann Sewa"),
+  inbox("BLOG_STAFF_EMAIL", "Blog editorial"),
+  inbox("ICA_STAFF_EMAIL", "Indian Folk & Tribal Art"),
+  inbox("SSBS_STAFF_EMAIL", "Swachh & Swasth Bharat Sankalp"),
+  inbox("AG_STAFF_EMAIL", "Aviral Ganga"),
+  inbox("MBMA_STAFF_EMAIL", "Meri Beti Mera Abhiman"),
+  inbox("NGTF_STAFF_EMAIL", "NGT Farms"),
+  inbox("BKR_STAFF_EMAIL", "Bachchon Ki Rangshala"),
+  inbox("BOE_STAFF_EMAIL", "BOE 2027"),
+  inbox("IHEX_STAFF_EMAIL", "IHEX"),
+  inbox("PHWE_STAFF_EMAIL", "PHWE"),
+  inbox("BDWE_STAFF_EMAIL", "Bharat Development Expo"),
+  inbox("AM_REG_STAFF_EMAIL", "Arogya Mantra registrations"),
+  inbox("AM_ENQ_STAFF_EMAIL", "Arogya Mantra enquiries"),
+
+  teamPhone("SSBS_STAFF_WHATSAPP", "Swachh & Swasth Bharat Sankalp"),
+  teamPhone("AG_STAFF_WHATSAPP", "Aviral Ganga"),
+  teamPhone("MBMA_STAFF_WHATSAPP", "Meri Beti Mera Abhiman"),
+  teamPhone("NGTF_STAFF_WHATSAPP", "NGT Farms"),
+  teamPhone("BKR_STAFF_WHATSAPP", "Bachchon Ki Rangshala"),
+  teamPhone("BOE_STAFF_WHATSAPP", "BOE 2027"),
+  teamPhone("IHEX_STAFF_WHATSAPP", "IHEX"),
+  teamPhone("PHWE_STAFF_WHATSAPP", "PHWE"),
+  teamPhone("BDWE_STAFF_WHATSAPP", "Bharat Development Expo"),
+  teamPhone("AM_REG_STAFF_WHATSAPP", "Arogya Mantra registrations"),
+  teamPhone("AM_ENQ_STAFF_WHATSAPP", "Arogya Mantra enquiries"),
+];
+
+const byKey = new Map(RUNTIME_SETTINGS.map(entry => [entry.key, entry]));
+const envRules = new Map<string, z.ZodType>(Object.entries(envFieldSchemas));
+const isSecret = (entry: Entry) => entry.kind === "secret" || entry.kind === "longSecret";
+const context = (key: string) => "runtime-setting:" + key;
+const hour = 3_600_000;
+
+interface StoredSetting {
+  _id: string;
+  raw?: string;
+  packed?: string;
+  version: number;
+  updatedAt: Date;
+  updatedBy: ObjectId;
+  resetAt?: Date;
+  resetBy?: ObjectId;
+}
+const collection = () => database().collection<StoredSetting>("ngt_runtime_settings");
+
+/* ---------------- validation ---------------- */
+
+function entryFor(key: string): Entry {
+  const entry = byKey.get(key);
+  if (!entry) throw new HttpError(404, "Unknown setting");
+  return entry;
+}
+
+/** The trimmed text to store and the typed value the backend reads, or a 400 with the rule's own message. */
+function check(entry: Entry, input: string): { raw: string; parsed: unknown } {
+  const raw = entry.kind === "longSecret" ? input.replace(/\r\n?/g, "\n").trim() : input.trim();
+  if (!raw) throw new HttpError(400, entry.label + " cannot be empty. To go back to the server value, use “Use server value”.");
+  const extra = entry.rule?.safeParse(raw);
+  if (extra && !extra.success) throw new HttpError(400, entry.label + ": " + (extra.error.issues[0]?.message ?? "invalid value"));
+  const rule = envRules.get(entry.key);
+  if (!rule) return { raw, parsed: raw };
+  const result = rule.safeParse(raw);
+  if (!result.success || result.data === undefined) throw new HttpError(400, entry.label + ": " + (result.success ? "invalid value" : result.error.issues[0]?.message ?? "invalid value"));
+  return { raw, parsed: result.data };
+}
+
+/* ---------------- in-memory values ---------------- */
+
+type Override = { raw: string; parsed: unknown };
+let overrides = new Map<string, Override>();
+
+function readRow(row: StoredSetting, encryptionKey: string): string | undefined {
+  if (row.packed) return unpackSecret(row.packed, encryptionKey, context(row._id));
+  return row.raw;
+}
+
+/** Reads every saved value into memory. A value that no longer decrypts or validates is skipped, so .env is used. */
+export async function loadRuntimeSettings(encryptionKey: string) {
+  const rows = await collection().find({ $or: [{ raw: { $type: "string" } }, { packed: { $type: "string" } }] }).limit(500).toArray();
+  const next = new Map<string, Override>();
+  const bad = new Set<string>();
+  for (const row of rows) {
+    const entry = byKey.get(row._id);
+    if (!entry) continue;
+    try {
+      const raw = readRow(row, encryptionKey);
+      if (raw !== undefined) next.set(row._id, check(entry, raw));
+    } catch {
+      bad.add(row._id);
+    }
+  }
+  overrides = next;
+  if (bad.size) log.warn({ event: "runtime_settings_unreadable", keys: [...bad] });
+}
+
+/** Re-reads saved values every 30 seconds, so a change made on another server process reaches this one. */
+export function startRuntimeSettingsRefresh(encryptionKey: string, everyMs = 30_000) {
+  const timer = setInterval(() => {
+    loadRuntimeSettings(encryptionKey).catch(() => log.warn({ event: "runtime_settings_refresh_failed" }));
+  }, everyMs);
+  timer.unref();
+  return () => clearInterval(timer);
+}
+
+/** Admin value first, then the process environment. For code that reads keys outside the validated config. */
+export function runtimeEnv(name: string): string | undefined {
+  return overrides.get(name)?.raw ?? (process.env[name]?.trim() || undefined);
+}
+
+const bases = new WeakMap<object, Config>();
+
+/**
+ * The same config object, except that every key listed above is read live: the admin value when one is saved,
+ * otherwise the .env value. Code keeps reading `config.SMTP_HOST` etc. and picks up a change without a restart.
+ */
+export function withRuntimeSettings(config: Config): Config {
+  if (bases.has(config)) return config;
+  const envValues: Record<string, unknown> = { ...config };
+  const live: Config = { ...config };
+  for (const entry of RUNTIME_SETTINGS) {
+    if (!envRules.has(entry.key)) continue;
+    const fallback = envValues[entry.key];
+    Object.defineProperty(live, entry.key, { enumerable: true, get: () => overrides.get(entry.key)?.parsed ?? fallback });
+  }
+  bases.set(live, config);
+  return live;
+}
+
+/** Clears the in-memory values. Tests only. */
+export function resetRuntimeSettingsCache() {
+  overrides = new Map();
+}
+
+/* ---------------- what the admin may see ---------------- */
+
+function fingerprint(value: string, encryptionKey: string) {
+  const key = createHash("sha256").update("ngt-runtime-fingerprint:" + encryptionKey).digest();
+  const hex = createHmac("sha256", key).update(value).digest("hex");
+  return hex.slice(0, 4) + "-" + hex.slice(4, 8);
+}
+
+function display(value: unknown): string | undefined {
+  if (value === undefined || value === null || value === "") return undefined;
+  if (Array.isArray(value)) return value.length ? value.join(", ") : undefined;
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") return String(value);
+  return undefined;
+}
+
+/** The .env side of a setting, as text. Config keys come from the parsed config, the others from process.env. */
+function envText(entry: Entry, config: Config): string | undefined {
+  if (!envRules.has(entry.key)) return process.env[entry.key]?.trim() || undefined;
+  const values: Record<string, unknown> = { ...(bases.get(config) ?? config) };
+  return display(values[entry.key]);
+}
+
+type Status = {
+  key: string; group: GroupId; label: string; hint: string; kind: Kind; options?: readonly Option[];
+  source: "admin" | "env" | "none"; unreadable: boolean; value?: string; envValue?: string;
+  fingerprint?: string; envFingerprint?: string; updatedAt?: Date; updatedBy?: string;
+};
+
+function describe(entry: Entry, row: StoredSetting | null | undefined, config: Config, names: Map<string, string>): Status {
+  const env = envText(entry, config);
+  let saved: string | undefined;
+  let broken = false;
+  if (row && (row.raw !== undefined || row.packed !== undefined)) {
+    try { saved = readRow(row, config.DATA_ENCRYPTION_KEY); } catch { broken = true; }
+  }
+  const secretValue = isSecret(entry);
+  const source = saved !== undefined ? "admin" : env !== undefined ? "env" : "none";
+  const effective = saved ?? env;
+  return {
+    key: entry.key, group: entry.group, label: entry.label, hint: entry.hint, kind: entry.kind, options: entry.options,
+    source, unreadable: broken,
+    value: secretValue ? undefined : effective,
+    envValue: secretValue ? undefined : env,
+    fingerprint: secretValue && effective ? fingerprint(effective, config.DATA_ENCRYPTION_KEY) : undefined,
+    envFingerprint: secretValue && env ? fingerprint(env, config.DATA_ENCRYPTION_KEY) : undefined,
+    updatedAt: saved !== undefined ? row?.updatedAt : undefined,
+    updatedBy: saved !== undefined && row ? names.get(row.updatedBy.toHexString()) : undefined,
+  };
+}
+
+async function staffNames(rows: StoredSetting[]) {
+  const ids = [...new Map(rows.map(row => [row.updatedBy.toHexString(), row.updatedBy])).values()];
+  if (!ids.length) return new Map<string, string>();
+  const people = await staff().find({ _id: { $in: ids } }, { projection: { first_name: 1, last_name: 1 } }).limit(500).toArray();
+  return new Map(people.map(person => [person._id.toHexString(), [person.first_name, person.last_name].filter(Boolean).join(" ")]));
+}
+
+/** Audit view of a value: secrets as a fingerprint only, never the value. */
+function auditView(entry: Entry, raw: string | undefined, encryptionKey: string) {
+  if (raw === undefined) return { source: "env" };
+  return isSecret(entry) ? { source: "admin", fingerprint: fingerprint(raw, encryptionKey) } : { source: "admin", value: raw };
+}
+
+/* ---------------- connection checks ---------------- */
+
+type Check = { ok: boolean; message: string; checks?: { model: string; ok: boolean; message: string }[] };
+
+async function checkOpenAI(): Promise<Check> {
+  const key = runtimeEnv("OPENAI_API_KEY");
+  if (!key) return { ok: false, message: "No OpenAI key is saved here or in the server .env." };
+  const models = [...new Set([runtimeEnv("OPENAI_MODEL") ?? DEFAULT_MAIN_MODEL, runtimeEnv("OPENAI_MODEL_FAST") ?? DEFAULT_FAST_MODEL])];
+  const checks: { model: string; ok: boolean; message: string }[] = [];
+  for (const model of models) {
+    try {
+      // Reading a model's details is free: no tokens are used
+      const response = await fetch("https://api.openai.com/v1/models/" + encodeURIComponent(model), {
+        headers: { Authorization: "Bearer " + key }, signal: AbortSignal.timeout(10_000), redirect: "error",
+      });
+      const message = response.ok ? "Available"
+        : response.status === 401 ? "OpenAI refused this key (401). Save a new key."
+        : response.status === 403 ? "This key's project is not allowed to use this model (403)."
+        : response.status === 404 ? "This key cannot use this model (404)."
+        : response.status === 429 ? "Rate limited or out of credit (429)."
+        : "OpenAI answered " + response.status + ".";
+      checks.push({ model, ok: response.ok, message });
+    } catch {
+      checks.push({ model, ok: false, message: "OpenAI could not be reached." });
+    }
+  }
+  const ok = checks.every(item => item.ok);
+  return { ok, message: ok ? "The key works with both models." : "Some checks failed.", checks };
+}
+
+async function checkGemini(config: Config): Promise<Check> {
+  const key = config.GEMINI_API_KEY;
+  if (!key) return { ok: false, message: "No Gemini key is saved here or in the server .env." };
+  const model = config.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
+  let check: { model: string; ok: boolean; message: string };
+  try {
+    // Reading a model's details is free; the key goes in a header, never in the URL
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model), {
+      headers: { "x-goog-api-key": key }, signal: AbortSignal.timeout(10_000), redirect: "error",
+    });
+    const message = response.ok ? "Available"
+      : [400, 401, 403].includes(response.status) ? "Google refused this key (" + response.status + "). Save a new key."
+      : response.status === 404 ? "This key cannot use this model (404)."
+      : response.status === 429 ? "Rate limited or out of quota (429)."
+      : "Google answered " + response.status + ".";
+    check = { model, ok: response.ok, message };
+  } catch {
+    check = { model, ok: false, message: "Google could not be reached." };
+  }
+  return { ok: check.ok, message: check.ok ? "The key works with this model." : "The check failed.", checks: [check] };
+}
+
+async function checkSmtp(config: Config): Promise<Check> {
+  if (!config.SMTP_HOST || !config.SMTP_PORT) return { ok: false, message: "Mail server and port are not set." };
+  if (config.NODE_ENV === "production") {
+    const host = config.SMTP_HOST;
+    const addresses = isIP(host) ? [host] : (await lookup(host, { all: true }).catch(() => [])).map(item => item.address);
+    if (!addresses.length) return { ok: false, message: "The mail server name does not resolve." };
+    if (addresses.some(isPrivateIp)) return { ok: false, message: "The mail server must be a public address." };
+  }
+  const transport = nodemailer.createTransport({
+    host: config.SMTP_HOST, port: config.SMTP_PORT, secure: config.SMTP_SECURE,
+    requireTLS: config.NODE_ENV === "production" && !config.SMTP_SECURE,
+    connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 10_000,
+    auth: config.SMTP_USER && config.SMTP_PASS ? { user: config.SMTP_USER, pass: config.SMTP_PASS } : undefined,
+  });
+  try {
+    await transport.verify();
+    return { ok: true, message: "Connected and signed in to the mail server." };
+  } catch {
+    return { ok: false, message: "Could not connect or sign in. Check the server, port, TLS, login and password." };
+  } finally {
+    transport.close();
+  }
+}
+
+/* ---------------- routes ---------------- */
+
+const empty = z.strictObject({});
+const keyParams = z.strictObject({ key: z.string().max(64).refine(key => byKey.has(key), "Unknown setting") });
+const valueBody = z.strictObject({ value: z.string().max(8000) });
+const providerParams = z.strictObject({ provider: z.enum(["openai", "gemini", "smtp"]) });
+const duplicateKey = (error: unknown) => Boolean(error && typeof error === "object" && "code" in error && error.code === 11000);
+
+export function createRuntimeSettings(config: Config, auth: ReturnType<typeof createAuth>) {
+  const router = Router();
+
+  router.get("/system/runtime-settings", ...auth.requirePermission("system.read"), async (req, res) => {
+    parse(empty, req.query);
+    const rows = await collection().find({}).limit(500).toArray();
+    const saved = new Map(rows.map(row => [row._id, row]));
+    const names = await staffNames(rows.filter(row => row.raw !== undefined || row.packed !== undefined));
+    res.set("Cache-Control", "no-store").json({
+      groups: RUNTIME_GROUPS,
+      items: RUNTIME_SETTINGS.map(entry => describe(entry, saved.get(entry.key), config, names)),
+    });
+  });
+
+  router.put("/system/runtime-settings/:key", ...auth.requirePermission("system.manage", true), async (req, res) => {
+    const { key } = parse(keyParams, req.params);
+    parse(empty, req.query);
+    const { value } = parse(valueBody, req.body);
+    await limit(req, "runtime-settings", res.locals.actor._id.toHexString(), 60, hour);
+    const entry = entryFor(key);
+    const checked = check(entry, value);
+    const before = await collection().findOne({ _id: key });
+    let previous: string | undefined;
+    try { previous = before ? readRow(before, config.DATA_ENCRYPTION_KEY) : undefined; } catch { previous = undefined; }
+    const meta = { updatedAt: new Date(), updatedBy: res.locals.actor._id };
+    // A secret is stored only encrypted; a plain value only as text. The other field is removed so a kind never mixes.
+    const update: UpdateFilter<StoredSetting> = isSecret(entry)
+      ? { $set: { ...meta, packed: packSecret(checked.raw, config.DATA_ENCRYPTION_KEY, context(key)) }, $unset: { raw: "", resetAt: "", resetBy: "" }, $inc: { version: 1 } }
+      : { $set: { ...meta, raw: checked.raw }, $unset: { packed: "", resetAt: "", resetBy: "" }, $inc: { version: 1 } };
+    try {
+      await collection().updateOne({ _id: key }, update, { upsert: true });
+    } catch (error) {
+      if (duplicateKey(error)) throw new HttpError(409, "Someone saved this setting at the same moment. Reload and try again.");
+      throw error;
+    }
+    overrides.set(key, checked);
+    await audit(req, "RUNTIME_SETTING_UPDATED", "runtime_setting", key,
+      auditView(entry, previous, config.DATA_ENCRYPTION_KEY), auditView(entry, checked.raw, config.DATA_ENCRYPTION_KEY));
+    log.info({ event: "runtime_setting_updated", key });
+    const row = await collection().findOne({ _id: key });
+    res.json(describe(entry, row, config, await staffNames(row ? [row] : [])));
+  });
+
+  // Goes back to the .env value. The record stays (with resetAt) and the audit trail keeps the history.
+  router.post("/system/runtime-settings/:key/reset", ...auth.requirePermission("system.manage", true), async (req, res) => {
+    const { key } = parse(keyParams, req.params);
+    parse(empty, req.query);
+    parse(empty, req.body ?? {});
+    const entry = entryFor(key);
+    const before = await collection().findOneAndUpdate(
+      { _id: key, $or: [{ raw: { $type: "string" } }, { packed: { $type: "string" } }] },
+      { $unset: { raw: "", packed: "" }, $set: { resetAt: new Date(), resetBy: res.locals.actor._id }, $inc: { version: 1 } },
+    );
+    if (!before) throw new HttpError(404, "No admin value is saved for this setting");
+    let previous: string | undefined;
+    try { previous = readRow(before, config.DATA_ENCRYPTION_KEY); } catch { previous = undefined; }
+    overrides.delete(key);
+    await audit(req, "RUNTIME_SETTING_RESET", "runtime_setting", key, auditView(entry, previous, config.DATA_ENCRYPTION_KEY), { source: "env" });
+    log.info({ event: "runtime_setting_reset", key });
+    res.json(describe(entry, null, config, new Map()));
+  });
+
+  router.post("/system/runtime-settings/test/:provider", ...auth.requirePermission("system.manage"), async (req, res) => {
+    const { provider } = parse(providerParams, req.params);
+    parse(empty, req.query);
+    parse(empty, req.body ?? {});
+    await limit(req, "runtime-settings-test", res.locals.actor._id.toHexString(), 20, hour);
+    res.json(provider === "openai" ? await checkOpenAI() : provider === "gemini" ? await checkGemini(config) : await checkSmtp(config));
+  });
+
+  return router;
+}

@@ -11,6 +11,8 @@
 
 import type { LlmPlatformResult } from "./types.ts";
 import { getBrandTerms, getLlmQueries, getSiteHost } from "./seoSite.ts";
+import { DEFAULT_GEMINI_MODEL } from "../../geminiModels.ts";
+import { isReasoningModel } from "../../openaiModels.ts";
 import { seoConfig } from "../runtime.ts";
 
 /** Only OpenAI and Gemini are configured for NGT; other assistants report "not tested". */
@@ -50,7 +52,8 @@ async function testOpenAi(queries: string[], model = seoConfig().OPENAI_MODEL ??
           { role: "system", content: "You are a helpful assistant answering industry research questions. Mention specific real businesses or service providers and their websites where relevant." },
           { role: "user", content: query },
         ],
-        temperature: 0.3,
+        // reasoning models (Sol, Luna, …) refuse any temperature but the default
+        ...(isReasoningModel(model) ? {} : { temperature: 0.3 }),
       }),
       signal: AbortSignal.timeout(45_000),
     });
@@ -64,7 +67,7 @@ async function testOpenAi(queries: string[], model = seoConfig().OPENAI_MODEL ??
   return { platform: "ChatGPT (OpenAI)", model, tested: true, results };
 }
 
-async function testGemini(queries: string[], model = seoConfig().GEMINI_MODEL ?? "gemini-2.5-flash"): Promise<LlmPlatformResult> {
+async function testGemini(queries: string[], model = seoConfig().GEMINI_MODEL ?? DEFAULT_GEMINI_MODEL): Promise<LlmPlatformResult> {
   const key = providerKey("gemini");
   if (!key) {
     return { platform: "Google Gemini", model, tested: false, reason: "GEMINI_API_KEY not set", results: [] };
