@@ -16,6 +16,8 @@ const origin = "http://localhost:3003";
 const pages = [
   { key: "cookiePolicy", path: "/cookie-policy", file: "cookiePolicyContent.json" },
   { key: "childSafeguardingPolicy", path: "/child-safeguarding-policy", file: "childSafeguardingPolicyContent.json" },
+  { key: "volunteerProtectionPolicy", path: "/volunteer-beneficiary-protection-policy", file: "volunteerProtectionPolicyContent.json" },
+  { key: "grievanceRedressalPolicy", path: "/grievance-redressal-policy", file: "grievanceRedressalPolicyContent.json" },
 ];
 const config = loadConfig({
   WEBSITE_URL: "https://site.example.test",

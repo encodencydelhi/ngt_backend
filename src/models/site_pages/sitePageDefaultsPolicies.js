@@ -2,9 +2,13 @@
 // Shared with ngt_frontend/components/legal/policies/*Content.json (byte-identical).
 import childSafeguardingSections from "./childSafeguardingPolicyContent.json" with { type: "json" };
 import cookieSections from "./cookiePolicyContent.json" with { type: "json" };
+import grievanceRedressalSections from "./grievanceRedressalPolicyContent.json" with { type: "json" };
+import volunteerBeneficiaryProtectionSections from "./volunteerProtectionPolicyContent.json" with { type: "json" };
 
 export const COOKIE_POLICY_PAGE_KEY = "cookiePolicy";
 export const CHILD_SAFEGUARDING_POLICY_PAGE_KEY = "childSafeguardingPolicy";
+export const VOLUNTEER_BENEFICIARY_PROTECTION_POLICY_PAGE_KEY = "volunteerProtectionPolicy";
+export const GRIEVANCE_REDRESSAL_POLICY_PAGE_KEY = "grievanceRedressalPolicy";
 
 const sectionNames = {
   hero: "01. Page Banner",
@@ -91,4 +95,18 @@ export const CHILD_SAFEGUARDING_POLICY_PAGE_DEFAULT = policyPage({
   path: "/child-safeguarding-policy",
   sections: childSafeguardingSections,
   description: "How Namo Gange Trust protects children in its programmes, seeks guardian permission, handles photos and stories, and receives safeguarding concerns.",
+});
+
+export const VOLUNTEER_BENEFICIARY_PROTECTION_POLICY_PAGE_DEFAULT = policyPage({
+  key: VOLUNTEER_BENEFICIARY_PROTECTION_POLICY_PAGE_KEY,
+  path: "/volunteer-beneficiary-protection-policy",
+  sections: volunteerBeneficiaryProtectionSections,
+  description: "How Namo Gange Trust protects volunteers and beneficiaries: fair eligibility, volunteer conduct, safety, free assistance limits and confidentiality.",
+});
+
+export const GRIEVANCE_REDRESSAL_POLICY_PAGE_DEFAULT = policyPage({
+  key: GRIEVANCE_REDRESSAL_POLICY_PAGE_KEY,
+  path: "/grievance-redressal-policy",
+  sections: grievanceRedressalSections,
+  description: "How to raise a grievance or accessibility request with Namo Gange Trust, how concerns are handled and escalated, and how confidentiality is protected.",
 });
