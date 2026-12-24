@@ -1,0 +1,48 @@
+{
+  "hero": {
+    "title": "Cookie Policy",
+    "subtitle": "How our website uses cookies and similar technologies, and how you can manage your choices."
+  },
+  "document": {
+    "effectiveDate": "Pending approval",
+    "updated": "24 Dec 2026",
+    "intro": "Cookies and similar technologies may be used to help our website work securely, remember preferences and, where permitted, understand how visitors use it. This policy explains the categories and choices available to you."
+  },
+  "policy": {
+    "items": [
+      {
+        "heading": "Essential technologies",
+        "text": "Necessary cookies or local storage may support website functionality, session continuity, security, form submission, authentication and recording your cookie preferences. These technologies are used only as needed for those purposes. Disabling them through your browser may affect website functionality."
+      },
+      {
+        "heading": "Optional analytics and other technologies",
+        "text": "Optional analytics help understand website performance and aggregate usage. Functionality preferences, embedded media, third-party integrations or advertising technologies, if introduced, must be disclosed and managed according to their purpose and applicable legal requirements. Optional technologies must not operate before a valid consent choice where consent is required."
+      },
+      {
+        "heading": "Your cookie choices",
+        "text": "Use Cookie Settings to review or change optional preferences at any time. The consent interface should offer Accept All, Reject Optional and Manage Preferences choices with comparable ease of use. You may also clear stored cookies or change your browser settings. Changing choices affects future use and may not automatically remove historical cookies set by external websites."
+      },
+      {
+        "heading": "Third-party content",
+        "text": "Embedded videos, maps, payment pages or social media tools may be provided by external services. If they involve optional tracking, the website should prevent that tracking until appropriate permission is obtained. Review the provider’s own privacy information for its independent processing."
+      },
+      {
+        "heading": "Cookie inventory and duration",
+        "text": "The live Cookie Settings panel will identify the cookies and similar technologies actually used, their purpose, provider, category and duration. The list must be kept current when tools or settings change."
+      },
+      {
+        "heading": "Contact",
+        "text": "For cookie-related questions or assistance with preferences, contact info@namogange.org. Please also refer to our Privacy Policy."
+      }
+    ]
+  },
+  "enquiry": {
+    "heading": "Cookie enquiries",
+    "organisation": "Namo Gange Trust®",
+    "address": "Plot No. 12/52, Site II Industrial Area, Mohan Nagar, Ghaziabad 201007, Uttar Pradesh, India",
+    "email": "info@namogange.org",
+    "phone": "+91 9654900525",
+    "buttonLabel": "Email cookie enquiry",
+    "emailSubject": "Cookie enquiry"
+  }
+}
