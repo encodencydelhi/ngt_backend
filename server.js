@@ -48,6 +48,7 @@ import { createDonations, donationIndexes } from "./src/secure/donations.ts";
 import { createAuth } from "./src/secure/auth.ts";
 import { createStaffRouter } from "./src/secure/staff.ts";
 import { createSiteSettings } from "./src/secure/siteSettings.ts";
+import { createRuntimeSettings, loadRuntimeSettings, startRuntimeSettingsRefresh, withRuntimeSettings } from "./src/secure/runtimeSettings.ts";
 import { createCareers } from "./src/secure/careers/routes.ts";
 import { careerIndexes } from "./src/secure/careers/store.ts";
 import { createIpLimits, ipBlockGuard, ipLimitIndexes } from "./src/secure/ipLimits.ts";
@@ -56,7 +57,7 @@ import { createNotifications, notificationIndexes } from "./src/secure/notificat
 import { createAdminSearch, adminSearchIndexes } from "./src/secure/adminSearch.ts";
 import { mediaIndexes, warmPosts } from "./src/secure/media/store.ts";
 import { startMediaFeedSchedule } from "./src/secure/media/sync.ts";
-import { ip, limit } from "./src/secure/rate.ts";
+import { ip, isWebsiteRead, limit } from "./src/secure/rate.ts";
 import { createPincode } from "./src/secure/pincode.ts";
 import { ayushIndexes, createAyushOps } from "./src/secure/ayushOps.ts";
 import { createTgmyOps, tgmyIndexes } from "./src/secure/tgmy/ops.ts";
@@ -154,7 +155,10 @@ export function createApp(config, deps = {}) {
   const deliveryWebhooks = createDeliveryWebhooks(config);
   app.use("/api/v1", deliveryWebhooks.webhookRouter);
   app.use("/api/v1", async (req, _res, next) => {
-    if (!await auth.loadIdentity(req, req.res)) await limit(req, "global", ip(req), 300, 15 * 60_000);
+    if (!await auth.loadIdentity(req, req.res)) {
+      if (isWebsiteRead(req, config.NGT_SSR_READ_KEY)) await limit(req, "website_read", ip(req), 1500, 60_000);
+      else await limit(req, "global", ip(req), 300, 15 * 60_000);
+    }
     next();
   });
   app.use(ipBlockGuard(config));
@@ -164,6 +168,7 @@ export function createApp(config, deps = {}) {
   app.use("/api/v1/auth", auth.router);
   app.use("/api/v1", createStaffRouter(config, auth));
   app.use("/api/v1", createSiteSettings(config, auth).router);
+  app.use("/api/v1", createRuntimeSettings(config, auth));
   // Media & Press: website feed, visitor counts and Admin → Media Feed (media.* permissions)
   app.use("/api/v1", createMedia(config, auth).router);
   app.use("/api/v1", createNotifications(auth).router);
@@ -252,7 +257,8 @@ export function createApp(config, deps = {}) {
 }
 
 export async function start() {
-  const config = loadConfig();
+  // Keys & integrations saved in the admin win over .env; the wrapper reads them live (src/secure/runtimeSettings.ts)
+  const config = withRuntimeSettings(loadConfig());
   log.level = config.LOG_LEVEL;
   if (config.NODE_ENV === "production" && !config.TURNSTILE_SECRET) {
     log.warn({ event: "turnstile_not_configured" });
@@ -264,6 +270,7 @@ export async function start() {
     socketTimeoutMS: config.MONGO_SOCKET_TIMEOUT_MS,
     maxPoolSize: config.MONGO_MAX_POOL_SIZE,
   });
+  await loadRuntimeSettings(config.DATA_ENCRYPTION_KEY);
   await Promise.all([secureIndexes(), adminSearchIndexes(), agritechIndexes(), editorialIndexes(), blogCategoryIndexes(), blogCommunityIndexes(), blogNotificationIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(config.ADMIN_NOTIFICATION_TTL_DAYS), careerIndexes(), ipLimitIndexes(), ayushIndexes(), tgmyIndexes(), kathaIndexes(), festivalPaymentIndexes(), icoaPaymentIndexes(), ajoPaymentIndexes(), deliveryWebhookIndexes(), seoIndexes()]);
   if (config.BOE_NOTIFICATIONS_ENABLED) await boeDeliveryIndexes();
   if (config.IHEX_NOTIFICATIONS_ENABLED) await ihexDeliveryIndexes();
@@ -304,6 +311,7 @@ export async function start() {
     startBdweNotifications(config),
     startAgritechNotifications(config),
     startRetentionPurgeJob(),
+    startRuntimeSettingsRefresh(config.DATA_ENCRYPTION_KEY),
   ];
   const server = app.listen(config.PORT, config.HOST, () => log.info({ event: "server_ready", port: config.PORT }));
   registerShutdown({ server, markNotReady: health.markShuttingDown, stopTimers, disconnect: () => mongoose.disconnect(), timeoutMs: config.SHUTDOWN_TIMEOUT_MS });

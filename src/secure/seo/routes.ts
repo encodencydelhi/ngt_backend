@@ -11,10 +11,11 @@ import { linkStatusesFromList } from "./audit/linkCheck.service.ts";
 import { buildPageDetail, buildPageRows } from "./audit/pageRows.service.ts";
 import { runPageSpeed } from "./audit/psi.service.ts";
 import { buildSeoCheckupReport } from "./audit/reportBuilder.service.ts";
-import { getSiteHost, getSiteId, getSiteName, getSiteOrigin, isAuditedOrigin } from "./audit/seoSite.ts";
-import { runSiteChecks } from "./audit/siteChecks.service.ts";
+import { getSiteHost, getSiteId, getSiteName, getSiteOrigin, isAuditedOrigin, isLocalSite } from "./audit/seoSite.ts";
+import { checkSitemap, checkRobotsTxt } from "./audit/siteChecks.service.ts";
 import type { SeoCheckupReportData } from "./audit/types.ts";
 import { type Actor, autoFixPage, createRedirect, FixError, ISSUE_TYPES, listFixLogs, rollbackFix } from "./fixes.ts";
+import { auditSitemapRoutes } from "./audit/sitemapRoutes.ts";
 import { activeJob, autoPilotOverview, cancelRunning, decideProposal, forceUnlock, jobStatus, runAuditNow, ScheduleError, scheduleStatus, triggerAudit, triggerAutoFixAll, updateSchedule } from "./jobs.ts";
 import { computePendingState } from "./pending.ts";
 import { type AuditSnapshotDoc, auditSnapshots, fixLogs, latestSnapshot, liveSnapshot, seoRedirects } from "./store.ts";
@@ -47,7 +48,7 @@ const fixOptions = z.strictObject({
   metaDescription: z.string().trim().max(400).optional(),
   h1Heading: z.string().trim().max(200).optional(),
   h1ExtraTag: z.enum(["h2", "h3", "h4", "p", "div"]).optional(),
-  canonicalUrl: httpsUrl.optional(),
+  canonicalUrl: z.string().trim().max(2048).url().optional(),
   fromUrl: anyUrlOrPath.optional(),
   toUrl: anyUrlOrPath.optional(),
   statusCode: statusCode.optional(),
@@ -82,30 +83,20 @@ const routeIdToPath = (route: string) => {
   const cleaned = route.replace(/^\/+|\/+$/g, "");
   return !cleaned || /^(home|index)$/i.test(cleaned) ? "/" : `/${cleaned}`;
 };
-function pathFromUrl(loc: string, origin: string): string | null {
-  try {
-    const url = new URL(loc);
-    if (url.hostname.replace(/^www\./, "") !== new URL(origin).hostname.replace(/^www\./, "")) return null;
-    return url.pathname.replace(/\/$/, "") || "/";
-  } catch {
-    return null;
-  }
-}
-
-/** Which report check a fix of each kind settles (shown as "fixed after the audit" until the next audit) */
+/** Which report check a fix of each kind settles (shown as "saved after the audit" until the next audit) */
 export const TESTS_OF_FIX: Record<string, string[]> = { title: ["meta-title"], description: ["meta-description"], og: ["social-meta"], h1: ["heading-tags"], image_alt: ["image-alt"], schema: ["structured-data"], canonical: ["canonical"] };
-async function markFixedAfterAudit(report: SeoCheckupReportData, auditedAt: Date) {
+async function markSavedAfterAudit(report: SeoCheckupReportData, auditedAt: Date) {
   if (!report.issues?.length) return;
   const logs = await fixLogs().find({ status: "applied", reverted: false, createdAt: { $gt: auditedAt } }, { projection: { route: 1, issueType: 1, createdAt: 1, fixedBy: 1 } }).limit(2000).toArray();
   if (!logs.length) return;
   for (const issue of report.issues) {
     if (!issue.testId) continue;
     const hit = logs.find((l) => (l.route || "/") === (issue.route || "/") && (TESTS_OF_FIX[l.issueType] ?? []).includes(issue.testId as string));
-    if (hit) issue.fixedAfterAudit = { at: hit.createdAt.toISOString(), by: hit.fixedBy };
+    if (hit) issue.savedAfterAudit = { at: hit.createdAt.toISOString(), by: hit.fixedBy };
   }
 }
 
-let routeCache: { at: number; payload: unknown } | null = null;
+
 
 export function createSeoAudit(_config: Config, auth: Auth) {
   const router = Router();
@@ -143,7 +134,10 @@ export function createSeoAudit(_config: Config, auth: Auth) {
     if (!snapshot?.report) throw new HttpError(404, "No live audit has been run yet. Run an audit first.");
     let report = snapshot.report;
     const wanted = route ? routeIdToPath(route) : null;
-    if (wanted && report.routeSummaries?.some((s) => s.path === wanted) && snapshot.crawls?.length && snapshot.siteChecks) {
+    if (wanted && wanted !== report.route && (!snapshot.crawls?.some(c => c.requestedPath === wanted) || !snapshot.siteChecks)) {
+      throw new HttpError(404, "This page was not included in the latest audit. Run an audit for this page.");
+    }
+    if (wanted && snapshot.crawls?.some(c => c.requestedPath === wanted) && snapshot.siteChecks) {
       report = buildSeoCheckupReport({
         origin: report.site?.origin || getSiteOrigin(),
         reportRoute: wanted,
@@ -159,24 +153,17 @@ export function createSeoAudit(_config: Config, auth: Auth) {
       report.pageSpeed ??= snapshot.pageSpeed;
       report.pageSpeedDesktop ??= snapshot.pageSpeedDesktop;
     }
-    await markFixedAfterAudit(report, snapshot.createdAt);
+    if (wanted && report.route !== wanted) throw new HttpError(404, "No audit report for this page.");
+    await markSavedAfterAudit(report, snapshot.createdAt);
     res.json({ success: true, data: report, meta: { generatedAt: report.generatedAt, durationMs: snapshot.durationMs, routesCrawled: snapshot.crawls?.length ?? 0, auditedAt: snapshot.createdAt } });
   });
 
   router.get("/seo-audit/routes", ...read, async (_req, res) => {
-    if (routeCache && Date.now() - routeCache.at < 5 * 60_000) {
-      res.json(routeCache.payload);
-      return;
-    }
     const origin = getSiteOrigin();
-    const checks = await runSiteChecks(origin);
-    const unique = new Map<string, { path: string; lastmod: string | null; priority: string | null; changefreq: string | null }>();
-    for (const entry of checks.sitemap.entries) {
-      const path = pathFromUrl(entry.loc, origin);
-      if (path) unique.set(path, { path, lastmod: entry.lastmod, priority: entry.priority, changefreq: entry.changefreq });
-    }
-    const payload = { success: true, data: { origin, sitemapUrl: checks.sitemap.url, robotsAvailable: checks.robotsTxt.available, routes: Array.from(unique.values()).slice(0, 2000) } };
-    routeCache = { at: Date.now(), payload };
+    const robots = await checkRobotsTxt(origin);
+    const sitemap = await checkSitemap(origin, robots);
+    const routes = auditSitemapRoutes(sitemap.entries, origin);
+    const payload = { success: true, data: { origin, sitemapUrl: sitemap.url, robotsAvailable: robots.available, routes } };
     res.json(payload);
   });
 
@@ -275,8 +262,8 @@ export function createSeoAudit(_config: Config, auth: Auth) {
   });
 
   router.post("/seo-audit/trigger", ...write, async (req, res) => {
-    parse(z.strictObject({ route: sitePath.optional() }), req.body ?? {});
-    const result = await triggerAudit(actorOf(res).name);
+    const { route } = parse(z.strictObject({ route: sitePath.optional() }), req.body ?? {});
+    const result = await triggerAudit(actorOf(res).name, "queue", route);
     if (!result.started) {
       res.status(409).json({ success: false, message: "An audit or fix job is already running.", data: { alreadyRunning: true, jobId: result.activeJobId, kind: result.kind } });
       return;
@@ -331,7 +318,7 @@ export function overviewOf(snapshot: AuditSnapshotDoc) {
       id: getSiteId(),
       url: report.site.origin,
       label: getSiteName(),
-      type: "production",
+      type: isLocalSite(snapshot.origin) ? "local" : "production",
       lastCrawlAt: report.generatedAt,
       lastScore: report.seoScore,
       searchConsoleConnected: report.site.searchConsoleConfigured,

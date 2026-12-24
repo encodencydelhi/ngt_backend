@@ -2,6 +2,7 @@
 // untrusted text: callers check length and shape before anything is stored. No personal data goes into prompts.
 import { z } from "zod";
 import { log } from "../log.ts";
+import { DEFAULT_GEMINI_MODEL } from "../geminiModels.ts";
 import { checkOpenAIBudget, recordOpenAIUsage } from "../openaiBudget.ts";
 import { seoConfig } from "./runtime.ts";
 import { getSiteDescription, getSiteName } from "./audit/seoSite.ts";
@@ -26,7 +27,7 @@ const clean = (text: string) => text.trim().replace(/^["'`]|["'`]$/g, "").trim()
 async function gemini(prompt: string, maxTokens: number, json: boolean, timeoutMs: number): Promise<string | null> {
   const config = seoConfig();
   if (!config.GEMINI_API_KEY) return null;
-  const model = config.GEMINI_MODEL || "gemini-2.5-flash";
+  const model = config.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
   try {
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: "POST",
@@ -149,7 +150,7 @@ export async function generateAiVisionJson<T>(prompt: string, image: Buffer, mim
     }
   }
   if (config.GEMINI_API_KEY) {
-    const model = config.GEMINI_MODEL || "gemini-2.5-flash";
+    const model = config.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
     try {
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
         method: "POST",

@@ -5,6 +5,8 @@ import { isEmployer, parseCvSections, type EducationEntry, type ExperienceEntry 
 export interface UnifiedAnalysisResult {
   /** "CV" = OpenAI did not answer: the CV's own sections plus a keyword match against the job */
   provider: "OpenAI" | "CV";
+  /** true when OpenAI read the CV's details in this run (the next role for the same CV only scores the match) */
+  profileRead: boolean;
   extractedProfile: {
     candidate: {
       name: string | null;
@@ -257,7 +259,7 @@ export const calculateDeterministicScore = (evalObj: {
   industryExperience: { score: number };
   roleFit: { score: number };
   location: { score: number };
-}): number => {
+}, { domainCaps = true }: { domainCaps?: boolean } = {}): number => {
   const exp = toScore(evalObj.relevantExperience?.score);
   const skills = toScore(evalObj.skills?.score);
   const edu = toScore(evalObj.education?.score);
@@ -273,13 +275,13 @@ export const calculateDeterministicScore = (evalObj: {
     roleFit * 0.15 +
     location * 0.10;
 
-  // Strict domain check penalty:
+  // Strict domain check penalty, for the AI's judgement only (a keyword match cannot judge the domain):
   // If either relevant experience OR skills is severely mismatched (< 35) or roleFit < 35,
   // cap total score strictly below 35% (Not Eligible).
-  if (exp < 35 || skills < 35 || roleFit < 35) {
+  if (domainCaps && (exp < 35 || skills < 35 || roleFit < 35)) {
     weightedScore = Math.min(weightedScore, 30);
   }
-  if (exp < 20 && skills < 20) {
+  if (domainCaps && exp < 20 && skills < 20) {
     weightedScore = Math.min(weightedScore, 18);
   }
 
@@ -375,15 +377,17 @@ const buildHeuristicAnalysis = (
     missingRequirements: missingReqs,
     strengths: matchedReqs,
     gaps: missingReqs,
-    explanation: "Automatic keyword match of the CV against this job's requirements and skills.",
+    explanation: "The AI check was not available, so this is only a basic keyword comparison of your CV with the role. The recruitment team will review your full application.",
   };
 };
 
 export const runCvAnalysisPipeline = async (
   cvText: string,
-  jobDescription: CvJobContext
+  jobDescription: CvJobContext,
+  { withProfile = true }: { withProfile?: boolean } = {}
 ): Promise<UnifiedAnalysisResult> => {
   let aiOutput: AIAnalysisOutput | null = null;
+  let profileRead = false;
   let provider: "OpenAI" | "CV" = "OpenAI";
   // What the CV itself says in its sections: used where OpenAI is unavailable or leaves a field empty
   const sections = parseCvSections(cvText);
@@ -413,7 +417,9 @@ export const runCvAnalysisPipeline = async (
 
   // 1. Primary provider: OpenAI (OPENAI_API_KEY)
   try {
-    aiOutput = await analyzeCvWithOpenAI(cvText, jobDescription);
+    const answer = await analyzeCvWithOpenAI(cvText, jobDescription, { withProfile });
+    profileRead = answer.profileRead;
+    aiOutput = answer;
   } catch (openAiError) {
     log.warn({ event: "career_cv_ai_unavailable", error: (openAiError as Error).message });
   }
@@ -455,7 +461,7 @@ export const runCvAnalysisPipeline = async (
 
   // 3. Compute Deterministic Match Score
   const evaluation = aiOutput.evaluation;
-  const overallScore = calculateDeterministicScore(evaluation);
+  const overallScore = calculateDeterministicScore(evaluation, { domainCaps: provider === "OpenAI" });
   const threshold = jobDescription.eligibilityThreshold ?? 40;
   const eligible = overallScore >= threshold;
 
@@ -490,6 +496,7 @@ export const runCvAnalysisPipeline = async (
 
   return {
     provider,
+    profileRead: provider === "OpenAI" && profileRead,
     extractedProfile: {
       candidate: {
         name: resolvedName,

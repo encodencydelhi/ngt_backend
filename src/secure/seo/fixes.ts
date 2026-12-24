@@ -3,7 +3,7 @@
 // gives a usable title or description, that field is skipped and reported, never filled from a template.
 import { ObjectId } from "mongodb";
 import { aiAvailable, generateAiText } from "./ai.ts";
-import { getSiteDescription, getSiteHost, getSiteName, getSiteOrigin } from "./audit/seoSite.ts";
+import { getSiteDescription, getSiteHost, getSiteName, getSiteOrigin, isLocalSite } from "./audit/seoSite.ts";
 import type { CrawlResult } from "./audit/crawler.service.ts";
 import { RECOMMENDED_DESC, RECOMMENDED_TITLE } from "./audit/pageFindings.service.ts";
 import { isValidFromPath, isValidToTarget, normalizeFromPath, resolveChain, type RedirectRule } from "./audit/redirectsExport.ts";
@@ -297,7 +297,7 @@ function schemaFor(path: string, absoluteUrl: string, description: string): stri
   return `<script type="application/ld+json">\n${JSON.stringify({ "@context": "https://schema.org", "@graph": graph }, null, 2).replace(/</g, "\\u003c")}\n</script>`;
 }
 
-export async function autoFixPage(route: string, issueType: IssueType, options: AutoFixOptions, actor: Actor, ctx: { crawls?: CrawlFacts[]; dryRun?: boolean } = {}): Promise<FixResult> {
+export async function autoFixPage(route: string, issueType: IssueType | "metadata", options: AutoFixOptions, actor: Actor, ctx: { crawls?: CrawlFacts[]; dryRun?: boolean } = {}): Promise<FixResult> {
   if (issueType === "redirect") {
     if (!options.toUrl?.trim()) throw new FixError(400, "Destination (toUrl) is required for a redirect.");
     if (ctx.dryRun) return { success: true, dryRun: true, message: "Dry run preview", preview: [{ type: "redirect", before: null, after: { fromUrl: options.fromUrl || route, toUrl: options.toUrl } }] };
@@ -332,7 +332,7 @@ export async function autoFixPage(route: string, issueType: IssueType, options: 
   };
 
   // TITLE
-  if (issueType === "title" || (auto && !lenOk(crawl?.title, TITLE_MIN, TITLE_MAX) && !lenOk(cur.metaTitle, TITLE_MIN, TITLE_MAX))) {
+  if ((issueType === "metadata" && options.metaTitle) || issueType === "title" || (auto && !lenOk(crawl?.title, TITLE_MIN, TITLE_MAX) && !lenOk(cur.metaTitle, TITLE_MIN, TITLE_MAX))) {
     let title = options.metaTitle?.trim();
     if (title && title.length > TITLE_MAX) throw new FixError(400, `The title must be at most ${TITLE_MAX} characters.`);
     if (!title) {
@@ -356,7 +356,7 @@ export async function autoFixPage(route: string, issueType: IssueType, options: 
   }
 
   // DESCRIPTION
-  if (issueType === "description" || (auto && !lenOk(crawl?.metaDescription, DESC_MIN, DESC_MAX) && !lenOk(cur.metaDescription, DESC_MIN, DESC_MAX))) {
+  if ((issueType === "metadata" && options.metaDescription) || issueType === "description" || (auto && !lenOk(crawl?.metaDescription, DESC_MIN, DESC_MAX) && !lenOk(cur.metaDescription, DESC_MIN, DESC_MAX))) {
     let desc = options.metaDescription?.trim();
     if (desc && desc.length > DESC_MAX) throw new FixError(400, `The description must be at most ${DESC_MAX} characters.`);
     if (!desc) {
@@ -406,7 +406,13 @@ export async function autoFixPage(route: string, issueType: IssueType, options: 
   // CANONICAL
   if (issueType === "canonical" || (auto && (crawl?.canonicalStatus !== "self" || !cur.canonicalUrl.trim()))) {
     const url = options.canonicalUrl?.trim() || absoluteUrl;
-    if (!isSafeRedirectTarget(url) || !/^https:\/\//i.test(url)) throw new FixError(400, `The canonical URL must be an https URL on ${getSiteHost()}.`);
+    if (isLocalSite()) {
+      if (!URL.canParse(url) || new URL(url).origin !== getSiteOrigin() || /[\\\s#]/.test(url) || new URL(url).username || new URL(url).password) {
+        throw new FixError(400, "Use the configured local website origin for the canonical URL.");
+      }
+    } else if (!isSafeRedirectTarget(url) || !url.startsWith("https://")) {
+      throw new FixError(400, "Use an HTTPS canonical URL on " + getSiteHost() + ".");
+    }
     if (url === cur.canonicalUrl.trim()) alreadySaved.push("canonical");
     else apply("canonical", { canonicalUrl: url, canonicalTag: `<link rel="canonical" href="${escapeHtml(url)}" />` }, cur.canonicalUrl, url);
   }

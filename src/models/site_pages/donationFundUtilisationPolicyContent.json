@@ -1,0 +1,60 @@
+{
+  "hero": {
+    "title": "Donation & Fund Utilisation Policy",
+    "subtitle": "How voluntary contributions support our charitable work and how funds are managed."
+  },
+  "meta": {
+    "effectiveDate": "24 Dec 2026",
+    "draftUpdated": "24 Dec 2026",
+    "introCallout": "Donations to Namo Gange Trust support its charitable purposes, including its five areas of work. Contributions are voluntary and do not confer entitlement to services, influence over beneficiary selection or ownership of the Trust."
+  },
+  "sections": {
+    "items": [
+      {
+        "id": "authorised-donations",
+        "number": "01",
+        "title": "Authorised donations",
+        "text": "Use only official Trust donation channels or verified instructions issued by the Trust. The applicable donation amount and purpose are displayed in the donation flow before confirmation. No volunteer or intermediary may solicit payments into an unauthorised personal account on behalf of the Trust."
+      },
+      {
+        "id": "use-of-funds",
+        "number": "02",
+        "title": "Use of funds and accountability",
+        "text": "General donations may be allocated to approved charitable priorities, including reasonable programme delivery and administrative costs. Donations accepted for a specific restricted purpose will be recorded and used consistently with that purpose and applicable law. If a restricted purpose becomes impracticable, the Trust will seek an appropriate lawful resolution rather than silently redirect funds contrary to the donor’s conditions. We maintain financial records and appropriate approval and audit processes."
+      },
+      {
+        "id": "material-donations-csr",
+        "number": "03",
+        "title": "Material donations and CSR",
+        "text": "In-kind support is accepted subject to programme needs, condition, safety, storage and distribution capacity. Corporate CSR and institutional contributions are subject to due diligence, applicable eligibility requirements and agreed project documentation, reporting and utilisation terms."
+      },
+      {
+        "id": "receipts-tax-benefits",
+        "number": "04",
+        "title": "Receipts and tax benefits",
+        "text": "Receipts are issued for verified monetary donations. Any tax deduction or certificate is subject to valid applicable registration, donor eligibility, payment method, required information and tax law. Where applicable, the Trust will issue the prescribed donation certificate after completing required reporting. A donation receipt does not itself guarantee tax relief."
+      },
+      {
+        "id": "foreign-contributions",
+        "number": "05",
+        "title": "Foreign contributions",
+        "text": "Foreign contributions are not accepted unless the Trust has the requisite valid registration or prior permission and the payment is made through the legally authorised channel. The Trust may request donor status and source information and decline or resolve a contribution that cannot lawfully be accepted. A foreign contact office does not by itself authorise acceptance of foreign contributions."
+      },
+      {
+        "id": "privacy-and-refund",
+        "number": "06",
+        "title": "Privacy and refund",
+        "text": "Donor details are handled under the Privacy Policy. Public recognition is optional and subject to appropriate permission. Refund requests are governed by the Refund Policy. Contact info@namogange.org for donation enquiries."
+      }
+    ]
+  },
+  "enquiry": {
+    "heading": "Donation enquiries",
+    "orgName": "Namo Gange Trust®",
+    "address": "Plot No. 12/52, Site II Industrial Area, Mohan Nagar, Ghaziabad 201007, Uttar Pradesh, India",
+    "email": "info@namogange.org",
+    "phone": "+91 9654900525",
+    "buttonLabel": "Email donation enquiry",
+    "mailtoSubject": "Donation Enquiry"
+  }
+}

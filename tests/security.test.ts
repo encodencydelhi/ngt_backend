@@ -362,6 +362,48 @@ test("ID-proof PDFs with scripts, attachments or encryption are refused; plain a
   await assert.rejects(cleanUpload("identityProof", Buffer.concat([pdf(""), Buffer.from("trailer\n<< /Encrypt 6 0 R >>\n%%EOF\n")])), { status: 400 });
 });
 
+test("PDFs with C2PA Content Credentials pass; every other embedded file, however it is linked, is refused", async () => {
+  const object = (id: number, body: string) => id + " 0 obj\n" + body + "\nendobj\n";
+  const stream = (id: number, dict: string, data: Buffer) =>
+    Buffer.concat([Buffer.from(id + " 0 obj\n<< " + dict + " /Length " + data.length + " >>\nstream\n"), data, Buffer.from("\nendstream\nendobj\n")]);
+  // A JUMBF superbox whose description box has the type "c2pa", then some CBOR-like bytes
+  const jumbf = Buffer.concat([Buffer.from([0, 0, 1, 0]), Buffer.from("jumb"), Buffer.from([0, 0, 0, 0x1e]), Buffer.from("jumdc2pa"), randomBytes(512)]);
+  const manifestType = "/Type /EmbeddedFile /Subtype /application#2Fc2pa";
+  const credentials = object(6, "<< /Type /Filespec /F (Content Credentials) /AFRelationship /C2PA_Manifest /EF << /F 5 0 R >> >>");
+  const document = (...parts: (string | Buffer)[]) => Buffer.concat([
+    Buffer.from("%PDF-1.7\n" + object(1, "<< /Type /Catalog /Pages 2 0 R /AF [6 0 R] /Names << /EmbeddedFiles << /Names [(Content Credentials) 6 0 R] >> >> >>")),
+    ...parts.map(part => (Buffer.isBuffer(part) ? part : Buffer.from(part))), Buffer.from("trailer\n<< /Root 1 0 R >>\n%%EOF\n"),
+  ]);
+
+  assert.equal((await cleanUpload("identityProof", document(stream(5, manifestType, jumbf), credentials))).contentType, "application/pdf");
+  assert.equal((await cleanUpload("identityProof", document(stream(5, manifestType + " /Filter /FlateDecode", deflateSync(jumbf)), credentials))).contentType, "application/pdf");
+
+  for (const bad of [
+    // Typed as C2PA but the bytes are a program
+    document(stream(5, manifestType, Buffer.concat([Buffer.from("MZ"), randomBytes(512)])), credentials),
+    // Real C2PA bytes but not typed as C2PA
+    document(stream(5, "/Type /EmbeddedFile /Subtype /application#2Foctet-stream", jumbf), credentials),
+    // A second, ordinary attachment next to the credentials
+    document(stream(5, manifestType, jumbf), stream(7, "/Type /EmbeddedFile", Buffer.from("payload")),
+      object(6, "<< /Type /Filespec /F (Content Credentials) /EF << /F 5 0 R /UF 7 0 R >> >>")),
+    // The /EF dictionary given by reference, so its target cannot be checked
+    document(stream(5, manifestType, jumbf), object(8, "<< /F 5 0 R >>"), object(6, "<< /Type /Filespec /F (Content Credentials) /EF 8 0 R >>")),
+    // The manifest's object number defined again later (an incremental update) as an ordinary file
+    document(stream(5, manifestType, jumbf), credentials, stream(5, "/Type /EmbeddedFile", Buffer.from("payload"))),
+    // Credentials plus a script
+    document(stream(5, manifestType, jumbf), credentials, object(9, "<< /S /JavaScript /JS (app.alert(1)) >>")),
+    // Another filter hides what the stream is
+    document(stream(5, manifestType + " /Filter /ASCIIHexDecode", Buffer.from(jumbf.toString("hex"))), credentials),
+  ]) await assert.rejects(cleanUpload("identityProof", bad), { status: 400 });
+
+  // A file attachment annotation carries a file without any /EmbeddedFiles list: that is refused too
+  const annotated = Buffer.concat([
+    Buffer.from("%PDF-1.7\n" + object(1, "<< /Type /Catalog /Pages 2 0 R >>") + object(4, "<< /Type /Annot /Subtype /FileAttachment /FS << /Type /Filespec /F (a.exe) /EF << /F 5 0 R >> >> >>")),
+    stream(5, "/Length1 7", Buffer.from("payload")), Buffer.from("trailer\n<< /Root 1 0 R >>\n%%EOF\n"),
+  ]);
+  await assert.rejects(cleanUpload("identityProof", annotated), { status: 400 });
+});
+
 test("PDF virus scan asks clamd, refuses flagged files and fails closed when the scanner is down", async () => {
   const clamd = (answer: string) => createServer(socket => { socket.on("data", (chunk: Buffer) => { if (chunk.subarray(-4).readUInt32BE(0) === 0) socket.end(answer); }); });
   const listen = (server: ReturnType<typeof createServer>) => new Promise<number>(done => server.listen(0, "localhost", () => done((server.address() as AddressInfo).port)));
@@ -784,6 +826,7 @@ test("site settings close forms, switch step-up per action and always need a fre
   assert.equal(saved.status, 200);
   const updated = await saved.json();
   assert.equal(updated.version, current.version + 1);
+  assert.equal(updated.forms.turnstile, true);
   assert.equal((await call("/settings/admin", "PUT", closed)).status, 409);
 
   // Export now works without a fresh code; restoring an archived form still needs one.
@@ -798,10 +841,19 @@ test("site settings close forms, switch step-up per action and always need a fre
   assert.equal((await post("/contact-enquiry", { guard: { formTicket: "1.x.y", website: "" },
     fields: { name: "Aditi Sharma", email: "closed@example.com", enquiryType: "General Enquiry", message: "Closed form" } })).status, 403);
   assert.equal((await fetch(base + "/forms/volunteer/ticket", { headers: { Origin: admin } })).status, 200);
+  assert.equal((await (await fetch(base + "/forms/volunteer/ticket", { headers: { Origin: admin } })).json()).turnstileRequired, true);
+
+  // Turnstile has its own switch. Turning it off still issues signed form tickets.
+  await fresh(true);
+  const turnstileOff = await call("/settings/admin", "PUT", { ...updated, forms: { ...updated.forms, turnstile: false } });
+  assert.equal(turnstileOff.status, 200);
+  const turnstileOffSettings = await turnstileOff.json();
+  const unprotectedTicket = await (await fetch(base + "/forms/volunteer/ticket", { headers: { Origin: admin } })).json();
+  assert.equal(unprotectedTicket.turnstileRequired, false);
 
   // Restore the defaults for the remaining tests.
   await fresh(true);
-  assert.equal((await call("/settings/admin", "PUT", { ...updated, forms: current.forms, security: current.security })).status, 200);
+  assert.equal((await call("/settings/admin", "PUT", { ...turnstileOffSettings, forms: current.forms, security: current.security })).status, 200);
   assert.equal((await fetch(base + "/forms/contact/ticket", { headers: { Origin: admin } })).status, 200);
 });
 

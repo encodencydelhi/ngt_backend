@@ -1,0 +1,48 @@
+{
+  "hero": {
+    "title": "Grievance Redressal & Accessibility Policy",
+    "subtitle": "How to raise a concern, request accessibility support and receive a fair response."
+  },
+  "document": {
+    "effectiveDate": "24 Dec 2026",
+    "updated": "24 Dec 2026",
+    "intro": "Namo Gange Trust welcomes feedback, complaints and accessibility requests from beneficiaries, donors, participants, volunteers, partners and website visitors. We aim to handle concerns fairly, respectfully and confidentially."
+  },
+  "policy": {
+    "items": [
+      {
+        "heading": "How to submit a concern",
+        "text": "Email info@namogange.org with “Grievance” in the subject line, call +91 9654900525, or write to Namo Gange Trust, Plot No. 12/52, Site II Industrial Area, Mohan Nagar, Ghaziabad 201007, Uttar Pradesh, India. Describe the issue, the relevant programme or transaction reference if available, and your preferred contact method. Do not send passwords or unrelated sensitive information."
+      },
+      {
+        "heading": "Handling and escalation",
+        "text": "We will register the concern, acknowledge receipt where contact information is available, assign it to an appropriate person, investigate as necessary and communicate the outcome or next steps. Urgent safeguarding and safety matters receive priority. Privacy and data rights requests are handled under the Privacy Policy; refunds are handled under the Refund Policy. If an issue remains unresolved, request internal escalation or approach a competent statutory authority or other lawful remedy."
+      },
+      {
+        "heading": "Confidentiality and fairness",
+        "text": "Access to complaint records will be limited to persons who need them to handle the matter or meet legal obligations. We prohibit retaliation against persons who raise concerns in good faith. Persons affected by a complaint will be treated fairly, and complaint records will be retained only for legitimate purposes and as required by law."
+      },
+      {
+        "heading": "Accessibility",
+        "text": "We aim to make the website and services usable by people with diverse access needs. If you encounter difficulty with navigation, readability, a form, a document, media content or programme access, contact us and describe your preferred alternative. We will review the barrier and seek a reasonable accommodation or accessible way to provide the requested information."
+      },
+      {
+        "heading": "Urgent concerns",
+        "text": "Email and telephone enquiries are not an emergency dispatch service. In immediate danger, contact the appropriate emergency service or authority directly."
+      },
+      {
+        "heading": "Policy updates",
+        "text": "Approved policy updates will be published with an effective date. We will review feedback and update our practices where needed."
+      }
+    ]
+  },
+  "enquiry": {
+    "heading": "Grievance enquiries",
+    "organisation": "Namo Gange Trust®",
+    "address": "Plot No. 12/52, Site II Industrial Area, Mohan Nagar, Ghaziabad 201007, Uttar Pradesh, India",
+    "email": "info@namogange.org",
+    "phone": "+91 9654900525",
+    "buttonLabel": "Email grievance request",
+    "emailSubject": "Grievance"
+  }
+}

@@ -7,6 +7,8 @@ import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { newTotp, packSecret, randomToken } from "../src/secure/crypto.ts";
 import { loadConfig } from "../src/secure/env.ts";
+import { configureSeo } from "../src/secure/seo/runtime.ts";
+import { getSiteOrigin } from "../src/secure/seo/audit/seoSite.ts";
 import { seoIndexes } from "../src/secure/seo/store.ts";
 import { audits, database, secureIndexes, sessions, staff } from "../src/secure/store.ts";
 // @ts-expect-error The Express entry point is JavaScript.
@@ -15,6 +17,7 @@ import { createApp } from "../server.js";
 const origin = "http://localhost:3003";
 const config = loadConfig({
   WEBSITE_URL: "https://site.example.test",
+  NGT_SSR_READ_KEY: randomBytes(32).toString("hex"),
   NODE_ENV: "test",
   HOST: "127.0.0.1",
   PORT: "8000",
@@ -314,4 +317,73 @@ test("a slow PageSpeed report returns pending and reuses the same run on the nex
   assert.equal(result.scores.performance, 82);
   assert.equal(result.strategy, "mobile");
   assert.equal(calls, 1);
+});
+
+test("metadata validation rejects the whole update before a title or log is written", async () => {
+  const update = (metaTitle: string, metaDescription: string) => call("/seo/update", editorToken, "POST", { page: "home", metaTitle, metaDescription });
+  const title = "Original title for a Namo Gange Trust test";
+  const description = "A".repeat(155);
+  assert.equal((await update(title, description)).status, 200);
+  const read = async () => (await (await call("/seo/page/%2F", editorToken)).json()).data;
+  const before = await read();
+  const logs = database().collection("ngt_seo_fix_logs");
+  const count = await logs.countDocuments();
+  assert.equal((await update("This title must not be saved", description + "x")).status, 400);
+  assert.equal((await read()).metaTitle, title);
+  assert.equal((await read()).metaDescription, before.metaDescription);
+  assert.equal(await logs.countDocuments(), count);
+});
+
+test("missing page reports cannot fall back to the home report", async () => {
+  assert.equal((await call("/seo-audit/report?route=missing-page", editorToken)).status, 404);
+});
+
+test("website reads have a separate bounded budget and no staff access", async () => {
+  const headers = { "x-ngt-website-read": config.NGT_SSR_READ_KEY ?? "" };
+  const response = await fetch(api + "/seo-audit/pages", { headers });
+  assert.equal(response.status, 401);
+  for (let i = 0; i < 310; i++) {
+    const result = await fetch(api + "/seo/page/%2F", { headers });
+    assert.equal(result.status, 200);
+    await result.text();
+  }
+  assert.equal((await fetch(api + "/seo/page/%2F")).status, 200);
+});
+
+test("development audits use only the configured loopback origin and ignore production snapshots", async () => {
+  const local = "http://localhost:3002";
+  const canonical = (canonicalUrl?: string) => call("/seo-audit/auto-fix", editorToken, "POST", {
+    route: "/", issueType: "canonical", options: { canonicalUrl }, dryRun: true,
+  });
+  try {
+    assert.equal((await canonical(local)).status, 400);
+    configureSeo({ ...config, NODE_ENV: "development", WEBSITE_URL_LOCAL: local });
+    assert.equal(getSiteOrigin(), local);
+    assert.equal((await (await call("/seo-audit/overview", editorToken)).json()).hasData, false);
+    assert.equal((await canonical()).status, 200);
+    assert.equal((await canonical(local + "/")).status, 200);
+    for (const bad of ["http://localhost:4000", "http://other.example.test", "http://user@localhost:3002"]) {
+      assert.equal((await canonical(bad)).status, 400);
+    }
+  } finally {
+    configureSeo(config);
+  }
+});
+
+test("a save is pending until the page is crawled again", async () => {
+  const createdAt = new Date(Date.now() - 1000);
+  const origin = getSiteOrigin();
+  const issue = { route: "/", testId: "meta-title" };
+  await database().collection("ngt_seo_audit_snapshots").insertOne({
+    origin, createdAt, deletedAt: null, report: { route: "/", issues: [issue], seoScore: 65 },
+    crawls: [{ requestedPath: "/", ok: true, httpStatus: 200, title: "Old", indexable: true }],
+  });
+  const metaTitle = "Saved title still awaiting website verification";
+  assert.equal((await call("/seo/update", editorToken, "POST", { page: "home", metaTitle })).status, 200);
+  const report = (await (await call("/seo-audit/report?route=home", editorToken)).json()).data;
+  assert.ok(report.issues[0].savedAfterAudit);
+  assert.equal(report.issues[0].fixedAfterAudit, undefined);
+  const state = (await (await call("/seo-audit/pending", editorToken)).json()).data;
+  assert.ok(state.resolved.some((item: { issueType: string; awaitingDeploy: boolean }) => item.issueType === "title" && item.awaitingDeploy));
+  assert.equal(state.healthScore, state.healthScoreAtAudit);
 });

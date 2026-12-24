@@ -100,5 +100,6 @@ test("monthly budget counts every day in the current month and corrects legacy p
   const saved = await budget.findOne({ _id: today + ":" + writePurpose });
   assert.equal(saved?.costUnitVersion, 2);
   assert.equal(saved?.calls, 2);
-  assert.ok(Math.abs((saved?.estimatedCostUsd ?? 0) - 1.005) < 1e-9);
+  // 1 legacy USD + 1000 gpt-4o input tokens at OpenAI's current $2.50 per 1M (src/secure/openaiModels.ts)
+  assert.ok(Math.abs((saved?.estimatedCostUsd ?? 0) - 1.0025) < 1e-9);
 });

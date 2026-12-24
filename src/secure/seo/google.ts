@@ -53,7 +53,9 @@ export async function googleAccessToken(config: GoogleConfig, scopes: string[]):
   const rawKey = config.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY;
   if (!email || !rawKey) throw new GoogleError("Google service account is not configured");
   const scope = [...scopes].sort().join(" ");
-  const cached = tokenCache.get(scope);
+  // A new service account saved in Admin → Settings must not reuse the old account's token
+  const cacheKey = crypto.createHash("sha256").update(email + "\n" + rawKey).digest("hex").slice(0, 16) + " " + scope;
+  const cached = tokenCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now() + 60_000) return cached.token;
 
   const now = Math.floor(Date.now() / 1000);
@@ -77,7 +79,7 @@ export async function googleAccessToken(config: GoogleConfig, scopes: string[]):
   if (!response.ok || !body.success || !body.data.access_token) {
     throw new GoogleError("Google rejected the service account (HTTP " + response.status + "). Check the key and that the account has access.");
   }
-  tokenCache.set(scope, { token: body.data.access_token, expiresAt: Date.now() + (body.data.expires_in ?? 3600) * 1000 });
+  tokenCache.set(cacheKey, { token: body.data.access_token, expiresAt: Date.now() + (body.data.expires_in ?? 3600) * 1000 });
   return body.data.access_token;
 }
 

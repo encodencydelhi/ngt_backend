@@ -11,7 +11,7 @@ export const logLevelSchema = z.enum(["fatal", "error", "warn", "info", "debug",
 export type LogLevel = z.infer<typeof logLevelSchema>;
 export const defaultLogLevel = (mode?: string): LogLevel => mode === "test" ? "warn" : "info";
 
-const schema = z.object({
+const envFields = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   LOG_LEVEL: logLevelSchema.optional(),
   PORT: z.coerce.number().int().min(1).max(65535),
@@ -22,8 +22,10 @@ const schema = z.object({
   // Canonical public website for messages, SEO and media redirects. Local previews have a separate origin.
   WEBSITE_URL: optional.transform(value => value?.replace(/\/+$/, "")).pipe(origin.optional()),
   WEBSITE_URL_LOCAL: optional.transform(value => value?.replace(/\/+$/, "")).pipe(origin.optional()),
+  NGT_SSR_READ_KEY: optional.pipe(z.string().regex(/^[a-f0-9]{64}$/).optional()),
   OPENAI_API_KEY: optional,
   OPENAI_MODEL: optional,
+  OPENAI_MODEL_FAST: optional,
   // SEO audit (src/secure/seo): second AI provider, used when OpenAI is not configured or fails.
   GEMINI_API_KEY: optional,
   GEMINI_MODEL: optional,
@@ -147,7 +149,13 @@ const schema = z.object({
   MESSAGING_WEBHOOK_SECRET: optional,
   MESSAGING_WEBHOOK_VERIFY_TOKEN: optional,
   EMAIL_BOUNCE_WEBHOOK_SECRET: optional,
-}).superRefine((value, ctx) => {
+});
+
+// Per-variable rules, reused by Admin → Settings → Keys & integrations (runtimeSettings.ts) so a value saved
+// there passes exactly the same check as the same variable in .env.
+export const envFieldSchemas = envFields.shape;
+
+const schema = envFields.superRefine((value, ctx) => {
   function reject(path: string, message: string) {
     ctx.addIssue({ code: "custom", path: [path], message });
   }

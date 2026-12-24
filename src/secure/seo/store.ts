@@ -1,3 +1,4 @@
+import { getSiteOrigin } from "./audit/seoSite.ts";
 // Collections of the SEO audit tools (shapes ported from the Moksha Sewa backend models).
 import type { ObjectId } from "mongodb";
 import { database } from "../store.ts";
@@ -285,7 +286,7 @@ export const semrushImports = () => db().collection<SemrushImportDoc>("ngt_seo_s
 export const seoAlerts = () => db().collection<SeoAlertDoc>("ngt_seo_alerts");
 export const siteSeoSettings = () => db().collection<SiteSeoSettingsDoc>("ngt_seo_site_settings");
 
-export const liveSnapshot = { deletedAt: null };
+export const liveSnapshot = { deletedAt: null, get origin() { return getSiteOrigin(); } };
 
 export async function latestSnapshot(): Promise<AuditSnapshotDoc | null> {
   return auditSnapshots().findOne(liveSnapshot, { sort: { createdAt: -1 } });

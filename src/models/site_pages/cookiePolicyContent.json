@@ -1,0 +1,48 @@
+{
+  "hero": {
+    "title": "Cookie Policy",
+    "subtitle": "How our website uses cookies and similar technologies, and how you can manage your choices."
+  },
+  "document": {
+    "effectiveDate": "24 Dec 2026",
+    "updated": "24 Dec 2026",
+    "intro": "Cookies and similar technologies may be used to help our website work securely, remember preferences and, where permitted, understand how visitors use it. This policy explains the categories and choices available to you."
+  },
+  "policy": {
+    "items": [
+      {
+        "heading": "Essential technologies",
+        "text": "Necessary cookies or local storage may support website functionality, session continuity, security, form submission, authentication and recording your cookie preferences. These technologies are used only as needed for those purposes. Disabling them through your browser may affect website functionality."
+      },
+      {
+        "heading": "Optional analytics and other technologies",
+        "text": "Optional analytics tags configured by the Trust help measure website performance and aggregate usage. The website loads these tags only after you accept optional analytics. The Trust may use Google Analytics or Google Tag Manager; services enabled through a tag may also set their own technologies and are subject to the provider’s privacy information."
+      },
+      {
+        "heading": "Your cookie choices",
+        "text": "Choose Accept to allow optional analytics or Reject to keep them disabled. The Cookie settings button on this page reopens this choice so you can change it later. You can also clear browser storage or change browser settings. Changing your choice affects future use; it may not remove technologies set by external providers."
+      },
+      {
+        "heading": "Third-party content",
+        "text": "Embedded videos, maps, payment pages or social media tools may be provided by external services. Their own privacy information explains how they process data. Optional analytics tags configured by the Trust are loaded only after you accept optional analytics."
+      },
+      {
+        "heading": "Cookie inventory and duration",
+        "text": "The website stores your consent choice in browser local storage. Optional analytics tags are supplied by the providers configured in the Trust’s website settings and may set provider-specific cookies. Their names and retention periods can vary by provider and configuration; consult the provider’s privacy and cookie information for those details."
+      },
+      {
+        "heading": "Contact",
+        "text": "For cookie-related questions or assistance with preferences, contact info@namogange.org. Please also refer to our Privacy Policy."
+      }
+    ]
+  },
+  "enquiry": {
+    "heading": "Cookie enquiries",
+    "organisation": "Namo Gange Trust®",
+    "address": "Plot No. 12/52, Site II Industrial Area, Mohan Nagar, Ghaziabad 201007, Uttar Pradesh, India",
+    "email": "info@namogange.org",
+    "phone": "+91 9654900525",
+    "buttonLabel": "Email cookie enquiry",
+    "emailSubject": "Cookie enquiry"
+  }
+}

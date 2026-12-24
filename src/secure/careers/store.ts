@@ -33,6 +33,10 @@ export interface Job {
   incentiveType?: string;
   salary?: string;
   description?: string;
+  descriptionHtml?: string;
+  cardImage?: string;
+  heroImage?: string;
+  bannerImage?: string;
   aboutCompany?: string;
   roleObjective?: string;
   skills: string[];
@@ -91,6 +95,8 @@ export interface Candidate {
   photoFileId?: ObjectId;
   /** false when OpenAI could not check the photo: staff see it marked unchecked */
   photoChecked?: boolean;
+  /** when OpenAI read this CV's details; later checks against other roles only score the match */
+  profileExtractedAt?: Date;
   /** only when the CV states it; never inferred from a name or a face */
   gender?: "male" | "female";
   dob?: string;

@@ -134,7 +134,7 @@ export interface AnalyticsData {
 export async function fetchAnalytics(config: Config, range: Range): Promise<Source<AnalyticsData>> {
   const propertyId = config.GA4_PROPERTY_ID;
   if (!propertyId || !hasGoogleServiceAccount(config)) {
-    return source<AnalyticsData>("not_connected", "Google Analytics 4 is not connected. Set GA4_PROPERTY_ID and the Google service account in the backend environment.", null, "ga4");
+    return source<AnalyticsData>("not_connected", "Google Analytics 4 is not connected. Set GA4_PROPERTY_ID and the Google service account in Admin → Settings → Keys & integrations (or the backend .env).", null, "ga4");
   }
   try {
     const token = await googleAccessToken(config, [GOOGLE_SCOPES.analytics]);
@@ -231,7 +231,7 @@ export interface SearchConsoleData {
 export async function fetchSearchConsole(config: Config, range: Range): Promise<Source<SearchConsoleData>> {
   const siteUrl = searchConsoleSite(config);
   if (!config.GSC_SITE_URL || !siteUrl || !hasGoogleServiceAccount(config)) {
-    return source<SearchConsoleData>("not_connected", "Google Search Console is not connected. Set GSC_SITE_URL and the Google service account in the backend environment.", null, "gsc");
+    return source<SearchConsoleData>("not_connected", "Google Search Console is not connected. Set GSC_SITE_URL and the Google service account in Admin → Settings → Keys & integrations (or the backend .env).", null, "gsc");
   }
   try {
     const token = await googleAccessToken(config, [GOOGLE_SCOPES.searchConsole]);

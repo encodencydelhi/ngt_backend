@@ -12,7 +12,7 @@ import { URL } from "url";
 import * as zlib from "node:zlib";
 import { assertPublicHost, guardedLookup } from "./netGuard.ts";
 import * as cheerio from "cheerio";
-import { getCrawlerUserAgent } from "./seoSite.ts";
+import { getCrawlerUserAgent, isLocalSite } from "./seoSite.ts";
 
 export interface HttpFetchResult {
   requestedUrl: string;
@@ -157,7 +157,7 @@ export function fetchWithTiming(
   options: { maxRedirects?: number; timeoutMs?: number; acceptEncoding?: string } = {},
 ): Promise<HttpFetchResult> {
   const maxRedirects = options.maxRedirects ?? 5;
-  const timeoutMs = options.timeoutMs ?? 25_000;
+  const timeoutMs = options.timeoutMs ?? (isLocalSite(url) ? 90_000 : 25_000);
   // Always request identity encoding so the body is directly parseable by cheerio.
   const acceptEncoding = options.acceptEncoding ?? "identity";
 

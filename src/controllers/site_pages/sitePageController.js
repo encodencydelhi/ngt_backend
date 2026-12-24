@@ -1,3 +1,4 @@
+import { DONATION_POLICY_KEY } from "../../models/site_pages/sitePageDefaultsLegal.js";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
@@ -12,13 +13,14 @@ import { AROGYA_SANGOSHTHI_PAGE_KEY } from "../../models/site_pages/sitePageDefa
 import { THE_YOGSHALA_EXPO_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsTheYogshalaExpo.js";
 import { INDIAN_FOLK_TRIBAL_ART_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsIndianFolkTribalArt.js";
 import { ICOA_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsIcoa.js";
+import { CHILD_SAFEGUARDING_POLICY_PAGE_KEY, COOKIE_POLICY_PAGE_KEY, GRIEVANCE_REDRESSAL_POLICY_PAGE_KEY, VOLUNTEER_BENEFICIARY_PROTECTION_POLICY_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsPolicies.js";
 import { normalize } from "../../secure/validation.ts";
 import { HttpError, parse } from "../../secure/http.ts";
 import { audit } from "../../secure/store.ts";
 import { sanitizeRichHtml } from "../../secure/richHtml.ts";
 
 // Pages whose hidden sections are sent to the public site as { isActive: false } only
-const HIDDEN_SECTION_PAGE_KEYS = new Set([INDIAN_FOLK_TRIBAL_ART_PAGE_KEY, ICOA_PAGE_KEY]);
+const HIDDEN_SECTION_PAGE_KEYS = new Set([INDIAN_FOLK_TRIBAL_ART_PAGE_KEY, ICOA_PAGE_KEY, COOKIE_POLICY_PAGE_KEY, CHILD_SAFEGUARDING_POLICY_PAGE_KEY, VOLUNTEER_BENEFICIARY_PROTECTION_POLICY_PAGE_KEY, GRIEVANCE_REDRESSAL_POLICY_PAGE_KEY]);
 
 const sitePageKeyPattern = /^[a-z][a-zA-Z0-9]{0,30}$/;
 const sectionKeyPattern = /^[a-zA-Z][a-zA-Z0-9_]{0,40}$/;
@@ -276,6 +278,17 @@ async function syncDocWithDefaults(doc, source = SITE_PAGE_DEFAULTS[doc?.key], p
       if (doc.key === THE_YOGSHALA_EXPO_PAGE_KEY && sKey === "hero" && Object.hasOwn(merged, "illustrationLabel")) {
         delete merged.illustrationLabel;
         fieldAdded = true;
+      }
+      if (doc.key === DONATION_POLICY_KEY && sKey === "enquiry") {
+        // An earlier definition stored these two values under other names. Keep an edited value, drop the old field.
+        for (const [oldField, field] of [["organisation", "orgName"], ["emailSubject", "mailtoSubject"]]) {
+          if (!Object.hasOwn(merged, oldField)) continue;
+          const value = merged[oldField];
+          const edited = typeof value === "string" && value.trim() && value.toLowerCase() !== defSection[field].toLowerCase();
+          if (edited && (!merged[field] || same(merged[field], defSection[field]))) merged[field] = value;
+          delete merged[oldField];
+          fieldAdded = true;
+        }
       }
       const prevSection = prevDefaults?.[sKey];
       if (prevSection && typeof prevSection === "object") {

@@ -8,6 +8,7 @@
  */
 
 import type { PageSpeedSnapshot } from "./types.ts";
+import { isLocalSite } from "./seoSite.ts";
 import { seoConfig } from "../runtime.ts";
 
 const PSI_ENDPOINT = "https://www.googleapis.com/pagespeedonline/v5/runPagespeed";
@@ -113,6 +114,7 @@ export async function runPageSpeed(
   strategy: "mobile" | "desktop" = "mobile",
   refresh = false,
 ): Promise<PageSpeedSnapshot> {
+  if (isLocalSite(url)) return unavailable(url, strategy, "PageSpeed requires a publicly accessible website.");
   const cacheKey = strategy + ":" + new URL(url).href;
   const active = pending.get(cacheKey);
   if (active) return active;

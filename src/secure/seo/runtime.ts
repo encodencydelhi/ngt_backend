@@ -6,7 +6,11 @@ let current: Config | null = null;
 
 export function configureSeo(config: Config) {
   current = config;
-  if (config.WEBSITE_URL) configureSeoSite(config.WEBSITE_URL);
+  const local = config.NODE_ENV === "development" && config.WEBSITE_URL_LOCAL;
+  if (local && !["localhost", "127.0.0.1", "[::1]"].includes(new URL(local).hostname)) {
+    throw new Error("WEBSITE_URL_LOCAL must be a loopback origin");
+  }
+  configureSeoSite(local || config.WEBSITE_URL || "");
 }
 
 export function seoConfig(): Config {

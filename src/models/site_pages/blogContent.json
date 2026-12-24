@@ -7,7 +7,7 @@
     "description": "Discover stories of sewa, wellness, women's empowerment, nature and India's living heritage.",
     "primaryCtaLabel": "Explore Latest Articles",
     "secondaryCtaLabel": "Write for Us",
-    "image": "/blog/hero-banner.webp",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798091007/namo-gange/blogs/hero-banner.webp",
     "imageAlt": "Community mentoring and learning session"
   },
   "quickbar": {
@@ -34,7 +34,7 @@
         "slug": "womens-empowerment",
         "description": "Education, confidence, livelihood skills and equal opportunities.",
         "ctaLabel": "Explore Articles",
-        "image": "/blog/womens_empowerment.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798089882/namo-gange/blogs/womens_empowerment.webp",
         "imageAlt": "Women's Empowerment programmes"
       },
       {
@@ -42,7 +42,7 @@
         "slug": "health-holistic-wellness",
         "description": "Yoga, Ayurveda, awareness and responsible wellbeing education.",
         "ctaLabel": "Explore Articles",
-        "image": "/blog/health_and_holistic_wellness.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798090000/namo-gange/blogs/health_and_holistic_wellness.webp",
         "imageAlt": "Health and holistic wellness"
       },
       {
@@ -50,7 +50,7 @@
         "slug": "nature-environment",
         "description": "River care, plantation, organic farming and sustainable habits.",
         "ctaLabel": "Explore Articles",
-        "image": "/blog/nature_and_environment.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798090051/namo-gange/blogs/nature_and_environment.webp",
         "imageAlt": "Nature and river care"
       },
       {
@@ -58,7 +58,7 @@
         "slug": "kala-sanskriti",
         "description": "Traditional arts, heritage and cultural learning.",
         "ctaLabel": "Explore Articles",
-        "image": "/blog/kala_and_sanskriti.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798090027/namo-gange/blogs/kala_and_sanskriti.webp",
         "imageAlt": "Kala and Sanskriti"
       },
       {
@@ -66,7 +66,7 @@
         "slug": "humanitarian-services",
         "description": "Compassionate assistance, Ann Sewa and volunteering.",
         "ctaLabel": "Explore Articles",
-        "image": "/blog/download_5.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798089779/namo-gange/blogs/download_5.webp",
         "imageAlt": "Humanitarian Services"
       }
     ]
@@ -106,7 +106,7 @@
         "description": "Learn how packed dry ration assistance is organised and how to support it.",
         "ctaLabel": "Explore Ann Sewa",
         "href": "/activities/missions/ann-sewa",
-        "image": "/blog/fc5c5b4e-6ce6-4d54-9d29-caf2c43e0777.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798090976/namo-gange/blogs/fc5c5b4e-6ce6-4d54-9d29-caf2c43e0777.webp",
         "imageAlt": "Ann Sewa ration distribution"
       },
       {
@@ -115,7 +115,7 @@
         "description": "Discover community-led river care, awareness and cleanliness.",
         "ctaLabel": "Explore Aviral Ganga",
         "href": "/activities/missions/aviral-ganga",
-        "image": "/blog/protecting_a_shared_heritage.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798089866/namo-gange/blogs/protecting_a_shared_heritage.webp",
         "imageAlt": "Aviral Ganga river care"
       },
       {
@@ -124,7 +124,7 @@
         "description": "Read about learning, mentoring and practical skills for confidence.",
         "ctaLabel": "Explore the Initiative",
         "href": "/activities/missions/meri-beti-mera-abhiman",
-        "image": "/blog/encouraging_every_girls_potential.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798089780/namo-gange/blogs/encouraging_every_girls_potential.webp",
         "imageAlt": "Meri Beti Mera Abhimaan mentoring"
       },
       {
@@ -133,7 +133,7 @@
         "description": "Creative education inspired by folk and tribal arts.",
         "ctaLabel": "Explore Rangshala",
         "href": "/activities/missions/bachchon-ki-rangshala",
-        "image": "/blog/learning_through_culture.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798089840/namo-gange/blogs/learning_through_culture.webp",
         "imageAlt": "Bachchon Ki Rangshala creative learning"
       }
     ]
@@ -150,14 +150,14 @@
     "eventsPrimaryHref": "/event",
     "eventsSecondaryLabel": "Media & Press",
     "eventsSecondaryHref": "/media-press",
-    "eventsImage": "/blog/listening_through_our_programmes.webp",
+    "eventsImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798089845/namo-gange/blogs/listening_through_our_programmes.webp",
     "eventsImageAlt": "Events and programme updates",
     "contributorsEyebrow": "CONTRIBUTORS",
     "contributorsTitle": "Share a meaningful perspective.",
     "contributorsDescription": "We welcome educators, researchers, volunteers, artists and practitioners with original, respectful writing.",
     "contributorsCtaLabel": "Become a Contributor",
     "contributorsCtaHref": "#write-for-us",
-    "contributorsImage": "/blog/share_a_meaningful_perspective.webp",
+    "contributorsImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798089868/namo-gange/blogs/share_a_meaningful_perspective.webp",
     "contributorsImageAlt": "Contributor writing and research"
   },
   "writeForUs": {

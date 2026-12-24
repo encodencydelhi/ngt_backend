@@ -1,0 +1,135 @@
+{
+  "hero": {
+    "isActive": true,
+    "breadcrumbHomeLabel": "Home",
+    "breadcrumbHomeHref": "/",
+    "breadcrumbCurrent": "Privacy Policy",
+    "title": "Privacy Policy",
+    "subtitle": "How Namo Gange Trust collects, uses and protects your personal information."
+  },
+  "ourPolicies": {
+    "isActive": true,
+    "heading": "Our policies",
+    "items": [
+      {
+        "label": "Privacy Policy",
+        "href": "/privacy-policy"
+      },
+      {
+        "label": "Terms & Conditions",
+        "href": "/terms"
+      },
+      {
+        "label": "Refund & Cancellation Policy",
+        "href": "/refund-policy"
+      },
+      {
+        "label": "Cookie Policy",
+        "href": "/cookie-policy"
+      },
+      {
+        "label": "Donation & Fund Utilisation Policy",
+        "href": "/donation-fund-utilisation-policy"
+      },
+      {
+        "label": "Volunteer & Beneficiary Protection Policy",
+        "href": "/volunteer-beneficiary-protection-policy"
+      },
+      {
+        "label": "Child Safeguarding & Media Consent Policy",
+        "href": "/child-safeguarding-policy"
+      },
+      {
+        "label": "Grievance Redressal & Accessibility Policy",
+        "href": "/grievance-redressal-policy"
+      }
+    ]
+  },
+  "toolbar": {
+    "isActive": true,
+    "tocHeading": "On this page",
+    "effectiveDateLabel": "Effective date:",
+    "effectiveDateValue": "24 Dec 2026",
+    "draftUpdatedLabel": "Last updated:",
+    "draftUpdatedValue": "24 Dec 2026",
+    "printLabel": "Print",
+    "downloadPdfLabel": "Download PDF"
+  },
+  "introCallout": {
+    "isActive": true,
+    "body": "Namo Gange Trust (“the Trust”, “we” or “us”) respects the privacy and dignity of everyone using our website, including visitors, donors, volunteers, beneficiaries, programme participants and partners. This policy explains how we handle personal information when you use the Trust’s website and related services."
+  },
+  "policySections": {
+    "isActive": true,
+    "items": [
+      {
+        "num": "01",
+        "id": "information-we-collect",
+        "title": "Information we collect and why",
+        "body": "We collect information needed for the purpose you choose. We may receive your name, contact details, location, organisation, enquiry or communication history to respond to questions, provide assistance and manage participation. For volunteering, careers, events or partnerships, we may collect relevant skills, qualifications, availability, registration details and supporting documents. Donation and payment records may include donor identification, amount, transaction reference and tax documentation when required.\n\nFor health or welfare programmes, we may need relevant health, eligibility or emergency-contact details to assess a request, coordinate care and protect people from harm. For Moksha Sewa, case records may include family or authorised representative details and documents required for lawful final-rites assistance. Such information is requested only where relevant; deceased persons’ records may also contain living persons’ personal data.\n\nWebsite activity may include IP address, browser/device information, access logs, cookie choices and, with optional consent where required, analytics. If you use our digital guide or chat, information you enter may be processed to respond or route your enquiry. Do not enter financial credentials, identity documents or sensitive medical information in ordinary chat."
+      },
+      {
+        "num": "02",
+        "id": "purpose-and-lawful-handling",
+        "title": "Purpose and lawful handling",
+        "body": "We process information to deliver requested services, verify eligibility and participation, communicate operational updates, administer payments and receipts, meet applicable legal obligations, protect security and address complaints. Where consent is required, we ask for it for specified purposes. Optional newsletters and publicity are separate from necessary service messages and may be declined."
+      },
+      {
+        "num": "03",
+        "id": "children-and-vulnerable-people",
+        "title": "Children and vulnerable people",
+        "body": "For children’s programmes, information is to be submitted by a parent or lawful guardian or handled through an approved safeguarding procedure. Verifiable parental consent is required where applicable. We avoid unnecessary collection, profiling, targeted advertising and public identification of children. Please see the Child Safeguarding & Media Consent Policy."
+      },
+      {
+        "num": "04",
+        "id": "sharing-and-transfers",
+        "title": "Sharing and transfers",
+        "body": "We do not sell personal information. Relevant information may be shared on a need-to-know basis with authorised staff, volunteers, healthcare or service partners, payment and communication providers, technology vendors and lawfully authorised public authorities. Providers should be contractually limited to legitimate purposes and appropriate security. Cross-border transfers, if any, are subject to applicable legal restrictions and safeguards."
+      },
+      {
+        "num": "05",
+        "id": "security-and-retention",
+        "title": "Security and retention",
+        "body": "We use reasonable administrative, technical and organisational controls, including restricted access and secure handling of records. No system is completely risk-free. Records are retained only as necessary for the relevant purpose, legal obligations, accounting, case documentation or dispute resolution, then securely deleted or de-identified in accordance with the Trust’s retention schedule. If an incident affects personal data, we will respond and make notifications as required by applicable law."
+      },
+      {
+        "num": "06",
+        "id": "your-choices-and-rights",
+        "title": "Your choices and rights",
+        "body": "You may request access to information about your personal data, correction, updating or erasure, withdraw consent where processing relies on consent, request grievance redressal and exercise other rights available under applicable law, including nomination when applicable. Withdrawal will not invalidate lawful past processing and may limit a service that requires particular information. We may verify identity and retain records that law requires us to keep."
+      },
+      {
+        "num": "07",
+        "id": "third-party-links-and-payments",
+        "title": "Third-party links and payments",
+        "body": "Where a link takes you to a third-party website, event organiser, healthcare provider or payment gateway, that provider may have its own terms and privacy policy. The Trust does not ask you to share your card PIN, bank password or OTP. If an external provider is responsible for processing your payment, use its verified payment interface."
+      },
+      {
+        "num": "08",
+        "id": "contact-and-complaints",
+        "title": "Contact and complaints",
+        "body": "For privacy questions, consent withdrawal or rights requests, contact the Trust at info@namogange.org with the subject “Privacy Request”, call +91 9654900525 or write to our head office. We will review your request and respond in accordance with applicable law. If eligible, you may raise a complaint with the competent authority through the prescribed process after using applicable grievance channels."
+      },
+      {
+        "num": "09",
+        "id": "changes",
+        "title": "Changes",
+        "body": "We may update this notice to reflect changes in services or law. Material changes will be communicated appropriately; new consent will be obtained when required. The effective date identifies the applicable version."
+      }
+    ]
+  },
+  "enquiries": {
+    "isActive": true,
+    "eyebrow": "PRIVACY ENQUIRIES",
+    "heading": "Privacy enquiries",
+    "description": "",
+    "orgName": "Namo Gange Trust®",
+    "address": "Plot No. 12/52, Site II Industrial Area, Mohan Nagar, Ghaziabad 201007, Uttar Pradesh, India",
+    "emailLabel": "Email:",
+    "email": "info@namogange.org",
+    "phoneLabel": "Phone:",
+    "phone": "+91 9654900525",
+    "ctaLabel": "Email privacy request",
+    "ctaHref": "mailto:info@namogange.org?subject=Privacy%20Enquiry%20-%20Namo%20Gange%20Trust"
+  }
+}

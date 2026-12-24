@@ -55,6 +55,7 @@ import { YOGSHALA_CLINIC_PAGE_DEFAULT, YOGSHALA_CLINIC_PAGE_KEY } from "./sitePa
 import { ICOA_PAGE_DEFAULT, ICOA_PAGE_KEY } from "./sitePageDefaultsIcoa.js";
 import { CLINIC_PAGE_DEFAULT, CLINIC_PAGE_KEY } from "./sitePageDefaultsVaidhyashalaClinic.js";
 import { BLOG_PAGE_DEFAULT, BLOG_PAGE_KEY } from "./sitePageDefaultsBlog.js";
+import { POLICY_DEFAULTS, PROTECTED_POLICY_KEYS, STANDARD_POLICY_KEYS } from "./policyRegistry.js";
 
 export const PUBLISH_PROTECTED_SITE_PAGE_KEYS = new Set([
   AROGYA_SANGOSHTHI_PAGE_KEY,
@@ -78,12 +79,14 @@ export const PUBLISH_PROTECTED_SITE_PAGE_KEYS = new Set([
   YOGSHALA_CLINIC_PAGE_KEY,
   ICOA_PAGE_KEY,
   CLINIC_PAGE_KEY,
+  ...PROTECTED_POLICY_KEYS,
 ]);
 
-export const SITE_PAGE_KEYS = ["contactUs", CONTACT_US_FOOTER_PAGE_KEY, "csr", "volunteer", "membership", "studentCampus", "services", "missions", AYUSH_MITRA_PAGE_KEY, MERI_BETI_MERA_ABHIMAN_PAGE_KEY, NGT_FARMS_PAGE_KEY, MOKSHA_SEWA_PAGE_KEY, "events", "eventLanding", ...PUBLISH_PROTECTED_SITE_PAGE_KEYS, "preBooking", "pastEvents", "donate", ...DONATE_MISSION_PAGE_KEYS, "media", "photos", "tvVideo", "onlineNews", "newsletter", "resources", BLOG_PAGE_KEY, "blogDetail", "career", "siteLayout", "home", ...Object.keys(SCREEN_COPY_DEFAULTS)];
+export const SITE_PAGE_KEYS = ["contactUs", CONTACT_US_FOOTER_PAGE_KEY, "csr", "volunteer", "membership", "studentCampus", "services", "missions", AYUSH_MITRA_PAGE_KEY, MERI_BETI_MERA_ABHIMAN_PAGE_KEY, NGT_FARMS_PAGE_KEY, MOKSHA_SEWA_PAGE_KEY, "events", "eventLanding", ...PUBLISH_PROTECTED_SITE_PAGE_KEYS, "preBooking", "pastEvents", "donate", ...DONATE_MISSION_PAGE_KEYS, "media", "photos", "tvVideo", "onlineNews", "newsletter", "resources", BLOG_PAGE_KEY, "blogDetail", "career", "siteLayout", "home", ...STANDARD_POLICY_KEYS, ...Object.keys(SCREEN_COPY_DEFAULTS)];
 
 export const SITE_PAGE_DEFAULTS = {
   ...EXTRA_SITE_PAGE_DEFAULTS,
+  ...POLICY_DEFAULTS,
   [CLINIC_PAGE_KEY]: CLINIC_PAGE_DEFAULT,
   [BLOG_PAGE_KEY]: BLOG_PAGE_DEFAULT,
   [BHARAT_ORGANIC_EXPO_PAGE_KEY]: BHARAT_ORGANIC_EXPO_PAGE_DEFAULT,
@@ -5032,9 +5035,20 @@ export const SITE_PAGE_DEFAULTS = {
         isActive: true,
         title: "Blog Detail",
         description: "Manage articles from the Namo Gange Trust blog.",
-        image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796985466/site_pages/defaults/gallery_activity.jpg",
+        image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798090075/namo-gange/blogs/blog-detail-activity.webp",
         imageAlt: "Blog article management",
         buttonHref: "/communication/blog",
+      },
+      commonPanelImages: {
+        "isActive": true,
+        "joinConversationImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798089821/namo-gange/blogs/join-conversation.webp",
+        "joinConversationImageAlt": "Join the conversation",
+        "notFindingArticleImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798089865/namo-gange/blogs/not-finding-article.webp",
+        "notFindingArticleImageAlt": "Illustration of searching for articles by the river ghat",
+        "beforeYouApplyImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798089743/namo-gange/blogs/before-you-apply.webp",
+        "beforeYouApplyImageAlt": "Illustration of verified contributor application checklist by the river ghat",
+        "reviewSubmissionImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798089867/namo-gange/blogs/review-submission.webp",
+        "reviewSubmissionImageAlt": "Illustration of reviewing article submission details by the river ghat"
       },
       articles: {
         isActive: true,
@@ -5044,10 +5058,10 @@ export const SITE_PAGE_DEFAULTS = {
             title: "Inside Ganga Rejuvenation",
             category: "Trust Updates",
             author: "Namo Gange Team",
-            image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796985466/site_pages/defaults/gallery_activity.jpg",
+            image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798090075/namo-gange/blogs/blog-detail-activity.webp",
             imageAlt: "Ganga Rejuvenation",
             cardText: "Community clean-up drives and awareness activities for the Ganga.",
-            cardImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796985466/site_pages/defaults/gallery_activity.jpg",
+            cardImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798090075/namo-gange/blogs/blog-detail-activity.webp",
             intro: "Community clean-up drives and awareness activities for the Ganga.",
             steps: "Get involved\nVisit the Trust website to learn about upcoming opportunities.",
             metaTitle: "Ganga Rejuvenation | Namo Gange Trust",
@@ -5059,10 +5073,10 @@ export const SITE_PAGE_DEFAULTS = {
             title: "Inside Health & Wellness Expo",
             category: "Trust Updates",
             author: "Namo Gange Team",
-            image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796985465/site_pages/defaults/gallery_events.jpg",
+            image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798091078/namo-gange/blogs/blog-detail-events.webp",
             imageAlt: "Health & Wellness Expo",
             cardText: "Wellness events, workshops and exhibitor participation.",
-            cardImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796985465/site_pages/defaults/gallery_events.jpg",
+            cardImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798091078/namo-gange/blogs/blog-detail-events.webp",
             intro: "Wellness events, workshops and exhibitor participation.",
             steps: "Get involved\nVisit the Trust website to learn about upcoming opportunities.",
             metaTitle: "Health & Wellness Expo | Namo Gange Trust",
@@ -5074,10 +5088,10 @@ export const SITE_PAGE_DEFAULTS = {
             title: "Inside The Yogshala",
             category: "Trust Updates",
             author: "Namo Gange Team",
-            image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796985466/site_pages/defaults/gallery_activity.jpg",
+            image: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798090075/namo-gange/blogs/blog-detail-activity.webp",
             imageAlt: "The Yogshala",
             cardText: "Yoga practice and healthy living programmes for the community.",
-            cardImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796985466/site_pages/defaults/gallery_activity.jpg",
+            cardImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798090075/namo-gange/blogs/blog-detail-activity.webp",
             intro: "Yoga practice and healthy living programmes for the community.",
             steps: "Get involved\nVisit the Trust website to learn about upcoming opportunities.",
             metaTitle: "The Yogshala | Namo Gange Trust",
@@ -5094,7 +5108,7 @@ export const SITE_PAGE_DEFAULTS = {
       canonicalUrl: "https://namogange.org/communication/blog",
       ogTitle: "Blog Detail",
       ogDescription: "Manage articles from the Namo Gange Trust blog.",
-      ogImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1796985466/site_pages/defaults/gallery_activity.jpg",
+      ogImage: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798090075/namo-gange/blogs/blog-detail-activity.webp",
       h1Tag: "Blog Detail",
       breadcrumbName: "Blog Detail",
       robotsIndex: true,
@@ -5119,6 +5133,41 @@ export const SITE_PAGE_DEFAULTS = {
             { key: "buttonHref" },
           ],
           items: null,
+        },
+        {
+          "key": "commonPanelImages",
+          "name": "Common Panel Images",
+          "fields": [
+            {
+              "key": "joinConversationImage"
+            },
+            {
+              "key": "joinConversationImageAlt",
+              "max": 250
+            },
+            {
+              "key": "notFindingArticleImage"
+            },
+            {
+              "key": "notFindingArticleImageAlt",
+              "max": 250
+            },
+            {
+              "key": "beforeYouApplyImage"
+            },
+            {
+              "key": "beforeYouApplyImageAlt",
+              "max": 250
+            },
+            {
+              "key": "reviewSubmissionImage"
+            },
+            {
+              "key": "reviewSubmissionImageAlt",
+              "max": 250
+            }
+          ],
+          "items": null
         },
         {
           key: "articles",
