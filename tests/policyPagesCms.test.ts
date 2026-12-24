@@ -211,3 +211,18 @@ test("every section of every policy opens in the editor with all its fields and 
     }
   }
 });
+
+test("a donation record saved with the retired field names still saves from the editor", async () => {
+  const endpoint = "/site-pages/donationFundUtilisationPolicy";
+  await database().collection("ngt_site_pages").updateOne({ key: "donationFundUtilisationPolicy" }, {
+    $set: { "sections.enquiry.organisation": "Old name", "sections.enquiry.emailSubject": "Old subject" },
+  });
+  const { sections } = (await (await request(endpoint, editorToken)).json()).data;
+  const saved = await request(endpoint + "/section/enquiry", editorToken, "PUT", { ...sections.enquiry, orgName: "New name" });
+  assert.equal(saved.status, 200, await saved.text());
+  const enquiry = (await (await request(endpoint)).json()).data.sections.enquiry;
+  assert.equal(enquiry.orgName, "New name");
+  // The value edited under the old name moved to the field the editor shows
+  assert.equal(enquiry.mailtoSubject, "Old subject");
+  assert.ok(!("organisation" in enquiry) && !("emailSubject" in enquiry));
+});

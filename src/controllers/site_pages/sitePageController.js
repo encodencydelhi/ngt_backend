@@ -1,3 +1,4 @@
+import { DONATION_POLICY_KEY } from "../../models/site_pages/sitePageDefaultsLegal.js";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
@@ -277,6 +278,17 @@ async function syncDocWithDefaults(doc, source = SITE_PAGE_DEFAULTS[doc?.key], p
       if (doc.key === THE_YOGSHALA_EXPO_PAGE_KEY && sKey === "hero" && Object.hasOwn(merged, "illustrationLabel")) {
         delete merged.illustrationLabel;
         fieldAdded = true;
+      }
+      if (doc.key === DONATION_POLICY_KEY && sKey === "enquiry") {
+        // An earlier definition stored these two values under other names. Keep an edited value, drop the old field.
+        for (const [oldField, field] of [["organisation", "orgName"], ["emailSubject", "mailtoSubject"]]) {
+          if (!Object.hasOwn(merged, oldField)) continue;
+          const value = merged[oldField];
+          const edited = typeof value === "string" && value.trim() && value.toLowerCase() !== defSection[field].toLowerCase();
+          if (edited && (!merged[field] || same(merged[field], defSection[field]))) merged[field] = value;
+          delete merged[oldField];
+          fieldAdded = true;
+        }
       }
       const prevSection = prevDefaults?.[sKey];
       if (prevSection && typeof prevSection === "object") {
