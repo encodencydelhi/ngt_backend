@@ -17,15 +17,17 @@ import { audits, database } from "../src/secure/store.ts";
 
 const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const sitePath = z.string().regex(/^\/(?![/\\])[^\s\\]*$/);
+// Images live on Cloudinary (scripts/blog-images.ts); a site path still works for a local file
+const image = z.union([sitePath, z.string().regex(/^https:\/\/res\.cloudinary\.com\/[a-z0-9_-]+\/image\/upload\/[^\s"'<>]+$/)]);
 const starter = z.strictObject({
   categories: z.array(z.strictObject({
-    name: z.string().min(2).max(100), slug, shortDescription: z.string().max(160), image: sitePath, imageAlt: z.string().max(160), order: z.number().int(),
+    name: z.string().min(2).max(100), slug, shortDescription: z.string().max(160), image, imageAlt: z.string().max(160), order: z.number().int(),
   })).max(20),
   posts: z.array(z.strictObject({
     title: z.string().min(1).max(250), slug, category: z.string().min(2).max(100), author: z.string().min(1).max(120),
     authorRole: z.string().max(500).optional(), authorBio: z.string().max(500).optional(),
     language: z.enum(["English", "Hindi", "English / Hindi"]), readingTime: z.string().max(40), publishedAt: z.iso.datetime(),
-    excerpt: z.string().max(500), image: sitePath, image_alt: z.string().max(500),
+    excerpt: z.string().max(500), image, image_alt: z.string().max(500),
     relatedMissionName: z.string().max(200), relatedMissionHref: sitePath,
     featured: z.boolean().optional(), isEditorsPick: z.boolean().optional(), isExpertInsight: z.boolean().optional(),
     sections: z.array(z.strictObject({ id: slug, heading: z.string().min(1).max(200), body: z.string().min(1).max(16_000) })).min(1).max(30),
