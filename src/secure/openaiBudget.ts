@@ -1,4 +1,5 @@
 import { log } from "./log.ts";
+import { OPENAI_MODELS } from "./openaiModels.ts";
 import { database } from "./store.ts";
 
 interface BudgetRecord {
@@ -23,20 +24,20 @@ interface BudgetLimits {
 
 const budgetCollection = () => database().collection<BudgetRecord>("ngt_openai_budget");
 
-const MODEL_PRICING: Record<string, { input: number; output: number }> = {
-  "gpt-6.2-sol": { input: 0.00001, output: 0.00003 },
-  "gpt-4o": { input: 0.000005, output: 0.000015 },
-  "gpt-4o-mini": { input: 0.00000015, output: 0.0000006 },
-  "gpt-3.5-turbo": { input: 0.0000005, output: 0.0000015 },
-};
+// USD per token at OpenAI's standard rates (per-million price / 1,000,000), from the model list in openaiModels.ts.
+// `cached` is the rate for prompt tokens OpenAI reports as served from its prompt cache.
+const MODEL_PRICING: Record<string, { input: number; cached?: number; output: number }> = Object.fromEntries(
+  OPENAI_MODELS.map(model => [model.id, { input: model.input / 1e6, cached: model.cached / 1e6, output: model.output / 1e6 }]),
+);
 
 function getPricing(model: string) {
   return MODEL_PRICING[model] ?? MODEL_PRICING["gpt-6.2-sol"];
 }
 
-function estimateCost(model: string, promptTokens: number, completionTokens: number): number {
+function estimateCost(model: string, promptTokens: number, completionTokens: number, cachedTokens = 0): number {
   const pricing = getPricing(model);
-  return promptTokens * pricing.input + completionTokens * pricing.output;
+  const cached = Math.min(Math.max(cachedTokens, 0), promptTokens);
+  return (promptTokens - cached) * pricing.input + cached * (pricing.cached ?? pricing.input) + completionTokens * pricing.output;
 }
 
 // Earlier records divided per-token USD prices by 1000 a second time.
@@ -52,12 +53,13 @@ export async function recordOpenAIUsage(
   model: string,
   promptTokens: number,
   completionTokens: number,
-  purpose: string
+  purpose: string,
+  cachedTokens = 0
 ): Promise<void> {
   const today = new Date().toISOString().split("T")[0];
   const id = `${today}:${purpose}`;
   const totalTokens = promptTokens + completionTokens;
-  const cost = estimateCost(model, promptTokens, completionTokens);
+  const cost = estimateCost(model, promptTokens, completionTokens, cachedTokens);
 
   try {
     await budgetCollection().updateOne(
@@ -77,7 +79,7 @@ export async function recordOpenAIUsage(
     log.warn({ event: "openai_budget_record_failed", purpose, error: error instanceof Error ? error.message : String(error) });
   }
 
-  log.info({ event: "openai_usage", purpose, model, promptTokens, completionTokens, totalTokens, estimatedCostUsd: cost });
+  log.info({ event: "openai_usage", purpose, model, promptTokens, cachedTokens, completionTokens, totalTokens, estimatedCostUsd: cost });
 }
 
 export async function checkOpenAIBudget(purpose: string, limits: BudgetLimits = {}): Promise<{ allowed: boolean; reason?: string }> {

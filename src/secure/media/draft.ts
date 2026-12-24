@@ -230,7 +230,7 @@ export async function draftFromLink(input: { url: string; text?: string }, setti
     embedNote || "",
     ai?.notes || "",
     missing.length ? `Please add ${missing.join(", ")}.` : "",
-    !env.OPENAI_API_KEY ? "AI is not set up on the server (OPENAI_API_KEY): filled from the page only." : "",
+    !env.OPENAI_API_KEY ? "AI is not set up (add the OpenAI key in Admin → Settings → Keys & integrations): filled from the page only." : "",
   ].filter(Boolean).join(" ");
 
   const kind: MediaKind = platform === "news" ? "news" : "social";

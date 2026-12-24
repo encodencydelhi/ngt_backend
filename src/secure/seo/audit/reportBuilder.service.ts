@@ -394,7 +394,7 @@ export function buildLlmGroup(llm: LlmPlatformResult[]): CheckupGroup {
           level: "site",
           summary:
             "No live assistant probe ran because no LLM API keys are configured. Set OPENAI_API_KEY, GEMINI_API_KEY, ANTHROPIC_API_KEY and/or PERPLEXITY_API_KEY, then re-run the audit to get real brand-mention evidence. This check is deliberately not marked as passed without evidence.",
-          fix: "Add at least one LLM API key to the backend environment and re-run the SEO audit.",
+          fix: "Add an OpenAI or Gemini key in Admin → Settings → Keys & integrations (or the backend .env) and re-run the SEO audit.",
         },
       ],
     };

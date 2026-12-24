@@ -420,6 +420,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   }
 
   async function captcha(req: Request, kind: Kind, value?: string, validatedTicket?: string) {
+    if (!(await siteSettings(config)).forms.turnstile) return;
     if (!config.TURNSTILE_SECRET) {
       if (config.NODE_ENV === "production") throw new HttpError(503, "Form verification is temporarily unavailable");
       return;
@@ -485,7 +486,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     parse(empty, req.query);
     await ensureOpen(kind);
     const hostname = origin(req), stamp = Date.now(), nonce = randomToken();
-    res.json({ formTicket: stamp + "." + nonce + "." + hmac(key, "form:" + kind + ":" + hostname + ":" + stamp + ":" + nonce) });
+    res.json({ formTicket: stamp + "." + nonce + "." + hmac(key, "form:" + kind + ":" + hostname + ":" + stamp + ":" + nonce), turnstileRequired: (await siteSettings(config)).forms.turnstile });
   });
 
   for (const [endpoint, registration] of [["enquiries", false], ["registrations", true]] as const) {

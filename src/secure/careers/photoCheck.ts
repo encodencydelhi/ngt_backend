@@ -1,13 +1,10 @@
 import { log } from "../log.ts";
 import sharp from "sharp";
 import { recordOpenAIUsage, checkOpenAIBudget } from "../openaiBudget.ts";
+import { isReasoningModel } from "../openaiModels.ts";
+import { runtimeEnv } from "../runtimeSettings.ts";
+import { careersModels } from "./openai.ts";
 
-/*
- * Candidate profile photos. Every photo is decoded and re-encoded with sharp, so only real image pixels are stored
- * (no metadata, location data or hidden payloads). OpenAI then checks it is a safe, clear photo of a person.
- * Changes from Moksha Voyage: no Gemini; nothing is inferred about the person (no gender guess from a face);
- * when OpenAI cannot be reached the photo is kept but marked unchecked for staff, never silently passed as checked.
- */
 
 export interface PhotoCheck {
   allowed: boolean;
@@ -41,16 +38,19 @@ export async function checkCandidatePhoto(buffer: Buffer): Promise<PhotoCheck> {
     return { allowed: true, checked: false, jpeg };
   }
 
-  const apiKey = process.env.OPENAI_API_KEY?.trim();
+  const apiKey = runtimeEnv("OPENAI_API_KEY");
   if (!apiKey) return { allowed: true, checked: false, jpeg };
   try {
-    const model = process.env.OPENAI_MODEL?.trim() || "gpt-6.2-sol";
+    // A yes/no look at one small image: the fast model with little reasoning is enough
+    const model = careersModels.fast();
     const res = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         model,
         response_format: { type: "json_object" },
+        ...(isReasoningModel(model) ? { reasoning_effort: "low" } : {}),
+        max_completion_tokens: 1500,
         messages: [
           { role: "system", content: SYSTEM },
           { role: "user", content: [
@@ -62,15 +62,17 @@ export async function checkCandidatePhoto(buffer: Buffer): Promise<PhotoCheck> {
       signal: AbortSignal.timeout(20_000),
     });
     if (!res.ok) throw new Error(`OpenAI answered ${res.status}`);
-    const body = (await res.json()) as { choices?: { message?: { content?: string } }[]; usage?: { prompt_tokens: number; completion_tokens: number } };
-    const verdict = JSON.parse(body.choices?.[0]?.message?.content || "{}") as Record<string, unknown>;
+    const body = (await res.json()) as { choices?: { message?: { content?: string } }[]; usage?: { prompt_tokens: number; completion_tokens: number; prompt_tokens_details?: { cached_tokens?: number } } };
+    // Every answer costs tokens, a refusal too, so it is counted before the verdict is read
+    const usage = body.usage ?? { prompt_tokens: 200, completion_tokens: 50 };
+    await recordOpenAIUsage(model, usage.prompt_tokens, usage.completion_tokens, "careers-photo", usage.prompt_tokens_details?.cached_tokens ?? 0);
+    // An empty or cut-off answer is not a verdict: the photo is kept, marked unchecked, never refused for it
+    const content = body.choices?.[0]?.message?.content;
+    if (!content) throw new Error("Empty response from OpenAI");
+    const verdict = JSON.parse(content) as Record<string, unknown>;
     if (verdict.isSafe !== true) return { allowed: false, checked: true, error: "This photo cannot be used. Please upload a respectful, professional portrait photo." };
     if (verdict.isPerson !== true) return { allowed: false, checked: true, error: "Please upload a photo of yourself. Only a clear photo of a person is allowed." };
     if (verdict.isBlurry === true) return { allowed: false, checked: true, error: "That photo looks blurry or unclear. Please upload a clear, sharp photo of your face." };
-
-    const usage = body.usage ?? { prompt_tokens: 200, completion_tokens: 50 };
-    await recordOpenAIUsage(model, usage.prompt_tokens, usage.completion_tokens, "careers-photo");
-
     return { allowed: true, checked: true, jpeg };
   } catch (error) {
     log.warn(`[careers] Photo check unavailable: ${error instanceof Error ? error.message : String(error)}`);

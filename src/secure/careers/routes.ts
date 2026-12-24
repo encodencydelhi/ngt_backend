@@ -17,6 +17,7 @@ import { inspectPdf, virusScan } from "../fileScan.ts";
 import { siteSettings } from "../siteSettings.ts";
 import { pushNotification } from "../notifications.ts";
 import { sendLetter } from "../mail.ts";
+import { safeRichUrl, sanitizeRichHtml } from "../richHtml.ts";
 import { alertTeam } from "../whatsapp.ts";
 import {
   analyses, applicationEvents, applications, candidates, careerConfig, careerEvents, careerFiles, careerOptions, jobs, jobDefaults, nextApplicationId,
@@ -59,11 +60,18 @@ const strings = (value: unknown) => Array.isArray(value) ? value.map(str).filter
 const keyHash = (key: string) => createHash("sha256").update(key).digest("hex");
 const actorName = (actor: { first_name?: string; last_name?: string; email: string }) => [actor.first_name, actor.last_name].filter(Boolean).join(" ") || actor.email;
 
-/** Same verdict the candidate sees and the admin board shows: below the job's minimum is Not Eligible, under 70 Partial Match. */
-export const aiResultFor = (score: number, threshold?: number) => {
+/**
+ * Same verdict the candidate sees and the admin board shows: below the job's minimum is Not Eligible, under 70 Partial
+ * Match. A keyword-only check (provider "CV", made when OpenAI could not answer) can neither rule a candidate out nor in,
+ * so it is always Partial Match: the candidate can still send the application, and the team reviews it.
+ */
+export const aiResultFor = (score: number, threshold?: number, provider?: string) => {
+  if (provider === "CV") return "Partial Match";
   const min = Number.isFinite(Number(threshold)) && Number(threshold) > 0 ? Number(threshold) : 40;
   return score < min ? "Not Eligible" : score < Math.max(70, min) ? "Partial Match" : "Eligible";
 };
+/** A keyword-only result is kept this long, so reloads do not repeat it; after that a new check tries OpenAI again. */
+const KEYWORD_RESULT_REUSE_MS = 30 * 60_000;
 
 /* ---------------- input shapes ---------------- */
 
@@ -74,13 +82,15 @@ const list = (count: number, each: number) => z.array(clean(each)).max(count).tr
 const money = z.number().min(0).max(1_000_000_000).nullable();
 const when = z.union([z.literal(""), z.null(), z.iso.datetime({ offset: true })]).transform(v => v ? new Date(v) : null);
 const percent = z.number().int().min(0).max(100);
+const imageUrl = z.string().trim().max(2000).refine(value => !value || safeRichUrl(value, true), "Use an HTTPS image URL.").optional();
 
 const jobFields = {
   title: text(2, 140), designation: clean(140), company: clean(140), projectEvent: clean(140), department: text(1, 100), jobCode: clean(40),
   location: text(2, 160), employmentType: clean(40), workplaceType: clean(40), totalOpenings: z.number().int().min(1).max(1000),
   experienceMin: z.number().min(0).max(50), experienceMax: z.number().min(0).max(60), educationRequirements: para(1000),
   ctcMin: money, ctcMax: money, salaryType: clean(80), performanceIncentiveApplicable: z.boolean(), incentiveType: clean(120), salary: clean(120),
-  description: para(5000), aboutCompany: para(10000), roleObjective: para(5000), skills: list(60, 100), preferredSkills: list(60, 100),
+  description: para(5000), descriptionHtml: z.string().max(24000).transform(sanitizeRichHtml).optional(), cardImage: imageUrl, heroImage: imageUrl,
+  aboutCompany: para(10000), roleObjective: para(5000), skills: list(60, 100), preferredSkills: list(60, 100),
   targetIndustrySegments: list(30, 120), specificExperience: para(2000), responsibilities: list(40, 600), requirements: list(40, 600),
   preferredQualifications: list(30, 600), reportingTo: clean(160),
   kras: z.array(z.strictObject({ label: clean(200), result: clean(600) })).max(12),
@@ -188,7 +198,10 @@ export function publicJob(job: Job) {
     _id: job._id.toHexString(), title: job.title, slug: job.slug, designation: job.designation, company: job.company, department: job.department,
     jobCode: job.jobCode, location: job.location, employmentType: job.employmentType, workplaceType: job.workplaceType, totalOpenings: job.totalOpenings,
     experienceMin: job.experienceMin, experienceMax: job.experienceMax, educationRequirements: job.educationRequirements, ctcMin: job.ctcMin ?? undefined,
-    ctcMax: job.ctcMax ?? undefined, salaryType: job.salaryType, salary: job.salary, description: job.description, skills: job.skills ?? [],
+    ctcMax: job.ctcMax ?? undefined, salaryType: job.salaryType, salary: job.salary, description: job.description,
+    descriptionHtml: job.descriptionHtml ? sanitizeRichHtml(job.descriptionHtml) : undefined,
+    cardImage: job.cardImage && safeRichUrl(job.cardImage, true) ? job.cardImage : undefined,
+    heroImage: job.heroImage && safeRichUrl(job.heroImage, true) ? job.heroImage : undefined, skills: job.skills ?? [],
     preferredSkills: job.preferredSkills ?? [], responsibilities: job.responsibilities ?? [], requirements: job.requirements ?? [],
     preferredQualifications: job.preferredQualifications ?? [], acceptOnlineApplications: job.acceptOnlineApplications, cvUploadMandatory: job.cvUploadMandatory,
     candidatePhotoMandatory: job.candidatePhotoMandatory, allowFresherCandidates: job.allowFresherCandidates, featuredJob: job.featuredJob,
@@ -197,9 +210,9 @@ export function publicJob(job: Job) {
   };
 }
 
-const adminJob = (job: Job, applicationsCount = 0) => {
+const adminJob = (job: Job, applicationsCount = 0, filledOpenings = 0) => {
   const { deletedAt: _deleted, ...rest } = job;
-  return { ...rest, _id: job._id.toHexString(), applicationsCount };
+  return { ...rest, _id: job._id.toHexString(), applicationsCount, filledOpenings };
 };
 
 /** What the candidate's own browser gets back: never the key hash, the CV text, the file ids or the OTP proof. */
@@ -222,7 +235,7 @@ const snapshotOf = (c: Candidate) => ({
   currentDesignation: c.currentDesignation, cvFileName: c.cv.originalFileName, hasPhoto: Boolean(c.photoFileId),
 });
 const scoreOf = (a: CvAnalysis) => ({
-  matchScore: a.matchScore, eligible: a.eligible, strengths: a.strengths, gaps: a.gaps, matchedRequirements: a.matchedRequirements,
+  provider: a.provider, matchScore: a.matchScore, eligible: a.eligible, strengths: a.strengths, gaps: a.gaps, matchedRequirements: a.matchedRequirements,
   missingRequirements: a.missingRequirements, explanation: a.explanation, breakdown: a.breakdown, eligibilityThreshold: a.eligibilityThreshold,
 });
 
@@ -245,7 +258,6 @@ function editsToSet(edit: CandidateEdit) {
 export function createCareers(config: Config, auth: ReturnType<typeof createAuth>, intake: ReturnType<typeof createForms>) {
   const router = Router();
   const adminOrigin = config.ADMIN_ORIGIN;
-  const contactPhone = config.WHATSAPP_CONTACT_PHONE;
 
   /* files: encrypted at rest; staff open them through signed links */
   async function storeFile(candidateId: ObjectId, kind: "cv" | "photo", contentType: string, fileName: string, content: Buffer) {
@@ -353,7 +365,6 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
     await limit(req, "career-job-detail", ip(req), 120, 15 * minute);
     const { slug } = parse(z.strictObject({ slug: z.string().regex(/^[a-z0-9-]{1,160}$/i) }), req.params);
     const job = await findJob(slug, true);
-    await jobs().updateOne({ _id: job._id }, { $inc: { views: 1 } });
     res.json({ success: true, data: publicJob(job) });
   });
 
@@ -392,7 +403,11 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
       const visitor = hmac(config.ACCESS_TOKEN_KEY, "career-visitor:" + ip(req));
       const jobId = body.data.jobId ? new ObjectId(body.data.jobId) : null;
       const recent = await careerEvents().findOne({ visitor, type: body.data.type, jobId, createdAt: { $gte: new Date(Date.now() - 30 * minute) } }, { projection: { _id: 1 } });
-      if (!recent) await careerEvents().insertOne({ _id: new ObjectId(), type: body.data.type, jobId, visitor, createdAt: new Date() });
+      if (!recent) {
+        await careerEvents().insertOne({ _id: new ObjectId(), type: body.data.type, jobId, visitor, createdAt: new Date() });
+        // Job views count here (one per visitor and job every 30 minutes), never on a GET
+        if (body.data.type === "job_view" && jobId) await jobs().updateOne({ _id: jobId, status: "OPEN", deletedAt: null }, { $inc: { views: 1 } });
+      }
     } catch { /* tracking never breaks the careers page */ }
     res.status(204).end();
   });
@@ -469,8 +484,11 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
     }
     const job = await findJob(body.jobId, true);
     assertAccepting(job);
-    // A finished check for this CV and role is reused: re-running only costs money and can flip the verdict
-    let analysis = await analyses().findOne({ candidateId: candidate._id, jobId: job._id, status: "COMPLETED" }, { sort: { createdAt: -1 } });
+    // A finished OpenAI check for this CV and role is reused: re-running only costs money and can flip the verdict.
+    // A keyword-only result (OpenAI was unavailable) is reused for a short while, then OpenAI is tried again.
+    let analysis = await analyses().findOne({ candidateId: candidate._id, jobId: job._id, status: "COMPLETED", $or: [
+      { provider: "OpenAI" }, { provider: "CV", createdAt: { $gt: new Date(Date.now() - KEYWORD_RESULT_REUSE_MS) } },
+    ] }, { sort: { createdAt: -1 } });
     if (!analysis) {
       await limit(req, "career-analyze-ip", ip(req), 20, hour, "Too many CV checks from your network. Please try again later.");
       await limit(req, "career-analyze-candidate", candidate._id.toHexString(), 5, day, "This CV has been checked against several roles today. Please try again tomorrow.");
@@ -484,7 +502,9 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
       try {
         result = await runCvAnalysisPipeline(rawText, { title: job.title, department: job.department, location: job.location,
           experienceMin: job.experienceMin, experienceMax: job.experienceMax, skills: job.skills ?? [], requirements: job.requirements ?? [],
-          responsibilities: job.responsibilities ?? [], educationRequirements: job.educationRequirements, eligibilityThreshold: job.eligibilityThreshold });
+          responsibilities: job.responsibilities ?? [], educationRequirements: job.educationRequirements, eligibilityThreshold: job.eligibilityThreshold },
+          // the CV's details are read once; checks against other roles only score the match
+          { withProfile: !candidate.profileExtractedAt });
       } catch {
         await analyses().updateOne({ _id: id }, { $set: { status: "FAILED", error: "analysis_failed", updatedAt: new Date() } });
         throw new HttpError(503, "Your CV could not be checked right now. Please try again in a few minutes.");
@@ -505,6 +525,7 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
         maybe(field, (ext[field] as unknown[]).slice(0, 60));
       }
       for (const field of ["currentCompany", "currentDesignation", "totalExperience", "noticePeriod", "currentCTC", "expectedCTC"] as const) maybe(field, ext[field]?.slice(0, 160));
+      if (result.profileRead) fill.profileExtractedAt = new Date();
       if (Object.keys(fill).length) {
         candidate = await candidates().findOneAndUpdate({ _id: candidate._id }, { $set: { ...fill, updatedAt: new Date() } }, { returnDocument: "after" }) ?? candidate;
       }
@@ -514,12 +535,14 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
       analysis = await analyses().findOneAndUpdate({ _id: id }, { $set: done }, { returnDocument: "after" });
       if (!analysis) throw new HttpError(503, "Your CV could not be checked right now. Please try again.");
     }
-    const verdict = aiResultFor(analysis.matchScore, analysis.eligibilityThreshold);
+    const verdict = aiResultFor(analysis.matchScore, analysis.eligibilityThreshold, analysis.provider);
+    // A keyword-only score is not a real assessment, so the candidate does not see it as one
+    const keywordOnly = analysis.provider === "CV";
     res.json({ success: true, message: "CV analysis completed.", data: {
       analysisId: analysis._id.toHexString(), candidateId: candidate._id.toHexString(), jobId: job._id.toHexString(), provider: analysis.provider,
       status: "COMPLETED", verdict, eligible: analysis.eligible, eligibilityThreshold: analysis.eligibilityThreshold,
-      matchScore: job.showMatchScoreToCandidate === false ? undefined : analysis.matchScore,
-      breakdown: job.showMatchBreakdown === false ? undefined : analysis.breakdown,
+      matchScore: job.showMatchScoreToCandidate === false || keywordOnly ? undefined : analysis.matchScore,
+      breakdown: job.showMatchBreakdown === false || keywordOnly ? undefined : analysis.breakdown,
       matchedRequirements: analysis.matchedRequirements, missingRequirements: analysis.missingRequirements, strengths: analysis.strengths, gaps: analysis.gaps,
       explanation: analysis.explanation, candidateProfile: candidateView(candidate), photo: await photoData(candidate.photoFileId),
       job: { _id: job._id.toHexString(), title: job.title, slug: job.slug, candidatePhotoMandatory: job.candidatePhotoMandatory },
@@ -626,7 +649,7 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
     await applicationEvents().insertOne({ _id: new ObjectId(), applicationId: updated.applicationId, oldStatus: application.status, newStatus: "SUBMITTED",
       changedBy: "Candidate", note: "Application submitted by the candidate.", createdAt: now });
 
-    const result = analysis ? aiResultFor(analysis.matchScore, analysis.eligibilityThreshold) : "";
+    const result = analysis ? aiResultFor(analysis.matchScore, analysis.eligibilityThreshold, analysis.provider) : "";
     const facts: SubmittedApplication = {
       applicationId: updated.applicationId, submittedAt: now, whyInterested: updated.whyInterested,
       candidate: { name: candidate.name, email: candidate.email, phone: candidate.verifiedPhone, location: candidate.location, totalExperience: candidate.totalExperience,
@@ -647,7 +670,7 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
       notify.visitorEmail ? settle(sendLetter(config, candidate.email, candidateSubmittedLetter(facts))) : Promise.resolve(false),
       notify.teamEmail && teamAddress.length ? settle(sendLetter(config, teamAddress.join(","), teamSubmittedLetter(facts, adminOrigin))) : Promise.resolve(false),
     ]);
-    if (notify.visitorWhatsApp) void sendManaged(config,candidate.verifiedPhone,candidateSubmittedWhatsApp(facts,contactPhone),"career:candidate","wa.career.visitor",candidateSubmittedLetter(facts).templateVars!,undefined,{ optedIn: true });
+    if (notify.visitorWhatsApp) void sendManaged(config,candidate.verifiedPhone,candidateSubmittedWhatsApp(facts,config.WHATSAPP_CONTACT_PHONE),"career:candidate","wa.career.visitor",candidateSubmittedLetter(facts).templateVars!,undefined,{ optedIn: true });
     if (notify.teamWhatsApp) alertTeam(config, teamSubmittedWhatsApp(facts, adminOrigin), "career");
     // The application is final, so this browser no longer needs the edit key (it is sent after the renewal above, so it wins)
     res.clearCookie(candidateCookie(candidate._id.toHexString()), candidateCookieOptions);
@@ -655,7 +678,7 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
       applicationId: updated.applicationId, status: "SUBMITTED", submittedAt: now,
       candidate: { name: candidate.name, email: candidate.email, phone: candidate.verifiedPhone, location: candidate.location },
       job: { title: job.title, employmentType: job.employmentType, location: job.location },
-      matchScore: analysis && job.showMatchScoreToCandidate !== false ? Math.round(analysis.matchScore) : undefined,
+      matchScore: analysis && analysis.provider !== "CV" && job.showMatchScoreToCandidate !== false ? Math.round(analysis.matchScore) : undefined,
       emailSent: { candidate: candidateMail, hr: hrMail },
     } });
   });
@@ -682,9 +705,12 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
   router.get("/careers/admin/jobs", ...read, async (req, res) => {
     parse(anyQuery, req.query);
     const rows = await jobs().find({ deletedAt: null }).sort({ createdAt: -1 }).limit(500).toArray();
-    const counts = await applications().aggregate<{ _id: ObjectId; n: number }>([{ $match: { jobId: { $in: rows.map(r => r._id) }, deletedAt: null } }, { $group: { _id: "$jobId", n: { $sum: 1 } } }]).toArray();
-    const byJob = new Map(counts.map(c => [c._id.toHexString(), c.n]));
-    res.json(rows.map(row => adminJob(row, byJob.get(row._id.toHexString()) ?? 0)));
+    const counts = await applications().aggregate<{ _id: ObjectId; n: number; selected: number }>([
+      { $match: { jobId: { $in: rows.map(r => r._id) }, deletedAt: null } },
+      { $group: { _id: "$jobId", n: { $sum: 1 }, selected: { $sum: { $cond: [{ $eq: ["$hrStatus", "Selected"] }, 1, 0] } } } },
+    ]).toArray();
+    const byJob = new Map(counts.map(c => [c._id.toHexString(), c]));
+    res.json(rows.map(row => { const count = byJob.get(row._id.toHexString()); return adminJob(row, count?.n ?? 0, count?.selected ?? 0); }));
   });
 
   router.get("/careers/admin/jobs/:id", ...read, async (req, res) => {
@@ -692,7 +718,8 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
     const { id } = parse(z.strictObject({ id: objectId }), req.params);
     const job = await jobs().findOne({ _id: new ObjectId(id), deletedAt: null });
     if (!job) throw new HttpError(404, "Job not found");
-    res.json(adminJob(job));
+    const filledOpenings = await applications().countDocuments({ jobId: job._id, hrStatus: "Selected", deletedAt: null });
+    res.json(adminJob(job, undefined, filledOpenings));
   });
 
   async function uniqueSlug(title: string, exclude?: ObjectId) {
@@ -733,11 +760,17 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
     checkJob({ ...before, ...input });
     const now = new Date();
     const set: Partial<Job> = { ...input, updatedAt: now };
+    const requestedStatus = input.status ?? before.status;
+    const requestedOpenings = input.totalOpenings ?? before.totalOpenings;
+    if (requestedStatus === "OPEN") {
+      const selectedCount = await applications().countDocuments({ jobId: before._id, hrStatus: "Selected", deletedAt: null });
+      if (selectedCount >= requestedOpenings) set.status = "CLOSED";
+    }
     if (input.title && input.title !== before.title) set.slug = await uniqueSlug(input.title, before._id);
     // closedAt and publishedAt only move when the status really changes
-    if (input.status && input.status !== before.status) {
-      set.closedAt = input.status === "CLOSED" ? now : null;
-      if (input.status === "OPEN" && !before.publishedAt) set.publishedAt = now;
+    if (set.status && set.status !== before.status) {
+      set.closedAt = set.status === "CLOSED" ? now : null;
+      if (set.status === "OPEN" && !before.publishedAt) set.publishedAt = now;
     }
     const updated = await jobs().findOneAndUpdate({ _id: before._id, version: before.version, deletedAt: null }, { $set: set, $inc: { version: 1 } }, { returnDocument: "after" });
     if (!updated) throw new HttpError(409, "This job was changed by someone else. Reload and try again.");
@@ -822,7 +855,7 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
       const s = saved[type] ?? {}, d = DEFAULT_RESULT_MESSAGES[type];
       out[type] = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, typeof v === "boolean" ? (typeof s[k] === "boolean" ? s[k] as boolean : v) : (str(s[k]) ? String(s[k]) : v)]));
     }
-    return { ...out, supportEmail: str(saved.supportEmail) || "info@namogange.org", supportPhone: str(saved.supportPhone) || contactPhone || "", updatedAt: row?.updatedAt } as
+    return { ...out, supportEmail: str(saved.supportEmail) || "info@namogange.org", supportPhone: str(saved.supportPhone) || config.WHATSAPP_CONTACT_PHONE || "", updatedAt: row?.updatedAt } as
       Record<typeof RESULT_TYPES[number], Record<string, string | boolean>> & { supportEmail: string; supportPhone: string; updatedAt?: Date };
   }
   async function hrSettings() {
@@ -934,7 +967,7 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
       certifications: strings(c.certifications), languages: strings(c.languages), education: strings(c.education), experienceHistory: strings(c.experience),
       achievements: strings(c.achievements), cvUrl: c.cv ? fileLink(c.cv.fileId, actor) : "", cvFileName: str(c.cv?.originalFileName), cvFileSize: Number(c.cv?.fileSize) || 0,
       position: str(job?.title) || "Unknown position", department: str(job?.department), jobCode: str(job?.jobCode) || str(job?.slug), jobId: job?._id.toHexString() ?? "",
-      aiScore: score, aiResult: aiResultFor(score, a?.eligibilityThreshold ?? job?.eligibilityThreshold), aiAnalysisSummary: str(a?.explanation),
+      aiScore: score, aiResult: aiResultFor(score, a?.eligibilityThreshold ?? job?.eligibilityThreshold, a?.provider), aiAnalysisSummary: str(a?.explanation),
       strengths: strings(a?.strengths), gaps: strings(a?.gaps),
       screeningQuestions: (job?.screeningQuestions ?? []).map(question => ({ question, answer: "" })),
     };
@@ -998,8 +1031,10 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
     parse(anyQuery, req.query);
     const app = await findApplication(String(req.params.id));
     const events = await applicationEvents().find({ applicationId: app.applicationId }).sort({ createdAt: -1 }).limit(200).toArray();
+    const analysis = app.cvAnalysisId ? await analyses().findOne({ _id: app.cvAnalysisId, status: "COMPLETED" }, { projection: { createdAt: 1, updatedAt: 1 } }) : null;
     const { candidateSnapshot, scoreSnapshot, ...rest } = app;
-    res.json({ application: { ...rest, candidateSnapshot, scoreSnapshot }, events: events.map(({ actorId: _a, ...e }) => ({ ...e, _id: e._id.toHexString() })) });
+    res.json({ application: { ...rest, candidateSnapshot, scoreSnapshot }, analysisCompletedAt: analysis?.updatedAt ?? analysis?.createdAt ?? null,
+      events: events.map(({ actorId: _a, ...e }) => ({ ...e, _id: e._id.toHexString() })) });
   });
 
   router.patch("/careers/admin/applications/:id/status", ...auth.requirePermission("career.update"), async (req, res) => {
@@ -1044,7 +1079,16 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
 
     const candidate = await candidates().findOne({ _id: app.candidateId });
     const job = await jobs().findOne({ _id: app.jobId });
-    let email: { sent: boolean; skipped?: boolean; error?: string } | null = null;
+    if (job?.status === "OPEN" && body.hrStatus === "Selected") {
+      const selectedCount = await applications().countDocuments({ jobId: job._id, hrStatus: "Selected", deletedAt: null });
+      if (selectedCount >= job.totalOpenings) {
+        const closed = await jobs().findOneAndUpdate({ _id: job._id, status: "OPEN", version: job.version, deletedAt: null },
+          { $set: { status: "CLOSED", closedAt: now, updatedAt: now }, $inc: { version: 1 } }, { returnDocument: "after" });
+        if (closed) await audit(req, "CAREER_JOB_AUTO_CLOSED", "career", job._id.toHexString(), { status: "OPEN" },
+          { status: "CLOSED", reason: "All openings filled", selectedCount, totalOpenings: job.totalOpenings });
+      }
+    }
+    let email: { sent: boolean; skipped?: boolean; acceptedCount?: number; rejectedCount?: number; expectedCount?: number; error?: string } | null = null;
     if (mailPlan) {
       if (!hr.notifyHr) email = { sent: false, skipped: true };
       else {
@@ -1064,10 +1108,15 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
               totalExperience: str(c.totalExperience), currentCompany: str(c.currentCompany), currentDesignation: str(c.currentDesignation), noticePeriod: str(c.noticePeriod),
               expectedCTC: str(c.expectedCTC), currentCTC: str(c.currentCTC), skills: strings(c.skills), linkedin: str(c.linkedin), willingToRelocate: Boolean(c.willingToRelocate) },
             job: { title: job?.title ?? "Unknown position", department: job?.department, screeningQuestions: job?.screeningQuestions ?? [] },
-            analysis: { score, result: aiResultFor(score, s.eligibilityThreshold ?? job?.eligibilityThreshold), summary: str(s.explanation), strengths: strings(s.strengths), gaps: strings(s.gaps) },
+            analysis: { score, result: aiResultFor(score, s.eligibilityThreshold ?? job?.eligibilityThreshold, s.provider), summary: str(s.explanation), strengths: strings(s.strengths), gaps: strings(s.gaps) },
             whyInterested: str(app.whyInterested), applicationDetails: app.applicationDetails, cvFileName }, adminOrigin);
-          await sendLetter(config, mailPlan.to, letter, { cc: mailPlan.cc, bcc: mailPlan.bcc, attachments });
-          email = { sent: true };
+          const delivery = await sendLetter(config, mailPlan.to, letter, { cc: mailPlan.cc, bcc: mailPlan.bcc, attachments });
+          const receipt = delivery && typeof delivery === "object" ? delivery as { accepted?: unknown[]; rejected?: unknown[] } : null;
+          const acceptedCount = Array.isArray(receipt?.accepted) ? receipt.accepted.length : 0;
+          const rejectedCount = Array.isArray(receipt?.rejected) ? receipt.rejected.length : 0;
+          const expectedCount = mailPlan.to.length + mailPlan.cc.length + mailPlan.bcc.length;
+          const sent = Boolean(receipt) && acceptedCount > 0 && rejectedCount === 0 && acceptedCount >= expectedCount;
+          email = { sent, acceptedCount, rejectedCount, expectedCount, ...(!sent ? { error: "The mail server did not accept delivery to every selected HR recipient." } : {}) };
         } catch {
           email = { sent: false, error: "Email could not be sent" };
         }
@@ -1079,7 +1128,7 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
       const letter = candidateStatusLetter(body.hrStatus, candidate.name ?? "Candidate", job.title, app.applicationId);
       const notify = (await siteSettings(config)).notifications;
       if (letter && candidate.email && notify.visitorEmail) void sendLetter(config, candidate.email, letter).catch(() => undefined);
-      const wa = candidateStatusWhatsApp(body.hrStatus, candidate.name ?? "Candidate", job.title, app.applicationId, contactPhone);
+      const wa = candidateStatusWhatsApp(body.hrStatus, candidate.name ?? "Candidate", job.title, app.applicationId, config.WHATSAPP_CONTACT_PHONE);
       if (wa && candidate.verifiedPhone && notify.visitorWhatsApp) void sendManaged(config, candidate.verifiedPhone, wa, "career:status", "wa.careers.status", {
         name: candidate.name ?? "Candidate", jobTitle: job.title, applicationId: app.applicationId, status: body.hrStatus,
       });
@@ -1112,11 +1161,11 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
       const [pageViews, jobViews, applyClicks, cvUploads, scores, submitted] = await Promise.all([
         careerEvents().countDocuments({ type: "page_view", createdAt: w }), careerEvents().countDocuments({ type: "job_view", createdAt: w }),
         careerEvents().countDocuments({ type: "apply_click", createdAt: w }), candidates().countDocuments({ createdAt: w }),
-        analyses().find({ status: "COMPLETED", createdAt: w }, { projection: { matchScore: 1, eligibilityThreshold: 1 } }).toArray(),
+        analyses().find({ status: "COMPLETED", createdAt: w }, { projection: { matchScore: 1, eligibilityThreshold: 1, provider: 1 } }).toArray(),
         applications().countDocuments(submittedIn(w)),
       ]);
       const tally: Record<string, number> = { Eligible: 0, "Partial Match": 0, "Not Eligible": 0 };
-      for (const a of scores) tally[aiResultFor(a.matchScore, a.eligibilityThreshold)]++;
+      for (const a of scores) tally[aiResultFor(a.matchScore, a.eligibilityThreshold, a.provider)]++;
       return { pageViews, jobViews, applyClicks, cvUploads, aiChecked: scores.length, eligible: tally.Eligible, partial: tally["Partial Match"], notEligible: tally["Not Eligible"], submitted };
     };
     const [current, previous, activeJobs] = await Promise.all([counts({ $gte: from, $lte: now }), prevFrom ? counts({ $gte: prevFrom, $lt: from }) : null,
@@ -1146,10 +1195,11 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
       .sort({ updatedAt: -1 }).limit(5).toArray();
     const titles = new Map((await jobs().find({ _id: { $in: latest.map(a => a.jobId) } }, { projection: { title: 1, eligibilityThreshold: 1 } }).toArray()).map(j => [j._id.toHexString(), j]));
     const latestApplications = latest.map(a => {
-      const score = Math.round(Number((a.scoreSnapshot as { matchScore?: number } | undefined)?.matchScore ?? 0));
+      const snapshot = a.scoreSnapshot as { matchScore?: number; provider?: string } | undefined;
+      const score = Math.round(Number(snapshot?.matchScore ?? 0));
       const job = titles.get(a.jobId.toHexString());
       return { id: a._id.toHexString(), applicationId: a.applicationId, name: str((a.candidateSnapshot as { name?: string } | undefined)?.name) || "Candidate",
-        position: job?.title ?? "—", appliedOn: a.submittedAt ?? a.updatedAt, matchScore: score, result: aiResultFor(score, job?.eligibilityThreshold),
+        position: job?.title ?? "—", appliedOn: a.submittedAt ?? a.updatedAt, matchScore: score, result: aiResultFor(score, job?.eligibilityThreshold, snapshot?.provider),
         status: (SUBMITTED_STATUSES as readonly string[]).includes(a.status) ? "Completed" : "Not Applied", source: "Website" };
     });
     res.json({ range: q.range, from: days ? from : null, to: now, granularity: q.chart, activeJobs, current, trends, series, topLocations, latestApplications });

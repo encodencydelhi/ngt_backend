@@ -123,7 +123,7 @@ traits) until you are near the ceiling, never invented facts, then stop.
 
 Return ONLY a strictly valid JSON object with EXACTLY these keys: opportunity (string), keyResponsibilities (string array), whoCanApply (string array), requiredSkills (string array), preferredSkills (string array), targetIndustrySegments (string array), specificExperience (string), reportingTo (string), kras (array of {label, result}), kpis (array of {label, measurement}), referenceIndustries (string array), screeningQuestions (string array).`;
 
-  const parsed = (await openaiJson("You are a precise, JSON-only HR job-posting writer. You always strictly respect word/character limits given to you.", prompt, 60_000)) as Partial<GeneratedJobContent>;
+  const parsed = (await openaiJson("You are a precise, JSON-only HR job-posting writer. You always strictly respect word/character limits given to you.", prompt, { timeoutMs: 60_000, maxCompletionTokens: 8000 })) as Partial<GeneratedJobContent>;
 
   const kras = Array.isArray(parsed.kras)
     ? parsed.kras

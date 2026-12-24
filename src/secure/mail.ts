@@ -23,10 +23,14 @@ interface Extra {
 
 const transports = new Map<string, ReturnType<typeof nodemailer.createTransport>>();
 
+// One pooled connection per mail setting. The password is part of the key (as a hash), so a new login saved in
+// Admin → Settings → Keys & integrations opens a fresh connection and the old pool is closed.
 function getTransport(config: Config) {
-  const key = `${config.SMTP_HOST}:${config.SMTP_PORT}:${config.SMTP_SECURE}:${config.SMTP_USER ?? ""}`;
+  const key = `${config.SMTP_HOST}:${config.SMTP_PORT}:${config.SMTP_SECURE}:${config.SMTP_USER ?? ""}:${sha256(config.SMTP_PASS ?? "").slice(0, 16)}`;
   let transport = transports.get(key);
   if (!transport) {
+    for (const old of transports.values()) old.close();
+    transports.clear();
     transport = nodemailer.createTransport({
       pool: true,
       maxConnections: 5,

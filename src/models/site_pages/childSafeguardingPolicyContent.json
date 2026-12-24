@@ -1,0 +1,48 @@
+{
+  "hero": {
+    "title": "Child Safeguarding & Media Consent Policy",
+    "subtitle": "How we protect children and respect informed consent for photography, video and stories."
+  },
+  "document": {
+    "effectiveDate": "Pending approval",
+    "updated": "24 Dec 2026",
+    "intro": "The Trust is committed to protecting children participating in its educational, cultural, wellness, student and community programmes. Safeguarding takes priority over programme delivery, publicity and fundraising."
+  },
+  "policy": {
+    "items": [
+      {
+        "heading": "Safe participation",
+        "text": "Activities involving children must have appropriate adult supervision, risk assessment and age-appropriate arrangements. Staff and volunteers must not engage in abusive, exploitative, humiliating, discriminatory or unsafe conduct. Direct private contact or unsupervised interaction with children must be controlled by approved safeguarding procedures."
+      },
+      {
+        "heading": "Parent or guardian permission",
+        "text": "Children’s registration and relevant participation arrangements must be authorised by a parent or lawful guardian where required. We request only necessary information and use appropriate age and guardian verification. Children’s preferences and dignity are respected in addition to lawful permission."
+      },
+      {
+        "heading": "Photography, video and stories",
+        "text": "Consent to participate is separate from permission to photograph, film, record, publish or share a child’s or beneficiary’s story. Media permission must specify purpose and channels, be documented and be freely given. Declining publicity does not affect eligibility for assistance. Do not publish names, addresses, identifying case details or sensitive images that could expose a child or vulnerable person to harm."
+      },
+      {
+        "heading": "Withdrawal and removal",
+        "text": "A parent, guardian or other authorised person may request withdrawal of consent or review of published material by contacting the Trust. We will assess removal from channels under our control, subject to legal requirements and practical limits of content already independently shared. Material posing a safety risk will be assessed promptly."
+      },
+      {
+        "heading": "Reporting concerns",
+        "text": "Report suspected abuse, exploitation or safeguarding breaches to the designated safeguarding contact through info@namogange.org or via appropriate public authorities. In immediate danger, contact emergency services directly. Suspected offences must be reported to the competent authorities where legally required; an internal complaint does not replace mandatory reporting. Limit access to case details to authorised persons and avoid retaliation against good-faith reporters."
+      },
+      {
+        "heading": "Applicability",
+        "text": "These standards apply to Trust personnel, volunteers and programme partners working with children and vulnerable participants. Any contracted media or programme provider must follow applicable safeguards, permissions and confidentiality requirements."
+      }
+    ]
+  },
+  "enquiry": {
+    "heading": "Safeguarding enquiries",
+    "organisation": "Namo Gange Trust®",
+    "address": "Plot No. 12/52, Site II Industrial Area, Mohan Nagar, Ghaziabad 201007, Uttar Pradesh, India",
+    "email": "info@namogange.org",
+    "phone": "+91 9654900525",
+    "buttonLabel": "Report a concern",
+    "emailSubject": "Safeguarding concern"
+  }
+}

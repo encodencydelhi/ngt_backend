@@ -1,6 +1,7 @@
 import { MEDIA_EDITABLE, MEDIA_SECTIONS, MEDIA_COPY_PARTS, type MediaCopyPart, type IMediaFeedSettings, type IMediaPost, type MediaFormat, type MediaKind, type MediaFileType, type MediaPlatform, type MediaSection } from "./model.ts";
 import { findDuplicates } from "./duplicates.ts";
 import { ApiError } from "./deps.ts";
+import { runtimeEnv } from "../runtimeSettings.ts";
 import { assertPublicHttpUrl } from "./ssrf.ts";
 import { articleMeta, oEmbed, storeImage, youtubeDetails, youtubeThumbnail } from "./enrich.ts";
 import { pullPost, pushPosts, readFeedSettings, readPost, readPosts, setFeedSettings, setPost, syncRunning } from "./store.ts";
@@ -571,11 +572,11 @@ const settingsView = (s: IMediaFeedSettings) => ({
   defaults: { aiInstructions: DEFAULT_AI_INSTRUCTIONS, tvOutlets: DEFAULT_TV_OUTLETS, businessOutlets: DEFAULT_BUSINESS_OUTLETS, newspaperOutlets: DEFAULT_NEWSPAPER_OUTLETS },
   // which keys the server has (never the keys themselves)
   keys: {
-    youtubeApi: Boolean(process.env.YOUTUBE_API_KEY),
-    meta: Boolean(process.env.META_ACCESS_TOKEN),
-    reddit: Boolean(process.env.REDDIT_CLIENT_ID && process.env.REDDIT_CLIENT_SECRET),
-        openai: Boolean(process.env.OPENAI_API_KEY),
-    pexels: Boolean(process.env.PEXELS_API_KEY),
+    youtubeApi: Boolean(runtimeEnv("YOUTUBE_API_KEY")),
+    meta: Boolean(runtimeEnv("META_ACCESS_TOKEN")),
+    reddit: Boolean(runtimeEnv("REDDIT_CLIENT_ID") && runtimeEnv("REDDIT_CLIENT_SECRET")),
+        openai: Boolean(runtimeEnv("OPENAI_API_KEY")),
+    pexels: Boolean(runtimeEnv("PEXELS_API_KEY")),
   },
 });
 
@@ -692,7 +693,7 @@ async function ownIdeas(query: string, page: number): Promise<{ photos: PictureI
 
 /** Free Pexels photos, only when PEXELS_API_KEY is set (Pexels is not giving new keys at the moment) */
 async function pexelsPhotos(query: string, page: number): Promise<{ photos: PictureIdea[]; message?: string }> {
-  const key = process.env.PEXELS_API_KEY;
+  const key = runtimeEnv("PEXELS_API_KEY");
   if (!key) return { photos: [] };
   const q = query.trim().slice(0, 100) || "news interview";
   try {
@@ -731,7 +732,7 @@ export async function pictureIdeas(query: string, page = 1): Promise<{ photos: P
   return {
     photos,
     more: own.more || stock.photos.length === IDEAS_PER_PAGE,
-    pexels: Boolean(process.env.PEXELS_API_KEY),
+    pexels: Boolean(runtimeEnv("PEXELS_API_KEY")),
     message:
       stock.message ??
       (photos.length ? undefined : "No photos yet. Upload photos in Admin → Gallery (they show here for every item), or upload one for this item."),
