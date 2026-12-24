@@ -1,4 +1,3 @@
-import { DONATION_FUND_UTILISATION_POLICY_PAGE_DEFAULT } from "./sitePageDefaultsDonationFundUtilisationPolicy.js";
 import donationSections from "./donationFundUtilisationPolicyContent.json" with { type: "json" };
 import privacyContent from "./privacyPolicyContent.json" with { type: "json" };
 
@@ -210,6 +209,8 @@ export const REFUND_POLICY_PAGE_DEFAULT = {
 export const DONATION_POLICY_KEY = "donationFundUtilisationPolicy";
 const donationPath = "/donation-fund-utilisation-policy";
 const donationTitle = donationSections.hero.title;
+const donationDescription =
+  "Read how Namo Gange Trust accepts donations, manages charitable funds and handles receipts, tax benefits, foreign contributions and refunds.";
 const donationFields = (section) => Object.keys(section).map((key) => ({
   key, required: true, max: 1000,
 }));
@@ -218,7 +219,17 @@ export const DONATION_POLICY_DEFAULT = {
   title: donationTitle,
   path: donationPath,
   sections: donationSections,
-  seo: DONATION_FUND_UTILISATION_POLICY_PAGE_DEFAULT.seo,
+  seo: {
+    metaTitle: `${donationTitle} | Namo Gange Trust`,
+    metaDescription: donationDescription,
+    metaKeywords: "donation policy, fund utilisation, Namo Gange Trust, CSR, 80G, tax receipts",
+    h1Tag: donationTitle,
+    breadcrumbName: donationTitle,
+    ogTitle: `${donationTitle} | Namo Gange Trust`,
+    ogDescription: donationDescription,
+    robotsIndex: true,
+    robotsFollow: true,
+  },
   definition: {
     key: DONATION_POLICY_KEY,
     title: donationTitle,

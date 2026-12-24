@@ -4,7 +4,7 @@
     "subtitle": "How our website uses cookies and similar technologies, and how you can manage your choices."
   },
   "document": {
-    "effectiveDate": "Pending approval",
+    "effectiveDate": "24 Dec 2026",
     "updated": "24 Dec 2026",
     "intro": "Cookies and similar technologies may be used to help our website work securely, remember preferences and, where permitted, understand how visitors use it. This policy explains the categories and choices available to you."
   },
@@ -16,19 +16,19 @@
       },
       {
         "heading": "Optional analytics and other technologies",
-        "text": "Optional analytics help understand website performance and aggregate usage. Functionality preferences, embedded media, third-party integrations or advertising technologies, if introduced, must be disclosed and managed according to their purpose and applicable legal requirements. Optional technologies must not operate before a valid consent choice where consent is required."
+        "text": "Optional analytics tags configured by the Trust help measure website performance and aggregate usage. The website loads these tags only after you accept optional analytics. The Trust may use Google Analytics or Google Tag Manager; services enabled through a tag may also set their own technologies and are subject to the provider’s privacy information."
       },
       {
         "heading": "Your cookie choices",
-        "text": "Use Cookie Settings to review or change optional preferences at any time. The consent interface should offer Accept All, Reject Optional and Manage Preferences choices with comparable ease of use. You may also clear stored cookies or change your browser settings. Changing choices affects future use and may not automatically remove historical cookies set by external websites."
+        "text": "Choose Accept to allow optional analytics or Reject to keep them disabled. The Cookie settings button on this page reopens this choice so you can change it later. You can also clear browser storage or change browser settings. Changing your choice affects future use; it may not remove technologies set by external providers."
       },
       {
         "heading": "Third-party content",
-        "text": "Embedded videos, maps, payment pages or social media tools may be provided by external services. If they involve optional tracking, the website should prevent that tracking until appropriate permission is obtained. Review the provider’s own privacy information for its independent processing."
+        "text": "Embedded videos, maps, payment pages or social media tools may be provided by external services. Their own privacy information explains how they process data. Optional analytics tags configured by the Trust are loaded only after you accept optional analytics."
       },
       {
         "heading": "Cookie inventory and duration",
-        "text": "The live Cookie Settings panel will identify the cookies and similar technologies actually used, their purpose, provider, category and duration. The list must be kept current when tools or settings change."
+        "text": "The website stores your consent choice in browser local storage. Optional analytics tags are supplied by the providers configured in the Trust’s website settings and may set provider-specific cookies. Their names and retention periods can vary by provider and configuration; consult the provider’s privacy and cookie information for those details."
       },
       {
         "heading": "Contact",

@@ -194,3 +194,20 @@ test("policy sections validate, save, audit and respect section and page visibil
     assert.equal((await (await request(endpoint, editorToken)).json()).data.sections.policy.items.length, items.length);
   }
 });
+
+test("every section of every policy opens in the editor with all its fields and saves", async () => {
+  const keys = ["privacyPolicy", "terms", "refundPolicy", "donationFundUtilisationPolicy", ...pages.map(({ key }) => key)];
+  type Meta = { key: string; fields: { key: string }[]; items: unknown };
+  for (const key of keys) {
+    const page = (await (await request("/site-pages/" + key, editorToken)).json()).data;
+    const sections = page.sections as Record<string, Section>;
+    for (const meta of page.definition.sections as Meta[]) {
+      const { isActive: _active, items, ...values } = sections[meta.key] as Record<string, unknown>;
+      // A value without a field cannot be edited, and a field without a value opens empty
+      assert.deepEqual(Object.keys(values).sort(), meta.fields.map((field) => field.key).sort(), `${key} ${meta.key}`);
+      if (items) assert.ok(meta.items, `${key} ${meta.key} list`);
+      const saved = await request(`/site-pages/${key}/section/${meta.key}`, editorToken, "PUT", sections[meta.key]);
+      assert.equal(saved.status, 200, `${key} ${meta.key} ${await saved.text()}`);
+    }
+  }
+});

@@ -49,8 +49,8 @@
     "isActive": true,
     "tocHeading": "On this page",
     "effectiveDateLabel": "Effective date:",
-    "effectiveDateValue": "Pending approval",
-    "draftUpdatedLabel": "Draft updated:",
+    "effectiveDateValue": "24 Dec 2026",
+    "draftUpdatedLabel": "Last updated:",
     "draftUpdatedValue": "24 Dec 2026",
     "printLabel": "Print",
     "downloadPdfLabel": "Download PDF"
@@ -108,7 +108,7 @@
         "num": "08",
         "id": "contact-and-complaints",
         "title": "Contact and complaints",
-        "body": "For privacy questions, consent withdrawal or rights requests, contact the Trust’s designated privacy contact through info@namogange.org, with the subject “Privacy Request”, or call +91 9654900525. You may also write to our head office. We will review your request and respond in accordance with applicable law. If eligible, you may raise a complaint with the competent authority through the prescribed process after using applicable grievance channels."
+        "body": "For privacy questions, consent withdrawal or rights requests, contact the Trust at info@namogange.org with the subject “Privacy Request”, call +91 9654900525 or write to our head office. We will review your request and respond in accordance with applicable law. If eligible, you may raise a complaint with the competent authority through the prescribed process after using applicable grievance channels."
       },
       {
         "num": "09",
