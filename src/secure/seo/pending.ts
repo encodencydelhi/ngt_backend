@@ -41,10 +41,6 @@ const WEIGHT: Record<PendingIssueType, number> = { title: 1, description: 1, can
 const SEVERITY: Record<PendingIssueType, PendingIssue["severity"]> = { title: "critical", description: "critical", canonical: "critical", h1: "critical", redirect: "critical", robots: "critical", og: "warning", schema: "warning", image_alt: "warning" };
 const MAX_LISTED = 500;
 const sameText = (v: unknown) => String(v ?? "").replace(/\s+/g, " ").trim().toLowerCase();
-const lenOk = (s: string | null | undefined, min: number, max: number) => {
-  const n = (s || "").trim().length;
-  return n >= min && n <= max;
-};
 const routeKey = (path: string) => path.toLowerCase().replace(/\/+$/, "") || "/";
 
 export const scoreFrom = (pendingWeight: number, possibleWeight: number): number | null => (possibleWeight <= 0 ? null : Math.max(0, Math.min(100, Math.round(100 * (1 - pendingWeight / possibleWeight)))));
@@ -122,7 +118,7 @@ export async function computePendingState(): Promise<PendingState> {
     if (!title) push({ route, issueType: "title", title: "Missing title tag", detail: `Add a title tag between ${TITLE_MIN} and ${TITLE_MAX} characters.`, currentValue: null, actions: ["auto_fix"] }, false);
     else if (title.length < TITLE_MIN) push({ route, issueType: "title", title: `Title too short (${title.length} characters)`, detail: `Target is ${TITLE_MIN}-${TITLE_MAX} characters.`, currentValue: title, actions: ["auto_fix"] }, false);
     else if (title.length > TITLE_MAX) push({ route, issueType: "title", title: `Title too long (${title.length} characters)`, detail: `Title exceeds ${TITLE_MAX} characters and will be truncated by search engines.`, currentValue: title, actions: ["auto_fix"] }, false);
-    else if (!lenOk(c.title, TITLE_MIN, TITLE_MAX) && sameText(dbTitle) !== sameText(c.title)) push({ route, issueType: "title", title: "Title updated in admin", detail: `Compliant title (${title.length} chars) saved. Waiting for the website to show it.`, currentValue: title, actions: ["auto_fix"] }, true);
+    else if (dbTitle && sameText(dbTitle) !== sameText(c.title)) push({ route, issueType: "title", title: "Title updated in admin", detail: `Compliant title (${title.length} chars) saved. Waiting for the website to show it.`, currentValue: title, actions: ["auto_fix"] }, true);
 
     // Description
     const dbDesc = db?.metaDescription.trim() || null;
@@ -130,7 +126,7 @@ export async function computePendingState(): Promise<PendingState> {
     if (!desc) push({ route, issueType: "description", title: "Missing meta description", detail: `Add a meta description between ${DESC_MIN} and ${DESC_MAX} characters.`, currentValue: null, actions: ["auto_fix"] }, false);
     else if (desc.length < DESC_MIN) push({ route, issueType: "description", title: `Meta description too short (${desc.length} characters)`, detail: `Target is ${DESC_MIN}-${DESC_MAX} characters.`, currentValue: desc, actions: ["auto_fix"] }, false);
     else if (desc.length > DESC_MAX) push({ route, issueType: "description", title: `Meta description too long (${desc.length} characters)`, detail: `Description exceeds ${DESC_MAX} characters and will be cut off in search snippets.`, currentValue: desc, actions: ["auto_fix"] }, false);
-    else if (!lenOk(c.metaDescription, DESC_MIN, DESC_MAX) && sameText(dbDesc) !== sameText(c.metaDescription)) push({ route, issueType: "description", title: "Meta description updated in admin", detail: `Compliant description (${desc.length} chars) saved. Waiting for the website to show it.`, currentValue: desc, actions: ["auto_fix"] }, true);
+    else if (dbDesc && sameText(dbDesc) !== sameText(c.metaDescription)) push({ route, issueType: "description", title: "Meta description updated in admin", detail: `Compliant description (${desc.length} chars) saved. Waiting for the website to show it.`, currentValue: desc, actions: ["auto_fix"] }, true);
 
     // Canonical
     const dbCanonical = extractCanonicalUrl(db?.canonicalUrl, db?.canonicalTag);
@@ -151,7 +147,7 @@ export async function computePendingState(): Promise<PendingState> {
     const dbH1 = db?.h1Heading.trim() || null;
     if (h1Count === 0 && !dbH1) push({ route, issueType: "h1", title: "Missing H1 heading", detail: "A page needs exactly one H1 heading.", currentValue: null, actions: ["override_h1"] }, false);
     else if (h1Count > 1) push({ route, issueType: "h1", title: `${h1Count} H1 headings on the page`, detail: "A page needs exactly one H1. Change the extra H1 headings to H2 in the page code or CMS.", currentValue: c.h1?.[0] ?? null, actions: ["override_h1"] }, false);
-    else if (h1Count === 0 && dbH1) push({ route, issueType: "h1", title: "H1 heading saved in admin", detail: `H1 ("${dbH1}") saved. Waiting for the website to show it.`, currentValue: dbH1, actions: ["override_h1"] }, true);
+    else if (dbH1 && sameText(dbH1) !== sameText(c.h1?.[0])) push({ route, issueType: "h1", title: "H1 heading saved in admin", detail: `H1 ("${dbH1}") saved. Waiting for the website to show it.`, currentValue: dbH1, actions: ["override_h1"] }, true);
 
     // Open Graph
     const og = c.openGraph || {};
@@ -193,7 +189,7 @@ export async function computePendingState(): Promise<PendingState> {
       const alt = saved !== undefined && saved !== "" ? saved : (img.alt || "").trim();
       const name = img.src.split("/").pop() || img.src;
       if (!alt || isGenericAlt(alt)) push({ route, issueType: "image_alt", title: alt ? `Generic image alt ("${alt}")` : "Image without alt text", detail: `Image "${name}". Write a descriptive alt text.`, currentValue: alt || null, imageSrc: img.src, actions: ["auto_fix"] }, false);
-      else if (saved) push({ route, issueType: "image_alt", title: "Image alt text saved", detail: `Image "${name}". Alt text saved in admin.`, currentValue: saved, imageSrc: img.src, actions: ["auto_fix"] }, true);
+      else if (saved && sameText(saved) !== sameText(img.alt)) push({ route, issueType: "image_alt", title: "Image alt text saved", detail: `Image "${name}". Alt text saved in admin.`, currentValue: saved, imageSrc: img.src, actions: ["auto_fix"] }, true);
     }
   }
 
@@ -227,7 +223,7 @@ export async function computePendingState(): Promise<PendingState> {
     snapshotAt: snap.createdAt.toISOString(),
     reportScore: typeof snap.report?.seoScore === "number" ? snap.report.seoScore : null,
     healthScoreAtAudit: scoreFrom(pendingW + resolvedW, possible),
-    healthScore: scoreFrom(pendingW, possible),
+    healthScore: scoreFrom(pendingW + resolvedW, possible),
     pending: pending.slice(0, MAX_LISTED),
     resolved: resolved.slice(0, MAX_LISTED),
     counts: { pending: pending.length, resolved: resolved.length, ...counts },

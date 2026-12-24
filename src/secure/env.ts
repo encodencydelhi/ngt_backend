@@ -22,6 +22,7 @@ const schema = z.object({
   // Canonical public website for messages, SEO and media redirects. Local previews have a separate origin.
   WEBSITE_URL: optional.transform(value => value?.replace(/\/+$/, "")).pipe(origin.optional()),
   WEBSITE_URL_LOCAL: optional.transform(value => value?.replace(/\/+$/, "")).pipe(origin.optional()),
+  NGT_SSR_READ_KEY: optional.pipe(z.string().regex(/^[a-f0-9]{64}$/).optional()),
   OPENAI_API_KEY: optional,
   OPENAI_MODEL: optional,
   // SEO audit (src/secure/seo): second AI provider, used when OpenAI is not configured or fails.

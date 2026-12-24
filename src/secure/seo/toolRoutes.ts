@@ -15,7 +15,7 @@ import { objectId, pagination } from "../validation.ts";
 import { runPageSpeed } from "./audit/psi.service.ts";
 import { parseCsv } from "./audit/semrushCsv.service.ts";
 import { getSiteHost, getSiteId, isAuditedOrigin } from "./audit/seoSite.ts";
-import { autoFixPage, type FixResult } from "./fixes.ts";
+import { autoFixPage } from "./fixes.ts";
 import { actorOf, type Auth, rethrow, TESTS_OF_FIX } from "./routes.ts";
 import { acknowledgeAlert, allBacklinks, archiveBacklink, BACKLINK_STATUSES, BACKLINK_TYPES, type BacklinkInput, backlinkView, brokenLinksOf, createBacklinks, listAlerts, listBacklinks, pageRecommendation, planKeywords, searchInsights, siteRecommendation } from "./searchTools.ts";
 import { fixLogs, latestSnapshot, seoRedirects, type SiteSeoSettingsDoc, siteSeoSettings } from "./store.ts";
@@ -233,9 +233,8 @@ export function createSeoTools(_config: Config, auth: Auth) {
     const body = parse(seoUpdateBody, req.body ?? {});
     const route = pageKeyToRoute(body.page);
     const actor = actorOf(res);
-    const results: FixResult[] = [];
-    if (body.metaTitle) results.push(await autoFixPage(route, "title", { metaTitle: body.metaTitle }, actor).catch(rethrow));
-    if (body.metaDescription) results.push(await autoFixPage(route, "description", { metaDescription: body.metaDescription }, actor).catch(rethrow));
+    // Both fields are validated before the single page write. Keep separate undo logs.
+    const results = [await autoFixPage(route, "metadata", { metaTitle: body.metaTitle, metaDescription: body.metaDescription }, actor).catch(rethrow)];
     const logIds = results.flatMap((r) => [r.fixLog?._id, ...(r.fixLogs ?? []).map((l) => l._id)]).filter(Boolean);
     if (logIds.length) await audit(req, "SEO_PAGE_UPDATED", "seo_page", route, undefined, { fields: [body.metaTitle ? "metaTitle" : null, body.metaDescription ? "metaDescription" : null].filter(Boolean), fixLogIds: logIds });
     res.json({ success: results.every((r) => r.success), data: { route, results } });

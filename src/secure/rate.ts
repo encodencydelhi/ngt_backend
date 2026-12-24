@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { HttpError } from "./http.ts";
 import { counters } from "./store.ts";
 import { sha256 } from "./crypto.ts";
@@ -30,4 +31,14 @@ export async function limit(req: Request, scope: string, identity: string, maxim
 
 export function ip(req: Request) {
   return req.ip ?? "unknown";
+}
+
+// Only identified website servers reading public content use the rendering budget.
+// This never sets an identity, skips an IP block or grants access to staff data.
+export function isWebsiteRead(req: Request, key?: string): boolean {
+  if (!key || req.method !== "GET") return false;
+  const token = req.get("x-ngt-website-read");
+  if (!token || !/^[a-f0-9]{64}$/.test(token) || token.length !== key.length) return false;
+  if (!/^\/(?:seo\/page\/[^/]+|site-pages\/[^/]+|site-pages\/details\/(?:objective|initiative|album)\/[^/]+|public\/sitemap-entries|about-page|blog|blog\/categories)$/.test(req.path)) return false;
+  return timingSafeEqual(Buffer.from(token), Buffer.from(key));
 }

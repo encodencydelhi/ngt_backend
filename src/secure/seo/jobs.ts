@@ -1,6 +1,7 @@
 // The live SEO audit and its background jobs (ported from the Moksha Sewa audit queue, without Redis): one job at a
 // time across processes through a leased lock document, progress stored in Mongo so any process can answer "status",
 // the audit schedule checked every minute, and Auto-Pilot suggestions prepared for an admin's approval.
+import { auditSitemapRoutes } from "./audit/sitemapRoutes.ts";
 import { randomUUID } from "node:crypto";
 import { ObjectId } from "mongodb";
 import { log } from "../log.ts";
@@ -12,14 +13,15 @@ import { checkLinks, linkStatusesToList } from "./audit/linkCheck.service.ts";
 import { runLlmVisibility } from "./audit/llm.service.ts";
 import { runPageSpeed } from "./audit/psi.service.ts";
 import { buildSeoCheckupReport } from "./audit/reportBuilder.service.ts";
-import { getSiteName, getSiteOrigin } from "./audit/seoSite.ts";
+import { getSiteName, getSiteOrigin, isLocalSite } from "./audit/seoSite.ts";
 import { checkExternalRobots, runSiteChecks, type SiteChecks } from "./audit/siteChecks.service.ts";
 import type { SeoCheckupReportData } from "./audit/types.ts";
 import { type Actor, AUTO_PILOT, autoFixAllPages, autoFixPage, type AutoFixOptions, FixError, loadCrawls, MAX_AUTOFIX_PAGES, toCleanPath } from "./fixes.ts";
 import { type AuditJobDoc, auditJobs, auditSnapshots, type AutoPilotItemDoc, type AutoPilotProposalDoc, autoPilotProposals, liveSnapshot, type ProposalItemStatus, type SeoSettingsDoc, seoSettings } from "./store.ts";
 import { recordAuditAlerts } from "./searchTools.ts";
 
-const MAX_ROUTES = 60;
+// Keep off-sitemap discovery bounded independently of the sitemap inventory.
+const DISCOVERY_BUDGET = 60;
 const KEEP_SNAPSHOTS = 10;
 const LEASE_MS = 3 * 60_000;
 
@@ -36,17 +38,6 @@ const cancelled = new Set<string>();
 class JobCancelled extends Error {}
 
 // ---------- the audit itself ----------
-
-function pathFromUrl(loc: string, origin: string): string | null {
-  try {
-    const url = new URL(loc);
-    const host = new URL(origin).hostname.replace(/^www\./, "");
-    if (url.hostname.replace(/^www\./, "") !== host) return null;
-    return url.pathname.replace(/\/$/, "") || "/";
-  } catch {
-    return null;
-  }
-}
 
 export function discoverLinkedPaths(origin: string, crawls: CrawlResult[], known: Set<string>): string[] {
   const bare = (h: string) => h.toLowerCase().replace(/^www\./, "");
@@ -103,13 +94,13 @@ export async function runAudit(options: AuditRunOptions, progress: Progress = as
   const reportRoute = options.route && /^\/(?!\/)/.test(options.route) ? options.route : "/";
   await progress(3, "Reading robots.txt and the sitemap");
   const siteChecks = await runSiteChecks(origin).catch(() => emptySiteChecks(origin));
-  let paths = Array.from(new Set(siteChecks.sitemap.entries.map((e) => pathFromUrl(e.loc, origin)).filter((p): p is string => Boolean(p)))).slice(0, MAX_ROUTES);
-  if (paths.length === 0) paths = ["/"];
+  let paths = auditSitemapRoutes(siteChecks.sitemap.entries, origin).map(route => route.path);
+  if (paths.length === 0) throw new Error("The sitemap is unavailable or empty. The previous report has been preserved.");
   if (!paths.includes(reportRoute)) paths = [reportRoute, ...paths];
 
   await progress(10, `Crawling ${paths.length} pages`);
   let crawls = await crawlRoutes(origin, paths, { concurrency: 2, delayMs: 200 });
-  const discovered = discoverLinkedPaths(origin, crawls, new Set(paths)).slice(0, Math.max(0, MAX_ROUTES - paths.length));
+  const discovered = discoverLinkedPaths(origin, crawls, new Set(paths)).slice(0, Math.max(0, DISCOVERY_BUDGET - paths.length));
   if (discovered.length) {
     await progress(40, `Crawling ${discovered.length} linked pages missing from the sitemap`);
     crawls = [...crawls, ...(await crawlRoutes(origin, discovered, { concurrency: 2, delayMs: 200 }))];
@@ -132,18 +123,19 @@ export async function runAudit(options: AuditRunOptions, progress: Progress = as
   siteChecks.externalRobots = await checkExternalRobots(Array.from(externalHosts).slice(0, 20)).catch(() => undefined);
 
   await progress(70, "PageSpeed, Search Console and AI visibility");
-  const reportCrawl = crawls.find((c) => c.requestedPath === reportRoute) || crawls.find((c) => c.requestedPath === "/") || crawls[0];
+  const reportCrawl = crawls.find((c) => c.requestedPath === reportRoute);
+  if (!reportCrawl) throw new Error("The requested page was not crawled.");
   const pageUrl = reportCrawl?.url || `${origin}/`;
   const withPageSpeed = options.pageSpeed !== false;
   const [pageSpeed, pageSpeedDesktop, gsc, llm] = await Promise.all([
     withPageSpeed ? runPageSpeed(pageUrl, "mobile") : Promise.resolve(null),
     withPageSpeed ? runPageSpeed(pageUrl, "desktop") : Promise.resolve(null),
-    fetchSearchAnalytics(28),
-    options.llm !== false ? runLlmVisibility() : Promise.resolve([]),
+    isLocalSite(origin) ? Promise.resolve(null) : fetchSearchAnalytics(28),
+    !isLocalSite(origin) && options.llm !== false ? runLlmVisibility() : Promise.resolve([]),
   ]);
 
   await progress(90, "Building the report");
-  const report = buildSeoCheckupReport({ origin, reportRoute: reportCrawl?.requestedPath || "/", crawls, siteChecks, pageSpeed, pageSpeedDesktop, gsc, llm, linkStatuses });
+  const report = buildSeoCheckupReport({ origin, reportRoute: reportCrawl?.requestedPath || "/", crawls, siteChecks, pageSpeed, pageSpeedDesktop, gsc: gsc ?? { available: false, message: "Local audit", siteUrl: null, rangeStart: null, rangeEnd: null, totals: null, pages: [], fetchedAt: null }, llm, linkStatuses });
   const durationMs = Date.now() - startedAt;
   await auditSnapshots().insertOne({
     _id: new ObjectId(),
@@ -164,7 +156,7 @@ export async function runAudit(options: AuditRunOptions, progress: Progress = as
     deletedAt: null,
   });
   // Older snapshots are archived and their heavy crawl data dropped (never deleted)
-  const old = await auditSnapshots().find({ deletedAt: null }, { projection: { _id: 1 } }).sort({ createdAt: -1 }).skip(KEEP_SNAPSHOTS).toArray();
+  const old = await auditSnapshots().find(liveSnapshot, { projection: { _id: 1 } }).sort({ createdAt: -1 }).skip(KEEP_SNAPSHOTS).toArray();
   if (old.length) await auditSnapshots().updateMany({ _id: { $in: old.map((d) => d._id) } }, { $set: { deletedAt: new Date(), crawls: [], linkChecks: null } });
   await progress(100, "Done");
   return { report, durationMs, routes: crawls.length };

@@ -56,7 +56,7 @@ import { createNotifications, notificationIndexes } from "./src/secure/notificat
 import { createAdminSearch, adminSearchIndexes } from "./src/secure/adminSearch.ts";
 import { mediaIndexes, warmPosts } from "./src/secure/media/store.ts";
 import { startMediaFeedSchedule } from "./src/secure/media/sync.ts";
-import { ip, limit } from "./src/secure/rate.ts";
+import { ip, isWebsiteRead, limit } from "./src/secure/rate.ts";
 import { createPincode } from "./src/secure/pincode.ts";
 import { ayushIndexes, createAyushOps } from "./src/secure/ayushOps.ts";
 import { createTgmyOps, tgmyIndexes } from "./src/secure/tgmy/ops.ts";
@@ -154,7 +154,10 @@ export function createApp(config, deps = {}) {
   const deliveryWebhooks = createDeliveryWebhooks(config);
   app.use("/api/v1", deliveryWebhooks.webhookRouter);
   app.use("/api/v1", async (req, _res, next) => {
-    if (!await auth.loadIdentity(req, req.res)) await limit(req, "global", ip(req), 300, 15 * 60_000);
+    if (!await auth.loadIdentity(req, req.res)) {
+      if (isWebsiteRead(req, config.NGT_SSR_READ_KEY)) await limit(req, "website_read", ip(req), 1500, 60_000);
+      else await limit(req, "global", ip(req), 300, 15 * 60_000);
+    }
     next();
   });
   app.use(ipBlockGuard(config));

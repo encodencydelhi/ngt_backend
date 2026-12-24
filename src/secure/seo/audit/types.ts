@@ -89,8 +89,8 @@ export interface CheckupIssue {
   testId?: string;
   fixKind?: CheckupFixKind;
   adminIssueType?: string;
-  /** The admin fixed this after the audit ran: the report shows it as fixed once the next audit sees it */
-  fixedAfterAudit?: { at: string; by?: string };
+  /** Saved by an editor since the snapshot. Only another crawl can verify the change. */
+  savedAfterAudit?: { at: string; by?: string };
 }
 
 export interface CheckupCategory {

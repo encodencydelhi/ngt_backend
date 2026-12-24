@@ -36,6 +36,10 @@ export function getSiteOrigin(): string {
   return origin;
 }
 
+export function isLocalSite(origin = getSiteOrigin()): boolean {
+  return ["localhost", "127.0.0.1", "[::1]"].includes(new URL(origin).hostname);
+}
+
 export function getSiteHost(): string {
   return new URL(getSiteOrigin()).hostname;
 }
@@ -67,6 +71,7 @@ const bareHost = (host: string) => host.toLowerCase().replace(/^www\./, "");
 export function isAuditedOrigin(candidate: string | undefined | null): boolean {
   const origin = toOrigin(candidate);
   if (!origin) return false;
+  if (isLocalSite()) return origin === getSiteOrigin();
   return bareHost(new URL(origin).hostname) === bareHost(getSiteHost());
 }
 

@@ -1299,12 +1299,9 @@ function buildAdvancedGroup(crawl: CrawlResult, siteChecks: SiteChecks, _origin:
 /** Assembles the complete real checkup report for one route. */
 export function buildSeoCheckupReport(input: ReportBuilderInput): SeoCheckupReportData {
   const { origin, crawls, siteChecks, gsc, llm } = input;
-  const crawl =
-    crawls.find((c) => c.requestedPath === input.reportRoute) ||
-    crawls.find((c) => c.requestedPath === "/") ||
-    crawls[0];
+  const crawl = crawls.find((c) => c.requestedPath === input.reportRoute);
   if (!crawl) {
-    throw new Error("buildSeoCheckupReport requires at least one crawled route");
+    throw new Error("No crawl for the requested report route");
   }
 
   // PageSpeed is a measurement of ONE address. A run made for another page (the audit measures the home page) is never
