@@ -36,6 +36,7 @@ export interface Job {
   descriptionHtml?: string;
   cardImage?: string;
   heroImage?: string;
+  bannerImage?: string;
   aboutCompany?: string;
   roleObjective?: string;
   skills: string[];
