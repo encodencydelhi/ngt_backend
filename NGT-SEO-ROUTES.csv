@@ -69,3 +69,4 @@ Route template,Source,Proposed policy,Test URL,Expected HTTP,Actual HTTP,Expecte
 /blog/newsletter/unsubscribe,ngt_frontend/app/blog/newsletter/unsubscribe/page.tsx,Noindex utility,/blog/newsletter/unsubscribe,200,,noindex nofollow,,,,No,,,,,,,,Pending,,,,
 /career/apply/preview/[match],ngt_frontend/app/career/apply/preview/[match]/page.tsx,Exclude from index and sitemap,,,,,,,,,,,,,,,,Pending,,,,
 /activities/missions/yogshala-jobs,ngt_frontend/app/activities/missions/yogshala-jobs/page.tsx,Review public indexability,,,,,,,,,,,,,,,,Pending,,,,
+/locations/[slug],ngt_frontend/app/locations/[slug]/page.tsx,Review each published slug,,,,,,,,,,,,,,,,Pending,,,,

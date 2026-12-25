@@ -175,6 +175,7 @@ import AboutPage from "../../models/about_us/aboutPageModel.js";
 import { SITE_PAGE_DEFAULTS } from "../../models/site_pages/sitePageDefaults.js";
 import cloudinary from "../../config/cloudinary.js";
 import { audit } from "../../secure/store.ts";
+import { publishedLocationExists } from "../../secure/seo/locations.ts";
 import { imageAlts, internalLinks } from "../../secure/seo/store.ts";
 import { validateCloudinaryUrl, validateImageBuffer } from "../../secure/imageValidation.ts";
 import { HttpError } from "../../secure/http.ts";
@@ -357,6 +358,9 @@ export const getSeoByPath = async (req, res, next) => {
     const about = rawPath === "/about" ? await AboutPage.findOne().select("status publish").lean() : null;
     const hidden = page => page?.publish?.status === "Draft" || page?.publish?.visibility === "Private";
     const editor = res.locals.permissions?.includes("seo.read");
+    if (!editor && rawPath.startsWith("/locations/") && !await publishedLocationExists(rawPath)) {
+      throw new HttpError(404, "SEO not found for this path");
+    }
     if (!editor && (hidden(sitePage) || hidden(about) || about?.status === "Inactive")) throw new HttpError(404, "SEO not found for this path");
 
     const seo = await Seo.findOne({

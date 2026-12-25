@@ -415,3 +415,39 @@ test("a mission can reuse and clear its own default social image", async () => {
   assert.equal((await update(open_graph)).status, 200);
   assert.equal((await (await read()).json()).data.open_graph, open_graph);
 });
+
+test("location SEO requires management access, protects drafts and publishes only live city links", async () => {
+  const path = "/seo-audit/locations";
+  const page = { slug: "clean-water-in-test-city", service: "Clean water", city: "Test City", title: "Clean water in Test City",
+    description: "Local programme details for Test City", content: "The programme information is provided for this test only.", published: false, revision: 0 };
+  const save = (changes = {}) => call(path, editorToken, "POST", { ...page, ...changes });
+  const read = () => call("/public/locations/" + page.slug, null);
+  const listed = async () => (await (await call("/public/sitemap-entries", null)).json()).entries.some((row: { path: string }) => row.path === "/locations/" + page.slug);
+  assert.equal((await call(path, null)).status, 401);
+  assert.equal((await call(path, viewerToken, "POST", page)).status, 403);
+  assert.equal((await save({ slug: "../invalid" })).status, 400);
+  assert.equal((await save({ content: "x".repeat(8001) })).status, 400);
+  assert.equal((await save({ unknown: true })).status, 400);
+  assert.equal((await save()).status, 200);
+  assert.equal((await save()).status, 409);
+  assert.equal((await read()).status, 404);
+  assert.equal(await listed(), false);
+  assert.equal((await save({ revision: 1, published: true })).status, 200);
+  assert.equal((await save({ slug: "second-city", city: "Second City", published: true })).status, 200);
+  assert.equal((await save({ slug: "private-city" })).status, 200);
+  const { data } = await (await read()).json();
+  assert.equal(data.title, page.title);
+  assert.deepEqual(data.related, [{ slug: "second-city", city: "Second City" }]);
+  assert.equal(await listed(), true);
+  const route = "/locations/" + page.slug;
+  const readSeo = () => call("/seo/page/" + encodeURIComponent(route), null);
+  const editSeo = () => call("/seo/update", editorToken, "POST", { page: route.slice(1), metaTitle: "Test City community water programme" });
+  assert.equal((await editSeo()).status, 200);
+  assert.equal((await readSeo()).status, 200);
+  assert.equal((await save({ revision: 2 })).status, 200);
+  assert.equal((await readSeo()).status, 404);
+  assert.equal((await editSeo()).status, 400);
+  assert.equal((await read()).status, 404);
+  assert.equal(await listed(), false);
+  assert.ok(await lastAudit("SEO_LOCATION_SAVED"));
+});

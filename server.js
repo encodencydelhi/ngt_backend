@@ -12,6 +12,7 @@ import { createCmsUploads } from "./src/secure/cmsUploads.ts";
 import { createAdminOverview } from "./src/secure/adminOverview.ts";
 import { createSeoAudit } from "./src/secure/seo/routes.ts";
 import { createSeoAuditExtras } from "./src/secure/seo/extraRoutes.ts";
+import { createSeoLocations, locationIndexes } from "./src/secure/seo/locations.ts";
 import { createSeoTools } from "./src/secure/seo/toolRoutes.ts";
 import { configureSeo } from "./src/secure/seo/runtime.ts";
 import { seoIndexes } from "./src/secure/seo/store.ts";
@@ -206,6 +207,7 @@ export function createApp(config, deps = {}) {
   configureSeo(config);
   app.use("/api/v1", createSeoAudit(config, auth));
   app.use("/api/v1", createSeoAuditExtras(config, auth));
+  app.use("/api/v1", createSeoLocations(auth));
   app.use("/api/v1", createSeoTools(config, auth));
 
   app.use("/api/v1", (req, res, next) => {
@@ -271,7 +273,7 @@ export async function start() {
     maxPoolSize: config.MONGO_MAX_POOL_SIZE,
   });
   await loadRuntimeSettings(config.DATA_ENCRYPTION_KEY);
-  await Promise.all([secureIndexes(), adminSearchIndexes(), agritechIndexes(), editorialIndexes(), blogCategoryIndexes(), blogCommunityIndexes(), blogNotificationIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(config.ADMIN_NOTIFICATION_TTL_DAYS), careerIndexes(), ipLimitIndexes(), ayushIndexes(), tgmyIndexes(), kathaIndexes(), festivalPaymentIndexes(), icoaPaymentIndexes(), ajoPaymentIndexes(), deliveryWebhookIndexes(), seoIndexes()]);
+  await Promise.all([secureIndexes(), adminSearchIndexes(), agritechIndexes(), editorialIndexes(), blogCategoryIndexes(), blogCommunityIndexes(), blogNotificationIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(config.ADMIN_NOTIFICATION_TTL_DAYS), careerIndexes(), ipLimitIndexes(), ayushIndexes(), tgmyIndexes(), kathaIndexes(), festivalPaymentIndexes(), icoaPaymentIndexes(), ajoPaymentIndexes(), deliveryWebhookIndexes(), seoIndexes(), locationIndexes()]);
   if (config.BOE_NOTIFICATIONS_ENABLED) await boeDeliveryIndexes();
   if (config.IHEX_NOTIFICATIONS_ENABLED) await ihexDeliveryIndexes();
   if (config.PHWE_NOTIFICATIONS_ENABLED) await phweDeliveryIndexes();
