@@ -59,6 +59,8 @@ export function createSeoAuditExtras(_config: Config, auth: Auth) {
   const read = auth.requirePermission("seo.read");
   const write = auth.requirePermission("seo.update");
   const exportData = auth.requirePermission("seo.export");
+  const aiLimit = (req: Parameters<typeof ip>[0], staffId: string) => limit(req, "seo_ai_tools", staffId + ":" + ip(req), 30, 10 * 60_000,
+    "Too many AI requests. Try again in a few minutes.");
 
   // The website reports a page that answered 404 (stored only when the site itself answers 404 for it)
   router.post("/seo/404-report", async (req, res) => {
@@ -86,11 +88,13 @@ export function createSeoAuditExtras(_config: Config, auth: Auth) {
 
   router.post("/seo-audit/keywords-from-url", ...read, async (req, res) => {
     const body = parse(z.strictObject({ url: z.string().trim().min(4).max(2000), refresh: z.boolean().optional() }), req.body ?? {});
+    await aiLimit(req, actorOf(res).id?.toHexString() ?? ip(req));
     res.json({ success: true, data: await keywordsForUrl(body.url, body.refresh === true).catch(rethrow) });
   });
 
   router.post("/seo-audit/ai-images", ...write, async (req, res) => {
     const body = parse(z.strictObject({ route, limit: z.number().int().min(1).max(40).optional(), force: z.boolean().optional() }), req.body ?? {});
+    await aiLimit(req, actorOf(res).id?.toHexString() ?? ip(req));
     res.json({ success: true, data: await checkPageImages(body.route, body).catch(rethrow) });
   });
 

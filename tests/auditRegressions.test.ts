@@ -10,7 +10,8 @@ import { database, secureIndexes } from "../src/secure/store.ts";
 import { recordEmailSuppression } from "../src/secure/deliveryWebhooks.ts";
 import { mail } from "../src/secure/mail.ts";
 import { purgeExpiredDonations } from "../src/secure/retentionPurge.ts";
-import { checkOpenAIBudget, getOpenAIBudgetSummary, recordOpenAIUsage } from "../src/secure/openaiBudget.ts";
+import { abandonOpenAIBudget, checkOpenAIBudget, getOpenAIBudgetSummary, getOpenAIUsageStats, reconcileOpenAIBudget, recordOpenAIUsage, reserveOpenAIBudget } from "../src/secure/openaiBudget.ts";
+import { reserveProviderCall } from "../src/secure/providerCallBudget.ts";
 
 let mongo: MongoMemoryServer;
 let config: Config;
@@ -102,4 +103,41 @@ test("monthly budget counts every day in the current month and corrects legacy p
   assert.equal(saved?.calls, 2);
   // 1 legacy USD + 1000 gpt-4o input tokens at OpenAI's current $2.50 per 1M (src/secure/openaiModels.ts)
   assert.ok(Math.abs((saved?.estimatedCostUsd ?? 0) - 1.0025) < 1e-9);
+});
+
+test("shared Gemini provider budget enforces daily limits atomically across concurrent requests", async () => {
+  const purpose = "audit-provider-budget-" + randomBytes(8).toString("hex");
+  const results = await Promise.all(Array.from({ length: 12 }, () => reserveProviderCall("gemini", purpose, 3, 10)));
+  assert.equal(results.filter(Boolean).length, 3);
+  const stored = await database().collection<{ _id: string; calls: number }>("ngt_provider_call_budget").findOne({ _id: `gemini:${purpose}:${new Date().toISOString().slice(0, 10)}` });
+  assert.equal(stored?.calls, 3);
+});
+
+test("OpenAI spend reservations enforce concurrent caps and reconcile actual usage exactly once", async () => {
+  const purpose = "audit-openai-reservation-" + randomBytes(8).toString("hex");
+  const limits = { dailyCostUsd: 0.005, monthlyCostUsd: 0.005 };
+  const attempts = await Promise.all(Array.from({ length: 8 }, () => reserveOpenAIBudget("gpt-4o", 1000, 0, purpose, limits)));
+  const accepted = attempts.filter((value): value is NonNullable<typeof value> => value !== null);
+  assert.equal(accepted.length, 2);
+  await reconcileOpenAIBudget(accepted[0], 400, 0);
+  await reconcileOpenAIBudget(accepted[0], 400, 0);
+  await abandonOpenAIBudget(accepted[1]);
+  assert.equal(await reserveOpenAIBudget("gpt-4o", 1000, 0, purpose, limits), null);
+  const stats = await getOpenAIUsageStats(purpose, 1);
+  assert.equal(stats[0]?.calls, 2);
+  assert.equal(stats[0]?.promptTokens, 1400);
+  assert.ok(Math.abs((stats[0]?.estimatedCostUsd ?? 0) - 0.0035) < 1e-9);
+  assert.equal((await checkOpenAIBudget(purpose, { dailyCostUsd: 0.003 })).allowed, false);
+});
+
+test("expired abandoned OpenAI reservations are conservatively accounted before new spend", async () => {
+  const purpose = "audit-openai-expired-" + randomBytes(8).toString("hex");
+  const limits = { dailyCostUsd: 0.0025, monthlyCostUsd: 0.0025 };
+  const first = await reserveOpenAIBudget("gpt-4o", 1000, 0, purpose, limits);
+  assert.ok(first);
+  await database().collection<{ _id: string }>("ngt_openai_budget_reservations").updateOne({ _id: first.id }, { $set: { expiresAt: new Date(Date.now() - 1) } });
+  assert.equal(await reserveOpenAIBudget("gpt-4o", 1000, 0, purpose, limits), null);
+  const usage = await getOpenAIUsageStats(purpose, 1);
+  assert.equal(usage[0]?.calls, 1);
+  assert.equal(usage[0]?.estimatedCostUsd, 0.0025);
 });

@@ -11,7 +11,7 @@ import mongoose from "mongoose";
 import jwt from "jsonwebtoken";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { formIndexes } from "../src/secure/forms.ts";
-import { festivalPayToken, festivalPaymentIndexes } from "../src/secure/festivalPayments.ts";
+import { createFestivalPayments, festivalPayToken, festivalPaymentIndexes } from "../src/secure/festivalPayments.ts";
 import { hmac } from "../src/secure/razorpay.ts";
 import { loadConfig } from "../src/secure/env.ts";
 import { hashPassword, newTotp, packSecret } from "../src/secure/crypto.ts";
@@ -33,7 +33,8 @@ let memory: MongoMemoryServer;
 let server: { close(): void; address(): { port: number } };
 let base: string;
 let token: string;
-const paid = new Map<string, { id: string; order_id: string; amount: number; status: string }>();
+const paid = new Map<string, { id: string; order_id: string; amount: number; status: string; amount_refunded?: number }>();
+const unavailablePaymentReads = new Set<string>();
 let orders = 0;
 const realFetch = globalThis.fetch;
 
@@ -53,14 +54,55 @@ before(async () => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
     if (url.origin !== gatewayOrigin) return realFetch(input, init);
     if (url.pathname === "/v1/orders") return Response.json({ id: "order_aff" + ++orders, amount: JSON.parse(String(init?.body)).amount, currency: "INR" });
-    const item = (pay: { id: string; order_id: string; amount: number; status: string }) => ({ ...pay, currency: "INR", method: "upi", created_at: Math.floor(Date.now() / 1000) });
+    const item = (pay: { id: string; order_id: string; amount: number; status: string; amount_refunded?: number }) => ({ ...pay, currency: "INR", method: "upi", created_at: Math.floor(Date.now() / 1000) });
     const list = /^\/v1\/orders\/(\w+)\/payments$/.exec(url.pathname);
     if (list) return Response.json({ items: [...paid.values()].filter(pay => pay.order_id === list[1]).map(item) });
-    const pay = paid.get(url.pathname.split("/").at(-1) ?? "");
+    const paymentId = url.pathname.split("/").at(-1) ?? "";
+    if (unavailablePaymentReads.has(paymentId)) return new Response("unavailable", { status: 503 });
+    const pay = paid.get(paymentId);
     return pay ? Response.json(item(pay)) : new Response("", { status: 404 });
   }) as typeof fetch;
   server = await new Promise(resolve => { const running = createApp(config).listen(0, "127.0.0.1", () => resolve(running)); });
   base = "http://127.0.0.1:" + server.address().port + "/api/v1";
+});
+
+test("festival refunds retain cumulative partial state, tolerate replay/order, and fail closed on provider outage", async () => {
+  const paymentId = "pay_festival_refund";
+  const applicationId = new ObjectId();
+  paid.set(paymentId, { id: paymentId, order_id: "order_festival_refund", amount: 250000, status: "captured", amount_refunded: 50000 });
+  const payments = database().collection("ngt_film_festival_payments");
+  await payments.insertOne({ _id: applicationId, applicationId, applicationReference: "SYNTHETIC-FESTIVAL-REFUND", status: "VERIFIED",
+    amountPaise: 250000, method: "Online (Razorpay)", transactionRef: paymentId, gatewayPaymentId: paymentId, paidOn: "2026-12-25",
+    createdAt: new Date(), updatedAt: new Date(), verifiedAt: new Date() });
+  const service = createFestivalPayments(config);
+  const ctx = { systemActor: "Synthetic Test", ip: "test" } as const;
+  const refund = (id: string) => service.onRefund(ctx, { id, payment_id: paymentId, amount: 50000 });
+
+  await refund("rfnd_festival_1");
+  assert.equal((await payments.findOne({ _id: applicationId }))?.partialRefundPaise, 50000);
+  assert.equal((await payments.findOne({ _id: applicationId }))?.refundedAt, undefined);
+  await refund("rfnd_festival_1");
+  assert.equal((await payments.findOne({ _id: applicationId }))?.partialRefundPaise, 50000);
+
+  paid.set(paymentId, { id: paymentId, order_id: "order_festival_refund", amount: 250000, status: "captured", amount_refunded: 150000 });
+  await refund("rfnd_festival_2");
+  assert.equal((await payments.findOne({ _id: applicationId }))?.partialRefundPaise, 150000);
+  // An older webhook still reads Razorpay's current cumulative amount and cannot lower the saved value.
+  paid.set(paymentId, { id: paymentId, order_id: "order_festival_refund", amount: 250000, status: "captured", amount_refunded: 100000 });
+  await refund("rfnd_festival_old");
+  assert.equal((await payments.findOne({ _id: applicationId }))?.partialRefundPaise, 150000);
+
+  unavailablePaymentReads.add(paymentId);
+  await assert.rejects(refund("rfnd_festival_unavailable"), { status: 503 });
+  assert.equal((await payments.findOne({ _id: applicationId }))?.refundedAt, undefined);
+  unavailablePaymentReads.delete(paymentId);
+
+  paid.set(paymentId, { id: paymentId, order_id: "order_festival_refund", amount: 250000, status: "captured", amount_refunded: 250000 });
+  await refund("rfnd_festival_full");
+  const full = await payments.findOne({ _id: applicationId });
+  assert.ok(full?.refundedAt instanceof Date);
+  await refund("rfnd_festival_full");
+  assert.equal(await database().collection("ngt_audit_events").countDocuments({ entityId: applicationId.toHexString(), action: "FILM_REGISTRATION_REFUNDED" }), 1);
 });
 after(async () => {
   globalThis.fetch = realFetch;

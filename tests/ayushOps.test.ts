@@ -180,7 +180,7 @@ test("matching and message wording", () => {
 test("the registration fee is paid online once: signed checkout, status check and webhook all settle the same receipt", async context => {
   const origin = "https://payments.example.invalid";
   const enabled = { ...config, RAZORPAY_API_ORIGIN: origin, RAZORPAY_KEY_ID: "rzp_fixture", RAZORPAY_KEY_SECRET: raw(), RAZORPAY_WEBHOOK_SECRET: raw() };
-  const paid = new Map<string, { id: string; order_id: string; amount: number; status: string }>();
+  const paid = new Map<string, { id: string; order_id: string; amount: number; status: string; amount_refunded?: number }>();
   let orders = 0;
   const realFetch = globalThis.fetch;
   context.mock.method(globalThis, "fetch", (input: RequestInfo | URL, init?: RequestInit) => {
@@ -188,7 +188,7 @@ test("the registration fee is paid online once: signed checkout, status check an
     if (url.origin !== origin) return realFetch(input, init);
     if (url.pathname === "/v1/orders") return Promise.resolve(Response.json({ id: "order_ayp" + ++orders, amount: JSON.parse(String(init?.body)).amount, currency: "INR" }));
     const list = /^\/v1\/orders\/([\w]+)\/payments$/.exec(url.pathname);
-    const item = (pay: { id: string; order_id: string; amount: number; status: string }) => ({ ...pay, currency: "INR", method: "upi", created_at: Math.floor(Date.now() / 1000) });
+    const item = (pay: { id: string; order_id: string; amount: number; status: string; amount_refunded?: number }) => ({ ...pay, currency: "INR", method: "upi", created_at: Math.floor(Date.now() / 1000) });
     if (list) return Promise.resolve(Response.json({ items: [...paid.values()].filter(pay => pay.order_id === list[1]).map(item) }));
     const pay = paid.get(url.pathname.split("/").at(-1) ?? "");
     return Promise.resolve(pay ? Response.json(item(pay)) : new Response("", { status: 404 }));
@@ -272,6 +272,23 @@ test("the registration fee is paid online once: signed checkout, status check an
     assert.equal(recovered.status, 204);
     assert.equal((await intake().findOne({ _id: third._id }))?.ayush.stage, "PAYMENT_VERIFIED");
     assert.equal((await database().collection("ngt_ayush_payments").findOne({ applicationId: third._id }))?.receiptNumber, thirdPayment?.receiptNumber);
+
+    paid.set("pay_hook", { id: "pay_hook", order_id: thirdOrder, amount: 210000, status: "captured", amount_refunded: 50000 });
+    const refundHook = (eventId: string) => {
+      const refundEvent = JSON.stringify({ event: "refund.processed", payload: { refund: { entity: { id: "rfnd_" + eventId, payment_id: "pay_hook", amount: 50000 } } } });
+      return fetch(api + "/payments/webhooks/razorpay", { method: "POST", headers: { "Content-Type": "application/json", "X-Razorpay-Event-Id": eventId,
+        "X-Razorpay-Signature": hmac(enabled.RAZORPAY_WEBHOOK_SECRET, refundEvent) }, body: refundEvent });
+    };
+    assert.equal((await refundHook("evt_ayush_partial_refund")).status, 204);
+    let refunded = await database().collection("ngt_ayush_payments").findOne({ applicationId: third._id });
+    assert.equal(refunded?.status, "VERIFIED");
+    assert.equal(refunded?.refundedAt, undefined);
+    assert.equal(refunded?.partialRefundPaise, 50000);
+    paid.set("pay_hook", { id: "pay_hook", order_id: thirdOrder, amount: 210000, status: "captured", amount_refunded: 210000 });
+    assert.equal((await refundHook("evt_ayush_full_refund")).status, 204);
+    refunded = await database().collection("ngt_ayush_payments").findOne({ applicationId: third._id });
+    assert.equal(refunded?.status, "VERIFIED");
+    assert.ok(refunded?.refundedAt instanceof Date);
 
   } finally {
     running.close();
