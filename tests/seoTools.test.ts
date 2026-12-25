@@ -8,6 +8,7 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 import { newTotp, packSecret, randomToken } from "../src/secure/crypto.ts";
 import { loadConfig } from "../src/secure/env.ts";
 import { configureSeo } from "../src/secure/seo/runtime.ts";
+import { generateAiText } from "../src/secure/seo/ai.ts";
 import { getSiteOrigin } from "../src/secure/seo/audit/seoSite.ts";
 import { seoIndexes } from "../src/secure/seo/store.ts";
 import { audits, database, secureIndexes, sessions, staff } from "../src/secure/store.ts";
@@ -224,6 +225,25 @@ test("dashboard tools answer honestly without an audit, Google or AI keys", asyn
   assert.equal(plan.data.keywords, undefined, "no invented keywords");
   assert.equal((await call("/pagespeed?url=https%3A%2F%2Fother.example.test%2F", editorToken)).status, 400);
   assert.equal((await call("/seo/fixes?pageKey=home", editorToken)).status, 200);
+});
+
+test("Gemini budget exhaustion does not fall through to an OpenAI request", async context => {
+  configureSeo({ ...config, GEMINI_API_KEY: "fixture-gemini-key", OPENAI_API_KEY: "fixture-openai-key" });
+  const day = new Date().toISOString().slice(0, 10);
+  const month = day.slice(0, 7);
+  const counters = database().collection<{ _id: string; calls: number }>("ngt_provider_call_budget");
+  await counters.insertMany([
+    { _id: `gemini:seo:${day}`, calls: 300 },
+    { _id: `gemini:seo:${month}`, calls: 3000 },
+  ]);
+  let providerRequests = 0;
+  context.mock.method(globalThis, "fetch", (() => {
+    providerRequests += 1;
+    return Promise.resolve(Response.json({}));
+  }) as typeof fetch);
+  assert.equal(await generateAiText("a bounded test prompt"), null);
+  assert.equal(providerRequests, 0);
+  configureSeo(config);
 });
 
 test("alerts: unknown ids are refused and acknowledging is audited", async () => {

@@ -50,6 +50,7 @@ type Payment = {
   amountPaise: number; method: string; transactionRef: string; paidOn: string; receiptNumber?: string; orderId?: string; gatewayPaymentId?: string;
   createdAt: Date; updatedAt: Date; verifiedAt?: Date; verifiedBy?: ObjectId; verifiedByName?: string; receiptEmailedAt?: Date;
   refund?: { amountPaise: number; reference: string; at: Date; byName: string };
+  partialRefundPaise?: number;
 };
 
 const intake = () => database().collection<Row>("ngt_public_intake");
@@ -654,12 +655,15 @@ export function createTgmyOps(config: Config, auth: ReturnType<typeof createAuth
   async function onRefund(ctx: Request | SystemAuditContext, refund: { id: string; payment_id: string; amount?: number }) {
     const record = await payments().findOne({ $or: [{ gatewayPaymentId: refund.payment_id }, { transactionRef: refund.payment_id }] });
     if (!record) return false;
-    const refundInfo = { amountPaise: refund.amount ?? record.amountPaise, reference: refund.id, at: new Date(), byName: "Razorpay Webhook" };
-    const changed = await payments().updateOne(
-      { _id: record._id, status: "VERIFIED" },
-      { $set: { status: "REFUNDED", refund: refundInfo, updatedAt: new Date() } }
-    );
-    if (changed.modifiedCount) {
+    const paid = await gateway.call("/payments/" + encodeURIComponent(refund.payment_id), razorpayPayment.extend({ amount_refunded: z.number().int() }));
+    const full = paid.amount_refunded >= record.amountPaise;
+    const refundInfo = { amountPaise: paid.amount_refunded, reference: refund.id, at: new Date(), byName: "Razorpay Webhook" };
+    const changed = await payments().updateOne({ _id: record._id, ...(full ? { status: "VERIFIED" } : {
+      status: "VERIFIED", $or: [{ partialRefundPaise: { $exists: false } }, { partialRefundPaise: { $lt: paid.amount_refunded } }]
+    }) }, { $set: {
+      ...(full ? { status: "REFUNDED", refund: refundInfo } : { partialRefundPaise: paid.amount_refunded }), updatedAt: new Date()
+    } });
+    if (full && changed.modifiedCount) {
       await auditAny(ctx, "TGMY_REFUNDED", "tgmy", record.applicationId.toHexString(), undefined, { paymentId: refund.payment_id, refundId: refund.id });
     }
     return true;
