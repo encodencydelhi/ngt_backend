@@ -1,3 +1,4 @@
+import { publishedLocations } from "./seo/locations.ts";
 import { Router } from "express";
 import { ObjectId } from "mongodb";
 import { z } from "zod";
@@ -128,7 +129,7 @@ export function createPublicContent() {
   router.get("/public/sitemap-entries", async (req, res) => {
     await rateLimit(req, "public-content:/public/sitemap-entries", ip(req), 120, 15 * 60_000);
     const activeFilter = { deletedAt: null, $or: [{ status: { $in: ["Active", "active"] } }, { status: { $exists: false } }] };
-    const [blogs, initiatives, objectives, gallery, hiddenPages] = await Promise.all([
+    const [blogs, initiatives, objectives, gallery, hiddenPages, locations] = await Promise.all([
       database().collection<{ slug?: string; updatedAt?: Date }>("blogs").find(activeFilter, { projection: { slug: 1, updatedAt: 1 } }).toArray(),
       database().collection<{ _id: ObjectId; slug?: string; updatedAt?: Date }>("initiatives").find(activeFilter, { projection: { slug: 1, updatedAt: 1 } }).toArray(),
       database().collection<{ _id: ObjectId; slug?: string; updatedAt?: Date }>("objectives").find(activeFilter, { projection: { slug: 1, updatedAt: 1 } }).toArray(),
@@ -137,12 +138,14 @@ export function createPublicContent() {
         { $or: [{ "publish.status": "Draft" }, { "publish.visibility": "Private" }] },
         { projection: { key: 1 } },
       ).toArray(),
+      publishedLocations(),
     ]);
     const hidden = new Set(hiddenPages.map(p => p.key));
     const entries: Array<{ path: string; updatedAt?: string }> = [];
     const push = (path: string, updatedAt?: Date) => {
       entries.push({ path, ...(updatedAt instanceof Date && { updatedAt: updatedAt.toISOString() }) });
     };
+    for (const item of locations) push(`/locations/${item.slug}`, item.updatedAt);
     for (const item of blogs) if (item.slug) push(`/communication/blog/${item.slug}`, item.updatedAt);
     for (const item of initiatives) if (item.slug && !hidden.has("ini" + String(item._id))) push(`/initiatives/${item.slug}`, item.updatedAt);
     for (const item of objectives) if (item.slug && !hidden.has("obj" + String(item._id))) push(`/objectives/${item.slug}`, item.updatedAt);

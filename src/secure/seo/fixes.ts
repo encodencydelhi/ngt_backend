@@ -10,6 +10,8 @@ import { isValidFromPath, isValidToTarget, normalizeFromPath, resolveChain, type
 import { normalizeSchemaMarkup, schemaProblem } from "./audit/schemaMarkup.ts";
 import { isGenericAlt } from "./audit/altText.ts";
 import { type PageSeo, isPageSeoField, readPageSeo, seoPathOf, StalePageSeoError, writePageSeo } from "./pageSeo.ts";
+import { publishedLocationExists } from "./locations.ts";
+import { publicPages } from "./publicPages.ts";
 import { auditSnapshots, type FixLogDoc, fixLogs, imageAlts, liveSnapshot, notFoundHits, seoRedirects } from "./store.ts";
 
 export const TITLE_MIN = RECOMMENDED_TITLE.min;
@@ -115,9 +117,13 @@ export async function loadCrawls(): Promise<CrawlFacts[]> {
   return Array.isArray(snap?.crawls) ? snap.crawls : [];
 }
 
-/** Only pages the site really has may be written: crawled routes or paths with an SEO record */
+/** Accept fixed public routes before the first audit. Verify other paths against crawl or saved data. */
 async function assertKnownRoute(path: string, crawls: CrawlFacts[]) {
-  if (path === "/") return;
+  if (publicPages.has(path)) return;
+  if (path.startsWith("/locations/")) {
+    if (await publishedLocationExists(path)) return;
+    throw new FixError(400, "Publish the location page before editing its SEO.");
+  }
   if (!/^\/[\p{L}\p{N}/_-]{1,200}$/u.test(path) || path.includes("//")) throw new FixError(400, "Invalid route.");
   if (crawls.some((c) => routeKey(toCleanPath(c.requestedPath || "/")) === routeKey(path))) return;
   const stored = await readPageSeo(path);
