@@ -10,9 +10,9 @@
     "note": "Exact dates, venue and Kathavachak to be announced.",
     "updatesCta": "Get Next Katha Updates",
     "hostCta": "Host a Katha in Your Area",
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319308/site_pages/defaults/event/shrimad-bhagwat-katha/hero.webp",
+    "image": "/event/shrimad-bhagwat-katha/katha-01-banner.webp",
     "mobileImage": "/event/shrimad-bhagwat-katha/hero-mobile.webp",
-    "imageAlt": "A Kathavachak narrating the Bhagavata Purana to families seated in a decorated courtyard"
+    "imageAlt": "A Kathavachak speaking on a marigold-decorated stage at Shrimad Bhagwat Katha"
   },
   "upcoming": {
     "eyebrow": "Upcoming Katha",
@@ -31,8 +31,8 @@
     "informedText": "Update requests do not count as registration.",
     "spotlightEyebrow": "Katha Spotlight",
     "spotlightTitle": "Come Together for Satsang",
-    "spotlightImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319309/site_pages/defaults/event/shrimad-bhagwat-katha/spotlight.webp",
-    "spotlightAlt": "Two women arranging a marigold rangoli for a gathering",
+    "spotlightImage": "/event/shrimad-bhagwat-katha/katha-02-upcoming.webp",
+    "spotlightAlt": "Devotees seated together at a Bhagwat Katha satsang",
     "organiser": "Organised by Namo Gange Trust",
     "items": [
       {
@@ -72,8 +72,8 @@
   "about": {
     "imageCaptionLabel": "The Sacred Text",
     "imageCaption": "The Bhagavata Purana",
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319310/site_pages/defaults/event/shrimad-bhagwat-katha/bhagavata.webp",
-    "imageAlt": "An illustrated Bhagavata Purana open on a carved wooden stand beside a lit diya",
+    "image": "/event/shrimad-bhagwat-katha/katha-03-about.webp",
+    "imageAlt": "Devotees offering prayers around a flower-covered Bhagwat Katha display",
     "eyebrow": "About the Katha",
     "heading": "What Is Bhagwat Katha?",
     "hindi": "श्रीमद्भागवत कथा का परिचय",
@@ -122,16 +122,16 @@
         "tip": "Focus on the next step you can take, not the result you can’t guarantee."
       }
     ],
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319311/site_pages/defaults/event/shrimad-bhagwat-katha/devotion.webp",
-    "imageAlt": "A woman shaping clay diyas by hand",
+    "image": "/event/shrimad-bhagwat-katha/katha-04-teachings.webp",
+    "imageAlt": "Women preparing marigolds for the Katha",
     "imageTitle": "Devotion in Everyday Work",
     "imageText": "Give the work your care without needing to control every outcome."
   },
   "purpose": {
     "sideEyebrow": "Shared Listening",
     "sideTitle": "A Living Oral Tradition",
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319312/site_pages/defaults/event/shrimad-bhagwat-katha/listening.webp",
-    "imageAlt": "Families listening attentively at a Katha",
+    "image": "/event/shrimad-bhagwat-katha/katha-05-purpose.webp",
+    "imageAlt": "Devotees seated together and listening to the Katha",
     "sideNote": "Kala & Sanskriti · Preserving the practice of listening and learning together",
     "eyebrow": "Why Namo Gange Trust Organises It",
     "heading": "Why We Organise the Katha",
@@ -166,8 +166,8 @@
     "visionTitle": "Keep the Tradition Alive Across Generations",
     "visionText": "We want younger generations to discover the Katha in their own way, families to share its stories at home and communities to carry compassion into everyday acts of service.",
     "visionListLabel": "What We Hope to See",
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319313/site_pages/defaults/event/shrimad-bhagwat-katha/mission.webp",
-    "imageAlt": "An evening Katha in a lit temple courtyard with families seated before the Kathavachak",
+    "image": "/event/shrimad-bhagwat-katha/katha-06-mission.webp",
+    "imageAlt": "Devotees holding an aarti thali during a Katha jhanki",
     "imageTitle": "Bhakti, Satsang & Sewa",
     "imageNote": "From Listening to Living the Teachings",
     "missionList": [
@@ -224,8 +224,8 @@
     ]
   },
   "highlights": {
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319314/site_pages/defaults/event/shrimad-bhagwat-katha/kalash.webp",
-    "imageAlt": "Brass kalash with coconut and mango leaves among marigolds",
+    "image": "/event/shrimad-bhagwat-katha/katha-07-highlights.webp",
+    "imageAlt": "Bhajan musicians seated behind marigold-decorated kalash",
     "imageTitle": "Kalash and Marigolds",
     "eyebrow": "Rituals, Music & Celebrations",
     "heading": "Key Katha Highlights",
@@ -260,8 +260,8 @@
     "dayHeader": "Day",
     "episodesHeader": "Main Episodes and Ceremonies",
     "note": "This is a proposed sequence. Ghaziabad’s final programme and timings will be announced separately.",
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319315/site_pages/defaults/event/shrimad-bhagwat-katha/diyas.webp",
-    "imageAlt": "Lit diyas arranged in a lotus pattern with marigolds and a peacock feather",
+    "image": "/event/shrimad-bhagwat-katha/katha-08-programme.webp",
+    "imageAlt": "Devotees holding lit aarti thalis in a decorated Katha pandal",
     "imageTitle": "Seven Days of Devotion",
     "items": [
       {
@@ -288,8 +288,8 @@
     ]
   },
   "impact": {
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319316/site_pages/defaults/event/shrimad-bhagwat-katha/home.webp",
-    "imageAlt": "A grandfather reading to his granddaughter and son at home",
+    "image": "/event/shrimad-bhagwat-katha/katha-09-impact.webp",
+    "imageAlt": "Devotees of different ages taking part in puja together",
     "imageTitle": "The Stories We Carry Home",
     "imageText": "Small conversations can keep the teachings alive.",
     "eyebrow": "Spiritual & Social Impact",
@@ -368,11 +368,11 @@
   },
   "healthSewa": {
     "sideEyebrow": "Community Health Sewa",
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319317/site_pages/defaults/event/shrimad-bhagwat-katha/health.webp",
-    "imageAlt": "Illustration of a health worker checking an elderly visitor’s blood pressure at a Katha",
+    "image": "/event/shrimad-bhagwat-katha/katha-10-health-sewa.webp",
+    "imageAlt": "Health workers carrying out a checkup at a community sewa camp",
     "imageTitle": "Making Time for Care",
-    "imageText": "An illustration of community health sewa. It is not an archival event photograph.",
-    "imageSource": "Historical source · Namo Gange Trust Bulletin, January 2019, page 5",
+    "imageText": "Health workers carrying out a checkup at a community sewa camp.",
+    "imageSource": "Photograph from the Bhagwat Katha photo collection",
     "eyebrow": "Katha & Community Service",
     "heading": "From Katha to Sewa",
     "subheading": "Free Health Checkups at the Delhi Katha",
@@ -412,29 +412,29 @@
         "label": "The Procession",
         "title": "Kalash Yatra",
         "text": "Devotees carry ceremonial kalash as the gathering begins.",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319318/site_pages/defaults/event/shrimad-bhagwat-katha/glimpse-kalash.webp",
-        "imageAlt": "Women carrying kalash on their heads in a procession"
+        "image": "/event/shrimad-bhagwat-katha/katha-11-procession.webp",
+        "imageAlt": "Women carrying decorated kalash during the Kalash Yatra"
       },
       {
         "label": "The Discourse",
         "title": "Katha & Satsang",
         "text": "Families gather to listen to stories from the Bhagavata Purana.",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319319/site_pages/defaults/event/shrimad-bhagwat-katha/glimpse-katha.webp",
-        "imageAlt": "A Kathavachak speaking beside the sacred text"
+        "image": "/event/shrimad-bhagwat-katha/katha-12-discourse.webp",
+        "imageAlt": "A Kathavachak speaking from a stage decorated with marigold garlands"
       },
       {
         "label": "The Music",
         "title": "Bhajan & Sankirtan",
         "text": "Devotional singing gives listeners a way to take part together.",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319320/site_pages/defaults/event/shrimad-bhagwat-katha/glimpse-bhajan.webp",
-        "imageAlt": "Devotees singing bhajans with a harmonium"
+        "image": "/event/shrimad-bhagwat-katha/katha-13-music.webp",
+        "imageAlt": "Bhajan musicians performing with a harmonium, tabla and keyboard"
       },
       {
         "label": "The Service",
         "title": "Prasad & Sewa",
         "text": "Volunteers share prasad and help care for visitors.",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319321/site_pages/defaults/event/shrimad-bhagwat-katha/glimpse-sewa.webp",
-        "imageAlt": "Volunteers serving prasad to visitors"
+        "image": "/event/shrimad-bhagwat-katha/katha-14-service.webp",
+        "imageAlt": "Plates of prasad set out for distribution at the Katha"
       }
     ]
   },
@@ -486,8 +486,8 @@
     ]
   },
   "join": {
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319323/site_pages/defaults/event/shrimad-bhagwat-katha/join.webp",
-    "imageAlt": "A grandmother, mother and son talking together at a Katha",
+    "image": "/event/shrimad-bhagwat-katha/katha-15-take-part.webp",
+    "imageAlt": "Devotees of different ages participating in a Katha ceremony",
     "imageTitle": "Share the Katha Across Generations",
     "imageText": "Listen together. Carry the stories home.",
     "eyebrow": "Take Part",
@@ -522,8 +522,8 @@
     "description": "If you would like to organise a Shrimad Bhagwat Katha in your area, start by sharing a few details with Namo Gange Trust.",
     "whoLabel": "Who can enquire",
     "who": "Families · Temple committees · Resident welfare associations · Local institutions",
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319324/site_pages/defaults/event/shrimad-bhagwat-katha/host.webp",
-    "imageAlt": "A family and local organisers planning a Katha around a table",
+    "image": "/event/shrimad-bhagwat-katha/katha-16-host.webp",
+    "imageAlt": "A group standing together at the Katha gathering",
     "imageTitle": "Plan With Your Local Team",
     "imageNote": "Community planning",
     "bandTitle": "Start a Hosting Enquiry",
@@ -545,8 +545,8 @@
     ]
   },
   "sewa": {
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319326/site_pages/defaults/event/shrimad-bhagwat-katha/sewa.webp",
-    "imageAlt": "A volunteer welcoming elderly visitors at a Katha",
+    "image": "/event/shrimad-bhagwat-katha/katha-17-get-involved.webp",
+    "imageAlt": "Volunteers preparing plates of prasad at the Katha",
     "imageTitle": "A Welcome at the Katha",
     "imageNote": "Volunteer Sewa",
     "eyebrow": "Get Involved",
@@ -578,8 +578,8 @@
     "eyebrow": "Katha Help",
     "heading": "Frequently Asked Questions",
     "badge": "April 2027 · Ghaziabad",
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797319327/site_pages/defaults/event/shrimad-bhagwat-katha/faq.webp",
-    "imageAlt": "A volunteer guiding elderly visitors at a Katha venue",
+    "image": "/event/shrimad-bhagwat-katha/katha-18-help.webp",
+    "imageAlt": "Devotees carrying decorated kalash at the entrance to a past Katha gathering",
     "imageTitle": "Before You Visit",
     "imageNote": "Katha Visitor Guide",
     "bandTitle": "Still have a question?",
