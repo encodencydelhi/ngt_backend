@@ -38,7 +38,7 @@ type Payment = {
   _id: ObjectId; applicationId: ObjectId; applicationReference: string; status: "PENDING" | "VERIFIED";
   amountPaise: number; method: string; transactionRef: string; paidOn: string; receiptNumber?: string;
   createdAt: Date; createdBy: ObjectId; updatedAt: Date; updatedBy: ObjectId; verifiedAt?: Date; verifiedBy?: ObjectId; verifiedByName?: string;
-  receiptEmailedAt?: Date; orderId?: string; gatewayPaymentId?: string;
+  receiptEmailedAt?: Date; orderId?: string; gatewayPaymentId?: string; partialRefundPaise?: number; refundedAt?: Date; refundReference?: string;
 };
 
 const intake = () => database().collection<Row>("ngt_public_intake");
@@ -479,11 +479,17 @@ export function createAyushOps(config: Config, auth: ReturnType<typeof createAut
     return true;
   }
 
-  async function onRefund(ctx: Request | SystemAuditContext, refund: { id: string; payment_id: string }) {
+  async function onRefund(ctx: Request | SystemAuditContext, refund: { id: string; payment_id: string; amount?: number }) {
     const record = await payments().findOne({ $or: [{ gatewayPaymentId: refund.payment_id }, { transactionRef: refund.payment_id }] });
     if (!record) return false;
-    await payments().updateOne({ _id: record._id, refundedAt: { $exists: false } }, { $set: { refundedAt: new Date(), refundReference: refund.id, updatedAt: new Date() } });
-    await auditAny(ctx, "AYUSH_REFUNDED", "ayushProvider", record.applicationId.toHexString(), undefined, { paymentId: refund.payment_id, refundId: refund.id });
+    const paid = await gateway.call("/payments/" + encodeURIComponent(refund.payment_id), gatewayPayment.extend({ amount_refunded: z.number().int() }));
+    const full = paid.amount_refunded >= record.amountPaise;
+    const changed = await payments().updateOne({ _id: record._id, ...(full ? { refundedAt: { $exists: false } } : {
+      refundedAt: { $exists: false }, $or: [{ partialRefundPaise: { $exists: false } }, { partialRefundPaise: { $lt: paid.amount_refunded } }]
+    }) }, { $set: {
+      ...(full ? { refundedAt: new Date(), refundReference: refund.id } : { partialRefundPaise: paid.amount_refunded }), updatedAt: new Date()
+    } });
+    if (full && changed.modifiedCount) await auditAny(ctx, "AYUSH_REFUNDED", "ayushProvider", record.applicationId.toHexString(), undefined, { paymentId: refund.payment_id, refundId: refund.id });
     return true;
   }
 

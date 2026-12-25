@@ -47,7 +47,7 @@ interface Donation {
   taxReceipt: boolean; protectedPan?: string; panMask?: string; protectedAddress?: string;
   privacyConsentAt?: Date; policyVersion?: string; whatsappOptIn?: boolean;
   orderId?: string; subscriptionId?: string; offline?: boolean; paymentMethod?: string; paymentReference?: string;
-  provisioning?: "starting" | "ready" | "unavailable"; status: "PENDING" | "CANCELLED" | "EXPIRED";
+  provisioning?: "starting" | "ready" | "unavailable" | "reconciling"; status: "PENDING" | "CANCELLED" | "EXPIRED";
   createdAt: Date; updatedAt: Date; version: number; deletedAt: Date | null; deletedBy?: ObjectId | null;
   updatedBy?: ObjectId; createdBy?: ObjectId; notes?: string;
 }
@@ -105,23 +105,32 @@ const csv = (value: unknown) => '"' + String(value ?? "").replace(/^[\s\uFEFF]*[
 
 function gateway(config: Config) {
   const configured = Boolean(config.RAZORPAY_API_ORIGIN && config.RAZORPAY_KEY_ID && config.RAZORPAY_KEY_SECRET && config.RAZORPAY_WEBHOOK_SECRET);
+  class ProviderCallError extends HttpError {
+    readonly ambiguous: boolean;
+    constructor(ambiguous: boolean) {
+      super(503, "Payment provider temporarily unavailable");
+      this.ambiguous = ambiguous;
+    }
+  }
   async function call<T>(endpoint: string, schema: z.ZodType<T>, payload?: Record<string, unknown>): Promise<T> {
     if (!configured) throw new HttpError(503, "Online payment not available");
+    let reply: Response;
     try {
-      const reply = await fetch(config.RAZORPAY_API_ORIGIN + "/v1" + endpoint, {
+      reply = await fetch(config.RAZORPAY_API_ORIGIN + "/v1" + endpoint, {
         method: payload ? "POST" : "GET", redirect: "error", signal: AbortSignal.timeout(10_000),
         headers: {
           Authorization: "Basic " + Buffer.from(config.RAZORPAY_KEY_ID + ":" + config.RAZORPAY_KEY_SECRET).toString("base64"),
           "Content-Type": "application/json"
         }, body: payload ? JSON.stringify(payload) : undefined,
       });
-      if (!reply.ok) throw new Error("Payment provider error");
-      return schema.parse(await reply.json());
     } catch {
-      throw new HttpError(503, "Payment provider temporarily unavailable");
+      throw new ProviderCallError(true);
     }
+    if (!reply.ok) throw new ProviderCallError(reply.status >= 500);
+    try { return schema.parse(await reply.json()); }
+    catch { throw new ProviderCallError(true); }
   }
-  return { configured, call };
+  return { configured, call, ProviderCallError };
 }
 
 const methods: Record<string, string> = { cash: "Cash", cheque: "Cheque", bank_transfer: "Bank transfer", upi: "UPI", card: "Card", other: "Other" };
@@ -190,6 +199,38 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     });
     await plans().updateOne({ _id: id }, { $set: { planId: plan.id } });
     return plan.id;
+  }
+
+  const orderListShape = z.object({ items: z.array(z.object({ id: z.string(), receipt: z.string().nullable().optional(), amount: z.number().int(), currency: z.string() })) });
+  const subscriptionListShape = z.object({ items: z.array(z.object({
+    id: z.string(), plan_id: z.string(), created_at: z.number().int(), notes: z.record(z.string(), z.unknown()).optional()
+  })) });
+
+  async function existingOrder(record: Donation) {
+    const query = new URLSearchParams({ receipt: record._id.toHexString(), count: "100" });
+    const listed = await provider.call("/orders?" + query, orderListShape);
+    const matches = listed.items.filter(item => item.receipt === record._id.toHexString());
+    if (matches.length > 1) throw new Error("Duplicate provider orders share a donation receipt");
+    const order = matches[0];
+    if (!order) return null;
+    if (order.amount !== record.amountPaise || order.currency !== "INR") throw new Error("Provider order does not match donation details");
+    return order.id;
+  }
+
+  async function existingSubscription(record: Donation, planId: string) {
+    const from = Math.max(0, Math.floor(record.createdAt.getTime() / 1000) - 600);
+    const to = Math.floor(Date.now() / 1000) + 30;
+    // Razorpay caps each page at 100. Search at most 500 recent records; if that bound is
+    // exhausted, refuse to create another object because absence has not been established.
+    for (let skip = 0; skip <= 400; skip += 100) {
+      const query = new URLSearchParams({ plan_id: planId, from: String(from), to: String(to), count: "100", skip: String(skip) });
+      const page = await provider.call("/subscriptions?" + query, subscriptionListShape);
+      const found = page.items.find(item => item.plan_id === planId && item.notes?.donation_id === record._id.toHexString());
+      if (found) return found.id;
+      if (page.items.length < 100) return null;
+      if (skip === 400) throw new Error("Subscription reconciliation reached its bounded page limit");
+    }
+    return null;
   }
 
   async function policy() {
@@ -435,30 +476,59 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
       if (!prior || prior.payloadDigest !== payloadDigest) throw new HttpError(409, "This checkout request already has different details");
       current = prior;
     }
-    const claim = current === record ? provider.configured : (provider.configured && current.provisioning === "unavailable" &&
-      (await donations().updateOne({ _id: current._id, provisioning: "unavailable" }, { $set: { provisioning: "starting" } })).modifiedCount === 1);
+    const staleStarting = current.provisioning === "starting" && current.updatedAt.getTime() < Date.now() - 2 * minute;
+    const recoveryOnly = current.provisioning === "reconciling" || staleStarting;
+    let claim = current === record && provider.configured;
+    if (!claim && provider.configured && (current.provisioning === "unavailable" || current.provisioning === "reconciling")) {
+      claim = (await donations().updateOne({ _id: current._id, provisioning: current.provisioning }, {
+        $set: { provisioning: "starting", updatedAt: new Date() }
+      })).modifiedCount === 1;
+    } else if (!claim && provider.configured && staleStarting) {
+      claim = (await donations().updateOne({ _id: current._id, provisioning: "starting", updatedAt: current.updatedAt }, {
+        $set: { provisioning: "starting", updatedAt: new Date() }
+      })).modifiedCount === 1;
+    }
     if (claim) {
+      let providerObjectKnown = false;
       try {
         if (current.frequency === "one-time") {
-          const order = await provider.call("/orders", z.object({ id: z.string(), amount: z.number(), currency: z.string() }),
-            { amount: current.amountPaise, currency: "INR", receipt: current._id.toHexString() });
-          if (order.amount !== current.amountPaise || order.currency !== "INR") throw new Error("Unexpected order amount");
-          current.orderId = order.id;
+          current.orderId = recoveryOnly ? await existingOrder(current) ?? undefined : undefined;
+          if (current.orderId) providerObjectKnown = true;
+          else if (recoveryOnly) throw new provider.ProviderCallError(true);
+          else {
+            const order = await provider.call("/orders", z.object({ id: z.string(), amount: z.number(), currency: z.string() }),
+              { amount: current.amountPaise, currency: "INR", receipt: current._id.toHexString() });
+            if (order.amount !== current.amountPaise || order.currency !== "INR") throw new Error("Unexpected order amount");
+            current.orderId = order.id;
+            providerObjectKnown = true;
+          }
         } else {
           const planId = await monthlyPlan(current.amountPaise);
-          current.subscriptionId = (await provider.call("/subscriptions", idShape, {
-            plan_id: planId, total_count: config.RAZORPAY_MONTHLY_COUNT,
-            customer_notify: 1, notes: { donation_id: current._id.toHexString() }
-          })).id;
+          current.subscriptionId = recoveryOnly ? await existingSubscription(current, planId) ?? undefined : undefined;
+          if (current.subscriptionId) providerObjectKnown = true;
+          else if (recoveryOnly) throw new provider.ProviderCallError(true);
+          else {
+            current.subscriptionId = (await provider.call("/subscriptions", idShape, {
+              plan_id: planId, total_count: config.RAZORPAY_MONTHLY_COUNT,
+              customer_notify: 1, notes: { donation_id: current._id.toHexString() }
+            })).id;
+            providerObjectKnown = true;
+          }
         }
-        current.provisioning = "ready";
-        await donations().updateOne({ _id: current._id }, {
+        const linked = await donations().updateOne({ _id: current._id, provisioning: "starting" }, {
           $set: {
             provisioning: "ready", ...(current.orderId && { orderId: current.orderId }),
             ...(current.subscriptionId && { subscriptionId: current.subscriptionId }), updatedAt: new Date()
           }, $inc: { version: 1 }
         });
-      } catch {
+        if (linked.modifiedCount !== 1) throw new Error("Donation checkout linkage was not persisted");
+        current.provisioning = "ready";
+      } catch (error) {
+        const rejectedWithoutAmbiguity = error instanceof provider.ProviderCallError && !error.ambiguous && !providerObjectKnown;
+        current.provisioning = rejectedWithoutAmbiguity ? "unavailable" : "reconciling";
+        await donations().updateOne({ _id: current._id, provisioning: "starting" }, {
+          $set: { provisioning: current.provisioning, updatedAt: new Date() }
+        }).catch(() => undefined);
         log.warn({ event: "donation_gateway_link_pending", donationId: current._id });
       }
     }

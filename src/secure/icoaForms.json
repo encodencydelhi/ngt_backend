@@ -186,7 +186,7 @@
       },
       {
         "key": "phone",
-        "label": "Mobile number (with country code)",
+        "label": "Mobile number (10 digits)",
         "type": "tel",
         "required": true,
         "options": []

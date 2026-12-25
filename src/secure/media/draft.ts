@@ -5,6 +5,7 @@ import { articleMeta, oEmbed, youtubeDetails, youtubeThumbnail } from "./enrich.
 import { metaPostForLink, type Candidate } from "./sources.ts";
 import { readSocialEmbed } from "./copy.ts";
 import { DEFAULT_AI_INSTRUCTIONS, DEFAULT_BRAND_TERMS, OWN_X_HANDLES, brandMatches, clip, guessLanguage, sectionOf, youTubeId } from "./text.ts";
+import { abandonOpenAIBudget, reconcileOpenAIBudget, releaseOpenAIBudget, reserveOpenAIBudget } from "../openaiBudget.ts";
 
 /**
  * Admin → Media Feed → "Add with full details" → "Fill with AI": any link (LinkedIn, Facebook, Instagram, Reddit, X,
@@ -97,12 +98,22 @@ async function askAi(facts: Record<string, unknown>, settings: IMediaFeedSetting
     "note: one short line for the admin: what could not be read and should be checked or filled (e.g. \"The page needs a login: paste the post's caption.\"). Empty when all is clear.",
     'Return JSON: {"title":"","summary":"","sourceName":"","author":"","platform":"","format":"","language":"","publishedAt":"","imageAlt":"","note":""}',
   ].join("\n");
+  const model = env.OPENAI_MODEL ?? "gpt-6.2-sol";
+  const promptTokens = Math.ceil((system.length + JSON.stringify(facts).length) / 3);
+  const maxCompletionTokens = 1200;
+  const reservation = await reserveOpenAIBudget(model, promptTokens, maxCompletionTokens, "media-feed", { dailyCostUsd: 10, monthlyCostUsd: 200 });
+  if (!reservation) {
+    logger.warn("[mediaFeed] OpenAI budget exhausted; draft generation was not sent");
+    return null;
+  }
+  let settled = false;
   try {
     const res = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: env.OPENAI_MODEL,
+        model,
+        max_completion_tokens: maxCompletionTokens,
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: system },
@@ -111,10 +122,23 @@ async function askAi(facts: Record<string, unknown>, settings: IMediaFeedSetting
       }),
       signal: AbortSignal.timeout(45_000),
     });
-    if (!res.ok) throw new Error(`OpenAI answered ${res.status}`);
-    const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-    return readAnswer(body.choices?.[0]?.message?.content || "{}");
+    if (!res.ok) {
+      if (res.status < 500 && res.status !== 429) await releaseOpenAIBudget(reservation);
+      else await abandonOpenAIBudget(reservation);
+      settled = true;
+      throw new Error(`OpenAI answered ${res.status}`);
+    }
+    const body = (await res.json()) as { choices?: { message?: { content?: string } }[]; usage?: { prompt_tokens: number; completion_tokens: number } };
+    const content = body.choices?.[0]?.message?.content || "{}";
+    const usage = body.usage;
+    if (usage && Number.isSafeInteger(usage.prompt_tokens) && usage.prompt_tokens >= 0
+      && Number.isSafeInteger(usage.completion_tokens) && usage.completion_tokens >= 0) {
+      await reconcileOpenAIBudget(reservation, usage.prompt_tokens, usage.completion_tokens);
+    } else await abandonOpenAIBudget(reservation);
+    settled = true;
+    return readAnswer(content);
   } catch (error) {
+    if (!settled) await abandonOpenAIBudget(reservation).catch(() => undefined);
     logger.warn(`[mediaFeed] AI draft failed: ${(error as Error).message}`);
     return null;
   }

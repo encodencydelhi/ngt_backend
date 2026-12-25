@@ -1,5 +1,5 @@
 import { env, logger } from "./deps.ts";
-import { recordOpenAIUsage, checkOpenAIBudget } from "../openaiBudget.ts";
+import { abandonOpenAIBudget, checkOpenAIBudget, reconcileOpenAIBudget, releaseOpenAIBudget, reserveOpenAIBudget } from "../openaiBudget.ts";
 import type { IMediaFeedSettings } from "./model.ts";
 import { DEFAULT_AI_INSTRUCTIONS, clip } from "./text.ts";
 
@@ -26,10 +26,6 @@ export interface AiVerdict {
 
 const TONES = new Set(["positive", "neutral", "negative"]);
 
-function countTokens(text: string): number {
-  return Math.ceil(text.length / 4);
-}
-
 export const aiAvailable = () => Boolean(env.OPENAI_API_KEY);
 
 export async function judge(items: AiInput[], settings: IMediaFeedSettings): Promise<Map<string, AiVerdict>> {
@@ -52,28 +48,50 @@ export async function judge(items: AiInput[], settings: IMediaFeedSettings): Pro
   ].filter(Boolean).join("\n\n");
 
   const model = env.OPENAI_MODEL ?? "gpt-6.2-sol";
+  const maxCompletionTokens = 1500;
 
   // the batches do not depend on each other: they are checked at the same time (3 at most)
   const starts = Array.from({ length: Math.ceil(items.length / 15) }, (_, n) => n * 15);
   const runBatch = async (i: number) => {
     const batch = items.slice(i, i + 15).map((it) => ({ id: it.id, title: clip(it.title, 300), source: it.source, url: it.url, text: clip(it.text, 1200) }));
+    const prompt = JSON.stringify({ items: batch });
+    const promptTokens = Math.ceil((system.length + prompt.length) / 3);
+    const reservation = await reserveOpenAIBudget(model, promptTokens, maxCompletionTokens, "media-feed", { dailyCostUsd: 10, monthlyCostUsd: 200 });
+    if (!reservation) {
+      logger.warn("[mediaFeed] OpenAI budget exhausted; AI check batch was not sent");
+      return;
+    }
+    let settled = false;
     try {
       const res = await fetch("https://api.openai.com/v1/chat/completions", {
         method: "POST",
         headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
         body: JSON.stringify({
           model,
+          max_completion_tokens: maxCompletionTokens,
           response_format: { type: "json_object" },
           messages: [
             { role: "system", content: system },
-            { role: "user", content: JSON.stringify({ items: batch }) },
+            { role: "user", content: prompt },
           ],
         }),
         signal: AbortSignal.timeout(90_000),
       });
-      if (!res.ok) throw new Error(`OpenAI answered ${res.status}`);
+      if (!res.ok) {
+        if (res.status < 500 && res.status !== 429) await releaseOpenAIBudget(reservation);
+        else await abandonOpenAIBudget(reservation);
+        settled = true;
+        throw new Error(`OpenAI answered ${res.status}`);
+      }
       const body = (await res.json()) as { choices?: { message?: { content?: string } }[]; usage?: { prompt_tokens: number; completion_tokens: number } };
-      const parsed = JSON.parse(body.choices?.[0]?.message?.content || "{}") as { items?: unknown[] };
+      const content = body.choices?.[0]?.message?.content || "{}";
+      const parsed = JSON.parse(content) as { items?: unknown[] };
+      const usage = body.usage;
+      if (usage && Number.isSafeInteger(usage.prompt_tokens) && usage.prompt_tokens >= 0
+        && Number.isSafeInteger(usage.completion_tokens) && usage.completion_tokens >= 0) {
+        await reconcileOpenAIBudget(reservation, usage.prompt_tokens, usage.completion_tokens);
+      } else await abandonOpenAIBudget(reservation);
+      settled = true;
       const known = new Set(batch.map((b) => b.id));
       for (const row of parsed.items ?? []) {
         const r = row as Record<string, unknown>;
@@ -88,9 +106,8 @@ export async function judge(items: AiInput[], settings: IMediaFeedSettings): Pro
         });
       }
 
-      const usage = body.usage ?? { prompt_tokens: countTokens(system) + countTokens(JSON.stringify({ items: batch })), completion_tokens: countTokens(JSON.stringify(parsed)) };
-      await recordOpenAIUsage(model, usage.prompt_tokens, usage.completion_tokens, "media-feed");
     } catch (error) {
+      if (!settled) await abandonOpenAIBudget(reservation).catch(() => undefined);
       // no verdict: the item waits for review instead of going live unchecked
       logger.warn(`[mediaFeed] AI check failed: ${(error as Error).message}`);
     }

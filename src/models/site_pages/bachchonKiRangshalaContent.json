@@ -84,8 +84,10 @@
     "rightImageAlt": "Boy painting care and respect for elders",
     "items": [
       { "text": "Introduce the chosen mission through an age-appropriate session, connecting it with choices at home, on campus and in the community." },
+      { "text": "Link each competition to one of NGT’s five missions through a relatable topic, such as Save Ganga or Healthy Habits." },
       { "text": "Encourage independent thought and original artwork rather than copied ideas or formulaic answers." },
       { "text": "Discuss each painting respectfully and ask students how they can apply its message in daily life." },
+      { "text": "Invite students to explain the message behind their paintings to classmates and teachers." },
       { "text": "Recognise effort and originality through prizes and certificates. Share artwork only with appropriate permission." }
     ]
   },
@@ -323,9 +325,11 @@
     "rightImageAlt": "Teacher presenting student participation certificates",
     "items": [
       { "text": "Competition coordination: assist with schedules, materials, participant flow and approved arrangements." },
-      { "text": "Art facilitation: encourage originality without creating artwork for students." },
-      { "text": "Awareness sessions: explain the mission and encourage respectful discussion. Connect each topic to everyday choices." },
-      { "text": "Documentation: organise artwork, certificates and records with safeguarding and consent." }
+      { "text": "Art facilitation: encourage originality without creating artwork for students. Help students follow the announced theme, materials and time limit." },
+      { "text": "Awareness sessions: explain the mission through real-life examples and encourage respectful discussion. Connect each topic to everyday choices." },
+      { "text": "Documentation: organise artwork, certificates and records with safeguarding and consent. Share selected artwork only with appropriate permission." },
+      { "text": "Recognition: help prepare prizes and certificates that celebrate creativity, originality, effort and social awareness." },
+      { "text": "Eligibility: adults (18+) can apply through Become a Volunteer. Contact with minors is coordinated only through an authorised adult or institution." }
     ]
   },
   "csr": {

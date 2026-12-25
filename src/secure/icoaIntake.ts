@@ -34,7 +34,9 @@ function fieldSchema(field: Field) {
 
 const schemas: Record<string, z.ZodType<Record<string, string | undefined>>> = Object.fromEntries(Object.entries(definitions).map(([key, definition]) => [key, z.strictObject(
   Object.fromEntries(definition.fields.map(field => {
-    const schema = fieldSchema(field);
+    const schema = key === "learning" && field.type === "tel"
+      ? z.string().regex(/^[6-9]\d{9}$/).pipe(worldPhone)
+      : fieldSchema(field);
     return [field.key, field.required ? schema : z.preprocess(value => typeof value === "string" && !value.trim() ? undefined : value, schema.optional())];
   })),
 )]));

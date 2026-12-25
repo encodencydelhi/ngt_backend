@@ -1,7 +1,7 @@
 // The live SEO audit and its background jobs (ported from the Moksha Sewa audit queue, without Redis): one job at a
 // time across processes through a leased lock document, progress stored in Mongo so any process can answer "status",
 // the audit schedule checked every minute, and Auto-Pilot suggestions prepared for an admin's approval.
-import { auditSitemapRoutes } from "./audit/sitemapRoutes.ts";
+import { auditPageRoutes } from "./audit/sitemapRoutes.ts";
 import { randomUUID } from "node:crypto";
 import { ObjectId } from "mongodb";
 import { log } from "../log.ts";
@@ -94,7 +94,7 @@ export async function runAudit(options: AuditRunOptions, progress: Progress = as
   const reportRoute = options.route && /^\/(?!\/)/.test(options.route) ? options.route : "/";
   await progress(3, "Reading robots.txt and the sitemap");
   const siteChecks = await runSiteChecks(origin).catch(() => emptySiteChecks(origin));
-  let paths = auditSitemapRoutes(siteChecks.sitemap.entries, origin).map(route => route.path);
+  let paths = auditPageRoutes(siteChecks.sitemap.entries, origin).map(route => route.path);
   if (paths.length === 0) throw new Error("The sitemap is unavailable or empty. The previous report has been preserved.");
   if (!paths.includes(reportRoute)) paths = [reportRoute, ...paths];
 

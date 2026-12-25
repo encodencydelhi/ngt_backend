@@ -34,7 +34,7 @@ type Row = {
 type Payment = {
   _id: ObjectId; applicationId: ObjectId; applicationReference: string; status: "PENDING" | "VERIFIED";
   amountPaise: number; method: string; transactionRef: string; paidOn: string; receiptNumber?: string; orderId?: string;
-  gatewayPaymentId?: string; createdAt: Date; updatedAt: Date; verifiedAt?: Date; receiptEmailedAt?: Date;
+  gatewayPaymentId?: string; createdAt: Date; updatedAt: Date; verifiedAt?: Date; receiptEmailedAt?: Date; partialRefundPaise?: number; refundedAt?: Date; refundReference?: string;
 };
 
 const intake = () => database().collection<Row>("ngt_public_intake");
@@ -276,11 +276,17 @@ export function createFestivalPayments(config: Config) {
     res.json({ ...await filmRegistrationState(), onlinePayment: gateway.configured });
   });
 
-  async function onRefund(ctx: Request | SystemAuditContext, refund: { id: string; payment_id: string }) {
+  async function onRefund(ctx: Request | SystemAuditContext, refund: { id: string; payment_id: string; amount?: number }) {
     const record = await payments().findOne({ $or: [{ gatewayPaymentId: refund.payment_id }, { transactionRef: refund.payment_id }] });
     if (!record) return false;
-    await payments().updateOne({ _id: record._id, refundedAt: { $exists: false } }, { $set: { refundedAt: new Date(), refundReference: refund.id, updatedAt: new Date() } });
-    await auditAny(ctx, "FILM_REGISTRATION_REFUNDED", "contact", record.applicationId.toHexString(), undefined, { paymentId: refund.payment_id, refundId: refund.id });
+    const paid = await gateway.call("/payments/" + encodeURIComponent(refund.payment_id), razorpayPayment.extend({ amount_refunded: z.number().int() }));
+    const full = paid.amount_refunded >= record.amountPaise;
+    const changed = await payments().updateOne({ _id: record._id, ...(full ? { refundedAt: { $exists: false } } : {
+      refundedAt: { $exists: false }, $or: [{ partialRefundPaise: { $exists: false } }, { partialRefundPaise: { $lt: paid.amount_refunded } }]
+    }) }, { $set: {
+      ...(full ? { refundedAt: new Date(), refundReference: refund.id } : { partialRefundPaise: paid.amount_refunded }), updatedAt: new Date()
+    } });
+    if (full && changed.modifiedCount) await auditAny(ctx, "FILM_REGISTRATION_REFUNDED", "contact", record.applicationId.toHexString(), undefined, { paymentId: refund.payment_id, refundId: refund.id });
     return true;
   }
 

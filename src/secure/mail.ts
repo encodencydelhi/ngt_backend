@@ -6,7 +6,7 @@ import { HttpError } from "./http.ts";
 import { log } from "./log.ts";
 import { deliveryOverride, teamAddress } from "./messageTemplates/store.ts";
 import { applyEmail } from "./messageTemplates/render.ts";
-import { renderEmail } from "./emailLayout.ts";
+import { embedEmailArtwork, renderEmail } from "./emailLayout.ts";
 import type { Letter } from "./emailTemplates.ts";
 
 interface MailAttachment {
@@ -84,11 +84,16 @@ export async function mail(config: Config, address: string | string[], subject: 
       unsubHeaders["List-Unsubscribe"] = "<mailto:" + config.SMTP_FROM + "?subject=unsubscribe>";
     }
   }
+  if (message.html) {
+    const embedded = embedEmailArtwork(message.html);
+    message.html = embedded.html;
+    if (embedded.attachments.length) message.attachments = [...(message.attachments ?? []), ...embedded.attachments];
+  }
   await getTransport(config).sendMail({ from: config.SMTP_FROM, to: typeof address === "string" ? allowed.join(",") : allowed, cc: allowedCopies, bcc: allowedBlindCopies,
     subject, text, headers: unsubHeaders, ...message });
 }
 
-/** Renders the branded email. Artwork is loaded by the HTML body, so it adds no message attachments. */
+/** Preserve receipt attachments alongside any inline artwork. */
 export async function sendLetter(
   config: Config,
   address: string | string[],

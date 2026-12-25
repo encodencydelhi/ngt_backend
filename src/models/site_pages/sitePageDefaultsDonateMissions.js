@@ -3235,7 +3235,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
         "category": "Food Relief",
         "title": "Ann Sewa",
         "subtitle": "Help households access essential dry rations such as rice, flour and pulses.",
-        "heroImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073024/site_pages/defaults/donate/missions/ann-dry-rations-hero.webp",
+        "heroImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/drive/ann-sewa-drive-39.jpg",
         "heroImageAlt": "Ann Sewa volunteers handing over a dry ration kit"
       },
       "supportSection": {
@@ -3253,7 +3253,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
             "point2": "Packing supplies",
             "point3": "",
             "point4": "",
-            "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073025/site_pages/defaults/donate/missions/ann-dry-staples.webp",
+            "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/drive/ann-sewa-drive-31.jpg",
             "imageAlt": "Dry rice and lentils being measured and packed into ration bags",
             "buttonLabel": "Donate to this activity",
             "buttonHref": "/contact"
@@ -3266,7 +3266,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
             "point2": "Kit packing and distribution",
             "point3": "",
             "point4": "",
-            "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073026/site_pages/defaults/donate/missions/ann-ration-kits.webp",
+            "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/drive/ann-sewa-drive-32.jpg",
             "imageAlt": "Volunteers filling ration bags with rice, flour and pulses",
             "buttonLabel": "Donate to this activity",
             "buttonHref": "/contact"
@@ -3279,7 +3279,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
             "point2": "Local distribution",
             "point3": "",
             "point4": "",
-            "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073025/site_pages/defaults/donate/missions/ann-ration-distribution.webp",
+            "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/drive/ann-sewa-drive-33.jpg",
             "imageAlt": "Volunteers handing sealed dry ration kits to households at a distribution drive",
             "buttonLabel": "Donate to this activity",
             "buttonHref": "/contact"
@@ -3301,7 +3301,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
       "canonicalUrl": "/donate/ann-sewa",
       "ogTitle": "Ann Sewa | Donate | Namo Gange Trust",
       "ogDescription": "Help households access essential dry rations such as rice, flour and pulses.",
-      "ogImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073024/site_pages/defaults/donate/missions/ann-dry-rations-hero.webp",
+      "ogImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/drive/ann-sewa-drive-39.jpg",
       "h1Tag": "Ann Sewa",
       "breadcrumbName": "Ann Sewa",
       "robotsIndex": true,

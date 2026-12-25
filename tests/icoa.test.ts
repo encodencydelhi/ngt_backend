@@ -34,7 +34,7 @@ let orderCount = 0;
 const realFetch = globalThis.fetch;
 const attempts = new Map<string, { id: string; order_id: string; status: string; amount: number; amount_refunded: number; created_at: number; currency: string }>();
 const formValues = (form: keyof typeof definitions) => Object.fromEntries(definitions[form].fields.filter(field => field.required).map(field => [
-  field.key, field.options[0] ?? ({ name: "Test Applicant", email: "icoa-fixture@example.invalid", phone: "+1 (202) 555-0101" }[field.key] ?? "Fixture " + field.label),
+  field.key, field.options[0] ?? ({ name: "Test Applicant", email: "icoa-fixture@example.invalid", phone: form === "learning" ? "9000000000" : "+1 (202) 555-0101" }[field.key] ?? "Fixture " + field.label),
 ]));
 const fields = (form: keyof typeof definitions) => ({ form, idempotencyKey: randomUUID(), values: formValues(form), consent: true, whatsappOptIn: false });
 
@@ -83,7 +83,12 @@ test("all five ICOA schemas validate the handoff options, lengths, phone format 
   for (const form of Object.keys(definitions) as Array<keyof typeof definitions>) {
     const input = fields(form);
     const parsed = icoaSubmission.parse(input);
-    assert.equal(parsed.mobile, "+12025550101");
+    assert.equal(parsed.mobile, form === "learning" ? "+919000000000" : "+12025550101");
+    if (form === "learning") {
+      for (const phone of ["900000000", "90000000000", "+919000000000", "90000A0000"]) {
+        assert.equal(icoaSubmission.safeParse({ ...input, values: { ...input.values, phone } }).success, false);
+      }
+    }
     assert.ok(parsed.definition.prefix.startsWith("ICOA-"));
     assert.equal(icoaSubmission.safeParse({ ...input, consent: false }).success, false);
     assert.equal(icoaSubmission.safeParse({ ...input, values: { ...input.values, phone: "invalid" } }).success, false);
@@ -135,7 +140,7 @@ test("the ICOA public intake persists each form once and reconciles a single ser
     assert.ok(row);
     assert.equal(row.name, "Test Applicant");
     assert.equal(row.email, "icoa-fixture@example.invalid");
-    assert.equal(row.mobile, "+12025550101");
+    assert.equal(row.mobile, form === "learning" ? "+919000000000" : "+12025550101");
     assert.equal(row.status, "NEW");
     assert.equal(row.data.form, form);
     assert.equal(row.data.enquiryType, icoaTopic);

@@ -8,6 +8,7 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 import { newTotp, packSecret, randomToken } from "../src/secure/crypto.ts";
 import { loadConfig } from "../src/secure/env.ts";
 import { configureSeo } from "../src/secure/seo/runtime.ts";
+import { generateAiText } from "../src/secure/seo/ai.ts";
 import { getSiteOrigin } from "../src/secure/seo/audit/seoSite.ts";
 import { seoIndexes } from "../src/secure/seo/store.ts";
 import { audits, database, secureIndexes, sessions, staff } from "../src/secure/store.ts";
@@ -226,6 +227,25 @@ test("dashboard tools answer honestly without an audit, Google or AI keys", asyn
   assert.equal((await call("/seo/fixes?pageKey=home", editorToken)).status, 200);
 });
 
+test("Gemini budget exhaustion does not fall through to an OpenAI request", async context => {
+  configureSeo({ ...config, GEMINI_API_KEY: "fixture-gemini-key", OPENAI_API_KEY: "fixture-openai-key" });
+  const day = new Date().toISOString().slice(0, 10);
+  const month = day.slice(0, 7);
+  const counters = database().collection<{ _id: string; calls: number }>("ngt_provider_call_budget");
+  await counters.insertMany([
+    { _id: `gemini:seo:${day}`, calls: 300 },
+    { _id: `gemini:seo:${month}`, calls: 3000 },
+  ]);
+  let providerRequests = 0;
+  context.mock.method(globalThis, "fetch", (() => {
+    providerRequests += 1;
+    return Promise.resolve(Response.json({}));
+  }) as typeof fetch);
+  assert.equal(await generateAiText("a bounded test prompt"), null);
+  assert.equal(providerRequests, 0);
+  configureSeo(config);
+});
+
 test("alerts: unknown ids are refused and acknowledging is audited", async () => {
   assert.equal((await call("/seo/alerts/bad/acknowledge", editorToken, "POST", {})).status, 400);
   assert.equal((await call("/seo/alerts/" + new ObjectId().toHexString() + "/acknowledge", editorToken, "POST", {})).status, 404);
@@ -386,4 +406,68 @@ test("a save is pending until the page is crawled again", async () => {
   const state = (await (await call("/seo-audit/pending", editorToken)).json()).data;
   assert.ok(state.resolved.some((item: { issueType: string; awaitingDeploy: boolean }) => item.issueType === "title" && item.awaitingDeploy));
   assert.equal(state.healthScore, state.healthScoreAtAudit);
+});
+
+test("staff can edit fixed public routes before a crawl, but cannot invent a page", async () => {
+  const metaTitle = "Updated cookie preferences for Namo Gange Trust";
+  const metaDescription = "Review the cookies used by Namo Gange Trust and manage the preferences that apply when you visit our website.";
+  const save = (page: string) => call("/seo/update", editorToken, "POST", { page, metaTitle, metaDescription });
+  assert.equal((await save("cookie-policy")).status, 200);
+  const { data } = await (await call("/seo/page/%2Fcookie-policy", null)).json();
+  assert.equal(data.metaTitle, metaTitle);
+  assert.equal(data.metaDescription, metaDescription);
+  assert.equal((await save("fake-route-not-in-audit")).status, 400);
+  assert.equal((await save("auth/profile")).status, 400);
+});
+
+test("a mission can reuse and clear its own default social image", async () => {
+  const path = "/activities/missions/icoa";
+  const open_graph = "/missions/icoa/hero.webp";
+  const record = { page_path: path, page_name: "ICOA", metaTitle: "ICOA", metaDescription: "About ICOA", open_graph };
+  const created = await call("/seo/create", editorToken, "POST", record);
+  assert.equal(created.status, 201);
+  const { data } = await created.json();
+  const update = (image: string) => call("/seo/" + data._id, editorToken, "PUT", { open_graph: image });
+  assert.equal((await update("/missions/ann-sewa/hero.webp")).status, 400);
+  assert.equal((await update("")).status, 200);
+  const read = () => call("/seo/page/" + encodeURIComponent(path), null);
+  assert.equal((await (await read()).json()).data.open_graph, "");
+  assert.equal((await update(open_graph)).status, 200);
+  assert.equal((await (await read()).json()).data.open_graph, open_graph);
+});
+
+test("location SEO requires management access, protects drafts and publishes only live city links", async () => {
+  const path = "/seo-audit/locations";
+  const page = { slug: "clean-water-in-test-city", service: "Clean water", city: "Test City", title: "Clean water in Test City",
+    description: "Local programme details for Test City", content: "The programme information is provided for this test only.", published: false, revision: 0 };
+  const save = (changes = {}) => call(path, editorToken, "POST", { ...page, ...changes });
+  const read = () => call("/public/locations/" + page.slug, null);
+  const listed = async () => (await (await call("/public/sitemap-entries", null)).json()).entries.some((row: { path: string }) => row.path === "/locations/" + page.slug);
+  assert.equal((await call(path, null)).status, 401);
+  assert.equal((await call(path, viewerToken, "POST", page)).status, 403);
+  assert.equal((await save({ slug: "../invalid" })).status, 400);
+  assert.equal((await save({ content: "x".repeat(8001) })).status, 400);
+  assert.equal((await save({ unknown: true })).status, 400);
+  assert.equal((await save()).status, 200);
+  assert.equal((await save()).status, 409);
+  assert.equal((await read()).status, 404);
+  assert.equal(await listed(), false);
+  assert.equal((await save({ revision: 1, published: true })).status, 200);
+  assert.equal((await save({ slug: "second-city", city: "Second City", published: true })).status, 200);
+  assert.equal((await save({ slug: "private-city" })).status, 200);
+  const { data } = await (await read()).json();
+  assert.equal(data.title, page.title);
+  assert.deepEqual(data.related, [{ slug: "second-city", city: "Second City" }]);
+  assert.equal(await listed(), true);
+  const route = "/locations/" + page.slug;
+  const readSeo = () => call("/seo/page/" + encodeURIComponent(route), null);
+  const editSeo = () => call("/seo/update", editorToken, "POST", { page: route.slice(1), metaTitle: "Test City community water programme" });
+  assert.equal((await editSeo()).status, 200);
+  assert.equal((await readSeo()).status, 200);
+  assert.equal((await save({ revision: 2 })).status, 200);
+  assert.equal((await readSeo()).status, 404);
+  assert.equal((await editSeo()).status, 400);
+  assert.equal((await read()).status, 404);
+  assert.equal(await listed(), false);
+  assert.ok(await lastAudit("SEO_LOCATION_SAVED"));
 });
