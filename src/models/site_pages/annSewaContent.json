@@ -5,9 +5,9 @@
     "title": "Ann Sewa",
     "subtitle": "Nourishment, Care and Dignity for All",
     "description": "Together, we bring essential dry ration and care to households facing food insecurity through our community-led Ann Sewa Bag Programme.",
-    "image": "/missions/ann-sewa/hero.webp",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-hero-enhanced.png",
     "imageAlt": "Volunteers hand a packed bag of dry ration to a woman beneath an Ann Sewa banner",
-    "logoImage": "/missions/ann-sewa/ann-sewa-logo.webp",
+    "logoImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/missions/ann-sewa-logo.webp",
     "logoImageAlt": "Ann Sewa logo",
     "donateCtaLabel": "Donate",
     "helpCtaLabel": "Request Ration Support",
@@ -20,7 +20,7 @@
     "heading": "Every household deserves the dignity of food.",
     "lead": "Ann Sewa is a humanitarian initiative of Namo Gange Trust dedicated to helping vulnerable households meet their basic food needs. Together with donors, volunteers and partners, we collect and distribute essential dry ration with dignity.",
     "points": "Essential dry ration support for households in need\nReceive and fill an Ann Sewa bag at your own pace\nRequest help or refer a household in need\nDonate money or dry ration to support families\nVolunteer to deliver bags and distribute ration\nRation is checked for quality, packaging and expiry\nPartner with us through CSR or community drives",
-    "image": "/missions/ann-sewa/hq-household-bag-handover.webp",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-handover-enhanced.png",
     "imageAlt": "Two volunteers hand a cloth bag to a smiling mother holding her child at her doorstep",
     "primaryCtaLabel": "Get an Ann Sewa Bag",
     "secondaryCtaLabel": "Request Ration Support"
@@ -36,25 +36,25 @@
       {
         "title": "Receive an Empty Bag",
         "text": "Request a bag; a volunteer arranges delivery to your home or organisation.",
-        "image": "/missions/ann-sewa/empty-bag-delivery.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-launch-01.jpg",
         "imageAlt": "A volunteer hands a folded Ann Sewa bag to a woman at her front door"
       },
       {
         "title": "Fill at Your Own Pace",
         "text": "Add suitable, sealed dry ration as and when you wish. Give once or keep giving regularly.",
-        "image": "/missions/ann-sewa/filling-the-bag.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/drive/ann-sewa-drive-26.jpg",
         "imageAlt": "A woman adds a sealed packet of grain to an Ann Sewa bag in her kitchen"
       },
       {
         "title": "Call for Bag Collection",
         "text": "When full, call the contact number printed on your bag or submit a pickup request.",
-        "image": "/missions/ann-sewa/bag-collection.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-handover-enhanced.png",
         "imageAlt": "A woman on a phone call hands a filled Ann Sewa bag to a volunteer"
       },
       {
         "title": "Reach Families in Need",
         "text": "A volunteer collects the bag; checked ration is distributed to eligible households.",
-        "image": "/missions/ann-sewa/bag-distribution.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-distribution-enhanced.png",
         "imageAlt": "Volunteers hand a filled Ann Sewa bag to an elderly couple"
       }
     ]
@@ -68,25 +68,25 @@
       {
         "title": "Dignity First",
         "text": "Treat every person with care, respect and privacy.",
-        "image": "/missions/ann-sewa/hq-dignity-first.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-launch-02.jpg",
         "imageAlt": "A volunteer shows an elderly woman the groceries packed in her ration bag"
       },
       {
         "title": "Need-Based Support",
         "text": "Prioritise households facing genuine food insecurity.",
-        "image": "/missions/ann-sewa/need-assessment.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-family-enhanced.png",
         "imageAlt": "A volunteer takes notes on a clipboard"
       },
       {
         "title": "Community Partnership",
         "text": "Work with volunteers and local organisations.",
-        "image": "/missions/ann-sewa/hq-volunteers-packing.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-launch-04.jpg",
         "imageAlt": "Volunteers pack dry ration bags together at a long table"
       },
       {
         "title": "Responsible Delivery",
         "text": "Plan, check and document each distribution.",
-        "image": "/missions/ann-sewa/ration-store.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/drive/ann-sewa-drive-26.jpg",
         "imageAlt": "Volunteers check packed grain beside shelves of dry ration stock"
       }
     ]
@@ -101,25 +101,25 @@
       {
         "title": "Low-Income Families",
         "text": "Households struggling to meet basic grocery needs.",
-        "image": "/missions/ann-sewa/hq-household-bag-handover.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-handover-enhanced.png",
         "imageAlt": "Volunteers hand a cloth bag to a mother holding her child"
       },
       {
         "title": "Elderly & Vulnerable",
         "text": "Older people and individuals lacking reliable support.",
-        "image": "/missions/ann-sewa/hq-elderly-support.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-handover-enhanced.png",
         "imageAlt": "A volunteer hands a cloth bag to an elderly couple"
       },
       {
         "title": "Women-Led Households",
         "text": "Families facing financial or social vulnerabilities.",
-        "image": "/missions/ann-sewa/hq-dignity-first.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-launch-02.jpg",
         "imageAlt": "A volunteer shows an elderly woman the groceries packed in her ration bag"
       },
       {
         "title": "Families in Crisis",
         "text": "Households affected by sudden hardship or disruption.",
-        "image": "/missions/ann-sewa/families-in-crisis.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-family-enhanced.png",
         "imageAlt": "A volunteer hands a bag of ration to a woman at a distribution point"
       }
     ]
@@ -135,25 +135,25 @@
       {
         "title": "Rice & Wheat Flour",
         "text": "Staple grains for daily household meals.",
-        "image": "/missions/ann-sewa/rice-and-flour.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-launch-04.jpg",
         "imageAlt": "Bowls of rice, wheat flour, chickpeas and lentils"
       },
       {
         "title": "Pulses & Legumes",
         "text": "Common dry pulses for everyday cooking.",
-        "image": "/missions/ann-sewa/pulses-and-legumes.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/drive/ann-sewa-drive-26.jpg",
         "imageAlt": "Sealed packets of dried pulses and legumes"
       },
       {
         "title": "Cooking Essentials",
         "text": "Sealed edible oil and basic pantry items, as available.",
-        "image": "/missions/ann-sewa/cooking-essentials.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/drive/ann-sewa-drive-27.jpg",
         "imageAlt": "Shelves stacked with packed grain and bottles of cooking oil"
       },
       {
         "title": "Packed Dry Supplies",
         "text": "Clean, checked and securely packed groceries.",
-        "image": "/missions/ann-sewa/packed-supplies.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-launch-02.jpg",
         "imageAlt": "A volunteer packs sealed bags of pulses into cloth ration bags"
       }
     ]
@@ -167,25 +167,25 @@
       {
         "title": "Identify & Verify",
         "text": "Assess household circumstances and local coverage.",
-        "image": "/missions/ann-sewa/need-assessment.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-family-enhanced.png",
         "imageAlt": "A volunteer takes notes on a clipboard"
       },
       {
         "title": "Collect & Check",
         "text": "Collect filled bags and other dry goods; check quality, packaging and expiry.",
-        "image": "/missions/ann-sewa/bag-collection.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-handover-enhanced.png",
         "imageAlt": "A woman on a phone call hands a filled Ann Sewa bag to a volunteer"
       },
       {
         "title": "Pack & Coordinate",
         "text": "Prepare suitable kits and plan distribution with volunteers.",
-        "image": "/missions/ann-sewa/packed-supplies.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-launch-02.jpg",
         "imageAlt": "A volunteer packs sealed bags of pulses into cloth ration bags"
       },
       {
         "title": "Distribute & Record",
         "text": "Deliver essential dry ration to eligible families with dignity.",
-        "image": "/missions/ann-sewa/bag-distribution.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-distribution-enhanced.png",
         "imageAlt": "Volunteers hand a filled Ann Sewa bag to an elderly couple"
       }
     ]
@@ -196,7 +196,7 @@
     "heading": "Reach out. We are here to listen.",
     "lead": "If your household is facing difficulty obtaining basic groceries, or you know a family in need, share the details with our team. Requests are reviewed and assistance is subject to eligibility and available resources.",
     "points": "Submit the household or referral details\nRequest for yourself or another family, with their permission\nShare your city, state and number of household members\nOur team reviews the information and may contact you\nHousehold circumstances and local coverage are assessed\nConfirmed cases are coordinated with local programme teams\nEligible families receive checked dry ration with dignity\nSupport is delivered with care, respect and privacy",
-    "image": "/missions/ann-sewa/hq-elderly-support.webp",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-handover-enhanced.png",
     "imageAlt": "A volunteer hands a cloth bag to an elderly couple",
     "primaryCtaLabel": "Request Support",
     "secondaryCtaLabel": "Refer a Family"
@@ -211,25 +211,25 @@
       {
         "title": "Community Ration Drives",
         "text": "Organise neighbourhood dry grocery collections.",
-        "image": "/missions/ann-sewa/volunteers-with-bags-hd.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-launch-03.jpg",
         "imageAlt": "Volunteers walk together carrying cloth ration bags"
       },
       {
         "title": "Awareness Outreach",
         "text": "Connect local communities with ways to help.",
-        "image": "/missions/ann-sewa/need-assessment.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-family-enhanced.png",
         "imageAlt": "A volunteer takes notes on a clipboard"
       },
       {
         "title": "Festive Giving Drives",
         "text": "Channel seasonal generosity towards dry ration support.",
-        "image": "/missions/ann-sewa/packed-supplies.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-launch-02.jpg",
         "imageAlt": "A volunteer packs sealed bags of pulses into cloth ration bags"
       },
       {
         "title": "Local Partner Drives",
         "text": "Coordinate with community groups and institutions.",
-        "image": "/missions/ann-sewa/hq-volunteers-packing.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-launch-04.jpg",
         "imageAlt": "Volunteers pack dry ration bags together at a long table"
       }
     ]
@@ -244,25 +244,25 @@
       {
         "title": "Bag Delivery & Collection",
         "text": "Provide empty bags, arrange collection when the donor calls, and coordinate handover.",
-        "image": "/missions/ann-sewa/empty-bag-delivery.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-launch-01.jpg",
         "imageAlt": "A volunteer hands a folded Ann Sewa bag to a woman at her front door"
       },
       {
         "title": "Ration Checks & Packing",
         "text": "Check packaging, expiry and suitability, then organise supplies.",
-        "image": "/missions/ann-sewa/packed-supplies.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-launch-02.jpg",
         "imageAlt": "A volunteer packs sealed bags of pulses into cloth ration bags"
       },
       {
         "title": "Community Outreach",
         "text": "Connect donors and households with the programme.",
-        "image": "/missions/ann-sewa/need-assessment.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-family-enhanced.png",
         "imageAlt": "A volunteer takes notes on a clipboard"
       },
       {
         "title": "Distribution Support",
         "text": "Help deliver ration respectfully and maintain appropriate records.",
-        "image": "/missions/ann-sewa/bag-distribution.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-distribution-enhanced.png",
         "imageAlt": "Volunteers hand a filled Ann Sewa bag to an elderly couple"
       }
     ]
@@ -273,7 +273,7 @@
     "heading": "Make community giving part of your organisation.",
     "lead": "Companies, institutions and community groups can support Ann Sewa with monetary donations, dry ration materials, sponsored bag programmes or employee volunteering.",
     "points": "Sponsor ration kits or recurring collection drives\nChannel festive giving into dry ration support\nRun local drives with community groups and institutions\nOrganise employee participation and bag collection points\nStart with a CSR partnership enquiry\nShare your proposed scope, timeline and location\nAgree on responsible distribution, reporting and privacy requirements",
-    "image": "/missions/ann-sewa/hq-volunteers-packing.webp",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-launch-04.jpg",
     "imageAlt": "Volunteers pack dry ration bags together at a long table",
     "primaryCtaLabel": "Corporate / CSR Support"
   },
@@ -287,26 +287,26 @@
       {
         "title": "Empty bag delivery",
         "text": "Volunteers connect donors with the Ann Sewa bag programme.",
-        "image": "/missions/ann-sewa/empty-bag-delivery.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-launch-01.jpg",
         "imageAlt": "A volunteer hands a folded Ann Sewa bag to a woman at her front door"
       },
       {
         "title": "Ration contributions",
         "text": "Fill the bag with suitable household staples.",
-        "image": "/missions/ann-sewa/filling-the-bag.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/drive/ann-sewa-drive-26.jpg",
         "imageAlt": "A woman adds a sealed packet of grain to an Ann Sewa bag in her kitchen"
       },
       {
         "title": "Bag collection",
         "text": "Arrange collection when the bag is full.",
-        "image": "/missions/ann-sewa/bag-collection.webp",
-        "imageAlt": "A woman on a phone call hands a filled Ann Sewa bag to a volunteer"
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-family-enhanced.png",
+        "imageAlt": "A volunteer and child hold an Ann Sewa ration bag"
       },
       {
         "title": "Dignified distribution",
         "text": "Checked dry ration reaches eligible families.",
-        "image": "/missions/ann-sewa/bag-distribution.webp",
-        "imageAlt": "Volunteers hand a filled Ann Sewa bag to an elderly couple"
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-launch-08.jpg",
+        "imageAlt": "Ann Sewa volunteers and organisers at a community ration drive"
       }
     ]
   },
@@ -315,7 +315,7 @@
     "eyebrow": "Frequently Asked Questions",
     "heading": "Your questions, answered.",
     "lead": "Find out how to request ration support or contribute to the mission.",
-    "image": "/missions/ann-sewa/hq-dignity-first.webp",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-launch-02.jpg",
     "imageAlt": "A volunteer shows an elderly woman the groceries packed in her ration bag",
     "items": [
       {
@@ -366,8 +366,8 @@
     "heading": "Choose how you want to be part of Ann Sewa.",
     "lead": "Refill a bag whenever you wish, volunteer your time or support through your organisation. If you need ration support, reach out to us.",
     "points": "Support Ann Sewa or take part in a bag collection drive\nRequest an empty bag or arrange collection of a full bag\nVolunteer, refer a family or explore corporate support",
-    "image": "/missions/ann-sewa/join-volunteers-with-bags.webp",
-    "imageAlt": "Volunteers walk together carrying cloth ration bags",
+    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-distribution-enhanced.png",
+    "imageAlt": "Volunteers hand an Ann Sewa ration bag during a community distribution drive",
     "primaryCtaLabel": "Donate",
     "secondaryCtaLabel": "Request Ration Support",
     "tertiaryCtaLabel": "Volunteer With Us"
@@ -381,7 +381,7 @@
         "form": "donate",
         "title": "Donate Money",
         "text": "Contribute financially, once or whenever you wish.",
-        "image": "/missions/ann-sewa/cooking-essentials.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/drive/ann-sewa-drive-27.jpg",
         "imageAlt": "Shelves stacked with packed grain and bottles of cooking oil",
         "ctaLabel": "Continue"
       },
@@ -389,7 +389,7 @@
         "form": "goods",
         "title": "Donate Dry Ration / Material",
         "text": "Offer suitable sealed dry ration directly, with collection or delivery coordination.",
-        "image": "/missions/ann-sewa/pulses-and-legumes.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/drive/ann-sewa-drive-26.jpg",
         "imageAlt": "Sealed packets of dried pulses and legumes",
         "ctaLabel": "Continue"
       }

@@ -846,7 +846,7 @@
     "category": "Food Relief",
     "title": "Ann Sewa",
     "subtitle": "Help households access essential dry rations such as rice, flour and pulses.",
-    "hero_image": "/donate/missions/ann-dry-rations-hero.webp",
+    "hero_image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-hero-enhanced.png",
     "hero_image_alt": "Ann Sewa volunteers handing over a dry ration kit",
     "support_eyebrow": "Choose a Sewa",
     "support_heading": "Help Put Food on the Table",
@@ -861,7 +861,7 @@
           "Rice, flour and pulses",
           "Packing supplies"
         ],
-        "image": "/donate/missions/ann-dry-staples.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/drive/ann-sewa-drive-26.jpg",
         "image_alt": "Dry rice and lentils being measured and packed into ration bags",
         "button_label": "Donate to this activity",
         "button_link": "/contact"
@@ -874,7 +874,7 @@
           "Essential groceries",
           "Kit packing and distribution"
         ],
-        "image": "/donate/missions/ann-ration-kits.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-launch-04.jpg",
         "image_alt": "Volunteers filling ration bags with rice, flour and pulses",
         "button_label": "Donate to this activity",
         "button_link": "/contact"
@@ -887,7 +887,7 @@
           "Dry ration kit preparation",
           "Local distribution"
         ],
-        "image": "/donate/missions/ann-ration-distribution.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/ann-sewa-launch-06.jpg",
         "image_alt": "Volunteers handing sealed dry ration kits to households at a distribution drive",
         "button_label": "Donate to this activity",
         "button_link": "/contact"

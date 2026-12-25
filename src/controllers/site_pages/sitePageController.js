@@ -210,10 +210,16 @@ const shouldFillOrMigrateImage = (currentVal, defaultVal) =>
 const normalizeLegacyPageLinks = (value) => {
   if (Array.isArray(value)) return value.map(normalizeLegacyPageLinks);
   if (!value || typeof value !== "object") return value;
+  const missionLinks = {
+    "/objectives/women-empowerment": "/activities/missions/meri-beti-mera-abhiman",
+    "/objectives/health-wellness": "/event/arogya-sangoshthi",
+    "/objectives/nature-environment": "/activities/missions/aviral-ganga",
+    "/objectives/kala-sanskriti": "/activities/missions/bachchon-ki-rangshala",
+  };
   return Object.fromEntries(Object.entries(value).map(([key, child]) => [
     key,
-    key === "href" && child === "/objectives/moksha-sewa"
-      ? "/activities/missions/moksha-sewa"
+    key === "href" && typeof child === "string" && (missionLinks[child] || child === "/objectives/moksha-sewa" || child === "/initiatives")
+      ? (missionLinks[child] || (child === "/initiatives" ? "/activities/missions" : "/activities/missions/moksha-sewa"))
       : normalizeLegacyPageLinks(child),
   ]));
 };
