@@ -9,6 +9,7 @@ import mongoose from "mongoose";
 import { adminSearchIndexes } from "../src/secure/adminSearch.ts";
 import { annSewaInbox, annSewaTopic } from "../src/secure/annSewaIntake.ts";
 import definitions from "../src/secure/annSewaForms.json" with { type: "json" };
+import { embedEmailArtwork } from "../src/secure/emailLayout.ts";
 import { buildAnnSewaMessage, initialAnnSewaDelivery } from "../src/secure/annSewaNotifications.ts";
 import copy from "../src/secure/annSewaMessageCopy.json" with { type: "json" };
 import { newTotp, packSecret, randomToken } from "../src/secure/crypto.ts";
@@ -249,6 +250,11 @@ test("the 14 Ann Sewa emails fill completely in the shared layout and escape vis
 
     const staffMail = buildAnnSewaMessage(row(form, { mobile: "+919000000000" }), "staffEmail", config);
     assert.ok(staffMail, form + " staff email");
+    for (const message of [visitor, staffMail]) {
+      const embedded = embedEmailArtwork(message.html);
+      assert.equal(embedded.attachments.length, 2, form);
+      for (const image of embedded.attachments) assert.ok(embedded.html.includes("cid:" + image.cid), form);
+    }
     assert.match(staffMail.text, /City: Test City/);
     assert.doesNotMatch(staffMail.text + staffMail.html, /9000000000/, form);
     assert.match(staffMail.html, /\/ann-sewa-submissions\?open=[a-f\d]{24}/);

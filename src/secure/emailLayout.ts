@@ -59,6 +59,20 @@ const emailImages = [
 /** Self-contained images for downloadable receipts (rendered to PDF in the browser). */
 const downloadImages = artwork.map(({ content, contentType }) => `data:${contentType};base64,${content.toString("base64")}`);
 
+/** Embed only bundled artwork. Custom editor URLs remain remote and are never fetched by the server. */
+export function embedEmailArtwork(html: string) {
+  const attachments = [];
+  for (const [index, url] of emailImages.entries()) {
+    const source = 'src="' + url + '"';
+    if (!html.includes(source)) continue;
+    const cid = "ngt-" + index + "@namogange.org";
+    html = html.replaceAll(source, 'src="cid:' + cid + '"');
+    attachments.push({ ...artwork[index], cid, contentDisposition: "inline" as const,
+      filename: index === 0 ? "ngt-logo.png" : "ngt-diya.jpg" });
+  }
+  return { html, attachments };
+}
+
 const map: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export const esc = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, char => map[char]);
 const present = (field: Field) => field[1] !== undefined && field[1] !== null && String(field[1]).trim() !== "";
