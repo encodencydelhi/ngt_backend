@@ -15,7 +15,7 @@ import { getSiteHost, getSiteId, getSiteName, getSiteOrigin, isAuditedOrigin, is
 import { checkSitemap, checkRobotsTxt } from "./audit/siteChecks.service.ts";
 import type { SeoCheckupReportData } from "./audit/types.ts";
 import { type Actor, autoFixPage, createRedirect, FixError, ISSUE_TYPES, listFixLogs, rollbackFix } from "./fixes.ts";
-import { auditSitemapRoutes } from "./audit/sitemapRoutes.ts";
+import { auditPageRoutes } from "./audit/sitemapRoutes.ts";
 import { activeJob, autoPilotOverview, cancelRunning, decideProposal, forceUnlock, jobStatus, runAuditNow, ScheduleError, scheduleStatus, triggerAudit, triggerAutoFixAll, updateSchedule } from "./jobs.ts";
 import { computePendingState } from "./pending.ts";
 import { type AuditSnapshotDoc, auditSnapshots, fixLogs, latestSnapshot, liveSnapshot, seoRedirects } from "./store.ts";
@@ -162,7 +162,7 @@ export function createSeoAudit(_config: Config, auth: Auth) {
     const origin = getSiteOrigin();
     const robots = await checkRobotsTxt(origin);
     const sitemap = await checkSitemap(origin, robots);
-    const routes = auditSitemapRoutes(sitemap.entries, origin);
+    const routes = auditPageRoutes(sitemap.entries, origin);
     const payload = { success: true, data: { origin, sitemapUrl: sitemap.url, robotsAvailable: robots.available, routes } };
     res.json(payload);
   });

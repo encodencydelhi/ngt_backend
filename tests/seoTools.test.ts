@@ -387,3 +387,31 @@ test("a save is pending until the page is crawled again", async () => {
   assert.ok(state.resolved.some((item: { issueType: string; awaitingDeploy: boolean }) => item.issueType === "title" && item.awaitingDeploy));
   assert.equal(state.healthScore, state.healthScoreAtAudit);
 });
+
+test("staff can edit fixed public routes before a crawl, but cannot invent a page", async () => {
+  const metaTitle = "Updated cookie preferences for Namo Gange Trust";
+  const metaDescription = "Review the cookies used by Namo Gange Trust and manage the preferences that apply when you visit our website.";
+  const save = (page: string) => call("/seo/update", editorToken, "POST", { page, metaTitle, metaDescription });
+  assert.equal((await save("cookie-policy")).status, 200);
+  const { data } = await (await call("/seo/page/%2Fcookie-policy", null)).json();
+  assert.equal(data.metaTitle, metaTitle);
+  assert.equal(data.metaDescription, metaDescription);
+  assert.equal((await save("fake-route-not-in-audit")).status, 400);
+  assert.equal((await save("auth/profile")).status, 400);
+});
+
+test("a mission can reuse and clear its own default social image", async () => {
+  const path = "/activities/missions/icoa";
+  const open_graph = "/missions/icoa/hero.webp";
+  const record = { page_path: path, page_name: "ICOA", metaTitle: "ICOA", metaDescription: "About ICOA", open_graph };
+  const created = await call("/seo/create", editorToken, "POST", record);
+  assert.equal(created.status, 201);
+  const { data } = await created.json();
+  const update = (image: string) => call("/seo/" + data._id, editorToken, "PUT", { open_graph: image });
+  assert.equal((await update("/missions/ann-sewa/hero.webp")).status, 400);
+  assert.equal((await update("")).status, 200);
+  const read = () => call("/seo/page/" + encodeURIComponent(path), null);
+  assert.equal((await (await read()).json()).data.open_graph, "");
+  assert.equal((await update(open_graph)).status, 200);
+  assert.equal((await (await read()).json()).data.open_graph, open_graph);
+});

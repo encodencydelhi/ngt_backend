@@ -54,7 +54,6 @@ Route template,Source,Proposed policy,Test URL,Expected HTTP,Actual HTTP,Expecte
 /privacy-policy,ngt_frontend/app/privacy-policy/page.tsx,Review public indexability,,,,,,,,,,,,,,,,Pending,,,,
 /refund-policy,ngt_frontend/app/refund-policy/page.tsx,Review public indexability,,,,,,,,,,,,,,,,Pending,,,,
 /student-campus-engagement,ngt_frontend/app/student-campus-engagement/page.tsx,Review public indexability,,,,,,,,,,,,,,,,Pending,,,,
-/support,ngt_frontend/app/support/page.tsx,Review public indexability,,,,,,,,,,,,,,,,Pending,,,,
 /terms,ngt_frontend/app/terms/page.tsx,Review public indexability,,,,,,,,,,,,,,,,Pending,,,,
 /volunteer-beneficiary-protection-policy,ngt_frontend/app/volunteer-beneficiary-protection-policy/page.tsx,Review public indexability,,,,,,,,,,,,,,,,Pending,,,,
 /activities/missions/ann-sewa,ngt_frontend/app/activities/missions/ann-sewa/page.tsx,Review public indexability,/activities/missions/ann-sewa,200,,index allowed,,Self,,Yes,,,,,,,,Pending,,,,
@@ -68,3 +67,5 @@ Route template,Source,Proposed policy,Test URL,Expected HTTP,Actual HTTP,Expecte
 /blog/category/[slug],ngt_frontend/app/blog/category/[slug]/page.tsx,Review each published slug,/blog/category/[slug],200,,index follow,,Self,,Yes,,,,,,,,Pending,,,,
 /blog/newsletter/confirm,ngt_frontend/app/blog/newsletter/confirm/page.tsx,Noindex utility,/blog/newsletter/confirm,200,,noindex nofollow,,,,No,,,,,,,,Pending,,,,
 /blog/newsletter/unsubscribe,ngt_frontend/app/blog/newsletter/unsubscribe/page.tsx,Noindex utility,/blog/newsletter/unsubscribe,200,,noindex nofollow,,,,No,,,,,,,,Pending,,,,
+/career/apply/preview/[match],ngt_frontend/app/career/apply/preview/[match]/page.tsx,Exclude from index and sitemap,,,,,,,,,,,,,,,,Pending,,,,
+/activities/missions/yogshala-jobs,ngt_frontend/app/activities/missions/yogshala-jobs/page.tsx,Review public indexability,,,,,,,,,,,,,,,,Pending,,,,

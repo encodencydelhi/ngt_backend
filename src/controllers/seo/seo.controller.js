@@ -177,13 +177,11 @@ import cloudinary from "../../config/cloudinary.js";
 import { audit } from "../../secure/store.ts";
 import { imageAlts, internalLinks } from "../../secure/seo/store.ts";
 import { validateCloudinaryUrl, validateImageBuffer } from "../../secure/imageValidation.ts";
-import { AROGYA_SANGOSHTHI_PAGE_DEFAULT } from "../../models/site_pages/sitePageDefaultsArogyaSangoshthi.js";
-import { AROGYA_FILM_FESTIVAL_PAGE_DEFAULT } from "../../models/site_pages/sitePageDefaultsArogyaFilmFestival.js";
 import { HttpError } from "../../secure/http.ts";
 
 function validateOpenGraphImage(url, pagePath) {
-  const eventPages = [AROGYA_SANGOSHTHI_PAGE_DEFAULT, AROGYA_FILM_FESTIVAL_PAGE_DEFAULT];
-  if (eventPages.some(({ path, seo }) => pagePath === path && url === seo.ogImage)) return;
+  // Only accept the built-in image on its own page. Uploaded images still need validation.
+  if (Object.values(SITE_PAGE_DEFAULTS).some(({ path, seo }) => pagePath === path && url === seo?.ogImage)) return;
   validateCloudinaryUrl(url);
 }
 
@@ -487,7 +485,7 @@ export const updateSeo = async (req, res, next) => {
 
     // ✅ Handle file uploads for update with magic-byte validation
     let pageBannerUrl = seo.page_banner;
-    let openGraphImageUrl = seo.open_graph;
+    let openGraphImageUrl = req.body.open_graph === "" ? "" : seo.open_graph;
 
     if (req.files) {
       if (req.files.page_banner) {
