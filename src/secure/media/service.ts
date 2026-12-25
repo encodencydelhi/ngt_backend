@@ -47,6 +47,7 @@ const linkOf = (p: IMediaPost) => {
 };
 
 const publicPost = (p: IMediaPost, s: OutletLists) => ({
+  key: p.key,
   id: String(p._id),
   kind: p.kind,
   section: sectionOf(p, s),
