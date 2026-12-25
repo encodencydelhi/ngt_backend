@@ -6,12 +6,14 @@ import { DEFAULT_GEMINI_MODEL } from "../geminiModels.ts";
 import { checkOpenAIBudget, recordOpenAIUsage } from "../openaiBudget.ts";
 import { seoConfig } from "./runtime.ts";
 import { getSiteDescription, getSiteName } from "./audit/seoSite.ts";
+import { reserveProviderCall } from "../providerCallBudget.ts";
 
 const geminiReply = z.object({ candidates: z.array(z.object({ content: z.object({ parts: z.array(z.object({ text: z.string().optional() })).optional() }).optional() })).optional() });
 const openaiReply = z.object({
   choices: z.array(z.object({ message: z.object({ content: z.string().nullable().optional() }).optional() })).optional(),
   usage: z.object({ prompt_tokens: z.number(), completion_tokens: z.number() }).optional(),
 });
+const GEMINI_BUDGET_EXHAUSTED = Symbol("gemini-budget-exhausted");
 
 export const aiAvailable = () => {
   const config = seoConfig();
@@ -24,9 +26,13 @@ export const aiProviderName = (): string | null => {
 
 const clean = (text: string) => text.trim().replace(/^["'`]|["'`]$/g, "").trim();
 
-async function gemini(prompt: string, maxTokens: number, json: boolean, timeoutMs: number): Promise<string | null> {
+async function gemini(prompt: string, maxTokens: number, json: boolean, timeoutMs: number): Promise<string | null | typeof GEMINI_BUDGET_EXHAUSTED> {
   const config = seoConfig();
   if (!config.GEMINI_API_KEY) return null;
+  if (!await reserveProviderCall("gemini", "seo", 300, 3000)) {
+    log.warn({ event: "provider_call_budget_exceeded", provider: "gemini", purpose: "seo" });
+    return GEMINI_BUDGET_EXHAUSTED;
+  }
   const model = config.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
   try {
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
@@ -94,7 +100,9 @@ async function openai(prompt: string, maxTokens: number, json: boolean, timeoutM
 
 /** Plain text from the first provider that answers; null when none did. */
 export async function generateAiText(prompt: string, maxTokens = 200, timeoutMs = 20_000): Promise<string | null> {
-  const text = (await gemini(prompt, maxTokens, false, timeoutMs)) ?? (await openai(prompt, maxTokens, false, timeoutMs));
+  const first = await gemini(prompt, maxTokens, false, timeoutMs);
+  if (first === GEMINI_BUDGET_EXHAUSTED) return null;
+  const text = first ?? (await openai(prompt, maxTokens, false, timeoutMs));
   return text ? clean(text) : null;
 }
 
@@ -102,6 +110,7 @@ export async function generateAiText(prompt: string, maxTokens = 200, timeoutMs 
 export async function generateAiJson<T>(prompt: string, schema: z.ZodType<T>, timeoutMs = 30_000): Promise<T | null> {
   for (const call of [gemini, openai]) {
     const raw = await call(prompt, 1200, true, timeoutMs);
+    if (raw === GEMINI_BUDGET_EXHAUSTED) return null;
     if (!raw) continue;
     try {
       const parsed = schema.safeParse(JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g, "")));
@@ -150,6 +159,10 @@ export async function generateAiVisionJson<T>(prompt: string, image: Buffer, mim
     }
   }
   if (config.GEMINI_API_KEY) {
+    if (!await reserveProviderCall("gemini", "seo", 300, 3000)) {
+      log.warn({ event: "provider_call_budget_exceeded", provider: "gemini", purpose: "seo" });
+      return null;
+    }
     const model = config.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
     try {
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {

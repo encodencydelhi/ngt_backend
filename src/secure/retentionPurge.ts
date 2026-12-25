@@ -7,7 +7,7 @@ export async function purgeExpiredDonations(cutoff: Date, apply: boolean) {
   const db = database();
   const donations = db.collection("ngt_donations");
   const filter = { status: "EXPIRED", createdAt: { $lt: cutoff }, deletedAt: null,
-    orderId: null, subscriptionId: null, offline: { $ne: true }, provisioning: { $ne: "starting" } };
+    orderId: null, subscriptionId: null, offline: { $ne: true }, provisioning: { $nin: ["starting", "reconciling"] } };
   const candidates = donations.aggregate<{ _id: ObjectId }>([
     { $match: filter },
     { $lookup: { from: "ngt_donation_payments", localField: "_id", foreignField: "donationId", as: "payment",
