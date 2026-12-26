@@ -4131,7 +4131,7 @@ export const SITE_PAGE_DEFAULTS = {
         titleLine1: "Give to a cause",
         titleAccent: "you believe in.",
         description: "Help put dry rations in a family’s kitchen, bring health check-ups closer to home, support girls’ learning or give someone a dignified final farewell.",
-        image: "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/drive/ann-sewa-drive-39.jpg",
+        image: "https://res.cloudinary.com/dq8fqakjf/image/upload/f_auto,q_auto,c_limit/namo-gange/ann-sewa/drive/ann-sewa-drive-15.jpg",
         mobileImage: "/donate/donate-hero-mobile.webp",
         imageAlt: "Ann Sewa dry ration distribution",
         primaryCtaLabel: "Choose a Cause",

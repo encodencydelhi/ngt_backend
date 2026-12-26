@@ -516,18 +516,27 @@ const items = [
 
 ];
 
+// Usage: node scripts/seedMediaFeed.js [--apply]
+// Adds only the items this server does not have yet. An item that staff edited, hid or archived in the
+// admin panel is never changed, so the seed can be run again safely.
+const args = process.argv.slice(2);
+if (args.some((arg) => arg !== "--apply")) throw new Error("Usage: node scripts/seedMediaFeed.js [--apply]");
+if (!process.env.MONGO_URL) throw new Error("Missing MONGO_URL in the server environment.");
+
 await mongoose.connect(process.env.MONGO_URL);
 
-let upserted = 0;
-for (const item of items) {
-  await MediaFeed.findOneAndUpdate(
-    { key: item.key },
-    { $set: { ...base, ...item } },
-    { upsert: true, new: true }
-  );
-  upserted += 1;
+const stored = new Set(await MediaFeed.distinct("key", { key: { $in: items.map((item) => item.key) } }));
+const missing = items.filter((item) => !stored.has(item.key));
+console.log(`Already present and left as they are: ${stored.size}. New: ${missing.length}.`);
+if (!args.includes("--apply")) {
+  console.log("DRY RUN complete. Nothing was written. Run with --apply to add the new items.");
+  await mongoose.disconnect();
+  process.exit();
 }
-console.log(`Upserted ${upserted} items.`);
+for (const item of missing) {
+  await MediaFeed.updateOne({ key: item.key }, { $setOnInsert: { ...base, ...item } }, { upsert: true });
+}
+console.log(`Added ${missing.length} items.`);
 
 const { items: published, groups } = await publicFeed();
 console.log(`Published items: ${published.length}`);

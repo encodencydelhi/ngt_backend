@@ -42,7 +42,7 @@
         "slug": "health-holistic-wellness",
         "description": "Yoga, Ayurveda, awareness and responsible wellbeing education.",
         "ctaLabel": "Explore Articles",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798090000/namo-gange/blogs/health_and_holistic_wellness.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798278587/namo-gange/grand-master-of-yoga/cards/blog-wellness-pillar.webp",
         "imageAlt": "Health and holistic wellness"
       },
       {
@@ -58,7 +58,7 @@
         "slug": "kala-sanskriti",
         "description": "Traditional arts, heritage and cultural learning.",
         "ctaLabel": "Explore Articles",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798090027/namo-gange/blogs/kala_and_sanskriti.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798278597/namo-gange/bachchon-ki-rangshala/cards/blog-kala-pillar.webp",
         "imageAlt": "Kala and Sanskriti"
       },
       {
@@ -139,7 +139,7 @@
         "description": "Creative education inspired by folk and tribal arts.",
         "ctaLabel": "Explore Rangshala",
         "href": "/activities/missions/bachchon-ki-rangshala",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798089840/namo-gange/blogs/learning_through_culture.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798276449/namo-gange/bachchon-ki-rangshala/missions/bachchon-ki-rangshala/reference/learning-preview-cb2122b554d9.webp",
         "imageAlt": "Bachchon Ki Rangshala creative learning"
       }
     ]

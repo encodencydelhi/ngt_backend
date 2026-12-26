@@ -2,6 +2,8 @@ import "dotenv/config";
 import { createHash } from "node:crypto";
 import mongoose from "mongoose";
 import { parse } from "parse5";
+import { pathToFileURL } from "node:url";
+import { isSeededPhoto } from "./cmsImageMigration.js";
 import SitePage from "../src/models/site_pages/sitePageModel.js";
 import {
   SHRIMAD_BHAGWAT_KATHA_PAGE_DEFAULT,
@@ -9,8 +11,16 @@ import {
 } from "../src/models/site_pages/sitePageDefaultsShrimadBhagwatKatha.js";
 import imageDigests from "./katha-image-digests.json" with { type: "json" };
 
-const productionSite = "https://web.namogange.org";
-const productionCms = "https://api3.namogange.org/api/v1/site-pages/" + SHRIMAD_BHAGWAT_KATHA_PAGE_KEY;
+// --production checks the deployed site, whose addresses come from the server's .env:
+//   WEBSITE_URL     the public website, for example https://www.example.org
+//   PUBLIC_API_URL  the public API including its version, for example https://api.example.org/api/v1
+const httpsAddress = (name) => {
+  const value = process.env[name]?.trim().replace(/\/+$/, "") ?? "";
+  if (!/^https:\/\/[^\s/]+/.test(value)) throw new SeedError(`Configure ${name} as an https address to use --production.`);
+  return value;
+};
+const productionSite = () => httpsAddress("WEBSITE_URL");
+const productionCms = () => `${httpsAddress("PUBLIC_API_URL")}/site-pages/${SHRIMAD_BHAGWAT_KATHA_PAGE_KEY}`;
 
 const replacements = {
   hero: ["image", "imageAlt"],
@@ -37,9 +47,21 @@ const imagePaths = [
   ...defaults.glimpses.items.map((item) => item.image),
 ].sort();
 
-function imageChanges(sections) {
+const chosenByStaff = (photo, seedPhoto) => photo !== seedPhoto && !isSeededPhoto(photo);
+
+/**
+ * The fields to update, plus the seed photos that stay unused because staff uploaded their own photo
+ * for that place, or renamed or removed its gallery card, in the admin panel.
+ */
+export function imageChanges(sections) {
   const changes = {};
+  const unused = [];
   for (const [key, fields] of Object.entries(replacements)) {
+    const seedPhoto = defaults[key][fields[0]];
+    if (chosenByStaff(sections[key]?.[fields[0]], seedPhoto)) {
+      unused.push(seedPhoto);
+      continue;
+    }
     for (const field of fields) {
       const value = defaults[key][field];
       if (sections[key]?.[field] !== value) changes[`sections.${key}.${field}`] = value;
@@ -54,8 +76,12 @@ function imageChanges(sections) {
       .map((item, index) => ({ item, index }))
       .filter(({ item }) => item?.label === photo.label || item?.title === photo.title);
     const match = matches[0];
-    if (matches.length !== 1 || matched.has(match.index)) {
+    if (matches.length > 1 || (match && matched.has(match.index))) {
       throw new SeedError(`Could not uniquely match the gallery card "${photo.label}".`);
+    }
+    if (!match || chosenByStaff(match.item.image, photo.image)) {
+      unused.push(photo.image);
+      continue;
     }
     matched.add(match.index);
     for (const field of ["image", "imageAlt"]) {
@@ -64,7 +90,7 @@ function imageChanges(sections) {
       }
     }
   }
-  return changes;
+  return { changes, unused };
 }
 
 async function fetchLive(url) {
@@ -80,7 +106,7 @@ async function fetchLive(url) {
 }
 
 async function liveRecord(page) {
-  const { data } = await (await fetchLive(productionCms)).json();
+  const { data } = await (await fetchLive(productionCms())).json();
   if (data?._id !== String(page._id) || data?.path !== page.path) {
     throw new SeedError("The configured MongoDB record does not match the public production CMS.");
   }
@@ -97,7 +123,7 @@ async function verifyLiveAssets() {
   }
   for (let offset = 0; offset < imagePaths.length; offset += 4) {
     await Promise.all(imagePaths.slice(offset, offset + 4).map(async (path) => {
-      const response = await fetchLive(productionSite + path);
+      const response = await fetchLive(productionSite() + path);
       const bytes = Buffer.from(await response.arrayBuffer());
       if (!/^image\/webp(?:\s*;|$)/i.test(response.headers.get("content-type") ?? "") ||
           bytes.length > 100_000 ||
@@ -115,8 +141,8 @@ function renderedImagePaths(html) {
     const main = inMain || node.tagName === "main";
     const hero = inHero || (node.tagName === "section" && attributes.id === "hero");
     if (main && node.tagName === "img" && attributes.src) {
-      const src = new URL(attributes.src, productionSite);
-      if (src.origin === productionSite) images.push({ path: src.pathname, hero });
+      const src = new URL(attributes.src, productionSite());
+      if (src.origin === productionSite()) images.push({ path: src.pathname, hero });
     }
     for (const child of node.childNodes ?? []) visit(child, main, hero);
   }
@@ -126,14 +152,17 @@ function renderedImagePaths(html) {
 
 async function verifyLivePage(page) {
   const { sections } = await liveRecord(page);
-  if (Object.keys(imageChanges(sections ?? {})).length !== 0) {
-    throw new SeedError("The production CMS does not yet return all 18 updates.");
+  const { changes, unused } = imageChanges(sections ?? {});
+  if (Object.keys(changes).length !== 0) {
+    throw new SeedError("The production CMS does not yet return all updates.");
   }
-  const html = await (await fetchLive(productionSite + page.path)).text();
+  const expected = imagePaths.filter((path) => !unused.includes(path));
+  const heroPhoto = SHRIMAD_BHAGWAT_KATHA_PAGE_DEFAULT.sections.hero.image;
+  const html = await (await fetchLive(productionSite() + page.path)).text();
   const images = renderedImagePaths(html);
-  if (images.find((image) => image.hero)?.path !== SHRIMAD_BHAGWAT_KATHA_PAGE_DEFAULT.sections.hero.image ||
-      imagePaths.some((path) => !images.some((image) => image.path === path))) {
-    throw new SeedError("The production page does not yet render all 18 images with image 01 as the desktop banner.");
+  if ((expected.includes(heroPhoto) && images.find((image) => image.hero)?.path !== heroPhoto) ||
+      expected.some((path) => !images.some((image) => image.path === path))) {
+    throw new SeedError("The production page does not yet render every seeded image.");
   }
 }
 
@@ -161,15 +190,17 @@ async function main() {
     console.log("Production CMS target and all 18 deployed WebP files verified.");
   }
 
-  const changes = imageChanges(page.sections ?? {});
+  const { changes, unused } = imageChanges(page.sections ?? {});
   const fields = Object.keys(changes).length;
+  const placements = imagePaths.length - unused.length;
+  if (unused.length) console.log(`Left as they are: ${unused.length} photos or gallery cards changed in the admin panel.`);
   if (fields === 0) {
     if (production) await verifyLivePage(page);
-    console.log("All 18 Katha images and their descriptions are already current.");
+    console.log(`All ${placements} seeded Katha images and their descriptions are already current.`);
     return;
   }
   if (!apply) {
-    console.log(`Dry run: ${fields} fields would change for the 18 Katha image placements.`);
+    console.log(`Dry run: ${fields} fields would change across ${placements} Katha image placements.`);
     return;
   }
 
@@ -180,21 +211,23 @@ async function main() {
   if (result.matchedCount !== 1) throw new SeedError("The page changed during the seed. Review and retry.");
 
   const saved = await SitePage.findOne({ ...filter, _id: page._id }).select("sections").lean();
-  if (!saved || Object.keys(imageChanges(saved.sections ?? {})).length !== 0) {
+  if (!saved || Object.keys(imageChanges(saved.sections ?? {}).changes).length !== 0) {
     throw new SeedError("The saved page does not match the Katha image seed.");
   }
-  console.log(`Seeded all 18 Katha image placements and verified ${fields} updated fields.`);
+  console.log(`Seeded ${placements} Katha image placements and verified ${fields} updated fields.`);
   if (production) {
     await verifyLivePage(page);
-    console.log("The live page renders all 18 images with image 01 as the desktop banner.");
+    console.log("The live page renders every seeded image.");
   }
 }
 
-try {
-  await main();
-} catch (error) {
-  console.error(error instanceof SeedError ? error.message : `Katha image seed failed (${error.name}).`);
-  process.exitCode = 1;
-} finally {
-  await mongoose.disconnect();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    await main();
+  } catch (error) {
+    console.error(error instanceof SeedError ? error.message : `Katha image seed failed (${error.name}).`);
+    process.exitCode = 1;
+  } finally {
+    await mongoose.disconnect();
+  }
 }
