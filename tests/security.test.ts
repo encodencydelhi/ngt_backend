@@ -768,9 +768,13 @@ test("WhatsApp messages: plain text without emoji, fixed visitor text, team aler
   context.mock.method(log, "info", () => {});
   const sent: string[] = [];
   context.mock.method(globalThis, "fetch", async (url: URL) => { sent.push(url.searchParams.get("mobile") ?? ""); return Response.json({ status: "success" }); });
-  alertTeam({ ...config, OPUS_API_KEY: "test-fixture", ADMIN_WHATSAPP_NUMBERS: ["9876543210", "+919123456780"] }, alert, "test");
+  const team = { ...config, OPUS_API_KEY: "test-fixture", ADMIN_WHATSAPP_NUMBERS: ["9876543210", "+919123456780"] };
+  alertTeam(team, "CONTACT_TEAM_EMAIL", alert, "test");
   await new Promise(resolve => setTimeout(resolve, 20));
-  assert.deepEqual(sent.sort(), ["919123456780", "919876543210"]);
+  assert.deepEqual(sent.splice(0).sort(), ["919123456780", "919876543210"]);
+  alertTeam({ ...team, CONTACT_TEAM_WHATSAPP: "+919000000001", CSR_TEAM_WHATSAPP: "+919000000002" }, "CONTACT_TEAM_EMAIL", alert, "test");
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.deepEqual(sent, ["919000000001"], "a form's own number replaces the default numbers");
 });
 
 test("legacy accounts require an enrollment code and temporary passwords cannot produce a challenge", async () => {

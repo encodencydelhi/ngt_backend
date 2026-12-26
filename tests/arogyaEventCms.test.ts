@@ -224,7 +224,9 @@ test("seeds, lists and persists all festival CMS sections and exposes published 
 
   const seoPath = "/seo/page/" + encodeURIComponent(festivalPath);
   const { data: defaultSeo } = await (await fetch(api + seoPath)).json();
-  assert.equal(defaultSeo.open_graph, "/event/arogya-film-festival/hero.webp");
+  // The hero saved above is the default share image, not an OG image that somebody chose
+  assert.equal(defaultSeo.open_graph, "");
+  assert.equal(defaultSeo.page_image, image);
   const created = await admin("/seo/create", "POST", {
     page_name: festivalTopic, page_path: festivalPath, metaTitle: heading,
     metaDescription: defaultSeo.metaDescription, open_graph: defaultSeo.open_graph,

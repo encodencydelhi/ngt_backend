@@ -11,6 +11,7 @@ import { renderEventEmailHtml } from "./emailLayout.ts";
 import { media360Configured } from "./whatsapp.ts";
 import { sendPhweMedia360WhatsApp } from "./phweMetaTemplates.ts";
 import { siteSettings } from "./siteSettings.ts";
+import { teamNumbers } from "./teamInbox.ts";
 
 const channels = ["visitorEmail", "visitorWhatsApp", "staffEmail", "staffWhatsApp"] as const;
 type Channel = typeof channels[number];
@@ -24,11 +25,7 @@ type Row = {
 const intake = () => database().collection<Row>("ngt_public_intake");
 
 function staffEmail(config: Config) {
-  return config.PHWE_STAFF_EMAIL || config.IHEX_STAFF_EMAIL || config.BOE_STAFF_EMAIL || config.FORM_NOTIFY_EMAIL;
-}
-
-function staffWhatsApp(config: Config) {
-  return config.PHWE_STAFF_WHATSAPP || config.IHEX_STAFF_WHATSAPP || config.BOE_STAFF_WHATSAPP;
+  return config.PHWE_STAFF_EMAIL || config.FORM_NOTIFY_EMAIL;
 }
 
 function enabled(config: Config, settings: Settings) {
@@ -37,7 +34,7 @@ function enabled(config: Config, settings: Settings) {
     visitorEmail: settings.visitorEmail && Boolean(config.SMTP_HOST && config.SMTP_FROM),
     visitorWhatsApp: settings.visitorWhatsApp && waReady,
     staffEmail: settings.teamEmail && Boolean(config.SMTP_HOST && config.SMTP_FROM && staffEmail(config)),
-    staffWhatsApp: settings.teamWhatsApp && waReady && Boolean(staffWhatsApp(config)),
+    staffWhatsApp: settings.teamWhatsApp && waReady && teamNumbers(config, "PHWE_STAFF_EMAIL").length > 0,
   };
 }
 
@@ -135,25 +132,17 @@ async function work(config: Config) {
           });
           state = "sent";
         } else {
-          const recipient = channel === "visitorWhatsApp" ? row.mobile : staffWhatsApp(config);
-          if (recipient) {
-            if (media360Configured(config) && delivery.override?.campaignName===undefined) {
-              const recordUrl = channel === "staffWhatsApp" ? staffRecordUrl(config, row._id) : "";
-              const res = await sendPhweMedia360WhatsApp(config, {
-                formId: String(row.data.messageId),
-                channel,
-                recipientPhone: recipient,
+          const recipients = channel === "staffWhatsApp" ? teamNumbers(config, "PHWE_STAFF_EMAIL") : row.mobile ? [row.mobile] : [];
+          const results = await Promise.all(recipients.map(async (recipient, index) => media360Configured(config) && delivery.override?.campaignName===undefined
+            ? await sendPhweMedia360WhatsApp(config, {
+                formId: String(row.data.messageId), channel, recipientPhone: recipient, reference: row.reference,
                 recipientName: channel === "staffWhatsApp" ? "Punjab Expo Archive Team" : row.name,
-                reference: row.reference,
                 submittedAtIst: formatIst(row.createdAt ?? new Date()),
-                recordUrl,
-              });
-              if (res.sent) state = "sent";
-              else if (res.retryable && row.phweDelivery[channel]!.attempts < 3) state = "pending";
-            } else if (await sendConfigured(config, recipient, message.text, delivery, "phwe:" + channel, delivery.key+":"+row._id.toHexString())) {
-              state = "sent";
-            }
-          }
+                recordUrl: channel === "staffWhatsApp" ? staffRecordUrl(config, row._id) : "",
+              })
+            : { sent: await sendConfigured(config, recipient, message.text, delivery, "phwe:" + channel, delivery.key+":"+row._id.toHexString()+(index ? ":"+index : "")), retryable: false }));
+          if (results.some(result => result.sent)) state = "sent";
+          else if (results.some(result => result.retryable) && row.phweDelivery[channel]!.attempts < 3) state = "pending";
         }
       }
     } catch (error) {
@@ -171,13 +160,6 @@ async function work(config: Config) {
         },
       },
     );
-  }));
-}
-
-export async function phweDeliveryIndexes() {
-  await Promise.all(channels.map(channel => {
-    const path = "phweDelivery." + channel;
-    return intake().createIndex({ [path + ".state"]: 1, [path + ".nextAt"]: 1 }, { sparse: true });
   }));
 }
 

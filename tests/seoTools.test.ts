@@ -433,8 +433,50 @@ test("a mission can reuse and clear its own default social image", async () => {
   assert.equal((await update("")).status, 200);
   const read = () => call("/seo/page/" + encodeURIComponent(path), null);
   assert.equal((await (await read()).json()).data.open_graph, "");
+  // The page's built-in image is not a choice: the page is shared with the hero it has now
   assert.equal((await update(open_graph)).status, 200);
-  assert.equal((await (await read()).json()).data.open_graph, open_graph);
+  const builtIn = (await (await read()).json()).data;
+  assert.equal(builtIn.open_graph, "");
+  assert.equal(builtIn.page_image, open_graph);
+  // The site icon is one, on any page
+  assert.equal((await update("/logo.png")).status, 200);
+  assert.equal((await (await read()).json()).data.open_graph, "/logo.png");
+  assert.equal((await update("")).status, 200);
+});
+
+test("an old built-in share image never hides the page's hero, and an uploaded one stays", async () => {
+  const path = "/career", old = "https://res.cloudinary.com/x/image/upload/v1/site_pages/defaults/career_gallery-a1.jpg";
+  const hero = "https://res.cloudinary.com/x/image/upload/v2/namo-gange/content/hero.webp";
+  const upload = "https://res.cloudinary.com/x/image/upload/v2/namo-gange/seo/share.webp";
+  const pages = database().collection("ngt_site_pages"), records = database().collection("seos");
+  const title = '<meta property="og:title" content="Career">', marker = '<!--ngt-editor:{"breadcrumbName":"Career"}-->';
+  const read = async (token: string | null = null) => (await (await call("/seo/page/" + encodeURIComponent(path), token)).json()).data;
+  await pages.insertOne({ key: "career", path, title: "Career", seo: { metaTitle: "Career", ogImage: old }, sections: { hero: { isActive: true, image: hero, backgroundImage: hero, heroImage: hero, bannerImage: hero } } });
+  try {
+    // Without an SEO record, then with one that holds the old image in both places
+    assert.equal((await read()).open_graph, "");
+    assert.equal((await read()).page_image, hero);
+    await records.insertOne({ page_path: path, page_name: "Career", metaTitle: "Career", metaDescription: "Work with us", status: "Active", deletedAt: null,
+      open_graph: old, openGraphTags: title + `<meta property="og:image" content="${old}"><meta property="og:image:width" content="800">` + marker });
+    for (const token of [null, editorToken]) {
+      const saved = await read(token);
+      assert.equal(saved.open_graph, "");
+      assert.equal(saved.openGraphTags, title + marker);
+      assert.equal(saved.page_image, hero);
+    }
+    const tags = title + `<meta property="og:image" content="${upload}">`;
+    await records.updateOne({ page_path: path }, { $set: { open_graph: upload, openGraphTags: tags } });
+    assert.equal((await read()).open_graph, upload);
+    assert.equal((await read()).openGraphTags, tags);
+
+    // Auto Generate names no image, so it cannot fix the page to the hero of that day
+    const generated = (await (await call("/seo/generate", editorToken, "POST", { page: "career" })).json()).data;
+    assert.doesNotMatch(generated.openGraphTags, /og:image/);
+    assert.equal(JSON.parse(generated.schemaMarkup).primaryImageOfPage, hero);
+  } finally {
+    await pages.deleteMany({ key: "career" });
+    await records.deleteMany({ page_path: path });
+  }
 });
 
 test("a page's share images are the saved Featured Image and its own picture, without reviving a cleared OG image", async () => {

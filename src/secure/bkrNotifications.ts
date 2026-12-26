@@ -1,231 +1,71 @@
 import type { ObjectId } from "mongodb";
-import { log } from "./log.ts";
-import type { Config } from "./env.ts";
 import copy from "./bkrMessageCopy.json" with { type: "json" };
-import { database } from "./store.ts";
-import { mail } from "./mail.ts";
-import { renderEventEmailHtml } from "./emailLayout.ts";
-import { sendWhatsApp } from "./whatsapp.ts";
+import type { Letter } from "./emailTemplates.ts";
+import type { Config } from "./env.ts";
+import { log } from "./log.ts";
+import { sendLetter } from "./mail.ts";
+import { sendManaged } from "./messageTemplates/delivery.ts";
+import { fill } from "./messageTemplates/render.ts";
 import { siteSettings } from "./siteSettings.ts";
+import { teamInbox, teamNumbers } from "./teamInbox.ts";
 
-/**
- * Bachchon Ki Rangshala acknowledgements and team alerts (5 forms × 4 channels = 20 English templates,
- * BKR-HST/PAR/VOL/CSR/DON-VW/VE/SW/SE).
- * Dispatch rules:
- * - Send only after the production server has accepted and saved a valid enquiry.
- * - Visitor email uses the supplied adult contact email; visitor WhatsApp requires separate opt-in.
- * - Staff alerts route to approved internal recipients and omit minors' personal information.
- * - Atomic claim prevents duplicate dispatches per enquiry reference + channel + template ID.
+/*
+ * Bachchon Ki Rangshala enquiries: acknowledgement to the adult contact and an alert to the team (bkrMessageCopy.json,
+ * editable in Admin → Message Templates). The forms arrive through the contact intake with one of the topics below.
  */
-export const bkrForms = ["host", "participation", "volunteer", "csr", "support"] as const;
-export type BkrForm = (typeof bkrForms)[number];
-export const bkrInbox = "/bachchon-ki-rangshala-submissions";
-
-const channels = ["visitorEmail", "visitorWhatsApp", "staffEmail", "staffWhatsApp"] as const;
-type Channel = (typeof channels)[number];
-type Job = { state: "pending" | "sending" | "sent" | "review"; attempts: number; nextAt: Date; sentAt?: Date };
-export type BkrDelivery = Partial<Record<Channel, Job>>;
-type Settings = { visitorEmail: boolean; visitorWhatsApp: boolean; teamEmail: boolean; teamWhatsApp: boolean };
-type Row = {
-  _id: ObjectId;
-  reference: string;
-  name: string;
-  email: string;
-  mobile?: string;
-  createdAt: Date;
-  data: Record<string, unknown>;
-  bkrDelivery: BkrDelivery;
-  deletedAt: Date | null;
+type Code = keyof typeof copy;
+const topics: Record<string, Code> = {
+  "Bachchon Ki Rangshala — Host a Competition": "host",
+  "Bachchon Ki Rangshala — Student Participation": "participation",
+  "Bachchon Ki Rangshala — Volunteer": "volunteer",
+  "Bachchon Ki Rangshala — CSR Partnership": "csr",
+  "Bachchon Ki Rangshala — Support Initiative": "support",
 };
+type Row = { _id: ObjectId; name: string; email: string; mobile?: string; reference: string; data: Record<string, unknown> };
+const department = "Bachchon Ki Rangshala";
 
-const intake = () => database().collection<Row>("ngt_public_intake");
+export const rangshalaCode = (topic: unknown): Code | undefined => typeof topic === "string" ? topics[topic] : undefined;
 
-const staffEmail = (config: Config) => config.BKR_STAFF_EMAIL || config.FORM_NOTIFY_EMAIL;
-const staffWhatsApp = (config: Config) => config.BKR_STAFF_WHATSAPP;
-
-function enabled(config: Config, settings: Settings) {
-  const mailReady = Boolean(config.SMTP_HOST && config.SMTP_FROM);
+export function rangshalaLetter(config: Config, row: Row, code: Code, team: boolean): Letter {
+  const vars = variables(config, row, team);
+  const subject = fill(team ? copy[code].staffEmailSubject : copy[code].visitorEmailSubject, vars);
+  // The greeting and the sign-off come from the shared layout
+  const [, ...blocks] = fill(team ? copy[code].staffEmail : copy[code].visitorEmail, vars).split(/\n{2,}/);
   return {
-    visitorEmail: settings.visitorEmail && mailReady,
-    visitorWhatsApp: settings.visitorWhatsApp && Boolean(config.OPUS_API_KEY),
-    staffEmail: settings.teamEmail && mailReady && Boolean(staffEmail(config)),
-    staffWhatsApp: settings.teamWhatsApp && Boolean(config.OPUS_API_KEY) && Boolean(staffWhatsApp(config)),
+    templateKey: `copy.bkr.${code}.${team ? "staff" : "visitor"}.email`, templateVars: vars, subject,
+    spec: {
+      title: subject, preheader: blocks[0], department, eyebrow: team ? "Internal · NGT Programme Desk" : department,
+      headline: subject.split(" | ")[1].split(" — ")[0], headlineAccent: "", greeting: team ? "Programme team," : "Dear " + row.name + ",",
+      intro: blocks.slice(0, -1), reference: { label: "Reference", value: row.reference },
+      ...(team && { buttons: [{ label: "Open the enquiry", href: vars.secure_record_url }] }),
+      signoff: "Namo Gange Trust · Bachchon Ki Rangshala",
+    },
   };
 }
 
-function recordUrl(config: Config, id: ObjectId) {
-  const originOk = config.NODE_ENV !== "production" || config.ADMIN_ORIGIN.startsWith("https://");
-  return originOk && config.ADMIN_ORIGIN
-    ? config.ADMIN_ORIGIN.replace(/\/$/, "") + bkrInbox + "?open=" + id.toHexString()
-    : "";
+/** Team copy carries no personal details: the reference and the admin link only */
+function variables(config: Config, row: Row, team: boolean): Record<string, string> {
+  return team
+    ? { name: "Team", reference: row.reference, secure_record_url: config.ADMIN_ORIGIN.replace(/\/$/, "") + "/forms/contact?open=" + row._id.toHexString() }
+    : { name: row.name, adult_contact_name: row.name, reference: row.reference };
 }
 
-export function initialBkrDelivery(
-  config: Config,
-  settings: Settings,
-  submission: { email: string; data: Record<string, unknown> },
-  now: Date
-): BkrDelivery {
-  if (!config.BKR_NOTIFICATIONS_ENABLED || config.NODE_ENV === "test") return {};
-  const available = enabled(config, settings);
-  return Object.fromEntries(
-    channels
-      .filter(
-        (channel) =>
-          available[channel] &&
-          (channel !== "visitorEmail" || (Boolean(submission.email) && submission.data.consent === true)) &&
-          (channel !== "visitorWhatsApp" || submission.data.whatsappOptIn === true)
-      )
-      .map((channel) => [channel, { state: "pending", attempts: 0, nextAt: now }])
-  );
-}
-
-/**
- * Renders one Bachchon Ki Rangshala template. Returns null when any required placeholder is missing
- * so an incomplete message is never sent.
- */
-export function buildBkrMessage(
-  row: Pick<Row, "_id" | "name" | "reference" | "data">,
-  channel: Channel,
-  config: Config
-) {
-  const form = String(row.data.form) as BkrForm;
-  if (!bkrForms.includes(form)) return null;
-  const template = copy[form];
-  const isStaff = channel.startsWith("staff");
-
-  const values: Record<string, string> = {
-    // Visitor copy only: staff alerts omit personal names and use an authenticated record link
-    adult_contact_name: isStaff ? "" : row.name,
-    reference: row.reference,
-    secure_record_url: isStaff ? recordUrl(config, row._id) : "",
+/** Called once per saved enquiry. A failed message is logged and never fails the form. */
+export async function notifyRangshala(config: Config, row: Row, code: Code) {
+  const { notifications } = await siteSettings(config);
+  const inbox = teamInbox(config, "BKR_STAFF_EMAIL");
+  const whatsapp = (to: string, team: boolean) => {
+    const vars = variables(config, row, team);
+    return sendManaged(config, to, fill(team ? copy[code].staffWhatsApp : copy[code].visitorWhatsApp, vars), "bkr", `wa.bkr.${code}.${team ? "staff" : "visitor"}`, vars, undefined, { optedIn: true });
   };
-
-  const body = template[channel];
-  const subject =
-    channel === "visitorEmail"
-      ? template.visitorEmailSubject
-      : channel === "staffEmail"
-        ? template.staffEmailSubject
-        : "";
-
-  const tokens = [...(subject + "\n" + body).matchAll(/\{\{([a-z_]+)\}\}/g)];
-  if (tokens.some(([, key]) => !values[key]?.trim() || /\{\{|\}\}/.test(values[key]))) return null;
-
-  const fill = (value: string) => value.replace(/\{\{([a-z_]+)\}\}/g, (_, key: string) => values[key]);
-  const filledSubject = fill(subject).replace(/[\r\n]/g, " ");
-  const text = fill(body);
-  const isEmail = channel === "visitorEmail" || channel === "staffEmail";
-  const headline =
-    filledSubject.split(" | ")[1]?.split(" — ")[0]?.trim() || "Bachchon Ki Rangshala";
-
-  const html = isEmail
-    ? renderEventEmailHtml({
-        subject: filledSubject,
-        department: "Bachchon Ki Rangshala",
-        eyebrow: isStaff ? "Internal · NGT Programme Desk" : "Bachchon Ki Rangshala",
-        headline,
-        headlineAccent: isStaff ? row.reference : "Bachchon Ki Rangshala",
-        reference: row.reference,
-        bodyText: text,
-        actionUrl: isStaff ? values.secure_record_url || undefined : undefined,
-      })
-    : undefined;
-
-  return { id: template[(channel + "Id") as `${Channel}Id`], subject: filledSubject, text, html };
-}
-
-const lease = 5 * 60_000;
-
-async function work(config: Config) {
-  const available = enabled(config, (await siteSettings(config)).notifications);
-  await Promise.all(
-    channels.map(async (channel) => {
-      const path = "bkrDelivery." + channel;
-      const now = new Date();
-      await intake().updateMany(
-        { [path + ".state"]: "sending", [path + ".nextAt"]: { $lte: now } },
-        { $set: { [path + ".state"]: "review" } }
-      );
-      if (!available[channel]) return;
-      const row = await intake().findOneAndUpdate(
-        { deletedAt: null, [path + ".state"]: "pending", [path + ".nextAt"]: { $lte: now } },
-        {
-          $set: { [path + ".state"]: "sending", [path + ".nextAt"]: new Date(now.getTime() + lease) },
-          $inc: { [path + ".attempts"]: 1 },
-        },
-        { sort: { createdAt: 1 }, returnDocument: "after" }
-      );
-      if (!row) return;
-
-      const message = buildBkrMessage(row, channel, config);
-      let state: Job["state"] = "review";
-      try {
-        if (message) {
-          if (channel === "visitorEmail" || channel === "staffEmail") {
-            await mail(
-              config,
-              channel === "visitorEmail" ? row.email : staffEmail(config)!,
-              message.subject,
-              message.text,
-              { html: message.html, replyTo: "info@namogange.org" }
-            );
-            state = "sent";
-          } else {
-            const recipient = channel === "visitorWhatsApp" ? row.mobile : staffWhatsApp(config);
-            if (recipient && (await sendWhatsApp(config, recipient, message.text, "bkr:" + message.id))) {
-              state = "sent";
-            } else if (row.bkrDelivery[channel]!.attempts < 3) {
-              state = "pending";
-            }
-          }
-        }
-      } catch (error) {
-        const code =
-          error && typeof error === "object" && "responseCode" in error ? Number(error.responseCode) : 0;
-        if ((code === 0 || (code >= 400 && code < 500)) && row.bkrDelivery[channel]!.attempts < 3) {
-          state = "pending";
-        }
-      }
-      if (state === "review") log.warn({ event: "bkr_delivery_review", channel, formId: row._id });
-
-      await intake().updateOne(
-        { _id: row._id, [path + ".state"]: "sending" },
-        {
-          $set: {
-            [path + ".state"]: state,
-            ...(state === "sent" && { [path + ".sentAt"]: new Date() }),
-            ...(state === "pending" && { [path + ".nextAt"]: new Date(Date.now() + lease) }),
-          },
-        }
-      );
-    })
-  );
-}
-
-export async function bkrDeliveryIndexes() {
-  await Promise.all(
-    channels.map((channel) => {
-      const path = "bkrDelivery." + channel;
-      return intake().createIndex({ [path + ".state"]: 1, [path + ".nextAt"]: 1 }, { sparse: true });
-    })
-  );
-}
-
-export function startBkrNotifications(config: Config) {
-  if (!config.BKR_NOTIFICATIONS_ENABLED || config.NODE_ENV === "test") return () => {};
-  let running = false;
-  const timer = setInterval(async () => {
-    if (running) return;
-    running = true;
-    try {
-      await work(config);
-    } catch {
-      log.warn({ event: "bkr_delivery_worker_unavailable" });
-    } finally {
-      running = false;
-    }
-  }, 3000);
-  timer.unref();
-  return () => clearInterval(timer);
+  const jobs: Promise<unknown>[] = [];
+  if (notifications.visitorEmail && row.email) jobs.push(sendLetter(config, row.email, rangshalaLetter(config, row, code, false)));
+  if (notifications.teamEmail && inbox) jobs.push(sendLetter(config, inbox, rangshalaLetter(config, row, code, true)));
+  // The form writes the visitor's WhatsApp choice into the message, before their own words; saving joins its lines
+  if (notifications.visitorWhatsApp && row.mobile && /WhatsApp updates: (Yes|No)\b/.exec(String(row.data.message))?.[1] === "Yes") jobs.push(whatsapp(row.mobile, false));
+  if (notifications.teamWhatsApp) {
+    for (const number of teamNumbers(config, "BKR_STAFF_EMAIL")) jobs.push(whatsapp(number, true));
+  }
+  const results = await Promise.allSettled(jobs);
+  if (results.some(result => result.status === "rejected" || result.value === false)) log.warn({ event: "bkr_delivery_incomplete", formId: row._id });
 }

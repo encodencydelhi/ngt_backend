@@ -1,4 +1,4 @@
-import { bindVariables, copyDelivery, type Delivery } from "./messageTemplates/delivery.ts";
+import { bindVariables, copyDelivery, type Delivery, sendConfigured } from "./messageTemplates/delivery.ts";
 import { teamAddress } from "./messageTemplates/store.ts";
 import type { ObjectId } from "mongodb";
 import type { Config } from "./env.ts";
@@ -9,6 +9,8 @@ import { log } from "./log.ts";
 import { mail } from "./mail.ts";
 import { siteSettings } from "./siteSettings.ts";
 import { database } from "./store.ts";
+import { teamNumbers, toTeamNumbers } from "./teamInbox.ts";
+import { whatsappConfigured } from "./whatsapp.ts";
 
 /**
  * Indian Folk & Tribal Art (ICA) acknowledgements and team alerts: 6 forms × 2 emails = 12 (ICA-01 to ICA-12), in the same
@@ -16,16 +18,17 @@ import { database } from "./store.ts";
  * mail server never delays or fails the submission. Each channel keeps its own state on the record: pending → sending →
  * sent, or review after a failure. A job is claimed atomically, so one request sends at most one email per recipient.
  */
-const channels = ["visitorEmail", "staffEmail"] as const;
+const channels = ["visitorEmail", "visitorWhatsApp", "staffEmail", "staffWhatsApp"] as const;
 type Channel = (typeof channels)[number];
 type Job = { state: "pending" | "sending" | "sent" | "review" | "skipped"; attempts: number; nextAt: Date; sentAt?: Date };
 export type IcaDelivery = Partial<Record<Channel, Job>>;
-type Settings = { visitorEmail: boolean; teamEmail: boolean };
+type Settings = { visitorEmail: boolean; visitorWhatsApp: boolean; teamEmail: boolean; teamWhatsApp: boolean };
 type Row = {
   _id: ObjectId;
   reference: string;
   name: string;
   email: string;
+  mobile?: string;
   createdAt: Date;
   data: Record<string, unknown>;
   icaDelivery: IcaDelivery;
@@ -43,7 +46,9 @@ function enabled(config: Config, settings: Settings) {
   const mailReady = Boolean(config.SMTP_HOST && config.SMTP_FROM);
   return {
     visitorEmail: settings.visitorEmail && mailReady,
+    visitorWhatsApp: settings.visitorWhatsApp && whatsappConfigured(config),
     staffEmail: settings.teamEmail && mailReady && Boolean(staffEmail(config)),
+    staffWhatsApp: settings.teamWhatsApp && whatsappConfigured(config) && teamNumbers(config, "ICA_STAFF_EMAIL").length > 0,
   };
 }
 
@@ -54,15 +59,15 @@ function recordUrl(config: Config, id: ObjectId) {
 }
 
 /**
- * Which emails this request is queued for. The visitor email needs a submitted address (optional on every ICA form) and
+ * Which messages this request is queued for. WhatsApp to the visitor uses the mobile number of the form. The visitor email needs a submitted address (optional on every ICA form) and
  * contact consent (always present: every form requires it); the team alert needs a configured staff recipient.
  */
-export function initialIcaDelivery(config: Config, settings: Settings, submission: { email: string; data: Record<string, unknown> }, now: Date): IcaDelivery {
+export function initialIcaDelivery(config: Config, settings: Settings, submission: { email: string; mobile: string; data: Record<string, unknown> }, now: Date): IcaDelivery {
   if (!config.ICA_NOTIFICATIONS_ENABLED || config.NODE_ENV === "test") return {};
   const available = enabled(config, settings);
   return Object.fromEntries(
     channels
-      .filter(channel => available[channel] && (channel !== "visitorEmail" || (Boolean(submission.email) && submission.data.consent === true)))
+      .filter(channel => available[channel] && (!channel.startsWith("visitor") || (Boolean(channel === "visitorEmail" ? submission.email : submission.mobile) && submission.data.consent === true)))
       .map(channel => [channel, { state: "pending", attempts: 0, nextAt: now }]),
   );
 }
@@ -86,7 +91,7 @@ export function buildIcaMessage(row: Pick<Row, "_id" | "name" | "reference" | "d
   const form = String(row.data.form) as keyof typeof copy;
   if (!forms.includes(form)) return null;
   const template = copy[form];
-  const staff = channel === "staffEmail";
+  const staff = channel.startsWith("staff"), whatsapp = channel.endsWith("WhatsApp");
   const field = (value: unknown) => (typeof value === "string" || typeof value === "number" ? String(value).replace(/\s+/g, " ").trim() : "");
   const values: Record<string, string> = {
     // Visitor copy only: staff alerts address the team and never name the applicant
@@ -95,14 +100,15 @@ export function buildIcaMessage(row: Pick<Row, "_id" | "name" | "reference" | "d
     record_url: staff ? recordUrl(config, row._id) : "",
     ...Object.fromEntries(requestFields.map(key => [key, field(row.data[key])])),
   };
-  bindVariables(delivery,values,staff ? template.staffEmail : template.visitorEmail,staff ? template.staffEmailSubject : template.visitorEmailSubject);
-  const body = staff ? template.staffEmail : template.visitorEmail;
-  const subject = staff ? template.staffEmailSubject : template.visitorEmailSubject;
+  const body = template[channel];
+  const subject = whatsapp ? "" : staff ? template.staffEmailSubject : template.visitorEmailSubject;
+  bindVariables(delivery, values, body, subject);
   const tokens = [...(subject + "\n" + body).matchAll(/\{\{([a-z_]+)\}\}/g)];
   if (tokens.some(([, key]) => !values[key]?.trim() || /\{\{|\}\}/.test(values[key]))) return null;
   const fill = (value: string) => value.replace(/\{\{([a-z_]+)\}\}/g, (_, key: string) => values[key]);
   const filledSubject = fill(subject).replace(/[\r\n]/g, " ");
   const text = fill(body);
+  if (whatsapp) return { id: "ica:" + form, subject: "", text, html: undefined };
   const html = renderEventEmailHtml({
     subject: filledSubject,
     department: "Indian Folk & Tribal Art",
@@ -135,7 +141,7 @@ async function work(config: Config) {
       );
       if (!row) return;
 
-      const delivery = await copyDelivery("ica", row.data.form, channel, row.name, row.reference);
+      const delivery = await copyDelivery("ica", row.data.form, channel, row.name, row.reference, channel === "staffWhatsApp");
       if (delivery.override?.enabled === false) {
         await intake().updateOne({ _id:row._id, [path+".state"]:"sending" }, { $set:{[path+".state"]:"skipped"} });
         return;
@@ -144,9 +150,13 @@ async function work(config: Config) {
       const message = original && delivery.email && delivery.override?.values ? { ...original,...delivery.email } : original;
       let state: Job["state"] = "review";
       try {
-        if (message) {
+        if (message && (channel === "visitorEmail" || channel === "staffEmail")) {
           await mail(config, channel === "visitorEmail" ? row.email : teamAddress(delivery.override,staffEmail(config)!), message.subject, message.text, { html: message.html, replyTo: "info@namogange.org" });
           state = "sent";
+        } else if (message) {
+          const send = (to: string, index = 0) => sendConfigured(config, to, message.text, delivery, message.id, delivery.key + ":" + row._id.toHexString() + (index ? ":" + index : ""));
+          if (channel === "staffWhatsApp" ? await toTeamNumbers(config, "ICA_STAFF_EMAIL", send) : row.mobile && await send(row.mobile)) state = "sent";
+          else if (row.icaDelivery[channel]!.attempts < 3) state = "pending";
         }
       } catch (error) {
         // Temporary mail rejections are retried (at most three attempts); anything else waits for staff review
@@ -165,15 +175,6 @@ async function work(config: Config) {
           },
         },
       );
-    }),
-  );
-}
-
-export async function icaDeliveryIndexes() {
-  await Promise.all(
-    channels.map(channel => {
-      const path = "icaDelivery." + channel;
-      return intake().createIndex({ [path + ".state"]: 1, [path + ".nextAt"]: 1 }, { sparse: true });
     }),
   );
 }

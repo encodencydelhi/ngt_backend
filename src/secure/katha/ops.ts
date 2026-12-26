@@ -19,6 +19,7 @@ import { audit, database, type Staff } from "../store.ts";
 import { sendLetter } from "../mail.ts";
 import { alertTeam } from "../whatsapp.ts";
 import { siteSettings } from "../siteSettings.ts";
+import { teamInbox } from "../teamInbox.ts";
 import { objectId, text } from "../validation.ts";
 import * as m from "./messages.ts";
 
@@ -91,9 +92,10 @@ export async function kathaAfterSubmit(config: Config, row: Row) {
   }
   const sent = await toVisitor(config, row, message, "katha:" + row.kind);
   const { notifications } = await siteSettings(config);
-  if (notifications.teamWhatsApp) alertTeam(config, alert.whatsapp, "katha:" + row.kind + ":team");
-  if (notifications.teamEmail && config.FORM_NOTIFY_EMAIL) {
-    sent.push(...await deliver([["Alert to the team", () => sendLetter(config, config.FORM_NOTIFY_EMAIL!, alert.email)]]));
+  if (notifications.teamWhatsApp) alertTeam(config, "KATHA_TEAM_EMAIL", alert.whatsapp, "katha:" + row.kind + ":team");
+  const inbox = teamInbox(config, "KATHA_TEAM_EMAIL");
+  if (notifications.teamEmail && inbox) {
+    sent.push(...await deliver([["Alert to the team", () => sendLetter(config, inbox, alert.email)]]));
   }
   await intake().updateOne({ _id: row._id }, { $push: { "katha.history": { at: new Date(), byName: "Website", action: "ACKNOWLEDGED", sent } } });
 }

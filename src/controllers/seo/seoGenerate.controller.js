@@ -1,6 +1,6 @@
 import { log } from "../../secure/log.ts";
 import { loadConfig, websiteOrigin } from "../../secure/env.ts";
-import { mainPage } from "../../secure/sharedPages.ts";
+import { mainPage, pageShareImages } from "../../secure/sharedPages.ts";
 import SitePage from "../../models/site_pages/sitePageModel.js";
 import AboutPage from "../../models/about_us/aboutPageModel.js";
 import { SITE_PAGE_DEFAULTS } from "../../models/site_pages/sitePageDefaults.js";
@@ -70,7 +70,7 @@ async function loadPage(rawPage) {
 
   if (page === "aboutUs" || page === "/about" || page === "about") {
     const doc = await AboutPage.findOne().lean();
-    return { title: "About Us", path: "/about", sections: doc || {}, seo: {} };
+    return { title: "About Us", path: "/about", sections: doc || {}, seo: {}, picture: doc?.hero?.backgroundImage || firstImage(doc) };
   }
 
   // A page key ("contactUs"), an alias ("home2") or a path with or without its slash ("/contact", "contact")
@@ -85,6 +85,7 @@ async function loadPage(rawPage) {
     path: defaults.path === "/#" ? "/" : defaults.path,
     sections: doc?.sections || defaults.sections || {},
     seo: { ...(defaults.seo || {}), ...Object.fromEntries(Object.entries(doc?.seo || {}).filter(([, v]) => v != null && v !== "")) },
+    picture: pageShareImages(doc ?? undefined, defaults).page_image,
   };
 }
 
@@ -167,14 +168,13 @@ export const generateSeo = async (req, res, next, config = loadConfig()) => {
     const liveOrigin = websiteOrigin(config);
     const origin = envType === "local" && config.NODE_ENV !== "production" ? config.WEBSITE_URL_LOCAL ?? liveOrigin : liveOrigin;
     const canonicalUrl = `${origin}${page.path === "/" ? "" : page.path}` || origin;
-    const ogImage = page.seo.ogImage || firstImage(page.sections) || "";
+    // No og:image tag: the website shares the hero the page has at that time, or the image the staff choose
     const openGraphTags = [
       ["og:title", written.metaTitle],
       ["og:description", written.metaDescription],
       ["og:type", "website"],
       ["og:url", canonicalUrl],
       ["og:site_name", ORG_NAME],
-      ...(ogImage ? [["og:image", ogImage]] : []),
     ].map(([property, content]) => `<meta property="${property}" content="${escapeAttr(content)}" />`).join("");
     const schemaMarkup = JSON.stringify({
       "@context": "https://schema.org",
@@ -182,7 +182,7 @@ export const generateSeo = async (req, res, next, config = loadConfig()) => {
       name: written.metaTitle,
       description: written.metaDescription,
       url: canonicalUrl,
-      ...(ogImage ? { primaryImageOfPage: ogImage } : {}),
+      ...(page.picture ? { primaryImageOfPage: page.picture } : {}),
       isPartOf: { "@type": "WebSite", name: ORG_NAME, url: origin },
       publisher: { "@type": "NGO", name: ORG_NAME, url: liveOrigin, foundingDate: "2015" },
       breadcrumb: {
@@ -203,7 +203,6 @@ export const generateSeo = async (req, res, next, config = loadConfig()) => {
         openGraphTags,
         ogTitle: written.metaTitle,
         ogDescription: written.metaDescription,
-        ogImage,
         schemaMarkup,
         source,
       },

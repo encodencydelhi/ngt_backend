@@ -4,7 +4,7 @@ import { log } from "./log.ts";
 import { sendLetter } from "./mail.ts";
 import { sendManaged } from "./messageTemplates/delivery.ts";
 import { fill } from "./messageTemplates/render.ts";
-import { deliveryOverride, teamAddress } from "./messageTemplates/store.ts";
+import { teamInbox, teamNumbers } from "./teamInbox.ts";
 import { pushNotification } from "./notifications.ts";
 import { siteSettings } from "./siteSettings.ts";
 import copy from "./yogshalaClinicMessageCopy.json" with { type: "json" };
@@ -113,13 +113,12 @@ export function notifyYogshalaClinic(config: Config, row: Recipient, message: Me
       }),
     );
 
-    if (notifications.teamEmail && config.FORM_NOTIFY_EMAIL && config.SMTP_HOST && config.SMTP_FROM) {
-      const staffOverride = await deliveryOverride(staffEmailKey);
-      const recipients = teamAddress(staffOverride, config.FORM_NOTIFY_EMAIL);
+    const inbox = teamInbox(config, "YSC_TEAM_EMAIL");
+    if (notifications.teamEmail && inbox && config.SMTP_HOST && config.SMTP_FROM) {
       const staffSubject = fill(tpl.staffEmailSubject, templateVars);
       const staffBody = fill(tpl.staffEmail, templateVars);
       pending.push(
-        sendLetter(config, recipients, {
+        sendLetter(config, inbox, {
           templateKey: staffEmailKey,
           templateVars,
           subject: staffSubject || message.teamTitle + " | " + reference,
@@ -139,9 +138,9 @@ export function notifyYogshalaClinic(config: Config, row: Recipient, message: Me
       );
     }
 
-    if (notifications.teamWhatsApp && config.ADMIN_WHATSAPP_NUMBERS.length > 0) {
+    if (notifications.teamWhatsApp) {
       const staffWaBody = fill(tpl.staffWhatsApp, templateVars);
-      for (const number of config.ADMIN_WHATSAPP_NUMBERS) {
+      for (const number of teamNumbers(config, "YSC_TEAM_EMAIL")) {
         pending.push(
           sendManaged(config, number, staffWaBody, "ysc:team", staffWaKey, templateVars, undefined, { optedIn: true }),
         );

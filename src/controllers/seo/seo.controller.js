@@ -179,10 +179,12 @@ import { publishedLocationExists } from "../../secure/seo/locations.ts";
 import { imageAlts, internalLinks } from "../../secure/seo/store.ts";
 import { validateCloudinaryUrl, validateImageBuffer } from "../../secure/imageValidation.ts";
 import { HttpError } from "../../secure/http.ts";
-import { mainPage, pageShareImages } from "../../secure/sharedPages.ts";
+import { SITE_ICON, chosenShareImage, chosenShareTags, mainPage, pageShareImages } from "../../secure/sharedPages.ts";
+import { getDetailPageBy } from "../../models/site_pages/detailPageDefaults.js";
 
 function validateOpenGraphImage(url, pagePath) {
-  // Only accept the built-in image on its own page. Uploaded images still need validation.
+  // Only accept the site icon, and the built-in image on its own page. Uploaded images still need validation.
+  if (url === SITE_ICON) return;
   if (Object.values(SITE_PAGE_DEFAULTS).some(({ path, seo }) => pagePath === path && url === seo?.ogImage)) return;
   validateCloudinaryUrl(url);
 }
@@ -378,9 +380,17 @@ export const getSeoByPath = async (req, res, next) => {
       deletedAt: null,
     });
 
+    // An objective, an initiative or an album has its own content instead of a built-in page
+    const [, group, slug] = /^\/(objectives|initiatives|gallery\/photos)\/([^/]+)$/.exec(rawPath) ?? [];
+    const detail = slug && !defaultEntry
+      ? await getDetailPageBy({ objectives: "objective", initiatives: "initiative", "gallery/photos": "album" }[group], { slug })
+      : null;
     const images = about
-      ? pageShareImages({ publish: about.publish, seo: { ogImage: about.hero?.backgroundImage } })
-      : pageShareImages(sitePage, defaultEntry);
+      ? pageShareImages({
+        publish: about.publish, sections: { hero: about.hero },
+        definition: { sections: [{ key: "hero", fields: [{ key: "backgroundImage" }] }] },
+      })
+      : pageShareImages(sitePage, defaultEntry ?? detail ?? undefined);
 
     // Only publish approved fields on the exact source page. Never expose staff or audit data.
     const [alts, links] = editor ? [[], []] : await Promise.all([
@@ -403,6 +413,8 @@ export const getSeoByPath = async (req, res, next) => {
         data: {
           ...(editor ? seo.toJSON() : Object.fromEntries(Object.entries(seo.toObject()).filter(([key]) => !["created_by", "updated_by", "deletedBy", "deletedAt", "__v"].includes(key)))),
           h1tag: chosenHeading(seo.h1tag),
+          open_graph: chosenShareImage(seo.open_graph, defaultPages),
+          openGraphTags: chosenShareTags(seo.openGraphTags || "", defaultPages),
           ...images,
           ...overrides,
         },
@@ -432,10 +444,10 @@ export const getSeoByPath = async (req, res, next) => {
           metaKeywords: fallbackSeo.metaKeywords || "",
           canonicalUrl: fallbackSeo.canonicalUrl || "",
           canonicalTag: fallbackSeo.canonicalTag || "",
-          openGraphTags: fallbackSeo.openGraphTags || "",
+          openGraphTags: chosenShareTags(fallbackSeo.openGraphTags || "", defaultPages),
           ogTitle: fallbackSeo.ogTitle || fallbackSeo.metaTitle || "",
           ogDescription: fallbackSeo.ogDescription || fallbackSeo.metaDescription || "",
-          open_graph: fallbackSeo.ogImage || "",
+          open_graph: chosenShareImage(storedSeo.ogImage, defaultPages),
           h1tag: chosenHeading(fallbackSeo.h1Tag),
           breadcrumbName: fallbackSeo.breadcrumbName || "",
           schemaMarkup: fallbackSeo.schemaMarkup || "",

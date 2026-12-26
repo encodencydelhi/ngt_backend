@@ -5,7 +5,9 @@
     "visitorEmail": "Dear {{name}},\nThank you for registering with Indian Folk & Tribal Art (ICA), the Kala & Sanskriti mission of Namo Gange Trust. We have received your registration for {{art}}, along with the support you are seeking: {{support}}.\nOur team will review the information and contact you as appropriate. Any support is subject to review and availability.\nReference No.: {{reference_no}}\nPlease retain this reference for future communication.\nWarm regards,\nTeam ICA\nNamo Gange Trust",
     "staffEmailId": "ICA-02",
     "staffEmailSubject": "New Artist Registration – {{reference_no}}",
-    "staffEmail": "Dear Team,\nA new ICA Artist Registration has been submitted.\nReference No.: {{reference_no}}\nArt form: {{art}}\nExperience: {{experience}}\nSupport needed: {{support}}\nLocation: {{district}}, {{state}}\nAction: Review the artist profile and assign the appropriate follow-up.\nOpen secure record: {{record_url}}"
+    "staffEmail": "Dear Team,\nA new ICA Artist Registration has been submitted.\nReference No.: {{reference_no}}\nArt form: {{art}}\nExperience: {{experience}}\nSupport needed: {{support}}\nLocation: {{district}}, {{state}}\nAction: Review the artist profile and assign the appropriate follow-up.\nOpen secure record: {{record_url}}",
+    "visitorWhatsApp": "Dear {{name}},\nThank you for registering with Indian Folk & Tribal Art (ICA), the Kala & Sanskriti mission of Namo Gange Trust. We have received your registration for {{art}}, along with the support you are seeking: {{support}}.\nOur team will review the information and contact you as appropriate. Any support is subject to review and availability.\nReference No.: {{reference_no}}\nPlease retain this reference for future communication.\nTeam ICA\nNamo Gange Trust",
+    "staffWhatsApp": "Indian Folk & Tribal Art: New Artist Registration – {{reference_no}}\nLocation: {{district}}, {{state}}\nOpen the secure record: {{record_url}}"
   },
   "group": {
     "visitorEmailId": "ICA-03",
@@ -13,7 +15,9 @@
     "visitorEmail": "Dear {{name}},\nThank you for registering {{group}} with Indian Folk & Tribal Art (ICA), the Kala & Sanskriti mission of Namo Gange Trust. We have received your group profile for {{art}}.\nOur team will review your group profile and available opportunities, and contact you as appropriate.\nReference No.: {{reference_no}}\nPlease retain this reference for future communication.\nWarm regards,\nTeam ICA\nNamo Gange Trust",
     "staffEmailId": "ICA-04",
     "staffEmailSubject": "New Art Group Registration – {{reference_no}}",
-    "staffEmail": "Dear Team,\nA new ICA Art Group Registration has been submitted.\nReference No.: {{reference_no}}\nGroup: {{group}}\nArt form / performance type: {{art}}\nNumber of members: {{members}}\nLocation: {{district}}, {{state}}\nAction: Review the group profile and the support requested; assign the appropriate follow-up.\nOpen secure record: {{record_url}}"
+    "staffEmail": "Dear Team,\nA new ICA Art Group Registration has been submitted.\nReference No.: {{reference_no}}\nGroup: {{group}}\nArt form / performance type: {{art}}\nNumber of members: {{members}}\nLocation: {{district}}, {{state}}\nAction: Review the group profile and the support requested; assign the appropriate follow-up.\nOpen secure record: {{record_url}}",
+    "visitorWhatsApp": "Dear {{name}},\nThank you for registering {{group}} with Indian Folk & Tribal Art (ICA), the Kala & Sanskriti mission of Namo Gange Trust. We have received your group profile for {{art}}.\nOur team will review your group profile and available opportunities, and contact you as appropriate.\nReference No.: {{reference_no}}\nPlease retain this reference for future communication.\nTeam ICA\nNamo Gange Trust",
+    "staffWhatsApp": "Indian Folk & Tribal Art: New Art Group Registration – {{reference_no}}\nLocation: {{district}}, {{state}}\nOpen the secure record: {{record_url}}"
   },
   "opportunity": {
     "visitorEmailId": "ICA-05",
@@ -21,7 +25,9 @@
     "visitorEmail": "Dear {{name}},\nThank you for creating an artistic opportunity with Indian Folk & Tribal Art (ICA), the Kala & Sanskriti mission of Namo Gange Trust. We have received your enquiry for {{org}} ({{kind}}).\nOur team will review the brief and coordinate with suitable artists where possible.\nReference No.: {{reference_no}}\nPlease retain this reference for future communication.\nWarm regards,\nTeam ICA\nNamo Gange Trust",
     "staffEmailId": "ICA-06",
     "staffEmailSubject": "New Artistic Opportunity – {{reference_no}}",
-    "staffEmail": "Dear Team,\nA new ICA Artistic Opportunity enquiry has been submitted.\nReference No.: {{reference_no}}\nOrganisation / event: {{org}}\nOpportunity type: {{kind}}\nLocation: {{district}}, {{state}}\nAction: Review the brief and identify suitable artists or groups.\nOpen secure record: {{record_url}}"
+    "staffEmail": "Dear Team,\nA new ICA Artistic Opportunity enquiry has been submitted.\nReference No.: {{reference_no}}\nOrganisation / event: {{org}}\nOpportunity type: {{kind}}\nLocation: {{district}}, {{state}}\nAction: Review the brief and identify suitable artists or groups.\nOpen secure record: {{record_url}}",
+    "visitorWhatsApp": "Dear {{name}},\nThank you for creating an artistic opportunity with Indian Folk & Tribal Art (ICA), the Kala & Sanskriti mission of Namo Gange Trust. We have received your enquiry for {{org}} ({{kind}}).\nOur team will review the brief and coordinate with suitable artists where possible.\nReference No.: {{reference_no}}\nPlease retain this reference for future communication.\nTeam ICA\nNamo Gange Trust",
+    "staffWhatsApp": "Indian Folk & Tribal Art: New Artistic Opportunity – {{reference_no}}\nLocation: {{district}}, {{state}}\nOpen the secure record: {{record_url}}"
   },
   "partner": {
     "visitorEmailId": "ICA-07",
@@ -29,7 +35,9 @@
     "visitorEmail": "Dear {{name}},\nThank you for your interest in partnering with Indian Folk & Tribal Art (ICA), the Kala & Sanskriti mission of Namo Gange Trust. We have received the partnership enquiry from {{org}}.\nOur team will review the proposal and discuss possible collaboration with you.\nReference No.: {{reference_no}}\nPlease retain this reference for future communication.\nWarm regards,\nTeam ICA\nNamo Gange Trust",
     "staffEmailId": "ICA-08",
     "staffEmailSubject": "New Partnership Enquiry – {{reference_no}}",
-    "staffEmail": "Dear Team,\nA new ICA Government, Institutional & CSR Partnership enquiry has been submitted.\nReference No.: {{reference_no}}\nDepartment / organisation: {{org}}\nPartner type: {{kind}}\nLocation: {{district}}, {{state}}\nAction: Review the proposed area of collaboration and assign the appropriate follow-up.\nOpen secure record: {{record_url}}"
+    "staffEmail": "Dear Team,\nA new ICA Government, Institutional & CSR Partnership enquiry has been submitted.\nReference No.: {{reference_no}}\nDepartment / organisation: {{org}}\nPartner type: {{kind}}\nLocation: {{district}}, {{state}}\nAction: Review the proposed area of collaboration and assign the appropriate follow-up.\nOpen secure record: {{record_url}}",
+    "visitorWhatsApp": "Dear {{name}},\nThank you for your interest in partnering with Indian Folk & Tribal Art (ICA), the Kala & Sanskriti mission of Namo Gange Trust. We have received the partnership enquiry from {{org}}.\nOur team will review the proposal and discuss possible collaboration with you.\nReference No.: {{reference_no}}\nPlease retain this reference for future communication.\nTeam ICA\nNamo Gange Trust",
+    "staffWhatsApp": "Indian Folk & Tribal Art: New Partnership Enquiry – {{reference_no}}\nLocation: {{district}}, {{state}}\nOpen the secure record: {{record_url}}"
   },
   "volunteer": {
     "visitorEmailId": "ICA-09",
@@ -37,7 +45,9 @@
     "visitorEmail": "Dear {{name}},\nThank you for offering to volunteer with Indian Folk & Tribal Art (ICA), the Kala & Sanskriti mission of Namo Gange Trust. We have received your interest in {{interest}}.\nOur team will review your interests and available opportunities, and contact you as appropriate.\nReference No.: {{reference_no}}\nPlease retain this reference for future communication.\nWarm regards,\nTeam ICA\nNamo Gange Trust",
     "staffEmailId": "ICA-10",
     "staffEmailSubject": "New ICA Volunteer – {{reference_no}}",
-    "staffEmail": "Dear Team,\nA new ICA Volunteer enquiry has been submitted.\nReference No.: {{reference_no}}\nArea of interest: {{interest}}\nAvailability: {{availability}}\nLocation: {{district}}, {{state}}\nAction: Review the volunteer's interests and match them with suitable opportunities.\nOpen secure record: {{record_url}}"
+    "staffEmail": "Dear Team,\nA new ICA Volunteer enquiry has been submitted.\nReference No.: {{reference_no}}\nArea of interest: {{interest}}\nAvailability: {{availability}}\nLocation: {{district}}, {{state}}\nAction: Review the volunteer's interests and match them with suitable opportunities.\nOpen secure record: {{record_url}}",
+    "visitorWhatsApp": "Dear {{name}},\nThank you for offering to volunteer with Indian Folk & Tribal Art (ICA), the Kala & Sanskriti mission of Namo Gange Trust. We have received your interest in {{interest}}.\nOur team will review your interests and available opportunities, and contact you as appropriate.\nReference No.: {{reference_no}}\nPlease retain this reference for future communication.\nTeam ICA\nNamo Gange Trust",
+    "staffWhatsApp": "Indian Folk & Tribal Art: New ICA Volunteer – {{reference_no}}\nLocation: {{district}}, {{state}}\nOpen the secure record: {{record_url}}"
   },
   "support": {
     "visitorEmailId": "ICA-11",
@@ -45,6 +55,8 @@
     "visitorEmail": "Dear {{name}},\nThank you for your interest in supporting artists and heritage through Indian Folk & Tribal Art (ICA), the Kala & Sanskriti mission of Namo Gange Trust. We have received your support enquiry: {{kind}}.\nNo payment has been collected. Our team can guide you through approved contribution channels.\nReference No.: {{reference_no}}\nPlease retain this reference for future communication.\nWarm regards,\nTeam ICA\nNamo Gange Trust",
     "staffEmailId": "ICA-12",
     "staffEmailSubject": "New Support Enquiry – {{reference_no}}",
-    "staffEmail": "Dear Team,\nA new ICA Support Artists & Heritage enquiry has been submitted.\nReference No.: {{reference_no}}\nSupport type: {{kind}}\nLocation: {{district}}, {{state}}\nAction: Review the support interest and guide the supporter through approved contribution channels.\nOpen secure record: {{record_url}}"
+    "staffEmail": "Dear Team,\nA new ICA Support Artists & Heritage enquiry has been submitted.\nReference No.: {{reference_no}}\nSupport type: {{kind}}\nLocation: {{district}}, {{state}}\nAction: Review the support interest and guide the supporter through approved contribution channels.\nOpen secure record: {{record_url}}",
+    "visitorWhatsApp": "Dear {{name}},\nThank you for your interest in supporting artists and heritage through Indian Folk & Tribal Art (ICA), the Kala & Sanskriti mission of Namo Gange Trust. We have received your support enquiry: {{kind}}.\nNo payment has been collected. Our team can guide you through approved contribution channels.\nReference No.: {{reference_no}}\nPlease retain this reference for future communication.\nTeam ICA\nNamo Gange Trust",
+    "staffWhatsApp": "Indian Folk & Tribal Art: New Support Enquiry – {{reference_no}}\nLocation: {{district}}, {{state}}\nOpen the secure record: {{record_url}}"
   }
 }

@@ -17,7 +17,7 @@ const origin = "http://localhost:3003";
 const secret = () => randomBytes(32).toString("hex");
 const config = loadConfig({ WEBSITE_URL: "https://site.example.test", NODE_ENV: "test", HOST: "127.0.0.1", PORT: "8000", MONGO_URL: "mongodb://localhost/unused",
   ADMIN_ORIGIN: origin, CORS_ORIGINS: origin, TRUST_PROXY: "0", COOKIE_NAME: "ngt-search-test", COOKIE_SECURE: "false", COOKIE_SAME_SITE: "strict",
-  ACCESS_TOKEN_KEY: secret(), DATA_ENCRYPTION_KEY: secret() });
+  ACCESS_TOKEN_KEY: secret(), DATA_ENCRYPTION_KEY: secret(), CLINIC_NOTIFICATIONS_ENABLED: "false" });
 let memory: MongoMemoryServer;
 let server: ReturnType<ReturnType<typeof createApp>["listen"]>;
 let base: string;

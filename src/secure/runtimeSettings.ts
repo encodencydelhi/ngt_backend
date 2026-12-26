@@ -15,6 +15,7 @@ import { DEFAULT_GEMINI_MODEL, GEMINI_MODELS, geminiModel } from "./geminiModels
 import { modelOption, OPENAI_MODELS, openaiModel } from "./openaiModels.ts";
 import { limit } from "./rate.ts";
 import { audit, database, staff } from "./store.ts";
+import { type TeamInboxKey, teamPhoneKey } from "./teamInbox.ts";
 
 /*
  * Keys & integrations (Admin → Settings). Provider keys, AI models, mail settings and team recipients that staff can
@@ -39,12 +40,12 @@ const listedGemini = z.string().refine(id => Boolean(geminiModel(id)), "Choose a
 export const RUNTIME_GROUPS = [
   { id: "ai", title: "AI: OpenAI and Gemini", note: "Main model: careers CV-to-job match, job description writer, Media Feed and SEO. Fast model: reading CV details and checking candidate photos." },
   { id: "email", title: "Email (SMTP)", note: "Used for every email: staff codes, receipts, form confirmations and team alerts." },
-  { id: "whatsapp", title: "WhatsApp", note: "Provider keys and the team numbers that get an alert for each new form and online donation." },
+  { id: "whatsapp", title: "WhatsApp", note: "Provider keys. The team's numbers are under Team WhatsApp numbers." },
   { id: "bots", title: "Bot protection (Cloudflare Turnstile)", note: "Secrets that verify the website's Turnstile check. They must match the site keys built into the website." },
   { id: "google", title: "Google Analytics, Search Console and PageSpeed", note: "The service account needs read access to the GA4 property and the Search Console property." },
   { id: "mediaFeed", title: "Media Feed sources", note: "Optional. Without a key, that source says so in Admin → Media Feed." },
-  { id: "teamEmail", title: "Team inboxes", note: "Mailboxes for team alerts. An empty mission inbox falls back to the form notification inbox." },
-  { id: "teamWhatsApp", title: "Team WhatsApp by mission", note: "Use the international format, for example +919876543210." },
+  { id: "teamEmail", title: "Team inboxes", note: "Who gets the team email for each form. An empty box uses the default inbox. Emails saved on a team template in Message Templates come first." },
+  { id: "teamWhatsApp", title: "Team WhatsApp numbers", note: "Who gets the team WhatsApp for each form. An empty box uses the default team numbers. Use the international format, for example +919876543210." },
 ] as const;
 type GroupId = typeof RUNTIME_GROUPS[number]["id"];
 
@@ -60,8 +61,46 @@ const hostname = z.string().max(253).regex(/^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0
 const fromAddress = z.string().max(200).regex(/^(?:[^\r\n<>"]{1,80} <[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>|[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)$/, "Use mail@example.org or Name <mail@example.org>");
 
 const secret = (key: string, group: GroupId, label: string, hint: string, rule: z.ZodType<string> = apiKey): Entry => ({ key, group, label, hint, kind: "secret", rule });
-const inbox = (key: string, label: string): Entry => ({ key, group: "teamEmail", label, hint: "Team mailbox", kind: "email" });
-const teamPhone = (key: string, label: string): Entry => ({ key, group: "teamWhatsApp", label, hint: "Team WhatsApp number", kind: "phone", rule: staffPhone });
+const inbox = (key: TeamInboxKey | "FORM_NOTIFY_EMAIL", label: string, hint = "Empty: the default inbox"): Entry => ({ key, group: "teamEmail", label, hint, kind: "email" });
+const teamPhone = (key: string, label: string): Entry => ({ key, group: "teamWhatsApp", label, hint: "Empty: the default team numbers", kind: "phone", rule: staffPhone });
+
+// Every form with a team inbox also has a team WhatsApp number
+const TEAM_INBOXES: readonly Entry[] = [
+  inbox("CONTACT_TEAM_EMAIL", "Contact page"),
+  inbox("SUPPORT_TEAM_EMAIL", "Support"),
+  inbox("VOLUNTEER_TEAM_EMAIL", "Volunteer"),
+  inbox("MEMBER_TEAM_EMAIL", "Membership"),
+  inbox("CAMPUS_TEAM_EMAIL", "Student & Campus"),
+  inbox("CAREER_TEAM_EMAIL", "Careers", "Used when Career Settings has no active HR recipient. Empty: the default inbox"),
+  inbox("DONATION_TEAM_EMAIL", "Donations", "Online donations. Empty: the default inbox"),
+  inbox("CSR_TEAM_EMAIL", "CSR team"),
+  inbox("IHWE_TEAM_EMAIL", "IHWE 2027"),
+  inbox("AGRITECH_TEAM_EMAIL", "Agritech desk"),
+  inbox("ANN_SEWA_STAFF_EMAIL", "Ann Sewa"),
+  inbox("BLOG_STAFF_EMAIL", "Blog editorial"),
+  inbox("ICA_STAFF_EMAIL", "Indian Folk & Tribal Art"),
+  inbox("SSBS_STAFF_EMAIL", "Swachh & Swasth Bharat Sankalp"),
+  inbox("AG_STAFF_EMAIL", "Aviral Ganga"),
+  inbox("MBMA_STAFF_EMAIL", "Meri Beti Mera Abhiman"),
+  inbox("NGTF_STAFF_EMAIL", "NGT Farms"),
+  inbox("BKR_STAFF_EMAIL", "Bachchon Ki Rangshala"),
+  inbox("BOE_STAFF_EMAIL", "BOE 2027"),
+  inbox("IHEX_STAFF_EMAIL", "IHEX"),
+  inbox("PHWE_STAFF_EMAIL", "PHWE"),
+  inbox("BDWE_STAFF_EMAIL", "Bharat Development Expo"),
+  inbox("AM_REG_STAFF_EMAIL", "Arogya Mantra registrations"),
+  inbox("AM_ENQ_STAFF_EMAIL", "Arogya Mantra enquiries"),
+  inbox("AYUSH_TEAM_EMAIL", "Ayush Mitra", "Service requests, providers and their fee. Empty: the default inbox"),
+  inbox("VCL_TEAM_EMAIL", "Vaidhyashala Clinic"),
+  inbox("YSC_TEAM_EMAIL", "The Yogshala Clinic"),
+  inbox("YJ_TEAM_EMAIL", "The Yogshala Jobs"),
+  inbox("ICOA_TEAM_EMAIL", "ICOA"),
+  inbox("AJO_TEAM_EMAIL", "AcharyaJiOnline.com"),
+  inbox("TGMY_TEAM_EMAIL", "Grand Master of Yoga"),
+  inbox("KATHA_TEAM_EMAIL", "Bhagwat Katha"),
+  inbox("AFF_TEAM_EMAIL", "Arogya Film Festival"),
+  inbox("AWARDS_TEAM_EMAIL", "Healthcare Awards"),
+];
 
 export const RUNTIME_SETTINGS: readonly Entry[] = [
   secret("OPENAI_API_KEY", "ai", "OpenAI API key", "Starts with sk-. Careers, Media Feed and SEO use it.", z.string().regex(/^sk-[\w-]{20,300}$/, "An OpenAI key starts with sk- and has no spaces")),
@@ -79,7 +118,6 @@ export const RUNTIME_SETTINGS: readonly Entry[] = [
 
   secret("OPUS_API_KEY", "whatsapp", "Opus API key", "OTP, visitor confirmations and team alerts"),
   secret("MEDIA360_API_KEY", "whatsapp", "Media360 API key", "Approved WhatsApp templates through Media360"),
-  { key: "ADMIN_WHATSAPP_NUMBERS", group: "whatsapp", label: "Team numbers", hint: "Up to 10 Indian mobiles, comma-separated", kind: "phones", rule: plainText(200).regex(/\d/, "Add at least one number") },
   { key: "WHATSAPP_CONTACT_PHONE", group: "whatsapp", label: "Help number in messages", hint: "Printed at the end of visitor WhatsApp messages when Settings → General has no WhatsApp number", kind: "phone", rule: z.string().regex(/^\+?[\d\s()-]{8,20}$/, "Use a valid phone number") },
 
   secret("TURNSTILE_SECRET", "bots", "Turnstile secret", "Website forms"),
@@ -98,36 +136,11 @@ export const RUNTIME_SETTINGS: readonly Entry[] = [
   { key: "REDDIT_USERNAME", group: "mediaFeed", label: "Reddit user name", hint: "Shown in the request agent", kind: "text", rule: z.string().regex(/^[\w-]{3,20}$/, "Use a Reddit user name") },
   secret("PEXELS_API_KEY", "mediaFeed", "Pexels API key", "Free stock photos as picture ideas"),
 
-  inbox("FORM_NOTIFY_EMAIL", "Form notifications (default)"),
-  inbox("CSR_TEAM_EMAIL", "CSR team"),
-  inbox("IHWE_TEAM_EMAIL", "IHWE 2027"),
-  inbox("AGRITECH_TEAM_EMAIL", "Agritech desk"),
-  inbox("ANN_SEWA_STAFF_EMAIL", "Ann Sewa"),
-  inbox("BLOG_STAFF_EMAIL", "Blog editorial"),
-  inbox("ICA_STAFF_EMAIL", "Indian Folk & Tribal Art"),
-  inbox("SSBS_STAFF_EMAIL", "Swachh & Swasth Bharat Sankalp"),
-  inbox("AG_STAFF_EMAIL", "Aviral Ganga"),
-  inbox("MBMA_STAFF_EMAIL", "Meri Beti Mera Abhiman"),
-  inbox("NGTF_STAFF_EMAIL", "NGT Farms"),
-  inbox("BKR_STAFF_EMAIL", "Bachchon Ki Rangshala"),
-  inbox("BOE_STAFF_EMAIL", "BOE 2027"),
-  inbox("IHEX_STAFF_EMAIL", "IHEX"),
-  inbox("PHWE_STAFF_EMAIL", "PHWE"),
-  inbox("BDWE_STAFF_EMAIL", "Bharat Development Expo"),
-  inbox("AM_REG_STAFF_EMAIL", "Arogya Mantra registrations"),
-  inbox("AM_ENQ_STAFF_EMAIL", "Arogya Mantra enquiries"),
+  inbox("FORM_NOTIFY_EMAIL", "Default inbox", "Used by every form below whose own box is empty"),
+  ...TEAM_INBOXES,
 
-  teamPhone("SSBS_STAFF_WHATSAPP", "Swachh & Swasth Bharat Sankalp"),
-  teamPhone("AG_STAFF_WHATSAPP", "Aviral Ganga"),
-  teamPhone("MBMA_STAFF_WHATSAPP", "Meri Beti Mera Abhiman"),
-  teamPhone("NGTF_STAFF_WHATSAPP", "NGT Farms"),
-  teamPhone("BKR_STAFF_WHATSAPP", "Bachchon Ki Rangshala"),
-  teamPhone("BOE_STAFF_WHATSAPP", "BOE 2027"),
-  teamPhone("IHEX_STAFF_WHATSAPP", "IHEX"),
-  teamPhone("PHWE_STAFF_WHATSAPP", "PHWE"),
-  teamPhone("BDWE_STAFF_WHATSAPP", "Bharat Development Expo"),
-  teamPhone("AM_REG_STAFF_WHATSAPP", "Arogya Mantra registrations"),
-  teamPhone("AM_ENQ_STAFF_WHATSAPP", "Arogya Mantra enquiries"),
+  { key: "ADMIN_WHATSAPP_NUMBERS", group: "teamWhatsApp", label: "Default team numbers", hint: "Used by every form below whose own box is empty. Up to 10 Indian mobiles, comma-separated", kind: "phones", rule: plainText(200).regex(/\d/, "Add at least one number") },
+  ...TEAM_INBOXES.map(({ key, label }) => teamPhone(teamPhoneKey(key as TeamInboxKey), label)),
 ];
 
 const byKey = new Map(RUNTIME_SETTINGS.map(entry => [entry.key, entry]));

@@ -652,6 +652,30 @@ const BUILTIN_EMAIL_TEMPLATES: EmailTemplateDef[] = [
     ),
   },
   {
+    key: "website.tgmy.team",
+    channel: "email",
+    name: "The Grand Master of Yoga — Team Alert",
+    group: "Website",
+    trigger: "Sent to the NGT team when The Grand Master of Yoga gets an update request or a registration fee is paid.",
+    live: true,
+    editsLive: true,
+    required: false,
+    layout: "designed",
+    kind: "service",
+    audience: "team",
+    servicePath: "/event/the-grand-master-of-yoga",
+    serviceLabel: "The Grand Master of Yoga",
+    variables: [
+      { name: "event", label: "What Happened", sample: "Registration fee paid" },
+      { name: "reference", label: "Reference ID", sample: "NGT-TGM-2026-0155" },
+    ],
+    fields: teamFields(
+      "[Internal] TGMY | {{event}} | {{reference}}",
+      "{{event}}",
+      "Review the details in the authorised record. Do not forward personal information through group messages.",
+    ),
+  },
+  {
     key: "website.career.team",
     channel: "email",
     name: "Job Application — Team Alert",
@@ -883,8 +907,8 @@ const BUILTIN_WHATSAPP_TEMPLATES: WhatsAppTemplateDef[] = [
   },
   {
     key: "wa.admin.alert", channel: "whatsapp", name: "Admin Team Alert", group: "Website",
-    trigger: "Sent to configured NGT team WhatsApp numbers for operational alerts.", live: true, editsLive: true, required: false,
-    campaignName: "", campaignEnv: "", category: "UTILITY", recipient: "Configured admin team numbers", recipientEditable: false,
+    trigger: "Sent to the form's own team WhatsApp number, or to the default team numbers when that box is empty (Settings → Keys & integrations).", live: true, editsLive: true, required: false,
+    campaignName: "", campaignEnv: "", category: "UTILITY", recipient: "Team WhatsApp numbers", recipientEditable: false,
     params: ["{{message}}"], defaultParams: ["{{message}}"], bodyDefault: "{{message}}", opusBodyDefault: "{{message}}",
     variables: [{ name: "message", label: "Alert message", sample: "A new submission is ready for review." }],
   },
@@ -964,8 +988,8 @@ type MessageCopyEntry = {
   staffEmailSubject?: string;
   staffEmail?: string;
   staffWhatsApp?: string;
-  /** false: the WhatsApp copy is catalogued for review but no sender uses it (e.g. a form that collects no phone number) */
-  whatsappLive?: boolean;
+  /** false: the visitor's WhatsApp copy is catalogued for review but never sent (the form collects no phone number) */
+  visitorWhatsAppLive?: boolean;
 };
 
 const MESSAGE_COPY_SOURCES: Array<{ file: string; servicePath: string; serviceLabel: string; prefix: string }> = [
@@ -990,7 +1014,7 @@ const MESSAGE_COPY_SOURCES: Array<{ file: string; servicePath: string; serviceLa
   { file: "yogshalaClinicMessageCopy.json", servicePath: "/activities/missions/the-yogshala-clinic", serviceLabel: "The Yogshala Clinic", prefix: "YSC" },
   { file: "bkrMessageCopy.json", servicePath: "/activities/missions/bachchon-ki-rangshala", serviceLabel: "Bachchon Ki Rangshala", prefix: "BKR" },
   // Blog (/blog): blogNotifications.ts reads the saved email templates on every send. Its forms collect no phone number,
-  // so the WhatsApp copy is listed for review only (whatsappLive: false) and is never sent.
+  // so the visitor's WhatsApp copy is listed for review only (visitorWhatsAppLive: false); the team's is sent.
   { file: "blogMessageCopy.json", servicePath: "/blog", serviceLabel: "Blog", prefix: "BLOG" },
 ];
 
@@ -1142,6 +1166,7 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
         : `Sent to visitor for ${src.serviceLabel} (${code}).`;
       const clinic = src.prefix === "VCL";
       const clinicRequestEmail = !["donation-confirmed", "payment-pending"].includes(code);
+      const clinicRequest = ["appointment", "free", "enquiry"].includes(code);
       if (entry.visitorEmail && entry.visitorEmailSubject) {
         const vars = extractVariablesFromTexts([entry.visitorEmailSubject, entry.visitorEmail]);
         emails.push({
@@ -1196,7 +1221,7 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
               ? entry.trigger
               : `${src.serviceLabel}: ${entry.trigger}`
             : `Sent via WhatsApp to visitor for ${src.serviceLabel} (${code}).`,
-          live: !clinic && entry.whatsappLive !== false,
+          live: (!clinic || clinicRequest) && entry.visitorWhatsAppLive !== false,
           editsLive: true,
           required: false,
           servicePath: src.servicePath,
@@ -1221,7 +1246,7 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
           name: `${src.serviceLabel} (${code}) — Team WhatsApp`,
           group: "Website",
           trigger: `Sent via WhatsApp to team for ${src.serviceLabel} (${code}).`,
-          live: entry.whatsappLive !== false,
+          live: true,
           editsLive: true,
           required: false,
           servicePath: src.servicePath,

@@ -24,6 +24,7 @@ import { sendLetter } from "./mail.ts";
 import { pushNotification } from "./notifications.ts";
 import { ip, limit } from "./rate.ts";
 import { siteSettings } from "./siteSettings.ts";
+import { teamInbox } from "./teamInbox.ts";
 import { audit, auditAny, database, type SystemAuditContext } from "./store.ts";
 import { alertTeam } from "./whatsapp.ts";
 
@@ -141,10 +142,11 @@ export function createFestivalPayments(config: Config) {
     }
     if (notifications.visitorWhatsApp && row.mobile && row.data.whatsappOptIn === true) void sendManaged(config,row.mobile,message.whatsapp,"festival:registration-paid","wa.aff-06.visitor",message.letter.templateVars!,"wa.aff.visitor",{ optedIn: true });
     const alert = festivalTeamAlert(updated, config.ADMIN_ORIGIN.replace(/\/$/, "") + "/film-festival-submissions?open=" + row._id.toHexString());
-    if (notifications.teamEmail && config.FORM_NOTIFY_EMAIL) {
-      sendLetter(config, config.FORM_NOTIFY_EMAIL, alert.letter).catch(() => log.warn({ event: "form_email_unavailable", audience: "team", formId: row._id }));
+    const inbox = teamInbox(config, "AFF_TEAM_EMAIL");
+    if (notifications.teamEmail && inbox) {
+      sendLetter(config, inbox, alert.letter).catch(() => log.warn({ event: "form_email_unavailable", audience: "team", formId: row._id }));
     }
-    if (notifications.teamWhatsApp) alertTeam(config, alert.whatsapp, "festival:registration-paid");
+    if (notifications.teamWhatsApp) alertTeam(config, "AFF_TEAM_EMAIL", alert.whatsapp, "festival:registration-paid");
     void pushNotification({ type: "ENQUIRY", title: "Filmmaker registration paid", team: festivalTopic,
       message: [amount, receiptNumber, row.reference].join(" · "), link: "/film-festival-submissions?open=" + row._id.toHexString(),
       permission: "contact.read", entity: { collection: "forms", id: row._id } });

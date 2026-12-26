@@ -56,38 +56,52 @@ test("every ICA form has both email templates, and each uses only answers the fo
 test("the 12 ICA emails fill completely in the shared layout; team alerts carry no applicant details", () => {
   for (const form of Object.keys(copy)) {
     const visitor = buildIcaMessage(row(form), "visitorEmail", config);
-    assert.ok(visitor, form + " visitor email");
+    assert.ok(visitor?.html, form + " visitor email");
     assert.doesNotMatch(visitor.subject + visitor.text + visitor.html, /\{\{[a-z_]*\}\}/, form);
     assert.match(visitor.subject, /NGT-ICA-ART-2026-ABCDEFGH/);
     assert.match(visitor.text, /^Dear Test Artist,/);
     assert.match(visitor.html, /Indian Folk &amp; Tribal Art/);
 
     const staff = buildIcaMessage(row(form, { phone: "+919000000000" }), "staffEmail", config);
-    assert.ok(staff, form + " staff email");
+    assert.ok(staff?.html, form + " staff email");
     assert.doesNotMatch(staff.text + staff.html, /Test Artist|9000000000/, form);
     assert.match(staff.html, /\/indian-folk-tribal-art-submissions\?open=[a-f\d]{24}/);
+
+    assert.match(buildIcaMessage(row(form), "visitorWhatsApp", config)!.text, /^Dear Test Artist,[^{]*Reference No\.: NGT-ICA-ART-2026-ABCDEFGH/, form);
+    const alert = buildIcaMessage(row(form, { phone: "+919000000000" }), "staffWhatsApp", config)!.text;
+    assert.match(alert, /NGT-ICA-ART-2026-ABCDEFGH[^{]*Location: Test District, Test State[^{]*\/indian-folk-tribal-art-submissions\?open=[a-f\d]{24}$/, form);
+    assert.doesNotMatch(alert, /Test Artist|9000000000/, form);
   }
   // A missing required answer never produces a half-filled email
   assert.equal(buildIcaMessage(row("artist", { art: "" }), "visitorEmail", config), null);
   assert.equal(buildIcaMessage({ ...row("artist"), data: { form: "unknown" } }, "visitorEmail", config), null);
   // Visitor text is escaped in the HTML version
-  const html = buildIcaMessage({ ...row("volunteer"), name: "<b>Ravi</b>" }, "visitorEmail", config)!.html;
+  const html = buildIcaMessage({ ...row("volunteer"), name: "<b>Ravi</b>" }, "visitorEmail", config)!.html ?? "";
   assert.doesNotMatch(html, /<b>Ravi<\/b>/);
   assert.match(html, /&lt;b&gt;Ravi&lt;\/b&gt;/);
 });
 
 test("ICA emails are queued only when enabled, with a visitor address and consent, and with a staff recipient", () => {
   const now = new Date();
-  const settings = { visitorEmail: true, teamEmail: true };
+  const settings = { visitorEmail: true, visitorWhatsApp: true, teamEmail: true, teamWhatsApp: true };
   const live = { ...config, NODE_ENV: "development" as const, ICA_NOTIFICATIONS_ENABLED: true, SMTP_HOST: "smtp.example.test", SMTP_FROM: "web@example.test", ICA_STAFF_EMAIL: "ica@example.test" };
   const job = { state: "pending", attempts: 0, nextAt: now };
-  assert.deepEqual(initialIcaDelivery(live, settings, { email: "artist@gmail.com", data: { consent: true } }, now), { visitorEmail: job, staffEmail: job });
-  assert.deepEqual(initialIcaDelivery(live, settings, { email: "", data: { consent: true } }, now), { staffEmail: job });
-  assert.deepEqual(initialIcaDelivery({ ...live, ICA_STAFF_EMAIL: undefined, FORM_NOTIFY_EMAIL: undefined }, settings, { email: "artist@gmail.com", data: { consent: true } }, now), {
+  assert.deepEqual(initialIcaDelivery(live, settings, { email: "artist@gmail.com", mobile: "", data: { consent: true } }, now), { visitorEmail: job, staffEmail: job });
+  assert.deepEqual(initialIcaDelivery(live, settings, { email: "", mobile: "", data: { consent: true } }, now), { staffEmail: job });
+  assert.deepEqual(initialIcaDelivery({ ...live, ICA_STAFF_EMAIL: undefined, FORM_NOTIFY_EMAIL: undefined }, settings, { email: "artist@gmail.com", mobile: "", data: { consent: true } }, now), {
     visitorEmail: job,
   });
-  assert.deepEqual(initialIcaDelivery(live, { visitorEmail: false, teamEmail: true }, { email: "artist@gmail.com", data: { consent: true } }, now), { staffEmail: job });
-  assert.deepEqual(initialIcaDelivery({ ...live, SMTP_HOST: undefined }, settings, { email: "artist@gmail.com", data: { consent: true } }, now), {});
-  assert.deepEqual(initialIcaDelivery({ ...live, ICA_NOTIFICATIONS_ENABLED: false }, settings, { email: "artist@gmail.com", data: { consent: true } }, now), {});
-  assert.deepEqual(initialIcaDelivery(config, settings, { email: "artist@gmail.com", data: { consent: true } }, now), {});
+  assert.deepEqual(initialIcaDelivery(live, { ...settings, visitorEmail: false }, { email: "artist@gmail.com", mobile: "", data: { consent: true } }, now), { staffEmail: job });
+  assert.deepEqual(initialIcaDelivery({ ...live, SMTP_HOST: undefined }, settings, { email: "artist@gmail.com", mobile: "", data: { consent: true } }, now), {});
+  assert.deepEqual(initialIcaDelivery({ ...live, ICA_NOTIFICATIONS_ENABLED: false }, settings, { email: "artist@gmail.com", mobile: "", data: { consent: true } }, now), {});
+  assert.deepEqual(initialIcaDelivery(config, settings, { email: "artist@gmail.com", mobile: "", data: { consent: true } }, now), {});
+
+  const whatsapp = { ...live, SMTP_HOST: undefined, OPUS_API_KEY: "test-fixture", ICA_STAFF_WHATSAPP: undefined, ADMIN_WHATSAPP_NUMBERS: ["9876543210"] };
+  const request = { email: "", mobile: "+919123456780", data: { consent: true } };
+  assert.deepEqual(initialIcaDelivery(whatsapp, settings, request, now), { visitorWhatsApp: job, staffWhatsApp: job });
+  assert.deepEqual(initialIcaDelivery(whatsapp, settings, { ...request, mobile: "" }, now), { staffWhatsApp: job });
+  assert.deepEqual(initialIcaDelivery(whatsapp, settings, { ...request, data: {} }, now), { staffWhatsApp: job });
+  assert.deepEqual(initialIcaDelivery({ ...whatsapp, ADMIN_WHATSAPP_NUMBERS: [] }, settings, request, now), { visitorWhatsApp: job });
+  assert.deepEqual(initialIcaDelivery({ ...whatsapp, ADMIN_WHATSAPP_NUMBERS: [], ICA_STAFF_WHATSAPP: "+919000000001" }, settings, request, now), { visitorWhatsApp: job, staffWhatsApp: job });
+  assert.deepEqual(initialIcaDelivery(whatsapp, { ...settings, visitorWhatsApp: false, teamWhatsApp: false }, request, now), {});
 });

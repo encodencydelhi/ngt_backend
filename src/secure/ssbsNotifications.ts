@@ -9,6 +9,7 @@ import { mail } from "./mail.ts";
 import { renderEventEmailHtml } from "./emailLayout.ts";
 import type { TemplateOverride } from "./messageTemplates/types.ts";
 import { siteSettings } from "./siteSettings.ts";
+import { teamNumbers, toTeamNumbers } from "./teamInbox.ts";
 import { intakeEmail } from "./formRules.ts";
 
 /**
@@ -45,7 +46,6 @@ const templates = copy as unknown as Record<SsbsForm, Template>;
 const intake = () => database().collection<Row>("ngt_public_intake");
 
 const staffEmail = (config: Config) => config.SSBS_STAFF_EMAIL || config.FORM_NOTIFY_EMAIL;
-const staffWhatsApp = (config: Config) => config.SSBS_STAFF_WHATSAPP;
 
 /** Message variables taken from the request (form field keys of the handoff). Mobile and email never go in a message. */
 const requestFields = ["interest", "availability", "city", "organisation", "type", "role", "commitment"] as const;
@@ -58,7 +58,7 @@ function enabled(config: Config, settings: Settings) {
     visitorEmail: settings.visitorEmail && mailReady,
     visitorWhatsApp: settings.visitorWhatsApp && Boolean((config.OPUS_API_KEY || config.MEDIA360_API_KEY)),
     staffEmail: settings.teamEmail && mailReady && Boolean(staffEmail(config)),
-    staffWhatsApp: settings.teamWhatsApp && Boolean((config.OPUS_API_KEY || config.MEDIA360_API_KEY)) && Boolean(staffWhatsApp(config)),
+    staffWhatsApp: settings.teamWhatsApp && Boolean((config.OPUS_API_KEY || config.MEDIA360_API_KEY)) && teamNumbers(config, "SSBS_STAFF_EMAIL").length > 0,
   };
 }
 
@@ -207,8 +207,8 @@ async function work(config: Config) {
                 state = "sent";
               }
             } else {
-              const recipient = channel === "visitorWhatsApp" ? row.mobile : staffWhatsApp(config);
-              if (recipient && (await sendConfigured(config, recipient, message.text, delivery, "ssbs:" + message.id, delivery.key+":"+row._id.toHexString()))) state = "sent";
+              const send = (to: string, index = 0) => sendConfigured(config, to, message.text, delivery, "ssbs:" + message.id, delivery.key+":"+row._id.toHexString()+(index ? ":"+index : ""));
+              if (channel === "staffWhatsApp" ? await toTeamNumbers(config, "SSBS_STAFF_EMAIL", send) : row.mobile && await send(row.mobile)) state = "sent";
               else if (row.ssbsDelivery[channel]!.attempts < 3) state = "pending";
             }
           }
@@ -230,15 +230,6 @@ async function work(config: Config) {
           },
         },
       );
-    }),
-  );
-}
-
-export async function ssbsDeliveryIndexes() {
-  await Promise.all(
-    channels.map(channel => {
-      const path = "ssbsDelivery." + channel;
-      return intake().createIndex({ [path + ".state"]: 1, [path + ".nextAt"]: 1 }, { sparse: true });
     }),
   );
 }
