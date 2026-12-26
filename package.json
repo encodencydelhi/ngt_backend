@@ -11,6 +11,7 @@
     "bootstrap:super-admin": "node scripts/bootstrap-super-admin.ts",
     "seed:blog": "node scripts/seed-blog-content.ts",
     "seed:ann-sewa": "node scripts/migrate-ann-sewa-images-to-cloudinary.js",
+    "seed:ayush-bkr": "node scripts/migrate-ayush-bkr-images-to-cloudinary.js",
     "build": "tsc --noEmit",
     "lint": "node scripts/biome.ts lint",
     "format": "node scripts/biome.ts format",

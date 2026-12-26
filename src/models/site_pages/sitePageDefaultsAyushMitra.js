@@ -5,32 +5,30 @@
 //
 // Lists of points ("bullets" fields) take one point per line. Images can be a Cloudinary URL or a site path.
 
-// Default photos on Cloudinary (folder site_pages/defaults/ayush-mitra), so the admin shows them and can replace them.
-// Originals: ngt_frontend/public/ayush-mitra (made by ngt_frontend/scripts/ayush-mitra-images.mjs). To change a photo,
-// upload it in Admin → Pages & CMS → Ayush Mitra.
+// Default photos served from /ayush-mitra/* (and uploaded to Live Cloudinary via seed:ayush-bkr).
 const IMAGES = {
-  "about": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797226822/site_pages/defaults/ayush-mitra/about.webp",
-  "before-you-book": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797226823/site_pages/defaults/ayush-mitra/before-you-book.webp",
-  "faq": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797226824/site_pages/defaults/ayush-mitra/faq.webp",
-  "group-session": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797226824/site_pages/defaults/ayush-mitra/group-session.webp",
-  "hero": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797226825/site_pages/defaults/ayush-mitra/hero.webp",
-  "logo": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797226826/site_pages/defaults/ayush-mitra/logo.webp",
-  "products": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797226827/site_pages/defaults/ayush-mitra/products.webp",
-  "providers-physiotherapists": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797226828/site_pages/defaults/ayush-mitra/providers-physiotherapists.webp",
-  "providers-practitioners": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797226828/site_pages/defaults/ayush-mitra/providers-practitioners.webp",
-  "providers-trainers": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797226829/site_pages/defaults/ayush-mitra/providers-trainers.webp",
-  "providers": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797226830/site_pages/defaults/ayush-mitra/providers.webp",
-  "seekers-community": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797226830/site_pages/defaults/ayush-mitra/seekers-community.webp",
-  "seekers-individuals": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797226831/site_pages/defaults/ayush-mitra/seekers-individuals.webp",
-  "seekers-institutions": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797226832/site_pages/defaults/ayush-mitra/seekers-institutions.webp",
-  "service-acupressure": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797226832/site_pages/defaults/ayush-mitra/service-acupressure.webp",
-  "service-ayurveda": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797226833/site_pages/defaults/ayush-mitra/service-ayurveda.webp",
-  "service-fitness": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797226834/site_pages/defaults/ayush-mitra/service-fitness.webp",
-  "service-naturopathy": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797226835/site_pages/defaults/ayush-mitra/service-naturopathy.webp",
-  "service-physiotherapy": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797226836/site_pages/defaults/ayush-mitra/service-physiotherapy.webp",
-  "service-reiki": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797226836/site_pages/defaults/ayush-mitra/service-reiki.webp",
-  "service-special-therapies": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797226837/site_pages/defaults/ayush-mitra/service-special-therapies.webp",
-  "service-yoga": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797226838/site_pages/defaults/ayush-mitra/service-yoga.webp",
+  "about": "/ayush-mitra/about.webp",
+  "before-you-book": "/ayush-mitra/before-you-book.webp",
+  "faq": "/ayush-mitra/faq.webp",
+  "group-session": "/ayush-mitra/group-session.webp",
+  "hero": "/ayush-mitra/hero.webp",
+  "logo": "/ayush-mitra/logo.webp",
+  "products": "/ayush-mitra/products.webp",
+  "providers-physiotherapists": "/ayush-mitra/providers-physiotherapists.webp",
+  "providers-practitioners": "/ayush-mitra/providers-practitioners.webp",
+  "providers-trainers": "/ayush-mitra/providers-trainers.webp",
+  "providers": "/ayush-mitra/providers.webp",
+  "seekers-community": "/ayush-mitra/seekers-community.webp",
+  "seekers-individuals": "/ayush-mitra/seekers-individuals.webp",
+  "seekers-institutions": "/ayush-mitra/seekers-institutions.webp",
+  "service-acupressure": "/ayush-mitra/service-acupressure.webp",
+  "service-ayurveda": "/ayush-mitra/service-ayurveda.webp",
+  "service-fitness": "/ayush-mitra/service-fitness.webp",
+  "service-naturopathy": "/ayush-mitra/service-naturopathy.webp",
+  "service-physiotherapy": "/ayush-mitra/service-physiotherapy.webp",
+  "service-reiki": "/ayush-mitra/service-reiki.webp",
+  "service-special-therapies": "/ayush-mitra/service-special-therapies.webp",
+  "service-yoga": "/ayush-mitra/service-yoga.webp",
 };
 const img = (name) => IMAGES[name];
 const bullets = (...lines) => lines.join("\n");
