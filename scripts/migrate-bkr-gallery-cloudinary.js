@@ -28,6 +28,91 @@ export const BKR_GALLERY_SOURCE_ASSETS = [
     publicId: "namo-gange/bachchon-ki-rangshala/reference/gallery-learning",
     sourceUrl: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798274809/namo-gange/bachchon-ki-rangshala/reference/gallery-learning.webp",
   },
+  {
+    key: "event-tgmy-card",
+    publicId: "namo-gange/grand-master-of-yoga/cards/event-tgmy-card",
+    sourceUrl: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798278586/namo-gange/grand-master-of-yoga/cards/event-tgmy-card.webp",
+  },
+  {
+    key: "blog-wellness-pillar",
+    publicId: "namo-gange/grand-master-of-yoga/cards/blog-wellness-pillar",
+    sourceUrl: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798278587/namo-gange/grand-master-of-yoga/cards/blog-wellness-pillar.webp",
+  },
+  {
+    key: "blog-mindful-routines",
+    publicId: "namo-gange/grand-master-of-yoga/cards/blog-mindful-routines",
+    sourceUrl: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798278587/namo-gange/grand-master-of-yoga/cards/blog-mindful-routines.webp",
+  },
+  {
+    key: "volunteer-health-camps",
+    publicId: "namo-gange/ayush-mitra/cards/volunteer-health-camps",
+    sourceUrl: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798278590/namo-gange/ayush-mitra/cards/volunteer-health-camps.webp",
+  },
+  {
+    key: "blog-wellness-education",
+    publicId: "namo-gange/ayush-mitra/cards/blog-wellness-education",
+    sourceUrl: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798278593/namo-gange/ayush-mitra/cards/blog-wellness-education.webp",
+  },
+  {
+    key: "volunteer-school-activities",
+    publicId: "namo-gange/bachchon-ki-rangshala/cards/volunteer-school-activities",
+    sourceUrl: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798278594/namo-gange/bachchon-ki-rangshala/cards/volunteer-school-activities.webp",
+  },
+  {
+    key: "blog-kala-pillar",
+    publicId: "namo-gange/bachchon-ki-rangshala/cards/blog-kala-pillar",
+    sourceUrl: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798278597/namo-gange/bachchon-ki-rangshala/cards/blog-kala-pillar.webp",
+  },
+  {
+    key: "blog-living-traditions",
+    publicId: "namo-gange/bachchon-ki-rangshala/cards/blog-living-traditions",
+    sourceUrl: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798278600/namo-gange/bachchon-ki-rangshala/cards/blog-living-traditions.webp",
+  },
+  {
+    key: "blog-block-printing",
+    publicId: "namo-gange/bachchon-ki-rangshala/cards/blog-block-printing",
+    sourceUrl: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798278604/namo-gange/bachchon-ki-rangshala/cards/blog-block-printing.webp",
+  },
+  {
+    key: "campus-prog-yoga",
+    publicId: "namo-gange/grand-master-of-yoga/cards/campus-prog-yoga",
+    sourceUrl: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798278901/namo-gange/grand-master-of-yoga/cards/campus-prog-yoga.webp",
+  },
+  {
+    key: "campus-area-health",
+    publicId: "namo-gange/ayush-mitra/cards/campus-area-health",
+    sourceUrl: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798278904/namo-gange/ayush-mitra/cards/campus-area-health.webp",
+  },
+  {
+    key: "campus-prog-arts",
+    publicId: "namo-gange/bachchon-ki-rangshala/cards/campus-prog-arts",
+    sourceUrl: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798278905/namo-gange/bachchon-ki-rangshala/cards/campus-prog-arts.webp",
+  },
+  {
+    key: "campus-area-kala",
+    publicId: "namo-gange/bachchon-ki-rangshala/cards/campus-area-kala",
+    sourceUrl: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798278907/namo-gange/bachchon-ki-rangshala/cards/campus-area-kala.webp",
+  },
+  {
+    key: "home-area-03-wellness",
+    publicId: "namo-gange/grand-master-of-yoga/cards/home-area-03-wellness",
+    sourceUrl: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798279309/namo-gange/grand-master-of-yoga/cards/home-area-03-wellness.webp",
+  },
+  {
+    key: "home-area-05-kala",
+    publicId: "namo-gange/bachchon-ki-rangshala/cards/home-area-05-kala",
+    sourceUrl: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798279321/namo-gange/bachchon-ki-rangshala/cards/home-area-05-kala.webp",
+  },
+  {
+    key: "home-featured-rangshala",
+    publicId: "namo-gange/bachchon-ki-rangshala/cards/home-featured-rangshala",
+    sourceUrl: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798279398/namo-gange/bachchon-ki-rangshala/cards/home-featured-rangshala.webp",
+  },
+  {
+    key: "home-cause-health",
+    publicId: "namo-gange/ayush-mitra/cards/home-cause-health",
+    sourceUrl: "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798279513/namo-gange/ayush-mitra/cards/home-cause-health.webp",
+  },
 ];
 
 const out = (message) => process.stdout.write(message + "\n");
