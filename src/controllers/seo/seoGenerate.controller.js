@@ -1,5 +1,6 @@
 import { log } from "../../secure/log.ts";
 import { loadConfig, websiteOrigin } from "../../secure/env.ts";
+import { mainPage } from "../../secure/sharedPages.ts";
 import SitePage from "../../models/site_pages/sitePageModel.js";
 import AboutPage from "../../models/about_us/aboutPageModel.js";
 import { SITE_PAGE_DEFAULTS } from "../../models/site_pages/sitePageDefaults.js";
@@ -74,7 +75,7 @@ async function loadPage(rawPage) {
 
   // A page key ("contactUs"), an alias ("home2") or a path with or without its slash ("/contact", "contact")
   const asPath = page.startsWith("/") ? page : `/${page}`;
-  const byPath = Object.keys(SITE_PAGE_DEFAULTS).find((k) => SITE_PAGE_DEFAULTS[k].path === asPath);
+  const byPath = mainPage(Object.entries(SITE_PAGE_DEFAULTS).filter(([, entry]) => entry.path === asPath).map(([key, entry]) => ({ ...entry, key })))?.key;
   const key = ALIASES[page] ?? (SITE_PAGE_DEFAULTS[page] ? page : byPath);
   const defaults = key ? SITE_PAGE_DEFAULTS[key] : null;
   if (!defaults) return null;
