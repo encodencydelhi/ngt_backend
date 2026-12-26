@@ -44,6 +44,8 @@ function sample(fields: readonly Field[], flags: Record<string, unknown> = { con
       : type === "date" ? (field.key.includes("incident") ? yesterday : tomorrow)
       : type === "url" || field.key === "website" ? "https://example.org"
       : ["number", "integer", "int", "decimal"].includes(type) ? "5"
+      : field.key === "city_state" ? "New Delhi, Delhi"
+      : field.key === "indicative_budget" ? "50,000"
       : field.key === "vendor_ref" ? "AJO-VND-2026-000001"
       : field.key === "reference" ? "AJO-BKG-2026-000001"
       : "Asha Verma";
