@@ -54,9 +54,9 @@ export const AYUSH_MITRA_PAGE_DEFAULTS = {
         description: "Learn about AYUSH and request a service. Qualified providers can join the network and connect directly with clients.",
         primaryCtaLabel: "Find an AYUSH Service",
         secondaryCtaLabel: "Register as an Ayush Mitra",
-        image: img("hero"),
+        image: "/ayush-mitra/hero-v2.webp",
         mobileImage: "/missions/ayush-mitra/hero-mobile.webp",
-        imageAlt: "People taking part in a community yoga session",
+        imageAlt: "A community health volunteer speaking with an older woman at an outdoor wellness camp",
         caption: "Community Yoga & Wellness",
       },
       about: {

@@ -12,6 +12,7 @@ import { generateAiText } from "../src/secure/seo/ai.ts";
 import { getSiteOrigin } from "../src/secure/seo/audit/seoSite.ts";
 import { seoIndexes } from "../src/secure/seo/store.ts";
 import { audits, database, secureIndexes, sessions, staff } from "../src/secure/store.ts";
+import { readPageSeo } from "../src/secure/seo/pageSeo.ts";
 // @ts-expect-error The Express entry point is JavaScript.
 import { createApp } from "../server.js";
 
@@ -434,6 +435,69 @@ test("a mission can reuse and clear its own default social image", async () => {
   assert.equal((await (await read()).json()).data.open_graph, "");
   assert.equal((await update(open_graph)).status, 200);
   assert.equal((await (await read()).json()).data.open_graph, open_graph);
+});
+
+test("a page's share images are the saved Featured Image and its own picture, without reviving a cleared OG image", async () => {
+  const read = async (path: string, token: string | null = null) =>
+    (await (await call("/seo/page/" + encodeURIComponent(path), token)).json()).data;
+  const icoa = "/activities/missions/icoa";
+  assert.equal((await read(icoa)).page_image, "/missions/icoa/hero.webp");
+  assert.equal((await read(icoa)).featured_image, undefined);
+
+  // No default share image: the first photo of the first visible section, never a logo or the phone version
+  const expo = "/event/bharat-organic-expo-2027";
+  assert.equal((await read(expo)).page_image, "/event/bharat-organic-expo/hero.webp");
+  const pages = database().collection("ngt_site_pages");
+  await pages.insertOne({
+    key: "bharatOrganicExpo", path: expo, title: "Expo",
+    publish: { status: "Published", visibility: "Public", featuredImage: "/uploads/featured.webp" },
+    sections: { hero: { isActive: true, logoImage: "/logo.png", mobileImage: "/phone.webp", image: "/uploads/new-hero.webp" } },
+  });
+  // The contact footer shares the contact page's address but is not the page
+  await pages.insertOne({ key: "contactUsFooter", path: "/contact", title: "Footer", publish: { featuredImage: "/uploads/footer.webp" } });
+  try {
+    for (const token of [null, editorToken]) {
+      const saved = await read(expo, token);
+      assert.equal(saved.featured_image, "/uploads/featured.webp");
+      assert.equal(saved.page_image, "/uploads/new-hero.webp");
+    }
+    assert.equal((await read("/contact")).featured_image, undefined);
+    await pages.updateOne({ key: "bharatOrganicExpo" }, { $set: { "sections.hero.isActive": false } });
+    assert.notEqual((await read(expo)).page_image, "/uploads/new-hero.webp");
+  } finally {
+    await pages.deleteMany({ key: { $in: ["bharatOrganicExpo", "contactUsFooter"] } });
+  }
+});
+
+test("a donation page keeps its own title and SEO, not those of the older programme card at the same address", async () => {
+  const path = "/donate/ann-sewa";
+  const read = async (token: string | null = null) => (await (await call("/seo/page/" + encodeURIComponent(path), token)).json()).data;
+  const pages = database().collection("ngt_site_pages");
+  const sections = (...keys: string[]) => ({ sections: keys.map((key) => ({ key })) });
+  // The programme card was saved first, so a plain lookup by address finds it
+  await pages.insertOne({ key: "programme4", path, title: "Annadaan Seva", definition: sections("hero"),
+    seo: { h1Tag: "Annadaan Seva", metaTitle: "Annadaan Seva" }, publish: { status: "Draft" } });
+  await pages.insertOne({ key: "donateAnnSewa", path, title: "Donate: Ann Sewa", definition: sections("hero", "supportSection", "helpSection"),
+    seo: { h1Tag: "Ann Sewa", metaTitle: "Donate for Ann Sewa" }, publish: { status: "Published" } });
+  try {
+    const saved = await read();
+    assert.equal(saved.page_name, "Donate: Ann Sewa");
+    assert.equal(saved.metaTitle, "Donate for Ann Sewa");
+    assert.equal((await readPageSeo(path)).seo.h1Heading, "Ann Sewa");
+    // Built-in headings do not replace the Hero title; one chosen by staff does
+    assert.equal(saved.headingOverride, undefined);
+    await pages.updateOne({ key: "donateAnnSewa" }, { $set: { "seo.h1Tag": "Feed a family" } });
+    assert.equal((await read()).headingOverride, "Feed a family");
+
+    const record = { page_path: path, page_name: "Ann Sewa", metaTitle: "Ann Sewa", metaDescription: "Dry rations", h1tag: "Annadaan Seva" };
+    const created = await (await call("/seo/create", editorToken, "POST", record)).json();
+    for (const token of [null, editorToken]) assert.equal((await read(token)).h1tag, "");
+    assert.equal((await call("/seo/" + created.data._id, editorToken, "PUT", { h1tag: "Feed a family" })).status, 200);
+    for (const token of [null, editorToken]) assert.equal((await read(token)).h1tag, "Feed a family");
+  } finally {
+    await pages.deleteMany({ path });
+    await database().collection("seos").deleteMany({ page_path: path });
+  }
 });
 
 test("location SEO requires management access, protects drafts and publishes only live city links", async () => {

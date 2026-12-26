@@ -4,6 +4,7 @@
 // the website's lib/seoMetadata.ts reads. When a page has no record yet, the first fix creates one, seeded from
 // the page's Pages & CMS SEO so nothing the page showed before is lost.
 import { ObjectId } from "mongodb";
+import { mainPage } from "../sharedPages.ts";
 import { database } from "../store.ts";
 
 export const SEO_TITLE_LIMIT = 65;
@@ -55,6 +56,7 @@ interface SitePageRecord {
   title?: string;
   path?: string;
   seo?: Record<string, unknown>;
+  definition?: { sections?: { key: string }[] };
 }
 
 const seoRecords = () => database().collection<SeoRecord>("seos");
@@ -143,7 +145,7 @@ export async function readPageSeo(route: string): Promise<StoredPageSeo> {
   const candidates = candidatesOf(path);
   const record = await seoRecords().findOne({ page_path: { $in: candidates }, status: "Active", deletedAt: null });
   if (record) return { path, source: "record", pageName: record.page_name, seo: fromRecord(record) };
-  const page = await sitePages().findOne({ path: { $in: candidates } }, { projection: { title: 1, seo: 1 } });
+  const page = mainPage(await sitePages().find({ path: { $in: candidates } }, { projection: { title: 1, seo: 1, "definition.sections.key": 1 } }).toArray());
   if (page?.seo && typeof page.seo === "object") return { path, source: "site_page", pageName: str(page.title) || path, seo: fromSitePage(page.seo) };
   return { path, source: "none", pageName: page?.title || path, seo: { ...EMPTY } };
 }
@@ -151,8 +153,13 @@ export async function readPageSeo(route: string): Promise<StoredPageSeo> {
 /** Every active SEO record and Pages & CMS SEO, keyed by path (for the issue list) */
 export async function allPageSeo(): Promise<Map<string, PageSeo>> {
   const map = new Map<string, PageSeo>();
-  const pages = await sitePages().find({}, { projection: { path: 1, seo: 1 } }).limit(1000).toArray();
-  for (const page of pages) if (page.path && page.seo && typeof page.seo === "object") map.set(seoPathOf(page.path), fromSitePage(page.seo));
+  const pages = await sitePages().find({}, { projection: { path: 1, seo: 1, "definition.sections.key": 1 } }).limit(1000).toArray();
+  const byPath = new Map<string, SitePageRecord[]>();
+  for (const page of pages) if (page.path) byPath.set(seoPathOf(page.path), [...(byPath.get(seoPathOf(page.path)) ?? []), page]);
+  for (const [path, sharing] of byPath) {
+    const seo = mainPage(sharing)?.seo;
+    if (seo && typeof seo === "object") map.set(path, fromSitePage(seo));
+  }
   const records = await seoRecords().find({ status: "Active", deletedAt: null }).limit(2000).toArray();
   for (const record of records) map.set(seoPathOf(record.page_path || "/"), fromRecord(record));
   return map;
