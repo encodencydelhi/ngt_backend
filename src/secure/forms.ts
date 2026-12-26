@@ -141,10 +141,10 @@ const schemas = {
     }),
   ]),
   csr: z.strictObject({
-    purpose: z.enum(["Discuss a partnership", "Request project documents", "Employee volunteering", "In-kind support", "Joint implementation", "General partnership enquiry"]),
-    project: z.enum(["Ann Sewa", "Meri Beti Mera Abhimaan", "Community Health Camps", "Aviral Ganga", "Traditional Arts & Crafts", "Moksha Sewa", "Other mission"]),
-    organisationName: text(2, 200), organisationType: z.enum(["Company or foundation", "Hospital or health institution", "School or college", "NGO, association or public body"]),
-    contactName: name, workEmail: email, missionName: optional(120), location: optional(180), supportType: z.enum(["", "Project funding", "Employee volunteering", "In-kind support", "Joint implementation", "Multiple / To be discussed"]).optional(),
+    // The page's dropdown options are edited in the admin (Site Pages → CSR), so any short text is accepted here.
+    purpose: text(2, 120), project: text(2, 120),
+    organisationName: text(2, 200).refine(value => /\p{L}/u.test(value)), organisationType: text(2, 120),
+    contactName: name, workEmail: email, missionName: optional(120), location: optional(180), supportType: optional(120),
     brief: optional(2000), documentsNeeded: optional(2000), consent: z.literal(true),
   }).superRefine((data, ctx) => {
     if (data.purpose === "Request project documents" && !data.documentsNeeded) ctx.addIssue({ code: "custom", path: ["documentsNeeded"], message: "Required" });

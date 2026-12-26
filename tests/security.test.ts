@@ -134,11 +134,13 @@ test("all six forms persist into admin, support needs both OTP proofs and privat
   const duplicate = await post("/contact-enquiry", { guard: guard("contact"), fields: contactFields });
   assert.equal((await duplicate.json()).data.referenceNumber, contactReference);
 
-  assert.equal((await post("/csr-partnerships/create", { guard: guard("csr"), fields: {
-    purpose: "Discuss a partnership", project: "Ann Sewa", organisationName: "Example Foundation",
-    organisationType: "Company or foundation", contactName: "Gita Sharma", workEmail: "gita@example.com", consent: true,
-  } })).status, 201);
-
+  // Dropdown options come from the admin, so a new one is accepted; a name without a letter and over-long text are not
+  const csr = { purpose: "Discuss a partnership", project: "Village Library", organisationName: "Example Foundation",
+    organisationType: "Company or foundation", contactName: "Gita Sharma", workEmail: "gita@example.com", consent: true };
+  for (const wrong of [{ organisationName: "12345" }, { project: "x".repeat(121) }, { project: "Other mission" }, { consent: false }]) {
+    assert.equal((await post("/csr-partnerships/create", { guard: guard("csr"), fields: { ...csr, ...wrong } })).status, 400, JSON.stringify(wrong).slice(0, 60));
+  }
+  assert.equal((await post("/csr-partnerships/create", { guard: guard("csr"), fields: csr })).status, 201);
   const support = { name: "Kiran Nair", email: "kiran@example.com", mobile: "9123456788", gender: "Female", dob: "2000-01-01",
     supportType: "Individual", fullAddress: "Example address", city: "Delhi", state: "Delhi",
     prefferedContribution: "Time", message: "I can volunteer on weekends", consent: true };

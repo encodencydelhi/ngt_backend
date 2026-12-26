@@ -75,7 +75,6 @@ const heroSchema = new mongoose.Schema(
         { label: "Leadership", href: "#leadership" },
         { label: "Moksha Sewa", href: "#moksha-sewa" },
         { label: "Work With Us", href: "#work-with-us" },
-        { label: "Office Directory", href: "#office-directory" },
       ]
     },
   },
@@ -312,7 +311,7 @@ const ourImpactSchema = new mongoose.Schema(
     programmeImpact: {
       type: [programmeImpactSchema], default: [
         { label: "AROGYA FILM FESTIVAL", title: "AYUSH through film", desc: "Films introduce audiences in India and abroad to AYUSH systems and wellness traditions." },
-        { label: "AROGYA SANGHOSHTHI", title: "AYUSH knowledge forums", desc: "Seminars bring experts and the public together to discuss AYUSH practices and share knowledge." },
+        { label: "AROGYA SANGOSHTHI", title: "AYUSH knowledge forums", desc: "Seminars bring experts and the public together to discuss AYUSH practices and share knowledge." },
         { label: "MAIN HOON MAALI", title: "Greener public spaces", desc: "In July 2019, the Trust and Ghaziabad Municipal Corporation planted fruit-bearing trees at Sunrise Industrial Park.", link: { label: "Trust bulletin • October 2019", href: "/newsUpdate" } },
         { label: "MOKSHA SEWA", title: "Dignity in the final journey", desc: "Free last-rites support for eligible families facing hardship, and assistance in authorised unclaimed cases.", link: { label: "Explore Moksha Sewa", href: "#moksha-sewa" } },
       ]
@@ -352,8 +351,8 @@ const ourJourneySchema = new mongoose.Schema(
         },
         {
           range: "2017–2018",
-          left: { year: "2017", title: "Health and public awareness", items: ["Arogya Film Festival", "Swachh & Swasth Bharat Mission", "Arogya Sangoshthi seminar series"] },
-          right: { year: "2018", title: "Yoga and community outreach", items: ["The Grand Master of Yoga", "Meri Beti Mera Abhiman", "Punjab Health & Wellness Expo"] },
+          left: { year: "2017", title: "Health and public awareness", items: ["Arogya Film Festival", "Swachh & Swasth Bharat Mission", "Arogya Sangoshthi seminar series", "Meri Beti Mera Abhiman"] },
+          right: { year: "2018", title: "Yoga and community outreach", items: ["The Grand Master of Yoga", "Punjab Health & Wellness Expo"] },
         },
         {
           range: "2019–2020",
@@ -456,7 +455,7 @@ const mokshaSewaSchema = new mongoose.Schema(
       ]
     },
     disclaimer: { type: String, default: "Support is subject to verification, required permissions and availability." },
-    cta: { type: ctaSchema, default: { label: "Request Free Sewa", href: "/contact" } },
+    cta: { type: ctaSchema, default: { label: "Request Free Sewa", href: "https://mokshasewa.org/" } },
     helplineLabel: { type: String, default: "24×7 HELPLINE" },
     helplineNumber: { type: String, default: "+91 92201 47229" },
     rightImage: { type: String, default: "" },
@@ -503,7 +502,7 @@ const workWithUsSchema = new mongoose.Schema(
         {
           title: "CSR & Corporate Partners",
           desc: "Discuss support for a defined programme, employee volunteering or a local initiative. Share the focus area and location so we can assess the fit together.",
-          links: [{ label: "Discuss a CSR Partnership", href: "/contact" }],
+          links: [{ label: "Discuss a CSR Partnership", href: "/csr-partnerships" }],
         },
         {
           title: "Public Institutions & Associations",
@@ -515,7 +514,7 @@ const workWithUsSchema = new mongoose.Schema(
           desc: "Offer time, skills or resources to a cause you care about. Tell us your location and interests so we can guide you to a suitable opportunity.",
           links: [
             { label: "Become a Volunteer", href: "/join" },
-            { label: "Donate to Moksha Sewa", href: "/donate" },
+            { label: "Donate to Moksha Sewa", href: "/donate/moksha-sewa" },
             { label: "Other donation enquiries", href: "/contact", muted: true },
           ],
         },
