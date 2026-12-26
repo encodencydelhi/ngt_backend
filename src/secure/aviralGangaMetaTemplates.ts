@@ -1,4 +1,5 @@
 import type { Config } from "./env.ts";
+import { visitorText } from "./messageTemplates/visitorText.ts";
 import {
   listMedia360Templates,
   sendMedia360TemplateMessage,
@@ -171,7 +172,7 @@ export async function sendAviralGangaMedia360WhatsApp(
   if (!to) return { sent: false, retryable: false };
 
   const values: Record<string, string> = {
-    full_name: sanitizeParam(params.recipientName),
+    full_name: visitorText(sanitizeParam(params.recipientName)),
     reference: sanitizeParam(params.reference),
     official_url: sanitizeParam(params.officialUrl),
     record_url: sanitizeParam(params.recordUrl),

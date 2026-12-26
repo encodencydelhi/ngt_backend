@@ -1,3 +1,4 @@
+import { extraList } from "./extraList.js";
 import sections from "./indoHimalayanExpoContent.json" with { type: "json" };
 
 export const INDO_HIMALAYAN_EXPO_PAGE_KEY = "indoHimalayanExpo";
@@ -12,6 +13,11 @@ function fields(keys, required) {
     ...(required.includes(key) && { required: true }),
   }));
 }
+
+const EXTRA_LISTS = {
+  highlights: [extraList("proposedItems", "Proposed programme", sections.highlights.proposedItems, { canAdd: false, required: ["title"] })],
+  gallery: [extraList("photos", "Photo archive", sections.gallery.photos, { plain: "image", addLabel: "Add photo", max: 100 })],
+};
 
 export const INDO_HIMALAYAN_EXPO_PAGE_DEFAULT = {
   title,
@@ -47,6 +53,7 @@ export const INDO_HIMALAYAN_EXPO_PAGE_DEFAULT = {
         max: ["history", "about", "missionVision", "whyMatters", "region", "participation", "benefits", "forum", "buyerSeller", "awards", "partnerships", "planVisit", "enquiries"].includes(key) ? section.items.length : Math.max(section.items.length, 16),
         fields: fields([...new Set(section.items.flatMap(item => Object.keys(item)))], ["title"]),
       } : null,
+      ...(EXTRA_LISTS[key] && { extraLists: EXTRA_LISTS[key] }),
     })),
   },
 };

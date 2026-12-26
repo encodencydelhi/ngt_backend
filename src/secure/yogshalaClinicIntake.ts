@@ -1,6 +1,6 @@
 import { z } from "zod";
 import definitions from "./yogshalaClinicForms.json" with { type: "json" };
-import { email, normalize, worldPhone } from "./validation.ts";
+import { email, normalize, personName, worldPhone } from "./validation.ts";
 
 export const yogshalaClinicPath = "/activities/missions/the-yogshala-clinic";
 export const yogshalaClinicInbox = "/the-yogshala-clinic-submissions";
@@ -14,7 +14,6 @@ const form = z.enum(["ayurveda", "yoga", "therapy", "panch", "enquiry"]);
 export type YogshalaClinicForm = z.infer<typeof form>;
 type Field = { key: string; type: string; required: boolean; options: string[] };
 
-const hasLetter = /\p{L}/u;
 const kolkataDateFormatter = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Asia/Kolkata",
   year: "numeric",
@@ -71,21 +70,14 @@ function fieldSchema(field: Field): z.ZodType<string> {
             .trim(),
         )
         .pipe(z.string().min(1).max(600));
-    default: {
-      const text = z
+    default:
+      if (field.key === "name") return personName(100);
+      return z
         .string()
         .trim()
         .max(100)
         .transform(normalize)
         .pipe(z.string().min(1).max(100));
-      if (field.key === "name") {
-        return text.refine(
-          (value) => hasLetter.test(value) && /^[\p{L}\p{M} .’'-]+$/u.test(value),
-          "Enter a valid full name.",
-        );
-      }
-      return text;
-    }
   }
 }
 

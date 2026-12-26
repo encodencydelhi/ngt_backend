@@ -6319,7 +6319,19 @@ careerPage.sections.whyWork.mobileImage = "/career/community-engagement-mobile.w
 careerPage.sections.lifeAtNamoGange.volunteerLinkText = "Looking to give your time as a volunteer?";
 careerPage.sections.lifeAtNamoGange.volunteerLinkLabel = "Visit the Volunteer page";
 careerPage.definition.sections.find(({ key }) => key === "whyWork").fields.push({ key: "mobileImage" });
-careerPage.definition.sections.find(({ key }) => key === "lifeAtNamoGange").fields.push({ key: "volunteerLinkLabel" });
+const lifeAtNamoGange = careerPage.definition.sections.find(({ key }) => key === "lifeAtNamoGange");
+lifeAtNamoGange.fields.push({ key: "volunteerLinkLabel" });
+lifeAtNamoGange.items.fields.push({ key: "imageAlt" });
+
+// The Moksha Sewa button on the home page's featured missions
+const homeMissions = SITE_PAGE_DEFAULTS.home;
+Object.assign(homeMissions.sections.featuredMissions, {
+  learnMoreMokshaLabel: "Learn About Moksha Sewa",
+  learnMoreMokshaHref: "https://mokshasewa.org/",
+});
+homeMissions.definition.sections.find(({ key }) => key === "featuredMissions").fields.push(
+  { key: "learnMoreMokshaLabel" }, { key: "learnMoreMokshaHref" },
+);
 
 const coverageSections = [
   ["featuredCoverage", "Featured Coverage", "Read published stories about the Trust's work and watch the videos on their original channels."],

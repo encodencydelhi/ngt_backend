@@ -352,9 +352,11 @@ test("approved campaign respects saved parameter order and disabled templates sk
       override: { enabled: true, campaignName: "ack", params: ["{{reference}}", "{{name}}"] },
     };
     assert.equal(await sendConfigured(provider, "9876543210", "", delivery, "test", "id"), true);
+    // a web address typed as a name is not a link in the message the provider receives
+    assert.equal(await sendConfigured(provider, "9876543210", "", { ...delivery, vars: { name: "bad.example", reference: "CNT-2" } }, "test", "id"), true);
     delivery.override.enabled = false;
     assert.equal(await sendConfigured(provider, "9876543210", "", delivery, "test", "id"), false);
-    assert.deepEqual(sent, [{ "1": "CNT-1", "2": "Sample" }]);
+    assert.deepEqual(sent, [{ "1": "CNT-1", "2": "Sample" }, { "1": "CNT-2", "2": "bad. example" }]);
   } finally {
     globalThis.fetch = original;
   }

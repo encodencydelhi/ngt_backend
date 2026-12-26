@@ -1,5 +1,6 @@
 import { log } from "./log.ts";
 import type { Config } from "./env.ts";
+import { visitorText } from "./messageTemplates/visitorText.ts";
 import {
   createMedia360Template,
   listMedia360Templates,
@@ -344,7 +345,7 @@ export async function sendIhexMedia360WhatsApp(
   if (!to) return { sent: false, retryable: false };
 
   const values: Record<string, string> = {
-    full_name: sanitizeParam(params.recipientName),
+    full_name: visitorText(sanitizeParam(params.recipientName)),
     reference: sanitizeParam(params.reference),
     record_url: sanitizeParam(params.recordUrl),
   };

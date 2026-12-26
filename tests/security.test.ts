@@ -125,12 +125,14 @@ test("all six forms persist into admin, support needs both OTP proofs and privat
   const formTypes = ["contact", "csr", "support", "volunteer", "member", "campus"];
   const tickets = Object.fromEntries(await Promise.all(formTypes.map(async kind => [kind, await ticket(kind)])));
   const guard = (kind: string) => ({ formTicket: tickets[kind], website: "" });
-  assert.equal((await post("/contact-enquiry", { guard: guard("contact"), fields: contactFields })).status, 204);
-  await new Promise(resolve => setTimeout(resolve, 3100));
+  const immediateContact = await post("/contact-enquiry", { guard: guard("contact"), fields: contactFields });
+  assert.equal(immediateContact.status, 201);
+  const immediateReference = (await immediateContact.json()).data.referenceNumber;
   assert.equal((await post("/contact-enquiry", { guard: { ...guard("contact"), website: "spam" }, fields: contactFields })).status, 204);
   const created = await post("/contact-enquiry", { guard: guard("contact"), fields: contactFields });
   assert.equal(created.status, 201);
   const contactReference = (await created.json()).data.referenceNumber;
+  assert.equal(contactReference, immediateReference);
   const duplicate = await post("/contact-enquiry", { guard: guard("contact"), fields: contactFields });
   assert.equal((await duplicate.json()).data.referenceNumber, contactReference);
 

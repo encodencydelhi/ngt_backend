@@ -76,7 +76,8 @@ const linkSchema = z.string().refine((v) => {
   if (v.includes("\\")) return false;
   if (v.startsWith("http")) return /^https?:\/\//.test(v);
   if (v.startsWith("//")) return false;
-  return /^\/#?[^ ]*/.test(v) || /^(#|tel:|mailto:)/.test(v);
+  // "form:visitor" opens one of the page's own dialogs
+  return /^\/#?[^ ]*/.test(v) || /^(#|tel:|mailto:)/.test(v) || /^form:[a-z][\w-]*(?::[^<>]*)?$/i.test(v);
 }, { message: "Invalid link" });
 
 const imageSchema = z.string().refine((v) => {
@@ -88,8 +89,10 @@ const imageSchema = z.string().refine((v) => {
 const textSchema = (max) => z.string().max(max ?? 500);
 
 const isLinkField = (key) => LINK_FIELDS.has(key) || /(?:Href|Target)$/i.test(key);
-const isImageField = (key) =>
-  IMAGE_FIELDS.has(key) || (/(?:image|photo|portrait|banner|thumbnail)$/i.test(key) && !/alt$/i.test(key));
+// Button and label text whose name only looks like an image field (career application form)
+const TEXT_FIELDS = new Set(["profilePhoto", "yourProfilePhoto", "replacePhoto", "uploadPhoto", "checkingYourPhoto"]);
+const isImageField = (key) => !TEXT_FIELDS.has(key) &&
+  (IMAGE_FIELDS.has(key) || (/(?:image|photo|portrait|banner|thumbnail)$/i.test(key) && !/alt$/i.test(key)));
 
 const fieldValidator = (field) => {
   const key = field.key;
@@ -123,7 +126,10 @@ const fieldValidator = (field) => {
   return base.optional();
 };
 
-const sectionSchema = (sectionMeta, strict) => {
+/** One entry of a list of plain values: a whole amount, or the list's one field */
+const plainValue = ({ plain, fields }) => plain === "number" ? z.number().int().min(1).max(10_000_000) : fieldValidator(fields[0]);
+
+export const sectionSchema = (sectionMeta, strict) => {
   const shape = {
     isActive: z.boolean().optional(),
   };
@@ -135,7 +141,7 @@ const sectionSchema = (sectionMeta, strict) => {
     for (const itemField of listMeta.fields || []) {
       itemShape[itemField.key] = fieldValidator(itemField);
     }
-    let list = z.array(strict ? z.strictObject(itemShape) : z.object(itemShape).passthrough());
+    let list = z.array(listMeta.plain ? plainValue(listMeta) : strict ? z.strictObject(itemShape) : z.object(itemShape).passthrough());
     if (strict) list = list.min(listMeta.min ?? 0).max(listMeta.max);
     shape[listKey] = listMeta.uniqueField
       ? list.refine((items) => new Set(items.map((item) => normalize(item[listMeta.uniqueField]).toLowerCase())).size === items.length,
@@ -232,14 +238,16 @@ const pageKey = (value) => {
 
 const actorId = (res) => res.locals.actor?._id?.toString() ?? null;
 
-export async function syncDocWithDefaults(doc, source = SITE_PAGE_DEFAULTS[doc?.key], persist = false) {
+/**
+ * Brings a page up to date with the website's current defaults, in memory only: values never edited in the admin follow
+ * the new default. Nothing is written here; a save stores only the part the editor changed (savePart).
+ */
+export async function syncDocWithDefaults(doc, source = SITE_PAGE_DEFAULTS[doc?.key]) {
   if (!doc || !source) return doc;
 
-  let changed = false;
   if (isDetailPageKey(doc.key) && (doc.path !== source.path || doc.title !== source.title)) {
     doc.path = source.path;
     doc.title = source.title;
-    changed = true;
   }
   const nextDef = clone(source.definition);
   const nextDefaults = clone(source.sections);
@@ -251,12 +259,10 @@ export async function syncDocWithDefaults(doc, source = SITE_PAGE_DEFAULTS[doc?.
   if (JSON.stringify(doc.definition) !== JSON.stringify(nextDef)) {
     doc.definition = nextDef;
     doc.markModified("definition");
-    changed = true;
   }
   if (JSON.stringify(doc.defaults) !== JSON.stringify(nextDefaults)) {
     doc.defaults = nextDefaults;
     doc.markModified("defaults");
-    changed = true;
   }
 
   const allowedKeys = new Set((nextDef?.sections || []).map((s) => s.key));
@@ -297,6 +303,9 @@ export async function syncDocWithDefaults(doc, source = SITE_PAGE_DEFAULTS[doc?.
         }
       }
       const prevSection = prevDefaults?.[sKey];
+      // Still exactly what an editor saved against these very defaults: a value that happens to equal an older default,
+      // or a website image chosen over the uploaded one, is the editor's choice
+      const editorsChoice = same(prevSection, defSection) && doc.saved?.[sKey] === valueHash(doc.sections[sKey]);
       if (prevSection && typeof prevSection === "object") {
         if (doc.key === AROGYA_SANGOSHTHI_PAGE_KEY) {
           for (const [field, previousValue] of Object.entries(prevSection)) {
@@ -314,7 +323,7 @@ export async function syncDocWithDefaults(doc, source = SITE_PAGE_DEFAULTS[doc?.
         }
       }
       for (const [k, v] of Object.entries(defSection)) {
-        if (!same(merged[k], v) && isRetiredDefault(`${doc.key}.${sKey}.${k}`, merged[k])) {
+        if (!editorsChoice && !same(merged[k], v) && isRetiredDefault(`${doc.key}.${sKey}.${k}`, merged[k])) {
           merged[k] = clone(v);
           fieldAdded = true;
         }
@@ -326,14 +335,14 @@ export async function syncDocWithDefaults(doc, source = SITE_PAGE_DEFAULTS[doc?.
           merged[k] = merged[k].replace(/^reporting time\s+/i, "");
           fieldAdded = true;
         }
-        if (shouldFillOrMigrateImage(merged[k], v)) {
+        if (merged[k] === undefined || (!editorsChoice && shouldFillOrMigrateImage(merged[k], v))) {
           merged[k] = clone(v);
           fieldAdded = true;
         }
       }
       for (const listKey of Object.keys(defSection)) {
         if (!Array.isArray(merged[listKey]) || !Array.isArray(defSection[listKey])) continue;
-        if (RETIRED_LIST_DEFAULTS[`${doc.key}.${sKey}.${listKey}`] === JSON.stringify(merged[listKey])) {
+        if (!editorsChoice && RETIRED_LIST_DEFAULTS[`${doc.key}.${sKey}.${listKey}`] === JSON.stringify(merged[listKey])) {
           merged[listKey] = clone(defSection[listKey]);
           fieldAdded = true;
           continue;
@@ -351,13 +360,13 @@ export async function syncDocWithDefaults(doc, source = SITE_PAGE_DEFAULTS[doc?.
           if (!match) return item;
           let updatedItem = item;
           for (const [ik, iv] of Object.entries(match)) {
-            if (!same(updatedItem[ik], iv) && isRetiredDefault(`${doc.key}.${sKey}.${listKey}[].${ik}`, updatedItem[ik])) {
+            if (!editorsChoice && !same(updatedItem[ik], iv) && isRetiredDefault(`${doc.key}.${sKey}.${listKey}[].${ik}`, updatedItem[ik])) {
               if (updatedItem === item) updatedItem = { ...item };
               updatedItem[ik] = clone(iv);
               fieldAdded = true;
               continue;
             }
-            if (shouldFillOrMigrateImage(updatedItem[ik], iv)) {
+            if (updatedItem[ik] === undefined || (!editorsChoice && shouldFillOrMigrateImage(updatedItem[ik], iv))) {
               if (updatedItem === item) updatedItem = { ...item };
               updatedItem[ik] = clone(iv);
               fieldAdded = true;
@@ -389,24 +398,17 @@ export async function syncDocWithDefaults(doc, source = SITE_PAGE_DEFAULTS[doc?.
     if (seoFilled) {
       doc.seo = seo;
       doc.markModified("seo");
-      changed = true;
     }
   }
 
   if (doc.seo && isLocalImagePath(doc.seo.ogImage) && isCloudinaryUrl(source.seo?.ogImage)) {
     doc.seo.ogImage = source.seo.ogImage;
     doc.markModified("seo");
-    changed = true;
   }
 
   if (sectionsChanged) {
     doc.sections = currentSections;
     doc.markModified("sections");
-    changed = true;
-  }
-
-  if (changed && persist) {
-    await doc.save();
   }
   return doc;
 }
@@ -450,7 +452,18 @@ async function findPage(key, { write = false, sync = false } = {}) {
     }
   }
   if (!doc) throw new HttpError(404, "Site page not found");
-  return sync ? syncDocWithDefaults(doc, source, write) : doc;
+  return sync ? syncDocWithDefaults(doc, source) : doc;
+}
+
+/**
+ * Stores only what this request changed (`set` holds dotted paths). Other sections, and SEO or publish settings the
+ * editor did not touch, stay in the record exactly as they were.
+ */
+async function savePart(doc, set, res) {
+  const saved = await SitePage.updateOne({ key: doc.key }, { $set: {
+    ...set, title: doc.title, path: doc.path, definition: doc.definition, updatedBy: actorId(res),
+  } });
+  if (!saved.matchedCount) throw new HttpError(404, "Site page not found");
 }
 
 function summary(doc) {
@@ -497,6 +510,7 @@ export const listSitePages = async (req, res, next) => {
 function sendPage(doc, res, editor = false) {
   const data = doc.toObject();
   delete data.defaults;
+  delete data.saved;
   for (const meta of data.definition?.sections ?? []) {
     const section = data.sections?.[meta.key];
     if (!editor && HIDDEN_SECTION_PAGE_KEYS.has(data.key) && section?.isActive === false) {
@@ -649,11 +663,11 @@ export const updateSection = async (req, res, next) => {
     }
     const before = JSON.parse(JSON.stringify(existing || {}));
     const after = JSON.parse(JSON.stringify(validated));
-    const sectionPath = `sections.${sectionKey}`;
-    doc.set(sectionPath, validated);
-    doc.markModified(sectionPath);
-    doc.updatedBy = actorId(res);
-    await doc.save();
+    await savePart(doc, {
+      [`sections.${sectionKey}`]: after,
+      [`defaults.${sectionKey}`]: clone(doc.defaults?.[sectionKey]),
+      [`saved.${sectionKey}`]: valueHash(after),
+    }, res);
     await audit(req, "SITE_PAGE_SECTION_UPDATE", "SitePage", key, before, after);
     res.json({ success: true, data: validated });
   } catch (error) {
@@ -680,10 +694,7 @@ export const updatePublish = async (req, res, next) => {
     if (!result.success) throw new HttpError(400, "Invalid publish data: " + result.error.issues.map((i) => i.message).join("; "));
     const publish = result.data;
     const before = JSON.parse(JSON.stringify(doc.publish || {}));
-    doc.publish = publish;
-    doc.markModified("publish");
-    doc.updatedBy = actorId(res);
-    await doc.save();
+    await savePart(doc, { publish }, res);
     await audit(req, "SITE_PAGE_PUBLISH_UPDATE", "SitePage", key, before, publish);
     res.json({ success: true, data: publish });
   } catch (error) {
@@ -699,10 +710,7 @@ export const resetSitePage = async (req, res, next) => {
     const before = JSON.parse(JSON.stringify(doc.sections || {}));
     const sections = clone(doc.defaults || {});
     const after = JSON.parse(JSON.stringify(sections));
-    doc.sections = sections;
-    doc.markModified("sections");
-    doc.updatedBy = actorId(res);
-    await doc.save();
+    await savePart(doc, { sections, defaults: clone(doc.defaults), saved: {} }, res);
     await audit(req, "SITE_PAGE_RESET", "SitePage", key, before, after);
     res.json({ success: true, data: sections });
   } catch (error) {
@@ -717,12 +725,10 @@ export const updateSeo = async (req, res, next) => {
     const doc = await findPage(key, { write: true, sync: true });
     const input = parse(seoSchema, req.body ?? {});
     const before = JSON.parse(JSON.stringify(doc.seo || {}));
-    doc.seo = { ...(doc.seo || {}), ...input };
-    doc.updatedBy = actorId(res);
-    await doc.save();
-    const after = JSON.parse(JSON.stringify(doc.seo));
-    await audit(req, "SITE_PAGE_SEO_UPDATE", "SitePage", key, before, after);
-    res.json({ success: true, data: doc.seo });
+    const seo = { ...before, ...input };
+    await savePart(doc, { seo }, res);
+    await audit(req, "SITE_PAGE_SEO_UPDATE", "SitePage", key, before, seo);
+    res.json({ success: true, data: seo });
   } catch (error) {
     if (error instanceof HttpError) return next(error);
     next(error);

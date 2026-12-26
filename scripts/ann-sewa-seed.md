@@ -81,7 +81,7 @@ articles are created in the admin. This command does not create sample articles.
 Cards are matched by identity, not array position. Renamed, missing or duplicate
 cards are reported and left as they are. Archived records are kept unchanged.
 Images retain their original source and delivery transformation. Each original is
-copied once to a deterministic `namo-gange/ann-sewa/seed/` ID in the destination.
+copied once to a deterministic `namo-gange/ann-sewa/seed/<name>-<hash>` ID in the destination.
 Existing assets are reused only if their source marker matches; none are overwritten.
 
 All image copies finish before one transaction updates MongoDB. The transaction

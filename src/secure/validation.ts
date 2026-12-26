@@ -1,8 +1,10 @@
-import { intakeName, intakeEmail, intakeMobile, normalizeFormText } from "./formRules.ts";
+import { intakeName, intakeEmail, intakeMobile, isPersonName, normalizeFormText } from "./formRules.ts";
 import { z } from "zod";
 export const normalize = normalizeFormText;
 export const text = (minimum: number, maximum: number) => z.string().max(maximum * 2).transform(normalize).pipe(z.string().min(minimum).max(maximum));
 export const name = text(2, 80).refine(intakeName);
+/** The same rule as `name` for forms whose approved handoff allows a longer name */
+export const personName = (maximum: number) => text(2, maximum).refine(isPersonName, "Use letters only");
 export const email = z.string().max(254).refine(intakeEmail).transform(value => normalize(value).toLowerCase());
 export const mobile = z.string().max(32).refine(intakeMobile).transform(value => "+91" + normalize(value));
 export const objectId = z.string().regex(/^[a-f\d]{24}$/i);

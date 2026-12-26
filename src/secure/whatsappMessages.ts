@@ -3,6 +3,7 @@
 //
 // Visitor messages go to the mobile entered in the form (donors: only after a confirmed payment) and use fixed text.
 // Team alerts go to the Trust's own numbers (ADMIN_WHATSAPP_NUMBERS) and carry the details.
+import { visitorText } from "./messageTemplates/visitorText.ts";
 import { ayushVariant, ayushWhen, campusType, formatInr, type DonationLetterData, type FormKind, type FormRecord } from "./emailTemplates.ts";
 
 export type Line = string | false | null | undefined;
@@ -104,20 +105,21 @@ const visitor: Partial<Record<FormKind, VisitorCopy>> = {
 
 /**
  * Confirmation for the person who filled the form, on the mobile number they entered (as on Moksha Sewa).
- * It never repeats what they typed: the form is protected by Turnstile and the bot ticket, a number can receive
- * at most three confirmations a day per form, and the text is fixed, so it cannot be used to send a stranger content.
+ * The form is protected by Turnstile and the bot ticket, a number can receive at most three confirmations a day per
+ * form, the wording is fixed, and web addresses in the few words repeated from the form (name, city) are never links,
+ * so it cannot be used to send a stranger content.
  */
 export function formVisitorWhatsApp(record: FormRecord, contactPhone?: string) {
   const c = visitor[record.kind];
   if (!c) return null;
   return join([
-    "*Namo Gange Namaskar, " + plain(record.name) + " ji*",
+    "*Namo Gange Namaskar, " + visitorText(plain(record.name)) + " ji*",
     "",
     typeof c.intro === "string" ? c.intro : c.intro(record.data),
     "",
     "*Your Details*",
     row("Reference", record.reference),
-    ...c.details(record.data),
+    ...c.details(record.data).map(line => line && visitorText(line)),
     row("Date", date(record.createdAt)),
     "",
     typeof c.next === "string" ? c.next : c.next(record.data),

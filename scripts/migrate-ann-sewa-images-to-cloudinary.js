@@ -17,7 +17,10 @@ export function assetFor(value) {
   if (!match) return null;
   const original = sourceAssets.get(match[1]);
   if (!original) throw new Error("An Ann Sewa seed image is missing from the uploaded asset manifest.");
-  return { original, suffix: match[1], digest: createHash("sha256").update(original).digest("hex") };
+  const digest = createHash("sha256").update(original).digest("hex");
+  // The copy keeps the picture's name: the website uses it to avoid showing one picture twice.
+  const name = match[1].split("/").pop().replace(/\.\w+$/, "");
+  return { original, suffix: match[1], digest, publicId: `${folder}seed/${name}-${digest.slice(0, 12)}` };
 }
 
 export const imageValues = (value) => collectImages(value, assetFor);
@@ -57,7 +60,7 @@ export async function copyAssets(values, config, apply, provider = cloudinary) {
   for (const source of values) {
     const asset = assetFor(source);
     if (!copied.has(asset.original)) {
-      const publicId = `${folder}seed/${asset.digest}`;
+      const { publicId } = asset;
       let result;
       try { result = await provider.api.resource(publicId, { resource_type: "image", context: true, timeout: 60000 }); }
         catch (error) { if (!isMissingAsset(error)) throw new Error("Destination Cloudinary lookup failed. Check account credentials and network."); }

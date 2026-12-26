@@ -425,9 +425,8 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     const elapsed = Date.now() - Number(timestamp);
     const reason = honeypot ? "honeypot_filled"
       : !/^\d{13}$/.test(timestamp ?? "") || !opaqueToken.safeParse(nonce).success || !signature ? "ticket_malformed"
-        : !compareSecret(hmac(key, "form:" + kind + ":" + host + ":" + timestamp + ":" + nonce), signature) ? "ticket_signature"
-          : elapsed < 3_000 ? "ticket_too_fast"
-            : elapsed > hour ? "ticket_expired" : null;
+      : !compareSecret(hmac(key, "form:" + kind + ":" + host + ":" + timestamp + ":" + nonce), signature) ? "ticket_signature"
+        : elapsed > hour ? "ticket_expired" : null;
     if (reason) log.warn({ event: "form_dropped", kind, reason, requestId: req.get("X-Request-Id") ?? undefined });
     return !reason;
   }

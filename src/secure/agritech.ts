@@ -13,7 +13,7 @@ import { mail } from "./mail.ts";
 import { ip, limit } from "./rate.ts";
 import { audit, database, live } from "./store.ts";
 import type { PrivateContentType } from "./uploads.ts";
-import { email, name, objectId, pagination, text } from "./validation.ts";
+import { email, name, objectId, pagination, text, worldPhone } from "./validation.ts";
 import definitions from "./agritechForms.json" with { type: "json" };
 import { siteSettings } from "./siteSettings.ts";
 import { sendManaged } from "./messageTemplates/delivery.ts";
@@ -76,10 +76,10 @@ const readMultipart: RequestHandler = (req, res, next) => {
 
 function fieldSchema(field: typeof definitions[number]["fields"][number]) {
   if (field.type === "email") return email;
+  if (field.type === "tel") return worldPhone;
   if (["full_name", "coordinator_name", "founder_contact_name"].includes(field.key)) return name;
   const value = text(1, field.type === "textarea" ? 2000 : 250);
   switch (field.type) {
-    case "tel": return value.refine(v => /^\+?[\d\s()-]+$/.test(v) && /^\d{7,15}$/.test(v.replace(/\D/g, "")));
     case "number": return value.refine(v => /^\d{1,5}$/.test(v) && Number(v) >= 1 && Number(v) <= 10000);
     case "select": return value.refine(v => field.options.includes(v));
     case "url": return value.refine(v => {

@@ -1,5 +1,6 @@
 import type { Letter } from "../emailTemplates.ts";
 import type { Field } from "../emailLayout.ts";
+import { visitorText } from "../messageTemplates/visitorText.ts";
 import { join, plain } from "../whatsappMessages.ts";
 
 export const SIGN = "Namo Gange Trust";
@@ -53,7 +54,7 @@ export function updateReceived(row: { name: string; reference: string }): Messag
 
 /** Hosting Enquiry: the hosting form collects a phone number; the email version is for when an address was supplied. */
 export function hostingReceived(row: { name: string; reference: string; cityOrDistrict: string }): Message {
-  const place = plain(row.cityOrDistrict);
+  const place = visitorText(plain(row.cityOrDistrict));
   return {
     whatsapp: join([
       greet(row.name) + `. We’ve received your enquiry to host a Shrimad Bhagwat Katha in ${place}. Our team will review your request and may contact you to discuss dates, the venue and local arrangements. If your enquiry proceeds, we’ll confirm the booking separately.`,

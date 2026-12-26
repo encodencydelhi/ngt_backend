@@ -1,0 +1,184 @@
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { after, before, test } from "node:test";
+import jwt from "jsonwebtoken";
+import { ObjectId } from "mongodb";
+import { MongoMemoryServer } from "mongodb-memory-server";
+import mongoose from "mongoose";
+import { newTotp, packSecret, randomToken } from "../src/secure/crypto.ts";
+import { loadConfig } from "../src/secure/env.ts";
+import { formIndexes } from "../src/secure/forms.ts";
+import { database, secureIndexes, sessions, staff } from "../src/secure/store.ts";
+// @ts-expect-error The site page controller is JavaScript.
+import { sectionSchema } from "../src/controllers/site_pages/sitePageController.js";
+// @ts-expect-error The site page defaults are JavaScript.
+import { PUBLISH_PROTECTED_SITE_PAGE_KEYS, SITE_PAGE_DEFAULTS } from "../src/models/site_pages/sitePageDefaults.js";
+// @ts-expect-error The Express entry point is JavaScript.
+import { createApp } from "../server.js";
+
+type Fields = Record<string, unknown>;
+type List = { key?: string; plain?: "text" | "number"; fields: { key: string }[] };
+type Section = { key: string; fields: { key: string }[]; items: List | null; extraLists?: List[] };
+type Page = { sections: Record<string, Fields>; seo: Fields; definition: { sections: Section[] } };
+const defaults = SITE_PAGE_DEFAULTS as Record<string, Page>;
+
+const origin = "http://localhost:3003";
+const config = loadConfig({
+  WEBSITE_URL: "https://site.example.test",
+  NODE_ENV: "test",
+  HOST: "127.0.0.1",
+  PORT: "8000",
+  MONGO_URL: "mongodb://localhost/unused",
+  ADMIN_ORIGIN: origin,
+  CORS_ORIGINS: origin,
+  COOKIE_NAME: "ngt-site-page-save-test",
+  COOKIE_SECURE: "false",
+  COOKIE_SAME_SITE: "strict",
+  ACCESS_TOKEN_KEY: randomBytes(32).toString("hex"),
+  DATA_ENCRYPTION_KEY: randomBytes(32).toString("hex"),
+});
+let memory: MongoMemoryServer;
+let server: ReturnType<ReturnType<typeof createApp>["listen"]>;
+let api: string;
+let token: string;
+
+async function editorToken() {
+  const staffId = new ObjectId();
+  const sid = new ObjectId();
+  const createdAt = new Date();
+  const expiresAt = new Date(createdAt.getTime() + 120_000);
+  await staff().insertOne({
+    _id: staffId, first_name: "Test", last_name: "Account", username: "page-editor", email: "page-editor@example.test",
+    mobile: "+910000000001", password: "unused", status: "Active", superAdmin: true,
+    encryptedTotp: packSecret(newTotp(), config.DATA_ENCRYPTION_KEY, staffId.toHexString()), createdAt,
+  });
+  await sessions().insertOne({
+    _id: sid, staffId, credentialVersion: 0, createdAt,
+    digest: randomToken(), expiresAt, idleUntil: expiresAt, freshUntil: expiresAt,
+  });
+  return jwt.sign({ sid: sid.toHexString() }, Buffer.from(config.ACCESS_TOKEN_KEY, "hex"), {
+    subject: staffId.toHexString(), algorithm: "HS256", issuer: "ngt-staff", audience: "ngt-admin", expiresIn: 120,
+  });
+}
+
+before(async () => {
+  memory = await MongoMemoryServer.create({ binary: { version: process.env.MONGOMS_VERSION || "8.0.10" } });
+  await mongoose.connect(memory.getUri("ngt_site_page_save_test"));
+  await Promise.all([secureIndexes(), formIndexes()]);
+  token = await editorToken();
+  server = await new Promise((resolve) => {
+    const running = createApp(config).listen(0, "127.0.0.1", () => resolve(running));
+  });
+  api = "http://127.0.0.1:" + server.address().port + "/api/v1/site-pages/";
+});
+
+after(async () => {
+  server?.close();
+  await mongoose.disconnect();
+  await memory?.stop();
+});
+
+const pages = () => database().collection("ngt_site_pages");
+const read = async (key: string) => {
+  const response = await fetch(api + key, { headers: { origin } });
+  assert.equal(response.status, 200);
+  return (await response.json()).data as Page;
+};
+const put = (path: string, body: unknown) => fetch(api + path, {
+  method: "PUT", body: JSON.stringify(body),
+  headers: { origin, authorization: `Bearer ${token}`, "content-type": "application/json" },
+});
+
+/** A record as older code left it: values an editor never touched, some of them out of date */
+async function storeOldPage(key: string, change: (sections: Record<string, Fields>) => void) {
+  const { sections, seo, definition } = structuredClone(defaults[key]!);
+  change(sections);
+  await pages().deleteOne({ key });
+  await pages().insertOne({ key, title: "Stored title", path: "/stored", sections, defaults: {}, seo, publish: { status: "Published" }, definition });
+}
+
+test("saving one section, SEO or publish settings leaves the rest of the stored page alone", async () => {
+  const key = "icoa";
+  const oldText = "Indian traditional system of medicine";
+  await storeOldPage(key, (sections) => {
+    (sections.systems!.items as Fields[])[0]!.text = oldText;
+    delete sections.hero!.lead;
+  });
+  const stored = await pages().findOne({ key });
+
+  await read(key);
+  assert.deepEqual(await pages().findOne({ key }), stored, "a visit must not write");
+
+  const heading = { ...defaults[key]!.sections.about, isActive: false };
+  const saved = await put(`${key}/section/about`, heading);
+  assert.equal(saved.status, 200, await saved.text());
+  let now = await pages().findOne({ key });
+  assert.equal(now?.sections.about.isActive, false);
+  assert.deepEqual({ ...now?.sections, about: null }, { ...stored?.sections, about: null });
+  assert.deepEqual([now?.seo, now?.publish], [stored?.seo, stored?.publish]);
+
+  assert.equal((await put(`${key}/publish`, { status: "Published", visibility: "Public" })).status, 200);
+  assert.equal((await put(`${key}/seo`, { metaTitle: "New meta title" })).status, 200);
+  const sections = now?.sections;
+  now = await pages().findOne({ key });
+  assert.deepEqual(now?.sections, sections);
+  assert.deepEqual(now?.seo, { ...stored?.seo, metaTitle: "New meta title" });
+});
+
+test("a value the editor saved stays, even when it equals an older website default", async () => {
+  const key = "icoa";
+  const chosen = "Indian traditional system of medicine";
+  await storeOldPage(key, () => {});
+  const section = structuredClone(defaults[key]!.sections.systems!);
+  (section.items as Fields[])[0]!.text = chosen;
+  assert.equal((await put(`${key}/section/systems`, section)).status, 200);
+  assert.equal(((await read(key)).sections.systems!.items as Fields[])[0]!.text, chosen);
+  // Saving another section later must not bring the default back either
+  assert.equal((await put(`${key}/section/about`, defaults[key]!.sections.about)).status, 200);
+  const page = await read(key);
+  assert.equal((page.sections.systems!.items as Fields[])[0]!.text, chosen);
+  assert.equal("saved" in page || "defaults" in page, false);
+});
+
+test("lists of plain values are saved as they are and checked", async () => {
+  await storeOldPage("aviralGanga", () => {});
+  // The admin sends every plain field as text
+  const donate = { ...defaults.aviralGanga!.sections.donate!, defaultAmount: "1000" };
+  assert.equal((await put("aviralGanga/section/donate", { ...donate, presets: [700, 1500] })).status, 200);
+  assert.deepEqual((await read("aviralGanga")).sections.donate!.presets, [700, 1500]);
+  for (const presets of [[0], [-5], [1.5], ["500"], [null]]) {
+    assert.equal((await put("aviralGanga/section/donate", { ...donate, presets })).status, 400, JSON.stringify(presets));
+  }
+  await storeOldPage("indoHimalayanExpo", () => {});
+  const gallery = defaults.indoHimalayanExpo!.sections.gallery!;
+  assert.equal((await put("indoHimalayanExpo/section/gallery", { ...gallery, photos: ["/event/one.webp"] })).status, 200);
+  assert.equal((await put("indoHimalayanExpo/section/gallery", { ...gallery, photos: ["https://bad.example/one.webp"] })).status, 400);
+});
+
+test("every section of every page can be saved unchanged from the admin without losing a list value", () => {
+  const text = (value: unknown) => typeof value === "string" ? value.trim() : String(value ?? "");
+  // Record ids the admin sends back without showing them
+  const hiddenIds = new Set(["contactUs", "volunteer"]);
+  const problems: string[] = [];
+  for (const [key, page] of Object.entries(defaults)) {
+    for (const def of page.definition.sections) {
+      const content = page.sections[def.key] ?? {};
+      const body: Fields = { isActive: content.isActive !== false };
+      for (const { key: field } of def.fields) if (content[field] === null || typeof content[field] !== "object") body[field] = text(content[field]);
+      for (const list of [...(def.items ? [{ ...def.items, key: "items" }] : []), ...(def.extraLists ?? [])]) {
+        const listKey = list.key!;
+        const values = Array.isArray(content[listKey]) ? content[listKey] as Fields[] : [];
+        body[listKey] = list.plain ? values : values.map((item) => Object.fromEntries(list.fields.map(({ key: field }) =>
+          [field, Array.isArray(item[field]) || typeof item[field] === "boolean" ? item[field] : field === "panelItems" ? item[field] ?? [] : text(item[field])])));
+        if (list.plain) continue;
+        const shown = new Set(list.fields.map(({ key: field }) => field));
+        for (const field of new Set(values.flatMap((item) => Object.keys(item)))) {
+          if (!shown.has(field) && !(field === "id" && hiddenIds.has(key))) problems.push(`${key}.${def.key}.${listKey}.${field} would be lost`);
+        }
+      }
+      const result = sectionSchema(def, PUBLISH_PROTECTED_SITE_PAGE_KEYS.has(key)).safeParse(body);
+      if (!result.success) problems.push(`${key}.${def.key} is refused: ${result.error.issues[0]?.path.join(".")} ${result.error.issues[0]?.message}`);
+    }
+  }
+  assert.deepEqual(problems, []);
+});

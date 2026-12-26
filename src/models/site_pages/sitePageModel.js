@@ -13,6 +13,8 @@ const sitePageSchema = new mongoose.Schema(
     path: { type: String, default: "" },
     sections: { type: mongoose.Schema.Types.Mixed, default: {} },
     defaults: { type: mongoose.Schema.Types.Mixed, default: {} },
+    // Hash of each section exactly as an editor last saved it
+    saved: { type: mongoose.Schema.Types.Mixed, default: {} },
     seo: { type: mongoose.Schema.Types.Mixed, default: {} },
     publish: { type: mongoose.Schema.Types.Mixed, default: {} },
     definition: { type: mongoose.Schema.Types.Mixed, default: {} },

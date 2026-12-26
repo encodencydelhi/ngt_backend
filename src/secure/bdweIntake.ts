@@ -10,7 +10,7 @@ import { z } from "zod";
 import definitions from "./bdweForms.json" with { type: "json" };
 import { HttpError } from "./http.ts";
 import { database } from "./store.ts";
-import { email, text } from "./validation.ts";
+import { email, personName, text, worldPhone } from "./validation.ts";
 
 export const bdweTopic = "Bharat Development & Govt. Welfare Schemes Expo";
 export const bdweInbox = "/bharat-development-welfare-expo-submissions";
@@ -32,10 +32,6 @@ export const BDWE_MAX_FILE = 5 * 1024 * 1024;
 
 /* ================= Field rules (handoff "Form Fields", column "Validation") ================= */
 
-/** 7–15 digits, optional leading +, spaces/hyphens/brackets accepted; stored as written digits with the + kept */
-const phone = z.string().max(32).transform(value => value.trim())
-  .refine(value => /^\+?[\d\s()-]+$/.test(value) && /^\d{7,15}$/.test(value.replace(/\D/g, "")), "Enter a phone number with 7–15 digits.")
-  .transform(value => (value.startsWith("+") ? "+" : "") + value.replace(/\D/g, ""));
 /** Optional http(s) URL; "www." accepted and stored as https:// */
 const webAddress = z.string().max(500).transform(value => value.trim()).transform(value => /^www\./i.test(value) ? "https://" + value : value)
   .refine(value => {
@@ -44,15 +40,18 @@ const webAddress = z.string().max(500).transform(value => value.trim()).transfor
   }, "Enter a valid website address.");
 const groupSize = z.union([z.number(), z.string().trim().regex(/^\d+$/).transform(Number)]).pipe(z.number().int().min(1).max(10_000));
 
+/** What each form calls the person writing to us */
+const personFields = new Set(["full_name", "coordinator_name", "founder_contact_name"]);
+
 function schemaFor(field: Field): z.ZodType<unknown> {
   switch (field.type) {
     case "select": return z.enum(field.options as [string, ...string[]]);
     case "email": return email;
-    case "tel": return phone;
+    case "tel": return worldPhone;
     case "url": return webAddress;
     case "number": return groupSize;
     case "textarea": return text(1, 1500);
-    default: return text(1, 150);
+    default: return personFields.has(field.key) ? personName(150) : text(1, 150);
   }
 }
 

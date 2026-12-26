@@ -2,7 +2,7 @@ import { z } from "zod";
 import { type Config, websiteOrigin } from "./env.ts";
 import definitions from "./icoaForms.json" with { type: "json" };
 import { hmac } from "./razorpay.ts";
-import { email, normalize, worldPhone } from "./validation.ts";
+import { email, normalize, personName, worldPhone } from "./validation.ts";
 
 export const icoaPath = "/activities/missions/icoa";
 export const icoaInbox = "/icoa-submissions";
@@ -24,8 +24,8 @@ function fieldSchema(field: Field) {
       .transform(value => value.replace(/\r\n?/g, "\n").split("\n").map(normalize).join("\n").trim())
       .pipe(z.string().min(1).max(1500));
     default: {
+      if (field.key === "name") return personName(160);
       const text = z.string().trim().max(160).transform(normalize).pipe(z.string().min(1).max(160));
-      if (field.key === "name") return text.refine(value => hasLetter.test(value) && /^[\p{L}\p{M} .’'-]+$/u.test(value));
       if (field.key === "country" || field.key === "city") return text.refine(value => hasLetter.test(value));
       return text;
     }

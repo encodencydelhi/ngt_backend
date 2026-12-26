@@ -41,7 +41,7 @@
   },
   "csr": {
     "visitorEmailId": "AS-CSR-EM-01",
-    "visitorEmailSubject": "Ann Sewa - CSR &amp; Community Partnership | Reference {{reference_no}}",
+    "visitorEmailSubject": "Ann Sewa - CSR & Community Partnership | Reference {{reference_no}}",
     "visitorEmail": "Dear {{name}},\nThank you for exploring a partnership with Ann Sewa. Our team will review your proposal and contact you to discuss next steps.\nReference: {{reference_no}}\nFor assistance, please contact +91 96549 00525 or info@namogange.org.\nWarm regards,\nAnn Sewa Team\nNamo Gange Trust",
     "staffEmailId": "AS-CSR-EM-02",
     "staffEmailSubject": "New Ann Sewa partnership enquiry | {{reference_no}}",

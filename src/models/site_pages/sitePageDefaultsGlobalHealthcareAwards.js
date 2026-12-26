@@ -1,3 +1,4 @@
+import { extraList } from "./extraList.js";
 import sections from "./globalHealthcareAwardsContent.json" with { type: "json" };
 
 export const GLOBAL_HEALTHCARE_AWARDS_PAGE_KEY = "globalHealthcareAwards";
@@ -234,6 +235,7 @@ export const GLOBAL_HEALTHCARE_AWARDS_PAGE_DEFAULT = {
           {},
           { min: 1, max: 24 },
         ),
+        extraLists: [extraList("enquiryTips", "What to include in an enquiry", sections.faq.enquiryTips, { addLabel: "Add tip", max: 8, required: ["text"] })],
       }),
       section("getInTouch", "16. Get in Touch With the Awards Team", ["heading", "phone", "email"], {
         items: listMeta(

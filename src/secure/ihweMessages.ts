@@ -4,6 +4,7 @@
 // are left out when empty; {{submissionUrl}} is the record in the admin IHWE inbox (sign-in required).
 import type { Letter } from "./emailTemplates.ts";
 import type { EmailSection, Field } from "./emailLayout.ts";
+import { visitorText } from "./messageTemplates/visitorText.ts";
 import { ihweInbox, ihweTopic, IHWE_FORM_IDS, type IhweFormId } from "./ihweIntake.ts";
 
 type IhweRow = { _id: { toHexString(): string }; kind: string; reference: string; name: string; data: Record<string, unknown> };
@@ -191,8 +192,11 @@ export function buildIhweNotifications(row: IhweRow, adminOrigin: string):
   const ref = row.reference;
   const name = str(row.name) || "Applicant";
   const submissionUrl = adminOrigin.replace(/\/$/, "") + ihweInbox + "?open=" + row._id.toHexString();
-  const copy = copyFor(str(row.data.formId) as IhweFormId, name, row.data);
-  const { applicant, staff, queue } = copy;
+  const formId = str(row.data.formId) as IhweFormId;
+  const { applicant, staff, queue } = copyFor(formId, name, row.data);
+  // The WhatsApp text repeats what the applicant typed (organisation, subject, nominee), so links in it are switched off
+  const typed = Object.fromEntries(Object.entries(row.data).map(([key, value]) => [key, typeof value === "string" ? visitorText(value) : value]));
+  const applicantWhatsapp = copyFor(formId, visitorText(name), typed).applicant.whatsapp;
   // "Delegate registration received | Arogya Sangoshthi | ref"; the others read "| IHWE 2027 |"
   const brand = applicant.brand ?? "IHWE 2027";
   const rows = staff.fields.filter(([, value]) => str(value)).map((field): Field[] => [field]);
@@ -207,7 +211,7 @@ export function buildIhweNotifications(row: IhweRow, adminOrigin: string):
         signoff: "Regards,\nIHWE 2027 Team\ninfo@ihwe.in  |  +91 96549 00525",
       },
     },
-    applicantWhatsapp: [applicant.whatsapp, `Reference number ${ref}`, SIGNATURE].join("\n\n"),
+    applicantWhatsapp: [applicantWhatsapp, `Reference number ${ref}`, SIGNATURE].join("\n\n"),
     staffLetter: {
       subject: `${staff.subject} | ${ref}`,
       spec: {

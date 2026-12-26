@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 import { z } from "zod";
 import definitions from "./mbmaForms.json" with { type: "json" };
 import { HttpError } from "./http.ts";
-import { email, text } from "./validation.ts";
+import { email, name, text } from "./validation.ts";
 
 /**
  * Meri Beti Mera Abhiman (women's empowerment mission page): the seven enquiry forms of the approved
@@ -36,7 +36,7 @@ export function mbmaReference(form: MbmaForm, at = new Date()) {
 
 // Fields sheet, column J: required text must not be blank or whitespace (trimmed server-side); textareas allow 1,500 characters.
 const requiredText = text(1, 200);
-const mobile = z.string().trim().regex(/^\d{10,15}$/, "Use 10 to 15 digits without spaces or punctuation");
+const mobile = z.string().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit Indian mobile number");
 const positiveInteger = z.union([z.number(), z.string().trim().regex(/^\d+$/).transform(Number)])
   .pipe(z.number().int().min(1).max(Number.MAX_SAFE_INTEGER));
 const preferredDate = z.iso.date().refine(value => value >= istDate(), "Choose today or a later date");
@@ -49,7 +49,7 @@ function schemaFor(field: Field): z.ZodType<unknown> {
     case "date": return preferredDate;
     case "number": return positiveInteger;
     case "textarea": return text(1, 1500);
-    default: return field.key === "name" ? text(1, 120) : requiredText;
+    default: return field.key === "name" ? name : requiredText;
   }
 }
 
