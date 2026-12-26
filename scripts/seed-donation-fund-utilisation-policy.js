@@ -1,58 +1,44 @@
+/**
+ * Creates the Donation & Fund Utilisation Policy page record when this server has none.
+ *
+ * The site already serves the approved text without a record, and the first save in the admin panel
+ * creates one, so running this is optional. An existing record is never changed: edit it in the admin.
+ *
+ * Usage:
+ *   node scripts/seed-donation-fund-utilisation-policy.js            (dry run)
+ *   node scripts/seed-donation-fund-utilisation-policy.js --apply
+ */
 import "dotenv/config";
 import mongoose from "mongoose";
 import SitePage from "../src/models/site_pages/sitePageModel.js";
-import {
-  DONATION_FUND_UTILISATION_POLICY_PAGE_DEFAULT,
-  DONATION_FUND_UTILISATION_POLICY_PAGE_KEY,
-} from "../src/models/site_pages/sitePageDefaultsDonationFundUtilisationPolicy.js";
-
-const forceOverwrite = process.argv.includes("--force");
+import { DONATION_POLICY_DEFAULT, DONATION_POLICY_KEY } from "../src/models/site_pages/sitePageDefaultsLegal.js";
 
 async function main() {
-  const mongoUrl = process.env.MONGO_URL || process.env.MONGO_URI;
-  if (!mongoUrl) {
-    throw new Error("Missing MONGO_URL (or MONGO_URI) in environment.");
+  const args = process.argv.slice(2);
+  if (args.some((arg) => arg !== "--apply")) {
+    throw new Error("Usage: node scripts/seed-donation-fund-utilisation-policy.js [--apply]");
   }
-
+  const mongoUrl = process.env.MONGO_URL || process.env.MONGO_URI;
+  if (!mongoUrl) throw new Error("Missing MONGO_URL (or MONGO_URI) in environment.");
   await mongoose.connect(mongoUrl, { serverSelectionTimeoutMS: 10_000 });
 
-  const { title, path, sections, seo, definition } =
-    DONATION_FUND_UTILISATION_POLICY_PAGE_DEFAULT;
-  const now = new Date().toISOString();
-
-  const docData = {
-    key: DONATION_FUND_UTILISATION_POLICY_PAGE_KEY,
-    title,
-    sections,
-    seo,
-    publish: {
-      status: "Published",
-      visibility: "Public",
-      publishedAt: now,
+  const filter = { key: DONATION_POLICY_KEY };
+  if (await SitePage.exists(filter)) {
+    console.log("The policy page already exists and was left as it is.");
+    return;
+  }
+  if (!args.includes("--apply")) {
+    console.log("DRY RUN complete. The policy page would be created. Run with --apply to create it.");
+    return;
+  }
+  const { title, path, sections, seo, definition } = DONATION_POLICY_DEFAULT;
+  await SitePage.updateOne(filter, {
+    $setOnInsert: {
+      ...filter, title, path, sections, seo, definition, defaults: sections, updatedBy: null,
+      publish: { status: "Published", visibility: "Public", publishedAt: new Date().toISOString() },
     },
-    updatedBy: null,
-  };
-
-  const result = await SitePage.findOneAndUpdate(
-    { key: DONATION_FUND_UTILISATION_POLICY_PAGE_KEY },
-    forceOverwrite
-      ? { $set: { ...docData, path, defaults: sections, definition } }
-      : {
-          $setOnInsert: docData,
-          $set: {
-            definition,
-            defaults: sections,
-            path,
-          },
-        },
-    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
-  ).lean();
-
-  console.log(
-    forceOverwrite
-      ? `Seeded (overwritten) "${result.key}" in ngt_site_pages (id: ${result._id}).`
-      : `Seeded/ensured "${result.key}" in ngt_site_pages (id: ${result._id}, sections: ${Object.keys(result.sections || {}).length}).`
-  );
+  }, { upsert: true });
+  console.log("Created the policy page.");
 }
 
 main()
@@ -60,6 +46,4 @@ main()
     console.error("Seed failed:", error.message || error);
     process.exitCode = 1;
   })
-  .finally(async () => {
-    await mongoose.disconnect();
-  });
+  .finally(() => mongoose.disconnect());

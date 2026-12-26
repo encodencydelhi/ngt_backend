@@ -11,6 +11,7 @@ import "dotenv/config";
 import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { v2 as cloudinary } from "cloudinary";
+import { isMissingAsset } from "./cmsImageMigration.js";
 
 export const BKR_GALLERY_SOURCE_ASSETS = [
   {
@@ -127,12 +128,17 @@ export async function migrateAssets(config, apply, provider = cloudinary) {
 
   const results = [];
   for (const asset of BKR_GALLERY_SOURCE_ASSETS) {
+    // These are the originals: copying a photo over itself in its own account would only replace it.
+    if (asset.sourceUrl.startsWith(`https://res.cloudinary.com/${config.CLOUDINARY_NAME}/`)) {
+      results.push({ key: asset.key, action: "original", url: asset.sourceUrl });
+      continue;
+    }
     const digest = createHash("sha256").update(asset.sourceUrl).digest("hex");
     let existing = null;
     try {
       existing = await provider.api.resource(asset.publicId, { resource_type: "image", context: true, timeout: 60000 });
     } catch (error) {
-      if (error?.http_code !== 404) {
+      if (!isMissingAsset(error)) {
         throw new Error(`Destination Cloudinary lookup failed for ${asset.publicId}. Check credentials and network.`);
       }
     }

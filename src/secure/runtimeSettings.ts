@@ -27,6 +27,9 @@ import { type TeamInboxKey, teamPhoneKey } from "./teamInbox.ts";
  * - Bootstrap and security-perimeter values stay in .env only: the database URL, the signing and encryption keys,
  *   origins, CORS, proxies and cookies, payment keys and webhook secrets, and provider endpoint URLs (an editable
  *   URL could send a stored key to another server).
+ * - The website and the admin panel have their own .env values (RUNTIME_APPS). A value saved for them is stored
+ *   encrypted and hidden here like a key, and each app reads its own through GET /settings/apps/:app. Those values are
+ *   public by nature (they end up in the page), so a server secret must never be listed for an app.
  */
 
 export const DEFAULT_MAIN_MODEL = "gpt-6.2-sol";
@@ -37,11 +40,16 @@ const GEMINI_OPTIONS = GEMINI_MODELS.map(modelOption);
 const listedModel = z.string().refine(id => Boolean(openaiModel(id)), "Choose a model from the list");
 const listedGemini = z.string().refine(id => Boolean(geminiModel(id)), "Choose a model from the list");
 
+export const RUNTIME_APPS = ["website", "admin"] as const;
+type AppId = typeof RUNTIME_APPS[number];
+
 export const RUNTIME_GROUPS = [
+  { id: "website", title: "Website (frontend) .env", note: "The website's own settings. A saved value reaches the website within a minute, with no build or deployment." },
+  { id: "admin", title: "Admin panel .env", note: "This admin panel's own settings. A saved value is used within a minute; reload the page to see it." },
   { id: "ai", title: "AI: OpenAI and Gemini", note: "Main model: careers CV-to-job match, job description writer, Media Feed and SEO. Fast model: reading CV details and checking candidate photos." },
   { id: "email", title: "Email (SMTP)", note: "Used for every email: staff codes, receipts, form confirmations and team alerts." },
   { id: "whatsapp", title: "WhatsApp", note: "Provider keys. The team's numbers are under Team WhatsApp numbers." },
-  { id: "bots", title: "Bot protection (Cloudflare Turnstile)", note: "Secrets that verify the website's Turnstile check. They must match the site keys built into the website." },
+  { id: "bots", title: "Bot protection (Cloudflare Turnstile)", note: "Secrets that verify the website's Turnstile check. They must match the site keys under Website (frontend) .env." },
   { id: "google", title: "Google Analytics, Search Console and PageSpeed", note: "The service account needs read access to the GA4 property and the Search Console property." },
   { id: "mediaFeed", title: "Media Feed sources", note: "Optional. Without a key, that source says so in Admin → Media Feed." },
   { id: "teamEmail", title: "Team inboxes", note: "Who gets the team email for each form. An empty box uses the default inbox. Emails saved on a team template in Message Templates come first." },
@@ -51,7 +59,13 @@ type GroupId = typeof RUNTIME_GROUPS[number]["id"];
 
 type Kind = "secret" | "longSecret" | "text" | "email" | "phone" | "phones" | "select" | "boolean" | "number";
 type Option = { value: string; label: string; group?: string; note?: string; price?: string };
-interface Entry { key: string; group: GroupId; label: string; hint: string; kind: Kind; options?: readonly Option[]; rule?: z.ZodType<string> }
+interface Entry {
+  key: string; group: GroupId; label: string; hint: string; kind: Kind; options?: readonly Option[]; rule?: z.ZodType<string>;
+  /** Set for a value of the website or the admin panel; name is the variable in that app's .env. */
+  app?: AppId; name?: string;
+  /** An address picked from the ones the backend's own .env already allows (allowedOrigins). */
+  address?: "website" | "admin";
+}
 
 const apiKey = z.string().min(8, "Too short for a key").max(600, "Too long for a key").regex(/^\S+$/, "A key has no spaces or line breaks");
 const plainText = (max: number) => z.string().max(max).regex(/^[^\r\n\0]*$/, "Use a single line");
@@ -63,6 +77,47 @@ const fromAddress = z.string().max(200).regex(/^(?:[^\r\n<>"]{1,80} <[^\s<>@]+@[
 const secret = (key: string, group: GroupId, label: string, hint: string, rule: z.ZodType<string> = apiKey): Entry => ({ key, group, label, hint, kind: "secret", rule });
 const inbox = (key: TeamInboxKey | "FORM_NOTIFY_EMAIL", label: string, hint = "Empty: the default inbox"): Entry => ({ key, group: "teamEmail", label, hint, kind: "email" });
 const teamPhone = (key: string, label: string): Entry => ({ key, group: "teamWhatsApp", label, hint: "Empty: the default team numbers", kind: "phone", rule: staffPhone });
+
+const appValue = (app: AppId, name: string, label: string, hint: string, rule: z.ZodType<string>): Entry =>
+  ({ key: app + "." + name, group: app, app, name, label, hint, kind: "text", rule });
+const appAddress = (app: AppId, name: string, address: "website" | "admin", label: string, hint: string): Entry =>
+  ({ key: app + "." + name, group: app, app, name, address, label, hint, kind: "select" });
+// Scripts run with full access to the page, so only the provider's own host is accepted (the website's CSP has the same hosts)
+const scriptOn = (host: string) => z.string().max(300).refine(value => {
+  if (!URL.canParse(value)) return false;
+  const url = new URL(value);
+  return url.origin === "https://" + host && !url.username && !url.password && !url.hash && !url.search && url.pathname.endsWith(".js");
+}, "Use the script address on https://" + host);
+const siteKey = z.string().regex(/^[\w-]{10,100}$/, "Use the site key from Cloudflare Turnstile (not the secret)");
+const imageBase = z.string().max(300).refine(value => {
+  if (!URL.canParse(value)) return false;
+  const url = new URL(value);
+  return url.protocol === "https:" && !url.username && !url.password && !url.hash && !url.search && !value.endsWith("/");
+}, "Use an https:// address without a slash at the end");
+const mediaHost = /^https:\/\/(?:\*\.)?(?:[a-z0-9-]{1,63}\.){1,8}[a-z]{2,24}(?::\d{1,5})?$/i;
+const mediaHosts = z.string().max(1000).refine(value => {
+  const hosts = value.split(",").map(host => host.trim());
+  return hosts.length <= 20 && hosts.every(host => mediaHost.test(host));
+}, "Use https:// addresses separated by commas, for example https://cdn.example.org, https://*.example.org");
+
+/*
+ * The .env values of the two Next.js apps. Not here, because they cannot work from the database: the address each app
+ * reads these settings from (NEXT_PUBLIC_API_BASE_URL, NEXT_PUBLIC_API_URL, NGT_BACKEND_ORIGIN), the session cookie name
+ * (ADMIN_SESSION_COOKIE must equal COOKIE_NAME) and the server secret NGT_SSR_READ_KEY, which a public read would reveal.
+ */
+const APP_SETTINGS: readonly Entry[] = [
+  appAddress("website", "NEXT_PUBLIC_CLIENT_URL", "website", "Website address", "Canonical links, sitemap, robots, share links and SEO. A new domain first goes in CORS_ORIGINS in the backend .env"),
+  appAddress("website", "NEXT_PUBLIC_ADMIN_APP_URL", "admin", "Admin panel address", "The Admin button in the website header, when the header content has no link of its own"),
+  appValue("website", "NEXT_PUBLIC_IMAGE_BASE_URL", "Old image address", "Put before old image paths that start with /uploads/", imageBase),
+  appValue("website", "NEXT_PUBLIC_TURNSTILE_SITE_KEY", "Turnstile site key", "Website forms. Must belong to the same widget as the Turnstile secret below", siteKey),
+  appValue("website", "NEXT_PUBLIC_TURNSTILE_INVISIBLE_SITE_KEY", "Invisible Turnstile site key", "Donation checkout. Must belong to the same widget as the invisible secret below", siteKey),
+  appValue("website", "NEXT_PUBLIC_TURNSTILE_SCRIPT_URL", "Turnstile script", "https://challenges.cloudflare.com/turnstile/v0/api.js", scriptOn("challenges.cloudflare.com")),
+  appValue("website", "NEXT_PUBLIC_RAZORPAY_CHECKOUT_URL", "Razorpay checkout script", "https://checkout.razorpay.com/v1/checkout.js", scriptOn("checkout.razorpay.com")),
+  appValue("website", "GA4_MEASUREMENT_ID", "GA4 measurement ID", "Used when SEO settings have no measurement ID. Starts with G-", z.string().regex(/^G-[A-Z0-9]{6,14}$/, "A measurement ID looks like G-XXXXXXXXXX")),
+  appAddress("admin", "NEXT_PUBLIC_CLIENT_URL", "website", "Website address", "Links to the website, image previews and SEO tools in this panel"),
+  appAddress("admin", "NEXT_PUBLIC_SITE_PREVIEW_URL", "website", "Local website preview", "Used only while developing on a computer, never on the live admin"),
+  appValue("admin", "ADMIN_EXTRA_MEDIA_HOSTS", "Extra image and video hosts", "Other https:// hosts this panel may show images, audio and video from, separated by commas", mediaHosts),
+];
 
 // Every form with a team inbox also has a team WhatsApp number
 const TEAM_INBOXES: readonly Entry[] = [
@@ -103,6 +158,8 @@ const TEAM_INBOXES: readonly Entry[] = [
 ];
 
 export const RUNTIME_SETTINGS: readonly Entry[] = [
+  ...APP_SETTINGS,
+
   secret("OPENAI_API_KEY", "ai", "OpenAI API key", "Starts with sk-. Careers, Media Feed and SEO use it.", z.string().regex(/^sk-[\w-]{20,300}$/, "An OpenAI key starts with sk- and has no spaces")),
   { key: "OPENAI_MODEL", group: "ai", label: "Main model", hint: "Careers match score, JD writer, Media Feed and SEO", kind: "select", options: MODEL_OPTIONS, rule: listedModel },
   { key: "OPENAI_MODEL_FAST", group: "ai", label: "Fast model", hint: "Reading CV details and the candidate photo check", kind: "select", options: MODEL_OPTIONS, rule: listedModel },
@@ -145,7 +202,8 @@ export const RUNTIME_SETTINGS: readonly Entry[] = [
 
 const byKey = new Map(RUNTIME_SETTINGS.map(entry => [entry.key, entry]));
 const envRules = new Map<string, z.ZodType>(Object.entries(envFieldSchemas));
-const isSecret = (entry: Entry) => entry.kind === "secret" || entry.kind === "longSecret";
+// Stored encrypted and never shown again: every key, and every website and admin panel value
+const isSecret = (entry: Entry) => entry.kind === "secret" || entry.kind === "longSecret" || Boolean(entry.app);
 const context = (key: string) => "runtime-setting:" + key;
 const hour = 3_600_000;
 
@@ -167,6 +225,17 @@ function entryFor(key: string): Entry {
   const entry = byKey.get(key);
   if (!entry) throw new HttpError(404, "Unknown setting");
   return entry;
+}
+
+/** The addresses this server already accepts, so an address saved in the admin can never point at another site. */
+function allowedOrigins(entry: Entry, config: Config): string[] {
+  if (entry.address === "admin") return [config.ADMIN_ORIGIN];
+  const sites = [...config.CORS_ORIGINS, config.WEBSITE_URL, config.NODE_ENV === "production" ? undefined : config.WEBSITE_URL_LOCAL];
+  return [...new Set(sites.filter((site): site is string => Boolean(site) && site !== config.ADMIN_ORIGIN))];
+}
+
+function options(entry: Entry, config: Config): readonly Option[] | undefined {
+  return entry.address ? allowedOrigins(entry, config).map(site => ({ value: site, label: site })) : entry.options;
 }
 
 /** The trimmed text to store and the typed value the backend reads, or a 400 with the rule's own message. */
@@ -249,6 +318,17 @@ export function resetRuntimeSettingsCache() {
   overrides = new Map();
 }
 
+/** The values saved for one app, by .env name. An address the backend no longer allows is left out. */
+function appValues(app: AppId, config: Config): Record<string, string> {
+  const values: Record<string, string> = {};
+  for (const entry of APP_SETTINGS) {
+    const saved = entry.app === app ? overrides.get(entry.key)?.raw : undefined;
+    if (!saved || !entry.name || entry.address && !allowedOrigins(entry, config).includes(saved)) continue;
+    values[entry.name] = saved;
+  }
+  return values;
+}
+
 /* ---------------- what the admin may see ---------------- */
 
 function fingerprint(value: string, encryptionKey: string) {
@@ -272,7 +352,7 @@ function envText(entry: Entry, config: Config): string | undefined {
 }
 
 type Status = {
-  key: string; group: GroupId; label: string; hint: string; kind: Kind; options?: readonly Option[];
+  key: string; group: GroupId; app?: AppId; name?: string; label: string; hint: string; kind: Kind; options?: readonly Option[];
   source: "admin" | "env" | "none"; unreadable: boolean; value?: string; envValue?: string;
   fingerprint?: string; envFingerprint?: string; updatedAt?: Date; updatedBy?: string;
 };
@@ -285,10 +365,11 @@ function describe(entry: Entry, row: StoredSetting | null | undefined, config: C
     try { saved = readRow(row, config.DATA_ENCRYPTION_KEY); } catch { broken = true; }
   }
   const secretValue = isSecret(entry);
-  const source = saved !== undefined ? "admin" : env !== undefined ? "env" : "none";
+  // This server cannot see an app's own .env, so "env" for an app only means that nothing is saved here
+  const source = saved !== undefined ? "admin" : env !== undefined || entry.app ? "env" : "none";
   const effective = saved ?? env;
   return {
-    key: entry.key, group: entry.group, label: entry.label, hint: entry.hint, kind: entry.kind, options: entry.options,
+    key: entry.key, group: entry.group, app: entry.app, name: entry.name, label: entry.label, hint: entry.hint, kind: entry.kind, options: options(entry, config),
     source, unreadable: broken,
     value: secretValue ? undefined : effective,
     envValue: secretValue ? undefined : env,
@@ -391,6 +472,7 @@ async function checkSmtp(config: Config): Promise<Check> {
 /* ---------------- routes ---------------- */
 
 const empty = z.strictObject({});
+const appParams = z.strictObject({ app: z.enum(RUNTIME_APPS) });
 const keyParams = z.strictObject({ key: z.string().max(64).refine(key => byKey.has(key), "Unknown setting") });
 const valueBody = z.strictObject({ value: z.string().max(8000) });
 const providerParams = z.strictObject({ provider: z.enum(["openai", "gemini", "smtp"]) });
@@ -398,6 +480,13 @@ const duplicateKey = (error: unknown) => Boolean(error && typeof error === "obje
 
 export function createRuntimeSettings(config: Config, auth: ReturnType<typeof createAuth>) {
   const router = Router();
+
+  // Read by the website's and the admin panel's servers for every visitor, before any login: public values only.
+  router.get("/settings/apps/:app", (req, res) => {
+    const { app } = parse(appParams, req.params);
+    parse(empty, req.query);
+    res.json({ values: appValues(app, config) });
+  });
 
   router.get("/system/runtime-settings", ...auth.requirePermission("system.read"), async (req, res) => {
     parse(empty, req.query);
@@ -417,6 +506,9 @@ export function createRuntimeSettings(config: Config, auth: ReturnType<typeof cr
     await limit(req, "runtime-settings", res.locals.actor._id.toHexString(), 60, hour);
     const entry = entryFor(key);
     const checked = check(entry, value);
+    if (entry.address && !allowedOrigins(entry, config).includes(checked.raw)) {
+      throw new HttpError(400, entry.label + ": choose an address from the list. A new domain first goes in CORS_ORIGINS in the backend .env.");
+    }
     const before = await collection().findOne({ _id: key });
     let previous: string | undefined;
     try { previous = before ? readRow(before, config.DATA_ENCRYPTION_KEY) : undefined; } catch { previous = undefined; }
