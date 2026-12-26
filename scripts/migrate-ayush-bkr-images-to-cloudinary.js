@@ -1,7 +1,7 @@
 /**
  * Server-side Ayush Mitra & Bachchon Ki Rangshala image migration (Approach 2).
- * Reads compressed <100KB WebP assets bundled in scripts/ayush-bkr-assets/,
- * uploads them to the target environment's Cloudinary account, and atomically
+ * Reads local-Cloudinary asset URLs from scripts/ayushBkrCloudinaryMap.json,
+ * copies them to the target environment's Cloudinary account, and atomically
  * updates ngt_site_pages in MongoDB with full backups.
  *
  * Usage:
@@ -10,16 +10,12 @@
  *   npm run seed:ayush-bkr -- --apply    (upload + transactional DB update)
  */
 import "dotenv/config";
-import { createHash, randomUUID } from "node:crypto";
-import { existsSync, readFileSync, statSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { randomUUID } from "node:crypto";
+import { pathToFileURL } from "node:url";
 import { MongoClient } from "mongodb";
 import { v2 as cloudinary } from "cloudinary";
 import { SITE_PAGE_DEFAULTS } from "../src/models/site_pages/sitePageDefaults.js";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ASSETS_DIR = path.join(__dirname, "ayush-bkr-assets");
+import assetMap from "./ayushBkrCloudinaryMap.json" with { type: "json" };
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const clone = (value) => structuredClone(value);
@@ -29,16 +25,9 @@ export function assetFor(value) {
   if (typeof value !== "string" || !value.startsWith("/")) return null;
   const clean = value.split("?")[0].split("#")[0].replace(/^\/+/, "");
   if (!clean) return null;
-  const localPath = path.join(ASSETS_DIR, clean);
-  if (!existsSync(localPath) || !statSync(localPath).isFile()) return null;
-  const digest = createHash("sha256").update(readFileSync(localPath)).digest("hex");
-  const folder = clean.includes("rangshala")
-    ? "namo-gange/bachchon-ki-rangshala"
-    : clean.includes("grand-master-of-yoga")
-      ? "namo-gange/grand-master-of-yoga"
-      : "namo-gange/ayush-mitra";
-  const publicId = `${folder}/${clean.replace(/\.[^.]+$/, "")}`;
-  return { rel: value, clean, localPath, digest, publicId };
+  const entry = assetMap[`/${clean}`];
+  if (!entry) return null;
+  return { rel: value, clean, sourceUrl: entry.url, digest: entry.digest, publicId: entry.publicId };
 }
 
 export function imageValues(value, found = new Set()) {
@@ -55,7 +44,7 @@ export function patchImages(current, template, urls, pathStr = "") {
     const affected = template.filter((item) => imageValues(item).size);
     const pairs = affected.map((item) => {
       if (!item || typeof item !== "object" || Array.isArray(item)) throw new Error(`Unsupported image list at ${pathStr}.`);
-      const field = ["id", "slug", "title", "label", "heading", "eyebrow"].find((key) => typeof item[key] === "string" && item[key]);
+      const field = ["id", "slug", "title", "name", "label", "heading", "eyebrow"].find((key) => typeof item[key] === "string" && item[key]);
       if (!field) throw new Error(`No stable card identity at ${pathStr}.`);
       const matches = current.map((row, index) => (row?.[field] === item[field] ? index : -1)).filter((index) => index >= 0);
       if (matches.length !== 1) throw new Error(`Changed or duplicate card identity at ${pathStr}; reconcile this CMS list before applying.`);
@@ -167,12 +156,13 @@ export async function uploadAssets(values, config, apply, provider = cloudinary)
   const urls = new Map();
   for (const source of values) {
     const asset = assetFor(source);
-    const id = `${asset.publicId}-${asset.digest.slice(0, 12)}`;
+    const id = asset.publicId;
     let result;
     try {
       result = await provider.api.resource(id, { resource_type: "image", context: true, timeout: 60000 });
     } catch (error) {
-      if (error?.http_code !== 404) throw new Error("Destination Cloudinary lookup failed. Check account credentials and network.");
+      const code = error?.http_code ?? error?.error?.http_code;
+      if (code !== 404) throw new Error("Destination Cloudinary lookup failed. Check account credentials and network.");
     }
     if (!result && !apply) {
       urls.set(source, `https://res.cloudinary.com/${config.CLOUDINARY_NAME}/image/upload/${id}.webp`);
@@ -180,7 +170,7 @@ export async function uploadAssets(values, config, apply, provider = cloudinary)
     }
     if (!result) {
       try {
-        result = await provider.uploader.upload(asset.localPath, {
+        result = await provider.uploader.upload(asset.sourceUrl, {
           public_id: id,
           resource_type: "image",
           overwrite: false,
