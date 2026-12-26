@@ -27,17 +27,17 @@ Everything left alone is printed as `Left as it is: ...`, and the rest of the ru
 Fields that were never edited follow the current defaults, exactly as a save in the admin does.
 A second run changes nothing.
 
-# Ann Sewa server seed
+## Ann Sewa server seed
 
 Run from `ngt_backend` using Node 24.12+ and the latest repository code.
 This replaces the old localhost-API URL rewrite script. It uses MongoDB directly;
 there is no hard-coded live API, admin token or dependency on the developer's PC/D: drive.
 
-## Destination configuration
+### Destination configuration
 
 The server's existing environment (or `.env` in the backend directory) supplies:
 
-```
+```env
 MONGO_URL=<server database URI including its explicit database name>
 CLOUDINARY_NAME=<server cloud name>
 CLOUDINARY_API_KEY=<server cloud key>
@@ -50,9 +50,9 @@ be publicly available in the source Cloudinary account. Source credentials are n
 Do not change that manifest's source account to the destination account.
 MongoDB must support transactions (Atlas or a replica set).
 
-## Commands
+### Commands
 
-```
+```bash
 npm run seed:ann-sewa -- --plan
 npm run seed:ann-sewa
 npm run seed:ann-sewa -- --apply
@@ -63,7 +63,7 @@ The default command reads destination records and Cloudinary metadata, reports
 the changes, and performs no writes/uploads. Check the printed destination DB
 and cloud name before running `--apply`. No command applies changes by default.
 
-## What it transfers
+### What it transfers
 
 The committed image selections for Home, Ann Sewa, Missions, Donate, Donate Ann
 Sewa, Career, CSR, Volunteer, Student Campus and Blog CMS pages; also the existing
@@ -101,9 +101,9 @@ and the corresponding public pages. Their selected image URLs must use the serve
 cloud name. Local fallback URLs in frontend source remain from the original cloud;
 this seed updates the CMS-backed data and cannot change an API-outage fallback.
 
-## Local verification
+### Local verification
 
-```
+```bash
 node --test tests/annSewaSeed.test.mjs
 ```
 
