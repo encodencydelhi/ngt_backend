@@ -619,3 +619,22 @@ test("Arogya Mantra built-in WhatsApp requires Superadmin review before Opus del
   assert.equal(await sendConfigured({ ...config, OPUS_API_KEY: "test" }, "9123456789", "blocked",
     { key, override: pending, vars: {} }, "test", "test"), false);
 });
+
+test("every email preview shows sample details, never a variable's own name or a gap in a sentence", async () => {
+  const response = await admin("/admin/message-templates");
+  assert.equal(response.status, 200);
+  const list = (await response.json()) as { key: string; channel: string; custom?: boolean; variables: { name: string; sample: string }[] }[] | { items: never[] };
+  const templates = (Array.isArray(list) ? list : list.items).filter(item => !item.custom);
+  assert.ok(templates.length > 600);
+  for (const { key, variables } of templates) for (const { name, sample } of variables) assert.notEqual(sample, name, key + " has no sample for " + name);
+  const read = async (key: string) => previewTemplate(config, await findTemplate(config, key), {}) as { subject: string; text: string };
+  for (const { key } of templates.filter(item => item.channel === "email")) {
+    const { subject, text } = await read(key);
+    assert.doesNotMatch(subject + "\n" + text, /undefined|\{\{/, key);
+    if (/^website\.(?:contact|csr|support|volunteer|member)\./.test(key)) assert.doesNotMatch(subject + "\n" + text, /: +\||(?:from|of|offered|for) (?:\.| membership)/, key);
+  }
+  const csr = await read("website.csr.team");
+  assert.match(csr.subject, /Sample Foundation/);
+  assert.match(csr.text, /on behalf of Sample Foundation\./);
+  assert.match((await read("copy.blog.comment.staff.email")).text, /Reference: NGT-2026-000124/);
+});

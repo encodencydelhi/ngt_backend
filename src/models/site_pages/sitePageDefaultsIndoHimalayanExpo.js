@@ -15,7 +15,6 @@ function fields(keys, required) {
 }
 
 const EXTRA_LISTS = {
-  highlights: [extraList("proposedItems", "Proposed programme", sections.highlights.proposedItems, { canAdd: false, required: ["title"] })],
   gallery: [extraList("photos", "Photo archive", sections.gallery.photos, { plain: "image", addLabel: "Add photo", max: 100 })],
 };
 
