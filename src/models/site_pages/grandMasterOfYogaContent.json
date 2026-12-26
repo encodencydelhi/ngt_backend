@@ -46,7 +46,7 @@
     "spotlightTitle": "Grand Finale",
     "logoImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797244747/site_pages/defaults/event/grand-master-of-yoga/tgmy-logo.png",
     "logoImageAlt": "The Grand Master of Yoga event logo",
-    "spotlightImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797244746/site_pages/defaults/event/grand-master-of-yoga/spotlight.png",
+    "spotlightImage": "/event/grand-master-of-yoga/spotlight.webp",
     "spotlightImageAlt": "Adult yoga practitioners in an indoor event setting.",
     "organiserNote": "Organised by Namo Gange Trust."
   },
@@ -79,7 +79,7 @@
     "eyebrow": "Why Participate?",
     "heading": "What You Can Gain",
     "description": "Set a goal for your practice, build confidence and learn from your peers.",
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797244743/site_pages/defaults/event/grand-master-of-yoga/gain.png",
+    "image": "/event/grand-master-of-yoga/gain.webp",
     "imageAlt": "Two adult practitioners demonstrating a seated side stretch.",
     "barTitle": "Find the Right Track",
     "barText": "Compare the Adult and Junior categories and what each one looks for.",
@@ -111,7 +111,7 @@
     "guideCtaLabel": "Participation Guide",
     "infoCtaLabel": "More Information",
     "footnote": "Check which certificates are accepted in the Participation Guide before paying the entry fee.",
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797244735/site_pages/defaults/event/grand-master-of-yoga/adult-track.png",
+    "image": "/event/grand-master-of-yoga/adult-track.webp",
     "imageAlt": "A yoga participant demonstrating a standing asana outdoors.",
     "infoText": "18 or over on 1 June 2027. A yoga course completion certificate from a recognised organisation is required. Expect asanas, practice and teaching, yoga theory and philosophy, and a Viva during the in-person round.",
     "items": [
@@ -149,7 +149,7 @@
     "guideCtaLabel": "Participation Guide",
     "infoCtaLabel": "More Information",
     "footnote": "Ages 8–12 and 13–17 are assessment groups only. Both groups compete for the same Junior awards.",
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797244744/site_pages/defaults/event/grand-master-of-yoga/junior-track.png",
+    "image": "/event/grand-master-of-yoga/junior-track.webp",
     "imageAlt": "A Junior yoga participant demonstrating a standing posture.",
     "infoText": "Ages 8–17 on 1 June 2027. A parent or guardian must consent. No certificate is required. Participants are assessed in age-appropriate groups with one set of Junior awards.",
     "items": [
@@ -180,7 +180,7 @@
     "eyebrow": "Championship Entry",
     "heading": "How to Participate",
     "description": "Choose your track, register and follow the selection stages.",
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797244745/site_pages/defaults/event/grand-master-of-yoga/participate.png",
+    "image": "/event/grand-master-of-yoga/participate.webp",
     "imageAlt": "Adult and Junior practitioners preparing for the championship.",
     "adultLinkLabel": "Adult Track · 18+",
     "adultLinkTitle": "The Grand Master of Yoga",
@@ -376,28 +376,28 @@
         "year": "2019 Edition",
         "title": "Mumbai audition qualifiers",
         "source": "Yoga Sudha · November 2018",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797244739/site_pages/defaults/event/grand-master-of-yoga/archive-mumbai-reconstruction.webp",
+        "image": "/event/grand-master-of-yoga/archive-mumbai-reconstruction.webp",
         "imageAlt": "Mumbai audition qualifiers"
       },
       {
         "year": "2018",
         "title": "Onstage asana",
         "source": "",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797244741/site_pages/defaults/event/grand-master-of-yoga/archive-onstage-reconstruction.webp",
+        "image": "/event/grand-master-of-yoga/archive-onstage-reconstruction.webp",
         "imageAlt": "Onstage asana"
       },
       {
         "year": "2018",
         "title": "Group yoga demonstration",
         "source": "",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797244738/site_pages/defaults/event/grand-master-of-yoga/archive-group-reconstruction.webp",
+        "image": "/event/grand-master-of-yoga/archive-group-reconstruction.webp",
         "imageAlt": "Group yoga demonstration"
       },
       {
         "year": "2018",
         "title": "The Yogshala Expo, New Delhi",
         "source": "CCRH Newsletter 86",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797244736/site_pages/defaults/event/grand-master-of-yoga/archive-expo-reconstruction.webp",
+        "image": "/event/grand-master-of-yoga/archive-expo-reconstruction.webp",
         "imageAlt": "The Yogshala Expo, New Delhi"
       }
     ]
@@ -464,7 +464,7 @@
     "eyebrow": "Championship Help",
     "heading": "Frequently Asked Questions",
     "description": "What Adult and Junior entrants and their families need to know before entering.",
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797244742/site_pages/defaults/event/grand-master-of-yoga/faq.png",
+    "image": "/event/grand-master-of-yoga/faq.webp",
     "imageAlt": "A family discussing junior participation with a yoga coordinator.",
     "stripText": "Still have a question?",
     "stripCtaLabel": "Send an Enquiry",

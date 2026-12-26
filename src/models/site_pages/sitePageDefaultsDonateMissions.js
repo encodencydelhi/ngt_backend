@@ -1515,7 +1515,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
         "category": "Health & Holistic Wellness",
         "title": "Ayush Mitra",
         "subtitle": "Enquire about supporting AYUSH awareness and community outreach through Ayush Mitra.",
-        "heroImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073041/site_pages/defaults/donate/missions/ayush-mitra-hero.webp",
+        "heroImage": "/donate/missions/ayush-mitra-hero.webp",
         "heroImageAlt": "Ayush Mitra "
       },
       "supportSection": {
@@ -1533,7 +1533,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
             "point2": "Take-home materials introducing AYUSH",
             "point3": "",
             "point4": "",
-            "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073039/site_pages/defaults/donate/missions/ayush-mitra-1.webp",
+            "image": "/donate/missions/ayush-mitra-1.webp",
             "imageAlt": "AYUSH awareness materials",
             "buttonLabel": "Donate to this activity",
             "buttonHref": "/contact"
@@ -1546,7 +1546,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
             "point2": "Materials for group learning",
             "point3": "",
             "point4": "",
-            "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073039/site_pages/defaults/donate/missions/ayush-mitra-2.webp",
+            "image": "/donate/missions/ayush-mitra-2.webp",
             "imageAlt": "Community orientation",
             "buttonLabel": "Donate to this activity",
             "buttonHref": "/contact"
@@ -1559,7 +1559,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
             "point2": "Resources for volunteers at sessions",
             "point3": "",
             "point4": "",
-            "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073040/site_pages/defaults/donate/missions/ayush-mitra-3.webp",
+            "image": "/donate/missions/ayush-mitra-3.webp",
             "imageAlt": "Volunteer resources",
             "buttonLabel": "Donate to this activity",
             "buttonHref": "/contact"
@@ -1581,7 +1581,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
       "canonicalUrl": "/donate/ayush-mitra",
       "ogTitle": "Ayush Mitra | Donate | Namo Gange Trust",
       "ogDescription": "Enquire about supporting AYUSH awareness and community outreach through Ayush Mitra.",
-      "ogImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073041/site_pages/defaults/donate/missions/ayush-mitra-hero.webp",
+      "ogImage": "/donate/missions/ayush-mitra-hero.webp",
       "h1Tag": "Ayush Mitra",
       "breadcrumbName": "Ayush Mitra",
       "robotsIndex": true,
@@ -2590,7 +2590,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
         "category": "Kala & Sanskriti",
         "title": "Bachchon Ki Rangshala",
         "subtitle": "Give children time and materials to explore art and learn traditional techniques with a mentor.",
-        "heroImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073044/site_pages/defaults/donate/missions/bachchon-ki-rangshala-hero.webp",
+        "heroImage": "/donate/missions/bachchon-ki-rangshala-hero.webp",
         "heroImageAlt": "Bachchon Ki Rangshala"
       },
       "supportSection": {
@@ -2608,7 +2608,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
             "point2": "Shared materials for hands-on activities",
             "point3": "",
             "point4": "",
-            "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073042/site_pages/defaults/donate/missions/bachchon-ki-rangshala-1.webp",
+            "image": "/donate/missions/bachchon-ki-rangshala-1.webp",
             "imageAlt": "Children’s art materials",
             "buttonLabel": "Donate to this activity",
             "buttonHref": "/contact"
@@ -2621,7 +2621,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
             "point2": "Practice supplies for children",
             "point3": "",
             "point4": "",
-            "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073042/site_pages/defaults/donate/missions/bachchon-ki-rangshala-2.webp",
+            "image": "/donate/missions/bachchon-ki-rangshala-2.webp",
             "imageAlt": "Mentor-led workshops",
             "buttonLabel": "Donate to this activity",
             "buttonHref": "/contact"
@@ -2634,7 +2634,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
             "point2": "Coordination with families and groups",
             "point3": "",
             "point4": "",
-            "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073043/site_pages/defaults/donate/missions/bachchon-ki-rangshala-3.webp",
+            "image": "/donate/missions/bachchon-ki-rangshala-3.webp",
             "imageAlt": "Community art sessions",
             "buttonLabel": "Donate to this activity",
             "buttonHref": "/contact"
@@ -2656,7 +2656,7 @@ export const DONATE_MISSION_PAGE_DEFAULTS = {
       "canonicalUrl": "/donate/bachchon-ki-rangshala",
       "ogTitle": "Bachchon Ki Rangshala | Donate | Namo Gange Trust",
       "ogDescription": "Give children time and materials to explore art and learn traditional techniques with a mentor.",
-      "ogImage": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797073044/site_pages/defaults/donate/missions/bachchon-ki-rangshala-hero.webp",
+      "ogImage": "/donate/missions/bachchon-ki-rangshala-hero.webp",
       "h1Tag": "Bachchon Ki Rangshala",
       "breadcrumbName": "Bachchon Ki Rangshala",
       "robotsIndex": true,
