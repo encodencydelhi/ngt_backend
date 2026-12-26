@@ -72,7 +72,7 @@ const valid: Record<MbmaForm, Record<string, unknown>> = {
 };
 
 function submit(form: string, fields: Record<string, unknown>, idempotencyKey = randomUUID()) {
-  const timestamp = Date.now() - 3100, nonce = randomToken();
+  const timestamp = Date.now(), nonce = randomToken();
   const signature = hmac(config.ACCESS_TOKEN_KEY, "form:contact:" + publicOrigin + ":" + timestamp + ":" + nonce);
   const guard = { formTicket: timestamp + "." + nonce + "." + signature, website: "" };
   return fetch(api + "/meri-beti-mera-abhiman/submissions", {
@@ -106,8 +106,12 @@ test("required, format and optional-field rules are enforced on the server (Laun
   const yesterday = istDate(new Date(Date.now() - 86_400_000));
   const rejected: Array<[MbmaForm, Record<string, unknown>]> = [
     ["join", { ...valid.join, name: "   " }],
+    ["join", { ...valid.join, name: "Rahul123" }],
+    ["join", { ...valid.join, name: "123456" }],
+    ["join", { ...valid.join, name: "<script>alert(1)</script>" }],
     ["join", { ...valid.join, mobile: "987654321" }],
-    ["join", { ...valid.join, mobile: "9876543210123456" }],
+    ["join", { ...valid.join, mobile: "98765432101" }],
+    ["join", { ...valid.join, mobile: "98765abcde" }],
     ["join", { ...valid.join, mobile: "98765 43210" }],
     ["join", { ...valid.join, email: "not-an-email" }],
     ["join", { ...valid.join, interest: "" }],

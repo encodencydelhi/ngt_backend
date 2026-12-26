@@ -12,7 +12,7 @@ import { z } from "zod";
 import type { Config } from "./env.ts";
 import type { createForms } from "./forms.ts";
 import { HttpError, parse } from "./http.ts";
-import { email, text } from "./validation.ts";
+import { email, personName, text, worldPhone } from "./validation.ts";
 import { ip, limit } from "./rate.ts";
 import { inspectPdf, virusScan } from "./fileScan.ts";
 import { savePrivateFiles, type PrivateContentType } from "./uploads.ts";
@@ -33,22 +33,6 @@ const MAX_FILE = 10 * mb;
 
 /* ================= Field rules (handoff "Form Fields") ================= */
 
-/**
- * Handoff: 7–15 digits; a leading + and common separators (spaces, dots, dashes, brackets) are accepted. Stored as
- * +<digits> when the number carries its country code (written with +, or 11+ digits), +91<number> for a 10-digit
- * Indian mobile, otherwise as written digits (a short landline without a country code).
- */
-export const isIhwePhone = (value: string) => {
-  if (!/^\+?[\d\s().-]+$/.test(value)) return false;
-  const digits = value.replace(/\D/g, "");
-  return digits.length >= 7 && digits.length <= 15 && !/^(\d)\1+$/.test(digits);
-};
-const phone = z.string().max(32).transform(value => value.trim()).refine(isIhwePhone, "Enter a phone number with 7–15 digits.").transform(value => {
-  const digits = value.replace(/\D/g, "");
-  if (value.startsWith("+")) return "+" + digits;
-  if (/^(?:0|91)?[6-9]\d{9}$/.test(digits)) return "+91" + digits.slice(-10);
-  return digits.length >= 11 ? "+" + digits : digits;
-});
 const hasLetter = (value: string) => /\p{L}/u.test(value);
 const required = (max: number) => text(1, max).refine(hasLetter, "Enter words, not only numbers or symbols");
 const optional = (max: number) => text(1, max).optional();
@@ -60,7 +44,7 @@ const webAddress = z.string().max(500).refine(value => {
 const expoDate = z.string().refine(value => ihweChoices.expoDates.includes(value), "Choose 19, 20 or 21 August 2027.");
 
 const c = ihweChoices;
-const common = { name: required(120), email, mobile: phone, contactConsent: z.literal(true), message: optional(2000) };
+const common = { name: personName(120), email, mobile: worldPhone, contactConsent: z.literal(true), message: optional(2000) };
 const forms = {
   stall: z.strictObject({ ...common, formId: z.literal("stall"), organisation: required(180), sector: choice(c.sector),
     country: choice(c.country).optional(), stallArea: choice(c.stallArea).optional(), stallType: choice(c.stallType).optional(), website: webAddress.optional() }),

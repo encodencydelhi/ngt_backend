@@ -1,6 +1,6 @@
 import { z } from "zod";
 import copy from "./clinicForms.json" with { type: "json" };
-import { email, mobile, text } from "./validation.ts";
+import { email, mobile, personName, text } from "./validation.ts";
 import { istDate } from "./ngtFarmsIntake.ts";
 import { parse } from "./http.ts";
 
@@ -14,7 +14,7 @@ const optional = <T extends z.ZodType>(schema: T) =>
   z.preprocess(value => typeof value === "string" && !value.trim() ? undefined : value, schema.optional());
 
 const contact = {
-  fullName: text(1, 100).refine(value => /^\p{L}[\p{L}\p{M} .’'-]*$/u.test(value)),
+  fullName: personName(100),
   mobile: z.string().trim().regex(/^(?:\+91\s?)?[6-9]\d{9}$/).transform(value => value.replace(/^\+91\s?/, "")).pipe(mobile),
   email: optional(email),
   city: text(1, 100),

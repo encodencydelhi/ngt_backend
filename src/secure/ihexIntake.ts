@@ -1,7 +1,7 @@
 import { z } from "zod";
 import definitions from "./ihexForms.json" with { type: "json" };
 import { HttpError } from "./http.ts";
-import { email, text, worldPhone } from "./validation.ts";
+import { email, personName, text, worldPhone } from "./validation.ts";
 
 export const ihexTopic = "Indo Himalayan Expo 2027";
 export const ihexInbox = "/indo-himalayan-expo-submissions";
@@ -12,7 +12,6 @@ export const ihexPath = "/event/indo-himalayan-expo";
 const screens = ["20", "21", "22", "23", "24", "25", "26", "27", "28"] as const;
 type Field = { key: string; kind: string; required: boolean; options?: string[] };
 
-const requiredName = text(2, 160).refine(value => /\p{L}/u.test(value));
 const decimal = z.string().trim().regex(/^(?:\d{1,9}(?:\.\d{1,2})?|\.\d{1,2})$/).transform(Number).pipe(z.number().positive());
 const integer = z.string().trim().regex(/^\d{1,15}$/).transform(Number).pipe(z.number().int().positive());
 const httpUrl = z.string().trim().max(2048).refine(value => {
@@ -32,7 +31,7 @@ function schemaFor(field: Field): z.ZodType<string | number> {
     case "integer": return integer;
     case "decimal": return decimal;
     case "url": return httpUrl;
-    default: return field.key === "full_name" ? requiredName : text(1, 160);
+    default: return field.key === "full_name" ? personName(160) : text(1, 160);
   }
 }
 

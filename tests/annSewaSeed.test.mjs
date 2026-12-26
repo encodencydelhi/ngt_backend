@@ -32,6 +32,10 @@ test("all committed image slots have manifest originals and stable card identiti
     for (const image of imageValues(target.template)) assert.ok(assetFor(image).original.includes("/image/upload/v"));
     assert.deepEqual(patchImages(target.create ?? target.template, target.template, new Map()), target.create ?? target.template);
   }
+  // The website recognises a copied picture by its name (ngt_frontend/components/missions/ann-sewa/realImages.ts).
+  assert.match(assetFor(source).publicId, /^namo-gange\/ann-sewa\/seed\/ann-sewa-hero-enhanced-[0-9a-f]{12}$/);
+  const assets = targets.flatMap(target => [...imageValues(target.template)].map(assetFor));
+  assert.equal(new Set(assets.map(asset => asset.publicId)).size, new Set(assets.map(asset => asset.original)).size);
   assert.equal(assetFor("https://untrusted.example/picture.png"), null);
   assert.throws(() => assetFor(source.replace("ann-sewa-hero-enhanced.png", "unknown.png")), /manifest/);
 });

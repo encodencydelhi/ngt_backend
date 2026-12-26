@@ -1,7 +1,7 @@
 import { z } from "zod";
 import definitions from "./boeForms.json" with { type: "json" };
 import { HttpError } from "./http.ts";
-import { email, text, worldPhone } from "./validation.ts";
+import { email, personName, text, worldPhone } from "./validation.ts";
 
 export const boeTopic = "Bharat Organic Expo 2027";
 export const boeInbox = "/bharat-organic-expo-submissions";
@@ -13,7 +13,6 @@ export const boePath = "/event/bharat-organic-expo-2027";
 const enquiries = ["21", "22", "23", "24", "25", "26"] as const;
 type Field = { key: string; kind: string; required: boolean; options?: string[] };
 
-const requiredName = text(2, 120).refine(value => /\p{L}/u.test(value));
 const decimal = z.string().trim().regex(/^(?:\d{1,9}(?:\.\d{1,2})?|\.\d{1,2})$/).transform(Number).pipe(z.number().positive());
 const integer = z.string().trim().regex(/^\d{1,15}$/).transform(Number).pipe(z.number().int().positive());
 
@@ -24,7 +23,7 @@ function schemaFor(field: Field): z.ZodType<string | number> {
     case "tel": return worldPhone;
     case "integer": return integer;
     case "decimal": return decimal;
-    default: return field.key === "full_name" ? requiredName : text(1, field.kind === "textarea" ? 1500 : 120);
+    default: return field.key === "full_name" ? personName(120) : text(1, field.kind === "textarea" ? 1500 : 120);
   }
 }
 

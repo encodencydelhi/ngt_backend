@@ -1,7 +1,7 @@
 import { z } from "zod";
 import definitions from "./phweForms.json" with { type: "json" };
 import { HttpError } from "./http.ts";
-import { email, text, worldPhone } from "./validation.ts";
+import { email, personName, text, worldPhone } from "./validation.ts";
 
 export const phweTopic = "Punjab Health & Wellness Expo 2018";
 export const phweInbox = "/punjab-health-wellness-expo-submissions";
@@ -12,7 +12,6 @@ export const phwePath = "/event/punjab-health-wellness-expo";
 const screens = ["20", "21", "22", "23", "24", "25", "26", "27", "28"] as const;
 type Field = { key: string; kind: string; required: boolean; options?: string[] };
 
-const requiredName = text(2, 200).refine(value => /\p{L}/u.test(value));
 const websiteOrUrl = z.string().trim().max(200).refine(value => {
   const candidate = /^https?:\/\//i.test(value) ? value : `https://${value}`;
   try {
@@ -30,7 +29,7 @@ function schemaFor(field: Field): z.ZodType<string> {
     case "tel": return worldPhone;
     case "url": return websiteOrUrl;
     default:
-      if (field.key === "full_name") return requiredName;
+      if (field.key === "full_name") return personName(200);
       if (field.key === "website") return websiteOrUrl;
       return text(1, 200);
   }

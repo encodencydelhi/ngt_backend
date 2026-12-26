@@ -2,10 +2,10 @@
 export const normalizeFormText = (value: string) =>
   value.normalize("NFC").replace(/[\u0000-\u001F\u007F-\u009F]/g, "").trim();
 
-export const intakeName = (value: string) => {
-  const clean = normalizeFormText(value);
-  return /^\p{L}/u.test(clean) && /^[\p{L}\p{M} .'-]{2,80}$/u.test(clean);
-};
+/** A person's name in any script: starts with a letter, then letters, spaces, periods, apostrophes (' or ’) and hyphens */
+export const isPersonName = (value: string) => /^\p{L}[\p{L}\p{M} .'’-]+$/u.test(normalizeFormText(value));
+
+export const intakeName = (value: string) => isPersonName(value) && normalizeFormText(value).length <= 80;
 
 export const intakeMobile = (value: string) => /^[6-9]\d{9}$/.test(normalizeFormText(value));
 

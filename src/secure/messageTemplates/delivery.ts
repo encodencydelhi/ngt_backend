@@ -1,6 +1,7 @@
 import { deliveryOverride, serviceCode } from "./store.ts";
 import type { TemplateOverride } from "./types.ts";
 import { fill } from "./render.ts";
+import { safeVisitorMessage } from "./visitorText.ts";
 import type { Config } from "../env.ts";
 import { listMedia360Templates, media360Configured, sendMedia360TemplateMessage, sendWhatsApp } from "../whatsapp.ts";
 
@@ -45,11 +46,13 @@ export function whatsappText(d: Delivery, original: string) {
 export async function sendConfigured(
   config: Config,
   to: string,
-  original: string,
-  d: Delivery,
+  message: string,
+  delivery: Delivery,
   label: string,
   id: string,
 ) {
+  const { vars, text: original } = safeVisitorMessage(delivery.key, delivery.vars, message);
+  const d = { ...delivery, vars };
   let override = d.override;
   if (d.key.startsWith("wa.vcl.") && (override?.approvalStatus !== "approved" || !override.campaignName || !media360Configured(config))) return false;
   const mantra = d.key.startsWith("wa.am.");

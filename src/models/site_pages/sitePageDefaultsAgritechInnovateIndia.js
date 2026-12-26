@@ -1,3 +1,4 @@
+import { extraList } from "./extraList.js";
 import sections from "./agritechInnovateIndiaContent.json" with { type: "json" };
 
 export const AGRITECH_INNOVATE_INDIA_PAGE_KEY = "agritechInnovateIndia";
@@ -17,6 +18,18 @@ function fields(keys, required) {
     ...(required.includes(key) && { required: true }),
   }));
 }
+
+const EXTRA_LISTS = {
+  whyMatters: [extraList("photos", "Photos", sections.whyMatters.photos, { plain: "image", canAdd: false })],
+  journey: [extraList("editions", "Editions", sections.journey.editions, { addLabel: "Add edition", max: 6, required: ["title"] })],
+  buyerSeller: [extraList("steps", "Steps", sections.buyerSeller.steps, { canAdd: false, required: ["title"] })],
+  startup: [extraList("steps", "Steps", sections.startup.steps, { canAdd: false, required: ["title"] })],
+  pastEditions: [extraList("editions", "Editions", sections.pastEditions.editions, { addLabel: "Add edition", max: 6, required: ["title"] })],
+  faqs: [
+    extraList("leftItems", "Questions: left column", sections.faqs.leftItems, { addLabel: "Add question", required: ["title"] }),
+    extraList("rightItems", "Questions: right column", sections.faqs.rightItems, { addLabel: "Add question", required: ["title"] }),
+  ],
+};
 
 export const AGRITECH_INNOVATE_INDIA_PAGE_DEFAULT = {
   title,
@@ -72,6 +85,7 @@ export const AGRITECH_INNOVATE_INDIA_PAGE_DEFAULT = {
             ),
           }
         : null,
+      ...(EXTRA_LISTS[key] && { extraLists: EXTRA_LISTS[key] }),
     })),
   },
 };

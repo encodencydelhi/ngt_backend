@@ -123,7 +123,9 @@ test("the eight schemas follow the handoff: 73 fields, the CV only on two forms,
 
 test("server rules name the invalid fields; origin, consent and the CV are enforced", async () => {
   const cases: Array<[YjForm, Record<string, unknown>, string]> = [
-    ["candidate", { ...sample("candidate"), mobile_number: "98765 43210" }, "mobile_number"],
+    ["candidate", { ...sample("candidate"), mobile_number: "98765432101" }, "mobile_number"],
+    ["candidate", { ...sample("candidate"), mobile_number: "98765abcde" }, "mobile_number"],
+    ["candidate", { ...sample("candidate"), full_name: "Rahul123" }, "full_name"],
     ["candidate", { ...sample("candidate"), email_address: "bad@" }, "email_address"],
     ["candidate", { ...sample("candidate"), professional_category: "Astronaut" }, "professional_category"],
     ["candidate", { ...sample("candidate"), full_name: "12345" }, "full_name"],

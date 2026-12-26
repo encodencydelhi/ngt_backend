@@ -51,7 +51,7 @@
     "visitorWhatsAppId": "CSR_WA_VIS",
     "visitorWhatsApp": "Namo Gange Namaskar, {{name}}.\nThank you for exploring a CSR partnership with Meri Beti Mera Abhiman.\nReference: {{reference}}\nOur team will review your proposed partnership and contact you to discuss next steps.\n– Namo Gange Trust",
     "visitorEmailId": "CSR_EM_VIS",
-    "visitorEmailSubject": "Meri Beti Mera Abhiman: Csr partnership received – {{reference}}",
+    "visitorEmailSubject": "Meri Beti Mera Abhiman: CSR partnership received – {{reference}}",
     "visitorEmail": "Namo Gange Namaskar, {{name}}.\n\nThank you for exploring a CSR partnership with Meri Beti Mera Abhiman. Your request has been received.\nReference: {{reference}}\n\nOur partnership team will review your focus area and proposed scope, and discuss project objectives, geography, budget, due diligence and reporting. No funding commitment is implied.\n\nFor assistance, write to info@namogange.org.\nWarm regards,\nMeri Beti Mera Abhiman Team, Namo Gange Trust",
     "staffWhatsAppId": "CSR_WA_TEAM",
     "staffWhatsApp": "New CSR partnership request | Meri Beti Mera Abhiman\nReference: {{reference}}\nQueue: CSR and partnerships\nReview and assign the request in the secure CRM: {{record_url}}",

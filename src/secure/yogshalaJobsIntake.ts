@@ -12,7 +12,7 @@ import { z } from "zod";
 import definitions from "./yjForms.json" with { type: "json" };
 import { HttpError } from "./http.ts";
 import { database } from "./store.ts";
-import { email, normalize } from "./validation.ts";
+import { email, normalize, personName, worldPhone } from "./validation.ts";
 
 export const yjPath = "/activities/missions/yogshala-jobs";
 export const yjInbox = "/yogshala-jobs-submissions";
@@ -56,22 +56,17 @@ const identity: Record<YjForm, { name: string; email: string; mobile?: string }>
   concern: { name: "full_name", email: "email_address", mobile: "mobile_number_optional" },
   enquiry: { name: "full_name", email: "email_address", mobile: "mobile_number" },
 };
-/** The person's own name must contain a letter; the organisation field of Post a Job may be an employer ID */
+/** The person's own name uses letters only; the organisation field of Post a Job may be an employer ID */
 const personFields = new Set(["full_name", "contact_person"]);
 
 /* ================= Field rules (handoff "Field Rules", column "Preview rule / production validation") ================= */
 
-const hasLetter = /\p{L}/u;
 const istDay = (at = new Date()) => at.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 function yearsFrom(day: string, years: number) {
   const [year, month, date] = day.split("-").map(Number);
   return new Date(Date.UTC(year + years, month - 1, date)).toISOString().slice(0, 10);
 }
 
-/** Country code required: starts with +, 7–15 digits; spaces, hyphens and brackets allowed. Stored as +digits. */
-const phone = z.string().max(40).transform(normalize)
-  .refine(value => /^\+[\d\s()-]+$/.test(value) && /^\d{7,15}$/.test(value.replace(/\D/g, "")), "Enter a mobile number with country code")
-  .transform(value => "+" + value.replace(/\D/g, ""));
 /** Optional website: a full http:// or https:// address without credentials */
 const website = z.string().max(500).transform(value => value.trim())
   .refine(value => {
@@ -88,7 +83,7 @@ function fieldSchema(field: Field): z.ZodType<string | number> {
   switch (field.type) {
     case "select": return z.enum(field.options as [string, ...string[]]);
     case "email": return email;
-    case "tel": return phone;
+    case "tel": return worldPhone;
     case "url": return website;
     case "number": return vacancies;
     case "textarea": return longText;
@@ -97,8 +92,7 @@ function fieldSchema(field: Field): z.ZodType<string | number> {
       ? z.iso.date().refine(value => value >= istDay() && value <= yearsFrom(istDay(), 2), "Choose today or a later date")
       : z.iso.date().refine(value => value <= istDay() && value >= "2000-01-01", "Choose today or an earlier date");
     default: {
-      const text = z.string().max(320).transform(normalize).pipe(z.string().min(1).max(160));
-      return personFields.has(field.key) ? text.refine(value => hasLetter.test(value), "Enter a name") : text;
+      return personFields.has(field.key) ? personName(160) : z.string().max(320).transform(normalize).pipe(z.string().min(1).max(160));
     }
   }
 }

@@ -3,7 +3,7 @@ import definitions from "./ajoForms.json" with { type: "json" };
 import { type Config, websiteOrigin } from "./env.ts";
 import { hmac } from "./razorpay.ts";
 import { database } from "./store.ts";
-import { email, normalize, worldPhone } from "./validation.ts";
+import { email, normalize, personName, worldPhone } from "./validation.ts";
 
 // AcharyaJiOnline.com (/activities/missions/acharyaji-online): Hindu religious services marketplace of Namo Gange Trust.
 // Eight forms from the approved handoff (ajoForms.json, shared byte for byte with the website). Customers request a
@@ -46,8 +46,8 @@ function fieldSchema(field: Field): z.ZodType<string | number> {
       .transform(value => value.replace(/\r\n?/g, "\n").split("\n").map(normalize).join("\n").replace(/\n{3,}/g, "\n\n").trim())
       .pipe(z.string().min(1).max(800)).refine(value => hasLetter.test(value), "Enter words, not only numbers or symbols");
     default: {
+      if (field.key === "name") return personName(120);
       const text = z.string().max(240).transform(normalize).pipe(z.string().min(1).max(120));
-      if (field.key === "name") return text.refine(value => hasLetter.test(value) && /^\p{L}[\p{L}\p{M} .’'-]*$/u.test(value), "Use letters only");
       if (field.key === "vendor_ref") return text.transform(value => value.toUpperCase()).refine(value => /^AJO-VND-\d{4}-\d{6}$/.test(value), "Enter the AJO-VND reference from your application");
       if (field.key === "reference") return text.transform(value => value.toUpperCase()).refine(value => ajoReferencePattern.test(value), "Enter an AJO reference such as AJO-BKG-2026-000001");
       return text.refine(value => hasLetter.test(value), "Enter words, not only numbers or symbols");

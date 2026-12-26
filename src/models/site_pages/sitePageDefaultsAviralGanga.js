@@ -1,3 +1,4 @@
+import { extraList } from "./extraList.js";
 import sections from "./aviralGangaContent.json" with { type: "json" };
 
 export const AVIRAL_GANGA_PAGE_KEY = "aviralGanga";
@@ -14,6 +15,11 @@ function fields(keys, required) {
 }
 
 const arrayKeys = new Set(["items", "presets", "references"]);
+
+const EXTRA_LISTS = {
+  journey: [extraList("references", "References", sections.journey.references, { addLabel: "Add reference", required: ["label", "href"] })],
+  donate: [extraList("presets", "Suggested amounts (₹)", sections.donate.presets, { plain: "amount", addLabel: "Add amount", max: 8 })],
+};
 
 export const AVIRAL_GANGA_PAGE_DEFAULT = {
   title,
@@ -49,6 +55,7 @@ export const AVIRAL_GANGA_PAGE_DEFAULT = {
         max: ["faq", "gallery", "journey"].includes(key) ? Math.max(section.items.length, 20) : section.items.length,
         fields: fields([...new Set(section.items.flatMap(item => Object.keys(item)))], key === "faq" ? ["question", "answer"] : []),
       } : null,
+      ...(EXTRA_LISTS[key] && { extraLists: EXTRA_LISTS[key] }),
     })),
   },
 };
