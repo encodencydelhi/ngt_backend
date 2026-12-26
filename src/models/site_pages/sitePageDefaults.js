@@ -5771,7 +5771,7 @@ export const SITE_PAGE_DEFAULTS = {
             label: "Navigation link",
             addLabel: "Add navigation link",
             canAdd: true,
-            max: 20,
+            max: 40,
             fields: [
               { key: "label", required: true },
               { key: "href", required: true },

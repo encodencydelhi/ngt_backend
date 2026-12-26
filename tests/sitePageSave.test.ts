@@ -17,7 +17,7 @@ import { PUBLISH_PROTECTED_SITE_PAGE_KEYS, SITE_PAGE_DEFAULTS } from "../src/mod
 import { createApp } from "../server.js";
 
 type Fields = Record<string, unknown>;
-type List = { key?: string; plain?: "text" | "number"; fields: { key: string }[] };
+type List = { key?: string; plain?: "text" | "number"; max: number; fields: { key: string }[] };
 type Section = { key: string; fields: { key: string }[]; items: List | null; extraLists?: List[] };
 type Page = { sections: Record<string, Fields>; seo: Fields; definition: { sections: Section[] } };
 const defaults = SITE_PAGE_DEFAULTS as Record<string, Page>;
@@ -153,6 +153,17 @@ test("lists of plain values are saved as they are and checked", async () => {
   const gallery = defaults.indoHimalayanExpo!.sections.gallery!;
   assert.equal((await put("indoHimalayanExpo/section/gallery", { ...gallery, photos: ["/event/one.webp"] })).status, 200);
   assert.equal((await put("indoHimalayanExpo/section/gallery", { ...gallery, photos: ["https://bad.example/one.webp"] })).status, 400);
+});
+
+test("no list starts out longer than its own limit, which would close adding in the admin", () => {
+  const over = Object.entries(defaults).flatMap(([key, page]) => page.definition.sections.flatMap((def) =>
+    [...(def.items ? [{ ...def.items, key: "items" }] : []), ...(def.extraLists ?? [])].flatMap((list) => {
+      const values = page.sections[def.key]?.[list.key!];
+      return Array.isArray(values) && values.length > list.max ? [`${key}.${def.key}.${list.key}: ${values.length} of ${list.max}`] : [];
+    })));
+  assert.deepEqual(over, []);
+  const menu = defaults.siteLayout!.definition.sections.find(({ key }) => key === "navigation")!;
+  assert.ok((defaults.siteLayout!.sections.navigation!.items as unknown[]).length < menu.items!.max, "the header menu has room for more links");
 });
 
 test("every section of every page can be saved unchanged from the admin without losing a list value", () => {
