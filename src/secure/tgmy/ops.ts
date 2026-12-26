@@ -25,6 +25,7 @@ import { audit, auditAny, database, type Staff, type SystemAuditContext } from "
 import { sendLetter } from "../mail.ts";
 import { alertTeam } from "../whatsapp.ts";
 import { siteSettings } from "../siteSettings.ts";
+import { teamInbox } from "../teamInbox.ts";
 import { objectId, text } from "../validation.ts";
 import * as m from "./messages.ts";
 import {
@@ -118,6 +119,16 @@ async function toPerson(config: Config, row: Pick<Row, "email" | "mobile" | "kin
   ]);
 }
 
+const recordLink = (config: Config, row: Pick<Row, "_id" | "kind">) => config.ADMIN_ORIGIN.replace(/\/$/, "") + "/forms/" + row.kind + "?open=" + row._id.toHexString();
+
+/** The team's alert by WhatsApp and email, each when Settings → Notifications allows it and a number or mailbox is set */
+async function toTeam(config: Config, alert: m.Message, label: string) {
+  const inbox = teamInbox(config, "TGMY_TEAM_EMAIL");
+  const { notifications } = await siteSettings(config);
+  if (notifications.teamWhatsApp) alertTeam(config, "TGMY_TEAM_EMAIL", alert.whatsapp, label);
+  return deliver([["Internal alert to the team", notifications.teamEmail && inbox ? () => sendLetter(config, inbox, alert.email) : false]]);
+}
+
 /**
  * Called by the forms module right after a TGMY form is stored. Never throws: messages must not fail a submission.
  * Registrations send nothing here, because the entry is not confirmed until the fee is verified (TGMY-04).
@@ -129,18 +140,14 @@ export async function tgmyAfterSubmit(config: Config, row: Row) {
   if (row.kind === "tgmyUpdate") {
     const open = registrationState(settings) === "open";
     const sent = await toPerson(config, row, open ? m.registrationOpen(row.name, ctx) : m.interestReceived(row.name, ctx), "tgmy:interest", "contact");
+    sent.push(...await toTeam(config, m.internalRecordAlert("New update request", row.reference, recordLink(config, row)), "tgmy:update-team"));
     await intake().updateOne({ _id: row._id }, { $set: { ["tgmy.sent." + (open ? "OPEN" : "INTEREST")]: new Date() },
       $push: { "tgmy.history": { at: new Date(), byName: "Website", action: open ? "REGISTRATION_OPEN_SENT" : "INTEREST_ACKNOWLEDGED", sent } } });
   }
   if (row.kind === "tgmyEnquiry") {
     const role = (str(row.data.role) || "Participant") as m.Role;
     const sent = await toPerson(config, row, m.enquiryReceived({ reference: row.reference, name: row.name, role }, ctx), "tgmy:enquiry", "enquirer");
-    const { notifications } = await siteSettings(config);
-    const alert = m.internalEnquiryAlert({ reference: row.reference, role }, config.ADMIN_ORIGIN.replace(/\/$/, "") + "/forms/tgmyEnquiry?open=" + row._id.toHexString());
-    if (notifications.teamWhatsApp) alertTeam(config, alert.whatsapp, "tgmy:enquiry-team");
-    if (notifications.teamEmail && config.FORM_NOTIFY_EMAIL) {
-      sent.push(...await deliver([["Internal alert to the team", () => sendLetter(config, config.FORM_NOTIFY_EMAIL!, alert.email)]]));
-    }
+    sent.push(...await toTeam(config, m.internalEnquiryAlert({ reference: row.reference, role }, recordLink(config, row)), "tgmy:enquiry-team"));
     await intake().updateOne({ _id: row._id }, { $set: { "tgmy.stage": "NEW" }, $push: { "tgmy.history": { at: new Date(), byName: "Website", action: "ENQUIRY_ACKNOWLEDGED", sent } } });
   }
 }
@@ -311,6 +318,7 @@ export function createTgmyOps(config: Config, auth: ReturnType<typeof createAuth
     const out = m.registrationConfirmed(entry, { amountPaise: payment.amountPaise, receiptNumber, paidOn: payment.paidOn, receiptLink: status(row.reference) }, ctx);
     const sent = await toPerson(config, row, out, "tgmy:registered", row.data.track === "junior" ? "guardian" : "participant");
     if (sent.some(item => item.startsWith("Email") && !item.endsWith("(not delivered)"))) await payments().updateOne({ _id: payment._id }, { $set: { receiptEmailedAt: new Date() } });
+    sent.push(...await toTeam(config, m.internalRecordAlert("Registration fee paid", row.reference, recordLink(config, row)), "tgmy:paid-team"));
     await recordSent(updated, sent);
     void pushNotification({ type: "TGMY", title: "TGMY 2027 registration paid", team: "TGMY 2027",
       message: [row.name, m.trackWord(entry.track), formatInr(payment.amountPaise), receiptNumber].join(" · "), link: "/forms/tgmy?open=" + row._id.toHexString(),

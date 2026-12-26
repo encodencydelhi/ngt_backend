@@ -9,6 +9,7 @@ import { database } from "./store.ts";
 import { mail } from "./mail.ts";
 import { renderEventEmailHtml } from "./emailLayout.ts";
 import { siteSettings } from "./siteSettings.ts";
+import { teamNumbers, toTeamNumbers } from "./teamInbox.ts";
 
 /**
  * Meri Beti Mera Abhiman acknowledgements and team alerts (WhatsApp & Email Templates, 7 forms × 4 = 28).
@@ -28,7 +29,6 @@ type Row = {
 const intake = () => database().collection<Row>("ngt_public_intake");
 
 const staffEmail = (config: Config) => config.MBMA_STAFF_EMAIL || config.FORM_NOTIFY_EMAIL;
-const staffWhatsApp = (config: Config) => config.MBMA_STAFF_WHATSAPP;
 
 function enabled(config: Config, settings: Settings) {
   const mailReady = Boolean(config.SMTP_HOST && config.SMTP_FROM);
@@ -36,7 +36,7 @@ function enabled(config: Config, settings: Settings) {
     visitorEmail: settings.visitorEmail && mailReady,
     visitorWhatsApp: settings.visitorWhatsApp && Boolean((config.OPUS_API_KEY || config.MEDIA360_API_KEY)),
     staffEmail: settings.teamEmail && mailReady && Boolean(staffEmail(config)),
-    staffWhatsApp: settings.teamWhatsApp && Boolean((config.OPUS_API_KEY || config.MEDIA360_API_KEY)) && Boolean(staffWhatsApp(config)),
+    staffWhatsApp: settings.teamWhatsApp && Boolean((config.OPUS_API_KEY || config.MEDIA360_API_KEY)) && teamNumbers(config, "MBMA_STAFF_EMAIL").length > 0,
   };
 }
 
@@ -128,8 +128,8 @@ async function work(config: Config) {
           await mail(config, channel === "visitorEmail" ? row.email : teamAddress(delivery.override,staffEmail(config)!), message.subject, message.text, { html: message.html, replyTo: "info@namogange.org" });
           state = "sent";
         } else {
-          const recipient = channel === "visitorWhatsApp" ? row.mobile : staffWhatsApp(config);
-          if (recipient && await sendConfigured(config, recipient, message.text, delivery, "mbma:" + message.id, delivery.key+":"+row._id.toHexString())) state = "sent";
+          const send = (to: string, index = 0) => sendConfigured(config, to, message.text, delivery, "mbma:" + message.id, delivery.key+":"+row._id.toHexString()+(index ? ":"+index : ""));
+          if (channel === "staffWhatsApp" ? await toTeamNumbers(config, "MBMA_STAFF_EMAIL", send) : row.mobile && await send(row.mobile)) state = "sent";
           else if (row.mbmaDelivery[channel]!.attempts < 3) state = "pending";
         }
       }
@@ -145,13 +145,6 @@ async function work(config: Config) {
       ...(state === "sent" && { [path + ".sentAt"]: new Date() }),
       ...(state === "pending" && { [path + ".nextAt"]: new Date(Date.now() + lease) }),
     } });
-  }));
-}
-
-export async function mbmaDeliveryIndexes() {
-  await Promise.all(channels.map(channel => {
-    const path = "mbmaDelivery." + channel;
-    return intake().createIndex({ [path + ".state"]: 1, [path + ".nextAt"]: 1 }, { sparse: true });
   }));
 }
 

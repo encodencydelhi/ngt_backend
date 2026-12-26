@@ -42,7 +42,7 @@
         "slug": "health-holistic-wellness",
         "description": "Yoga, Ayurveda, awareness and responsible wellbeing education.",
         "ctaLabel": "Explore Articles",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798090000/namo-gange/blogs/health_and_holistic_wellness.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798278587/namo-gange/grand-master-of-yoga/cards/blog-wellness-pillar.webp",
         "imageAlt": "Health and holistic wellness"
       },
       {
@@ -58,7 +58,7 @@
         "slug": "kala-sanskriti",
         "description": "Traditional arts, heritage and cultural learning.",
         "ctaLabel": "Explore Articles",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798090027/namo-gange/blogs/kala_and_sanskriti.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798278597/namo-gange/bachchon-ki-rangshala/cards/blog-kala-pillar.webp",
         "imageAlt": "Kala and Sanskriti"
       },
       {
@@ -76,21 +76,26 @@
     "eyebrow": "FEATURED ARTICLES",
     "heading": "Stories that move us.",
     "description": "Thoughtful perspectives on practical sewa, learning and sustainable living.",
-    "ctaLabel": "Explore All Articles"
+    "ctaLabel": "Explore All Articles",
+    "cardCtaLabel": "Read Featured Article"
   },
   "latest": {
     "isActive": true,
     "eyebrow": "LATEST ARTICLES",
     "heading": "New perspectives. Practical ideas.",
     "description": "Discover new articles, programme explainers and community reflections.",
-    "ctaLabel": "View All Articles"
+    "ctaLabel": "View All Articles",
+    "cardCtaLabel": "Read Article"
   },
   "expertInsights": {
     "isActive": true,
     "eyebrow": "EXPERT INSIGHTS & POPULAR READS",
     "heading": "Find your next read.",
     "description": "Ideas and learning from practitioners, contributors and the editorial team.",
+    "cardEyebrow": "EXPERT INSIGHT",
+    "cardCtaLabel": "Read Expert Insight",
     "popularTitle": "Editor's picks / most read",
+    "popularCtaLabel": "Read Article",
     "popularNote": "Most-read ranking uses live, reliable article view data."
   },
   "missionStories": {
@@ -99,6 +104,7 @@
     "heading": "Sewa, in action.",
     "description": "Discover how our programmes relate to everyday life and meaningful ways to get involved.",
     "ctaLabel": "Explore Our Missions",
+    "storyCtaLabel": "Read Story",
     "items": [
       {
         "tag": "ANN SEWA",
@@ -133,7 +139,7 @@
         "description": "Creative education inspired by folk and tribal arts.",
         "ctaLabel": "Explore Rangshala",
         "href": "/activities/missions/bachchon-ki-rangshala",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798089840/namo-gange/blogs/learning_through_culture.webp",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1798276449/namo-gange/bachchon-ki-rangshala/missions/bachchon-ki-rangshala/reference/learning-preview-cb2122b554d9.webp",
         "imageAlt": "Bachchon Ki Rangshala creative learning"
       }
     ]

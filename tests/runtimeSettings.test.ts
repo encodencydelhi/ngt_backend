@@ -276,3 +276,78 @@ test("keys & integrations: Gemini models come from the list, and the Gemini chec
   assert.equal(passed.ok, true);
   assert.ok(geminiCalls.every(entry => !entry.url.includes("key=") && entry.key === "gemini-fixture-key-123456"), "the key travels in the header");
 });
+
+const appRead = async (app: string) => {
+  const response = await call("GET", "/settings/apps/" + app);
+  return { status: response.status, values: response.ok ? (await response.json() as { values: Record<string, string> }).values : undefined };
+};
+
+test("website and admin .env values: separate groups, stored encrypted, never shown again, and read live by each app", async () => {
+  assert.deepEqual((await appRead("website")).values, {});
+  const site = "website.NEXT_PUBLIC_CLIENT_URL", key = "website.NEXT_PUBLIC_TURNSTILE_SITE_KEY", hosts = "admin.ADMIN_EXTRA_MEDIA_HOSTS";
+  assert.equal((await call("PUT", "/system/runtime-settings/" + site, undefined, { value: "http://localhost:3002" })).status, 401);
+  assert.equal((await call("PUT", "/system/runtime-settings/" + site, readerToken, { value: "http://localhost:3002" })).status, 403);
+  assert.equal((await call("PUT", "/system/runtime-settings/" + site, staleToken, { value: "http://localhost:3002" })).status, 403);
+
+  for (const [name, value] of [[site, "https://site.example.test"], [key, "1x00000000000000000000AA"], [hosts, "https://cdn.example.test, https://*.media.example.test"]]) {
+    const response = await call("PUT", "/system/runtime-settings/" + name, superToken, { value });
+    const text = await response.text();
+    assert.equal(response.status, 200, text);
+    const saved = JSON.parse(text) as Item;
+    assert.equal(saved.value, undefined);
+    assert.equal(saved.source, "admin");
+    assert.match(saved.fingerprint ?? "", /^[\da-f]{4}-[\da-f]{4}$/);
+    const row = await database().collection("ngt_runtime_settings").findOne({ _id: name as never });
+    assert.ok(row?.packed && row.raw === undefined && !JSON.stringify(row).includes(value), name + " is stored encrypted");
+    const entry = await audits().findOne({ action: "RUNTIME_SETTING_UPDATED", entityId: name });
+    assert.ok(entry && !JSON.stringify(entry).includes(value), name + " is not in the audit trail");
+  }
+
+  assert.deepEqual((await appRead("website")).values, { NEXT_PUBLIC_CLIENT_URL: "https://site.example.test", NEXT_PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA" });
+  assert.deepEqual((await appRead("admin")).values, { ADMIN_EXTRA_MEDIA_HOSTS: "https://cdn.example.test, https://*.media.example.test" });
+  assert.equal((await appRead("backend")).status, 400);
+
+  // After a restart the values are still there, and an address the backend no longer allows is not handed out
+  resetRuntimeSettingsCache();
+  await loadRuntimeSettings(config.DATA_ENCRYPTION_KEY);
+  assert.equal((await appRead("website")).values?.NEXT_PUBLIC_CLIENT_URL, "https://site.example.test");
+  await database().collection("ngt_runtime_settings").updateOne({ _id: site as never },
+    { $set: { packed: packSecret("https://elsewhere.example.test", config.DATA_ENCRYPTION_KEY, "runtime-setting:" + site) } });
+  await loadRuntimeSettings(config.DATA_ENCRYPTION_KEY);
+  assert.deepEqual((await appRead("website")).values, { NEXT_PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA" });
+
+  // Going back to the app's own .env
+  const reset = await call("POST", "/system/runtime-settings/" + key + "/reset", superToken, {});
+  assert.equal(((await reset.json()) as Item).source, "env");
+  assert.deepEqual((await appRead("website")).values, {});
+});
+
+test("website and admin .env values: other sites, foreign scripts and server secrets are refused", async () => {
+  const count = () => database().collection("ngt_runtime_settings").countDocuments();
+  const before = await count();
+  const bad: [string, string][] = [
+    ["website.NEXT_PUBLIC_CLIENT_URL", "https://elsewhere.example.test"],
+    ["website.NEXT_PUBLIC_CLIENT_URL", adminOrigin],
+    ["website.NEXT_PUBLIC_ADMIN_APP_URL", "http://localhost:3002"],
+    ["website.NEXT_PUBLIC_IMAGE_BASE_URL", "http://images.example.test"],
+    ["website.NEXT_PUBLIC_RAZORPAY_CHECKOUT_URL", "https://checkout.razorpay.com.example.test/v1/checkout.js"],
+    ["website.NEXT_PUBLIC_RAZORPAY_CHECKOUT_URL", "https://user@checkout.razorpay.com/v1/checkout.js"],
+    ["website.NEXT_PUBLIC_TURNSTILE_SCRIPT_URL", "http://challenges.cloudflare.com/turnstile/v0/api.js"],
+    ["website.GA4_MEASUREMENT_ID", "UA-12345-1"],
+    ["admin.ADMIN_EXTRA_MEDIA_HOSTS", "https://*"],
+    ["admin.ADMIN_EXTRA_MEDIA_HOSTS", "https://cdn.example.test; script-src *"],
+    ["website.NGT_SSR_READ_KEY", secret()],
+    ["website.NEXT_PUBLIC_API_BASE_URL", "https://site.example.test/api/v1"],
+    ["admin.NGT_BACKEND_ORIGIN", "https://site.example.test"],
+    ["admin.ADMIN_SESSION_COOKIE", "other-cookie"],
+  ];
+  for (const [key, value] of bad) {
+    assert.equal((await call("PUT", "/system/runtime-settings/" + key, superToken, { value })).status, 400, key + " " + value);
+  }
+  assert.equal(await count(), before);
+
+  const address = await item("website.NEXT_PUBLIC_CLIENT_URL") as Item & { options?: { value: string }[] };
+  assert.deepEqual(address.options?.map(option => option.value), ["http://localhost:3002", "https://site.example.test"]);
+  const admin = await item("website.NEXT_PUBLIC_ADMIN_APP_URL") as Item & { options?: { value: string }[] };
+  assert.deepEqual(admin.options?.map(option => option.value), [adminOrigin]);
+});

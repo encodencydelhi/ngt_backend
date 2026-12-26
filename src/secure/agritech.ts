@@ -17,10 +17,12 @@ import { email, name, objectId, pagination, text } from "./validation.ts";
 import definitions from "./agritechForms.json" with { type: "json" };
 import { siteSettings } from "./siteSettings.ts";
 import { sendManaged } from "./messageTemplates/delivery.ts";
+import { alertTeam } from "./whatsapp.ts";
 import { deliveryOverride, teamAddress } from "./messageTemplates/store.ts";
+import { teamInbox } from "./teamInbox.ts";
 import { renderEventEmail } from "./emailLayout.ts";
 // @ts-expect-error Existing mail templates are shared with the legacy event.
-import { buildStaffAgritechEmail, buildVisitorAgritechEmail, buildVisitorAgritechWhatsApp } from "../utils/agritechMailer.js";
+import { buildStaffAgritechEmail, buildStaffAgritechWhatsApp, buildVisitorAgritechEmail, buildVisitorAgritechWhatsApp } from "../utils/agritechMailer.js";
 
 const statuses = ["New", "In Review", "Contacted", "Closed"] as const;
 type Status = typeof statuses[number];
@@ -28,7 +30,7 @@ const emailChannels = ["visitor", "staff"] as const;
 type EmailChannel = typeof emailChannels[number];
 type EmailJob = { state: "pending" | "sending" | "sent" | "review" | "skipped"; attempts: number; nextAt: Date };
 const emailLeaseMs = 5 * 60_000;
-const staffAddress = (config: Config) => config.AGRITECH_TEAM_EMAIL ?? config.SMTP_USER ?? config.FORM_NOTIFY_EMAIL;
+const staffAddress = (config: Config) => teamInbox(config, "AGRITECH_TEAM_EMAIL") ?? config.SMTP_USER;
 const canDeliver = (config: Config) => Boolean(config.SMTP_HOST && config.SMTP_FROM);
 export type AgritechAttachment = { contentType: PrivateContentType; encrypted: string };
 type Row = {
@@ -269,11 +271,11 @@ export function createAgritech(config: Config, auth: ReturnType<typeof createAut
     await audit(req, "AGRITECH_SUBMITTED", "agritech", _id.toHexString(), undefined, { reference: row.referenceNumber }).catch(() => {
       log.warn({ event: "agritech_submission_audit_unavailable", enquiryId: _id });
     });
-    if (row.whatsappOptIn && row.mobile) {
-      void siteSettings(config).then(settings=>settings.notifications.visitorWhatsApp && sendManaged(config,row.mobile,
-        buildVisitorAgritechWhatsApp(row).text,"agritech:visitor","wa.agritech.visitor",{name:row.contactName,reference:row.referenceNumber},undefined,{ optedIn: true }))
-        .catch(()=>log.warn({event:"agritech_whatsapp_unavailable",enquiryId:_id}));
-    }
+    void siteSettings(config).then(({ notifications }) => {
+      if (notifications.teamWhatsApp) alertTeam(config, "AGRITECH_TEAM_EMAIL", buildStaffAgritechWhatsApp(row).text, "agritech");
+      if (notifications.visitorWhatsApp && row.whatsappOptIn && row.mobile) return sendManaged(config, row.mobile,
+        buildVisitorAgritechWhatsApp(row).text, "agritech:visitor", "wa.agritech.visitor", { name: row.contactName, reference: row.referenceNumber }, undefined, { optedIn: true });
+    }).catch(() => log.warn({ event: "agritech_whatsapp_unavailable", enquiryId: _id }));
     res.status(201).json({ success: true, data: publicReceipt(row) });
   });
 

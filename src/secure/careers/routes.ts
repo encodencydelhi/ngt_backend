@@ -15,6 +15,7 @@ import { hmac } from "../donations.ts";
 import { email as emailField, mobile, normalize, objectId, opaqueToken, text } from "../validation.ts";
 import { inspectPdf, virusScan } from "../fileScan.ts";
 import { siteSettings } from "../siteSettings.ts";
+import { teamInbox } from "../teamInbox.ts";
 import { pushNotification } from "../notifications.ts";
 import { sendLetter } from "../mail.ts";
 import { safeRichUrl, sanitizeRichHtml } from "../richHtml.ts";
@@ -665,14 +666,15 @@ export function createCareers(config: Config, auth: ReturnType<typeof createAuth
     const notify = (await siteSettings(config)).notifications;
     const hr = await hrSettings();
     const hrTo = hr.notifyHr ? hr.recipients.filter(r => r.active && r.type === "to").map(r => r.email) : [];
-    const teamAddress = hrTo.length ? hrTo : config.FORM_NOTIFY_EMAIL ? [config.FORM_NOTIFY_EMAIL] : [];
+    const inbox = teamInbox(config, "CAREER_TEAM_EMAIL");
+    const teamAddress = hrTo.length ? hrTo : inbox ? [inbox] : [];
     const settle = (p: Promise<unknown>) => Promise.race([p.then(result => result !== false, () => false), new Promise<boolean>(resolve => setTimeout(() => resolve(false), 15_000))]);
     const [candidateMail, hrMail] = await Promise.all([
       notify.visitorEmail ? settle(sendLetter(config, candidate.email, candidateSubmittedLetter(facts))) : Promise.resolve(false),
       notify.teamEmail && teamAddress.length ? settle(sendLetter(config, teamAddress.join(","), teamSubmittedLetter(facts, adminOrigin))) : Promise.resolve(false),
     ]);
     if (notify.visitorWhatsApp) void sendManaged(config,candidate.verifiedPhone,candidateSubmittedWhatsApp(facts,config.WHATSAPP_CONTACT_PHONE),"career:candidate","wa.career.visitor",candidateSubmittedLetter(facts).templateVars!,undefined,{ optedIn: true });
-    if (notify.teamWhatsApp) alertTeam(config, teamSubmittedWhatsApp(facts, adminOrigin), "career");
+    if (notify.teamWhatsApp) alertTeam(config, "CAREER_TEAM_EMAIL", teamSubmittedWhatsApp(facts, adminOrigin), "career");
     // The application is final, so this browser no longer needs the edit key (it is sent after the renewal above, so it wins)
     res.clearCookie(candidateCookie(candidate._id.toHexString()), candidateCookieOptions);
     res.json({ success: true, message: "Application submitted.", data: {

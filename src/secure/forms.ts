@@ -1,5 +1,5 @@
 import { clinicInbox, clinicTopic, clinicPath, clinicConsent, clinicFollowUpSchema, parseClinicSubmission } from "./clinicIntake.ts";
-import { clinicEmailJob } from "./clinicNotifications.ts";
+import { clinicEmailJob, notifyClinicWhatsApp } from "./clinicNotifications.ts";
 import { icoaConsent, icoaFeePaise, icoaPaymentToken, icoaPath, icoaSubmission, icoaTopic, icoaWhatsAppConsent } from "./icoaIntake.ts";
 import { notifyIcoa } from "./icoaNotifications.ts";
 import { ajoBookingForms, ajoConsent, ajoConsentVersion, ajoFeeConsent, ajoFeePaise, ajoFeeToken, ajoPath, ajoReference, ajoTopic, ajoVendorToken, ajoWhatsAppConsent, parseAjoSubmission } from "./ajoIntake.ts";
@@ -14,6 +14,8 @@ import {
 } from "./yogshalaClinicIntake.ts";
 import { notifyYogshalaClinic } from "./yogshalaClinicNotifications.ts";
 import { notifyArogyaMantra } from "./arogyaMantraNotifications.ts";
+import { notifyRangshala, rangshalaCode } from "./bkrNotifications.ts";
+import { teamInbox, type TeamInboxKey } from "./teamInbox.ts";
 import amOptions from "./arogyaMantraOptions.json" with { type: "json" };
 import { sendManaged } from "./messageTemplates/delivery.ts";
 import { log } from "./log.ts";
@@ -139,10 +141,10 @@ const schemas = {
     }),
   ]),
   csr: z.strictObject({
-    purpose: z.enum(["Discuss a partnership", "Request project documents", "Employee volunteering", "In-kind support", "Joint implementation", "General partnership enquiry"]),
-    project: z.enum(["Ann Sewa", "Meri Beti Mera Abhimaan", "Community Health Camps", "Aviral Ganga", "Traditional Arts & Crafts", "Moksha Sewa", "Other mission"]),
-    organisationName: text(2, 200), organisationType: z.enum(["Company or foundation", "Hospital or health institution", "School or college", "NGO, association or public body"]),
-    contactName: name, workEmail: email, missionName: optional(120), location: optional(180), supportType: z.enum(["", "Project funding", "Employee volunteering", "In-kind support", "Joint implementation", "Multiple / To be discussed"]).optional(),
+    // The page's dropdown options are edited in the admin (Site Pages → CSR), so any short text is accepted here.
+    purpose: text(2, 120), project: text(2, 120),
+    organisationName: text(2, 200).refine(value => /\p{L}/u.test(value)), organisationType: text(2, 120),
+    contactName: name, workEmail: email, missionName: optional(120), location: optional(180), supportType: optional(120),
     brief: optional(2000), documentsNeeded: optional(2000), consent: z.literal(true),
   }).superRefine((data, ctx) => {
     if (data.purpose === "Request project documents" && !data.documentsNeeded) ctx.addIssue({ code: "custom", path: ["documentsNeeded"], message: "Required" });
@@ -258,6 +260,17 @@ const schemas = {
     organisation: kathaOptionalWords(120), email: email.optional(), availability: kathaOptionalWords(1500), consent: z.literal(true)
   }),
 };
+const kindInbox: Partial<Record<Kind, TeamInboxKey>> = {
+  csr: "CSR_TEAM_EMAIL", support: "SUPPORT_TEAM_EMAIL", volunteer: "VOLUNTEER_TEAM_EMAIL", member: "MEMBER_TEAM_EMAIL", campus: "CAMPUS_TEAM_EMAIL",
+  career: "CAREER_TEAM_EMAIL", ayush: "AYUSH_TEAM_EMAIL", ayushProvider: "AYUSH_TEAM_EMAIL",
+};
+/** Which team mailbox a form belongs to. Event forms stored as contact records have their own. */
+function inboxOf(row: FormRow): TeamInboxKey {
+  if (isFestivalEntry(row)) return "AFF_TEAM_EMAIL";
+  if (isIhweRow(row)) return "IHWE_TEAM_EMAIL";
+  if (awardsContactTopics.some(topic => topic === row.data.enquiryType)) return "AWARDS_TEAM_EMAIL";
+  return kindInbox[row.kind] ?? "CONTACT_TEAM_EMAIL";
+}
 type FormRow = {
   _id: ObjectId; kind: Kind; reference: string; name: string; email: string; mobile?: string; data: Record<string, unknown>;
   status: "NEW" | "IN_PROGRESS" | "CLOSED"; notes: string; version: number; createdAt: Date; updatedAt: Date;
@@ -283,7 +296,7 @@ type FormRow = {
   yogshalaRequest?: string; yogshalaPayload?: string;
   icaRequest?: string; icaPayload?: string;
   icaDelivery?: IcaDelivery;
-  clinicRequest?: string; clinicPayload?: string; clinicEmail?: ReturnType<typeof clinicEmailJob>; clinicFollowUpEmail?: ReturnType<typeof clinicEmailJob>;
+  clinicRequest?: string; clinicPayload?: string; clinicEmail?: ReturnType<typeof clinicEmailJob>; clinicTeamEmail?: ReturnType<typeof clinicEmailJob>; clinicFollowUpEmail?: ReturnType<typeof clinicEmailJob>;
   annSewaRequest?: string; annSewaPayload?: string;
   annSewaDelivery?: AnnSewaDelivery;
   ssbsRequest?: string; ssbsPayload?: string;
@@ -396,7 +409,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       ...(detail && { data: (row.boeDelivery || row.ihexDelivery || row.phweDelivery || row.mbmaDelivery || row.ngtfDelivery || row.ssbsDelivery || row.agDelivery || row.bdweDelivery)
         ? { ...row.data, ...Object.fromEntries(Object.entries(row.boeDelivery ?? row.ihexDelivery ?? row.phweDelivery ?? row.mbmaDelivery ?? row.ngtfDelivery ?? row.ssbsDelivery ?? row.agDelivery ?? row.bdweDelivery ?? {})
           .map(([channel, delivery]) => [channel + "Delivery", delivery.state])) }
-        : row.data?.enquiryType === clinicTopic ? { ...row.data, visitorEmailDelivery: row.clinicEmail?.state,
+        : row.data?.enquiryType === clinicTopic ? { ...row.data, visitorEmailDelivery: row.clinicEmail?.state, staffEmailDelivery: row.clinicTeamEmail?.state,
           clinicFollowUpEmailDelivery: row.clinicFollowUpEmail?.state } : row.data, files: row.fileIds ?? [], ...(row.encryptedScreenerPassword && { hasScreenerPassword: true }), ...(row.protectedPan && { hasPan: true }), ...(row.protectedConcern && { hasProtectedConcern: true }) }) };
   }
 
@@ -871,7 +884,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
         ...fields, form, requestType: definition.title, enquiryType: icaTopic,
         consentAt: now.toISOString(), consentVersion: "ica-v1", consentWording: icaConsent,
       },
-      icaDelivery: initialIcaDelivery(config, settings.notifications, { email: email ?? "", data }, now),
+      icaDelivery: initialIcaDelivery(config, settings.notifications, { email: email ?? "", mobile: phone, data }, now),
       status: "NEW", notes: "", version: 0, createdAt: now, updatedAt: now, deletedAt: null,
     };
     try { await forms().insertOne(row); }
@@ -915,10 +928,12 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     const _id = new ObjectId(), now = new Date();
     const reference = readableReference("VCL-" + input.code, _id.toHexString(), now);
     const pendingAcknowledgement = config.CLINIC_NOTIFICATIONS_ENABLED ? clinicEmailJob(input.email, now) : undefined;
+    const pendingTeamAlert = config.CLINIC_NOTIFICATIONS_ENABLED ? clinicEmailJob(teamInbox(config, "VCL_TEAM_EMAIL"), now) : undefined;
     const row: FormRow = {
       _id, kind: "contact", reference, name: input.name, email: input.email, mobile: input.mobile,
       clinicRequest, clinicPayload,
       ...(pendingAcknowledgement && { clinicEmail: pendingAcknowledgement }),
+      ...(pendingTeamAlert && { clinicTeamEmail: pendingTeamAlert }),
       data: { ...input.data, form: input.form, requestType: input.type, enquiryType: clinicTopic, sourcePage: clinicPath,
         consentAt: now.toISOString(), consentVersion: "clinic-v1", consentWording: clinicConsent },
       status: "NEW", notes: "", version: 0, createdAt: now, updatedAt: now, deletedAt: null,
@@ -936,6 +951,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       type: "ENQUIRY", title: clinicTopic + ": " + input.type, team: clinicTopic, message: reference,
       link: clinicInbox + "?open=" + _id.toHexString(), permission: "contact.read", entity: { collection: "forms", id: _id },
     });
+    notifyClinicWhatsApp(config, { _id, name: input.name, mobile: input.mobile, reference, form: input.form }).catch(() => log.warn({ event: "clinic_whatsapp_unavailable", formId: _id }));
     respond(row, true);
   });
 
@@ -972,7 +988,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
         ...fields, form, requestType, enquiryType: annSewaTopic,
         consentAt: now.toISOString(), consentVersion: "ann-sewa-v1", consentWording: annSewaConsent,
       },
-      annSewaDelivery: initialAnnSewaDelivery(config, settings.notifications, { email: email ?? "", data }, now),
+      annSewaDelivery: initialAnnSewaDelivery(config, settings.notifications, { email: email ?? "", mobile, data }, now),
       status: "NEW", notes: "", version: 0, createdAt: now, updatedAt: now, deletedAt: null,
     };
     try { await forms().insertOne(row); }
@@ -1656,6 +1672,8 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     if (row.kind === "contact") {
       if (row.data.enquiryType === arogyaMantraTopics[0]) return notifyArogyaMantra(config, row, "REG");
       if (row.data.enquiryType === arogyaMantraTopics[1]) return notifyArogyaMantra(config, row, "ENQ");
+      const rangshala = rangshalaCode(row.data.enquiryType);
+      if (rangshala) return notifyRangshala(config, row, rangshala);
     }
     // TGMY sends its own approved messages (src/secure/tgmy/messages.ts)
     if (row.kind === "tgmy" || row.kind === "tgmyEnquiry" || row.kind === "tgmyUpdate") return tgmyAfterSubmit(config, row as Parameters<typeof tgmyAfterSubmit>[1]);
@@ -1664,8 +1682,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     const settings = await siteSettings(config);
     const { teamEmail, teamWhatsApp, visitorEmail, visitorWhatsApp } = settings.notifications;
     const record = letterRecord(row);
-    const team = row.kind === "csr" ? config.CSR_TEAM_EMAIL ?? config.FORM_NOTIFY_EMAIL
-      : isIhweRow(row) ? config.IHWE_TEAM_EMAIL ?? config.FORM_NOTIFY_EMAIL : config.FORM_NOTIFY_EMAIL;
+    const team = teamInbox(config, inboxOf(row));
     const jobs: Array<[string, Promise<unknown>]> = [];
     const ihwe = isIhweRow(row) ? buildIhweNotifications(row, config.ADMIN_ORIGIN) : undefined;
     const festival = isFestivalEntry(row);
@@ -1700,7 +1717,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       : undefined;
     if (teamEmail && team) jobs.push(["team", sendLetter(config, team, ihwe?.staffLetter ?? festivalAlert?.letter ?? teamLetter(record, config.ADMIN_ORIGIN))]);
     for (const [audience, job] of jobs) job.catch(() => log.warn({ event: "form_email_unavailable", audience, formId: row._id }));
-    if (teamWhatsApp) alertTeam(config, ihwe?.staffWhatsapp ?? festivalAlert?.whatsapp ?? formTeamWhatsApp(record, config.ADMIN_ORIGIN), "form:" + row.kind);
+    if (teamWhatsApp) alertTeam(config, inboxOf(row), ihwe?.staffWhatsapp ?? festivalAlert?.whatsapp ?? formTeamWhatsApp(record, config.ADMIN_ORIGIN), "form:" + row.kind);
     // Confirmation on the mobile entered in the form (fixed text; see formVisitorWhatsApp). CSR has no mobile field.
     const visitorText = ihwe?.applicantWhatsapp ?? eventReceipt?.whatsapp ?? formVisitorWhatsApp(record, contactPhone(settings, config));
     // Ayush Mitra asks "updates on WhatsApp?" on the form, so its confirmation goes only to those who ticked it

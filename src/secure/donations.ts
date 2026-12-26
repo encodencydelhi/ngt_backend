@@ -17,6 +17,7 @@ import { sendLetter } from "./mail.ts";
 import { donationTeamWhatsApp, donationVisitorWhatsApp } from "./whatsappMessages.ts";
 import { renderEmail } from "./emailLayout.ts";
 import { contactPhone, siteSettings, type SiteSettings } from "./siteSettings.ts";
+import { teamInbox, teamNumbers } from "./teamInbox.ts";
 import { donationTeamLetter, donationVisitorLetter, formatInr, type DonationLetterData } from "./emailTemplates.ts";
 import { pushNotification } from "./notifications.ts";
 
@@ -265,9 +266,9 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
     const settings = await siteSettings(config);
     const { teamEmail, teamWhatsApp, visitorWhatsApp } = settings.notifications;
     const channels: ReceiptChannel[] = ["donorEmail"];
-    if (payment.kind !== "offline" && teamEmail && config.FORM_NOTIFY_EMAIL) channels.push("teamEmail");
+    if (payment.kind !== "offline" && teamEmail && teamInbox(config, "DONATION_TEAM_EMAIL")) channels.push("teamEmail");
     if (visitorWhatsApp && record.phone && record.whatsappOptIn) channels.push("donorWhatsApp");
-    if (payment.kind !== "offline" && teamWhatsApp && config.ADMIN_WHATSAPP_NUMBERS.length) channels.push("teamWhatsApp");
+    if (payment.kind !== "offline" && teamWhatsApp && teamNumbers(config, "DONATION_TEAM_EMAIL").length) channels.push("teamWhatsApp");
     const now = new Date();
     for (const channel of channels) {
       try {
@@ -303,15 +304,16 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
       return true;
     }
     if (channel === "teamEmail") {
-      if (!config.FORM_NOTIFY_EMAIL) return true;
-      const sent = await sendLetter(config, config.FORM_NOTIFY_EMAIL, donationTeamLetter(data, config.ADMIN_ORIGIN));
+      const inbox = teamInbox(config, "DONATION_TEAM_EMAIL");
+      if (!inbox) return true;
+      const sent = await sendLetter(config, inbox, donationTeamLetter(data, config.ADMIN_ORIGIN));
       return sent === false ? "skipped" : true;
     }
     if (channel === "donorWhatsApp") {
       if (!record.phone) return true;
       return sendManaged(config,record.phone,donationVisitorWhatsApp(data, contactPhone(settings, config)),"donation:donor","wa.donation.receipt",donationVisitorLetter(data).templateVars!,undefined,{ optedIn: record.whatsappOptIn === true });
     }
-    const results = await Promise.all(config.ADMIN_WHATSAPP_NUMBERS.map(number => sendManaged(config,number,donationTeamWhatsApp(data, config.ADMIN_ORIGIN),"donation:team","wa.donation.team",donationTeamLetter(data,config.ADMIN_ORIGIN).templateVars!)));
+    const results = await Promise.all(teamNumbers(config, "DONATION_TEAM_EMAIL").map(number => sendManaged(config,number,donationTeamWhatsApp(data, config.ADMIN_ORIGIN),"donation:team","wa.donation.team",donationTeamLetter(data,config.ADMIN_ORIGIN).templateVars!)));
     return results.every(Boolean);
   }
   async function stored(req: Request) {

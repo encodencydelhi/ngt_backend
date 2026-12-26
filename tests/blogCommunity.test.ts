@@ -124,7 +124,7 @@ test("comments: guard, validation, idempotent retry, published articles only, mo
   assert.equal((await retry.json()).data.referenceNumber, data.referenceNumber);
   assert.equal((await request(path, undefined, "POST", { ...comment, comment: "Another fixture comment." }, guarded(first))).status, 409);
   assert.ok(await audits().findOne({ action: "BLOG_COMMENT_SUBMITTED", entityId: String(data._id) }));
-  assert.deepEqual((await outbox().find({ recordId: new ObjectId(data._id) }).toArray()).map(row => row.channel).sort(), ["staffEmail", "visitorEmail"]);
+  assert.deepEqual((await outbox().find({ recordId: new ObjectId(data._id) }).toArray()).map(row => row.channel).sort(), ["staffEmail", "staffWhatsApp", "visitorEmail"]);
 
   // A pending comment is not public, and reading changes nothing
   const before = await database().collection("blog_comments").findOne({ _id: new ObjectId(data._id) });
@@ -154,7 +154,7 @@ test("comments: guard, validation, idempotent retry, published articles only, mo
   const listed = await (await request("/blog/admin/comments?status=Approved", editorToken)).json();
   assert.equal(listed.total, 1);
   assert.equal(listed.data[0].ticketHash, undefined);
-  assert.equal(listed.data[0].deliveries.length, 3);
+  assert.equal(listed.data[0].deliveries.length, 4);
 
   // Archive keeps the row
   assert.equal((await request(moderate, viewerToken, "DELETE")).status, 403);
@@ -253,10 +253,10 @@ test("newsletter: double opt-in, same answer for every address, confirm, unsubsc
   const row = await database().collection("blog_newsletter_subscribers").findOne({ email: body.email });
   assert.equal(row?.status, "Pending");
   assert.match(String(row?.referenceNumber), /^NGT-BLOG-NEWS-/);
-  assert.equal(await outbox().countDocuments({ recordId: row?._id, code: "newsletter" }), 2);
+  assert.equal(await outbox().countDocuments({ recordId: row?._id, code: "newsletter" }), 3);
   // A repeat of the same request queues nothing new
   assert.equal((await request("/blog/newsletter/subscribe", undefined, "POST", body, guarded(a))).status, 200);
-  assert.equal(await outbox().countDocuments({ recordId: row?._id, code: "newsletter" }), 2);
+  assert.equal(await outbox().countDocuments({ recordId: row?._id, code: "newsletter" }), 3);
 
   assert.equal((await request("/blog/newsletter/confirm", undefined, "POST", { token: "short" })).status, 400);
   assert.equal((await request("/blog/newsletter/confirm", undefined, "POST", { token: randomToken() })).status, 400);
@@ -272,7 +272,7 @@ test("newsletter: double opt-in, same answer for every address, confirm, unsubsc
   const again = await request("/blog/newsletter/subscribe", undefined, "POST", body, guarded(b));
   assert.equal(again.status, 200);
   assert.equal((await again.json()).message, firstMessage);
-  assert.equal(await outbox().countDocuments({ recordId: row?._id, code: "newsletter" }), 2);
+  assert.equal(await outbox().countDocuments({ recordId: row?._id, code: "newsletter" }), 3);
 
   const unsubscribe = randomToken();
   await database().collection("blog_newsletter_subscribers").updateOne({ _id: row?._id }, { $set: { unsubscribeTokenHash: sha256(unsubscribe) } });
@@ -328,5 +328,6 @@ test("every Blog template from the handoff is in the catalog, fills completely a
   const items = (catalog.data ?? catalog.templates ?? catalog) as { key: string; serviceLabel?: string; live?: boolean; channel: string }[];
   const blog = items.filter(item => item.serviceLabel === "Blog");
   assert.equal(blog.filter(item => item.channel === "email").length, 14);
-  assert.ok(blog.filter(item => item.channel === "whatsapp").every(item => item.live === false));
+  // The blog forms ask for no phone number: only the team alerts are sent on WhatsApp
+  assert.ok(blog.filter(item => item.channel === "whatsapp").every(item => item.live === item.key.endsWith(".staff")));
 });

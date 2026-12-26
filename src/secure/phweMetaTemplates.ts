@@ -329,7 +329,7 @@ export async function sendPhweMedia360WhatsApp(
       type: "template",
       templateId,
       parameters,
-      idempotencyKey: `phwe-${params.reference}-${params.channel}`.slice(0, 100),
+      idempotencyKey: `phwe-${params.reference}-${params.channel}-${to.slice(-10)}`.slice(0, 100),
     },
     `phwe:${params.channel}`,
     appTemplateKey,

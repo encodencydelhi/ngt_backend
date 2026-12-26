@@ -4,7 +4,8 @@ import { log } from "./log.ts";
 import { sendLetter } from "./mail.ts";
 import { sendManaged } from "./messageTemplates/delivery.ts";
 import { fill } from "./messageTemplates/render.ts";
-import { deliveryOverride, teamAddress } from "./messageTemplates/store.ts";
+import { deliveryOverride } from "./messageTemplates/store.ts";
+import { teamInbox, teamNumbers, toTeamNumbers } from "./teamInbox.ts";
 import { pushNotification } from "./notifications.ts";
 import { siteSettings } from "./siteSettings.ts";
 import { database } from "./store.ts";
@@ -130,10 +131,10 @@ export async function notifyYj(config: Config, row: YjRecipient, stage: YjStage,
     if (stage.stage === "received") {
       if (wanted("staffEmail") && tpl.staffEmail && tpl.staffEmailSubject) {
         const staffKey = `copy.yj.${slug}.staff.email`;
-        if (!notifications.teamEmail || !config.FORM_NOTIFY_EMAIL || !mailReady) delivery.staffEmail = "skipped";
+        const inbox = teamInbox(config, "YJ_TEAM_EMAIL");
+        if (!notifications.teamEmail || !inbox || !mailReady) delivery.staffEmail = "skipped";
         else {
-          const recipients = teamAddress(await deliveryOverride(staffKey), config.FORM_NOTIFY_EMAIL);
-          jobs.push(emailTo(() => sendLetter(config, recipients, {
+          jobs.push(emailTo(() => sendLetter(config, inbox, {
             templateKey: staffKey, templateVars: vars, subject: fill(tpl.staffEmailSubject ?? "", vars),
             spec: {
               title: definition.title, preheader: "Review in NGT Admin", department, eyebrow: "Internal · " + definition.queue,
@@ -147,12 +148,9 @@ export async function notifyYj(config: Config, row: YjRecipient, stage: YjStage,
       // Team WhatsApp carries no personal data: flow, queue, reference, time and the secure admin link only
       if (wanted("staffWhatsApp") && tpl.staffWhatsApp) {
         const key = `wa.yj.${slug}.staff`;
-        if (!notifications.teamWhatsApp || !config.ADMIN_WHATSAPP_NUMBERS.length) delivery.staffWhatsApp = "skipped";
-        else jobs.push(whatsappTo(config, key, async () => {
-          const results = await Promise.all(config.ADMIN_WHATSAPP_NUMBERS.map(number =>
-            sendManaged(config, number, fill(tpl.staffWhatsApp ?? "", vars), "yj:team", key, vars, undefined, { optedIn: true })));
-          return results.some(Boolean);
-        }).then(state => { delivery.staffWhatsApp = state; }));
+        if (!notifications.teamWhatsApp || !teamNumbers(config, "YJ_TEAM_EMAIL").length) delivery.staffWhatsApp = "skipped";
+        else jobs.push(whatsappTo(config, key, () => toTeamNumbers(config, "YJ_TEAM_EMAIL", number =>
+          sendManaged(config, number, fill(tpl.staffWhatsApp ?? "", vars), "yj:team", key, vars, undefined, { optedIn: true }))).then(state => { delivery.staffWhatsApp = state; }));
       }
       if (!only) {
         jobs.push(pushNotification({
@@ -189,10 +187,11 @@ export async function yjRecordDelivery(id: ObjectId, delivery: YjDelivery) {
 /** YJ_NOTIFY_FAIL_EMAIL: operations retry the failed channel from the record; the form is never resubmitted */
 async function alertOperations(config: Config, row: YjRecipient, vars: Record<string, string>, allowed: boolean) {
   const tpl = entry("YJ-NOTIFY-FAIL");
-  if (!allowed || !config.FORM_NOTIFY_EMAIL || !tpl.staffEmail || !tpl.staffEmailSubject) return;
+  const inbox = teamInbox(config, "YJ_TEAM_EMAIL");
+  if (!allowed || !inbox || !tpl.staffEmail || !tpl.staffEmailSubject) return;
   const key = "copy.yj.yj-notify-fail.staff.email";
   try {
-    await sendLetter(config, teamAddress(await deliveryOverride(key), config.FORM_NOTIFY_EMAIL), {
+    await sendLetter(config, inbox, {
       templateKey: key, templateVars: vars, subject: fill(tpl.staffEmailSubject, vars),
       spec: {
         title: "Notification retry required", preheader: "Retry the failed channel from the record", department, eyebrow: "Internal · Operations",

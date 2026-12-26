@@ -134,11 +134,13 @@ test("all six forms persist into admin, support needs both OTP proofs and privat
   const duplicate = await post("/contact-enquiry", { guard: guard("contact"), fields: contactFields });
   assert.equal((await duplicate.json()).data.referenceNumber, contactReference);
 
-  assert.equal((await post("/csr-partnerships/create", { guard: guard("csr"), fields: {
-    purpose: "Discuss a partnership", project: "Ann Sewa", organisationName: "Example Foundation",
-    organisationType: "Company or foundation", contactName: "Gita Sharma", workEmail: "gita@example.com", consent: true,
-  } })).status, 201);
-
+  // Dropdown options come from the admin, so a new one is accepted; a name without a letter and over-long text are not
+  const csr = { purpose: "Discuss a partnership", project: "Village Library", organisationName: "Example Foundation",
+    organisationType: "Company or foundation", contactName: "Gita Sharma", workEmail: "gita@example.com", consent: true };
+  for (const wrong of [{ organisationName: "12345" }, { project: "x".repeat(121) }, { project: "Other mission" }, { consent: false }]) {
+    assert.equal((await post("/csr-partnerships/create", { guard: guard("csr"), fields: { ...csr, ...wrong } })).status, 400, JSON.stringify(wrong).slice(0, 60));
+  }
+  assert.equal((await post("/csr-partnerships/create", { guard: guard("csr"), fields: csr })).status, 201);
   const support = { name: "Kiran Nair", email: "kiran@example.com", mobile: "9123456788", gender: "Female", dob: "2000-01-01",
     supportType: "Individual", fullAddress: "Example address", city: "Delhi", state: "Delhi",
     prefferedContribution: "Time", message: "I can volunteer on weekends", consent: true };
@@ -768,9 +770,13 @@ test("WhatsApp messages: plain text without emoji, fixed visitor text, team aler
   context.mock.method(log, "info", () => {});
   const sent: string[] = [];
   context.mock.method(globalThis, "fetch", async (url: URL) => { sent.push(url.searchParams.get("mobile") ?? ""); return Response.json({ status: "success" }); });
-  alertTeam({ ...config, OPUS_API_KEY: "test-fixture", ADMIN_WHATSAPP_NUMBERS: ["9876543210", "+919123456780"] }, alert, "test");
+  const team = { ...config, OPUS_API_KEY: "test-fixture", ADMIN_WHATSAPP_NUMBERS: ["9876543210", "+919123456780"] };
+  alertTeam(team, "CONTACT_TEAM_EMAIL", alert, "test");
   await new Promise(resolve => setTimeout(resolve, 20));
-  assert.deepEqual(sent.sort(), ["919123456780", "919876543210"]);
+  assert.deepEqual(sent.splice(0).sort(), ["919123456780", "919876543210"]);
+  alertTeam({ ...team, CONTACT_TEAM_WHATSAPP: "+919000000001", CSR_TEAM_WHATSAPP: "+919000000002" }, "CONTACT_TEAM_EMAIL", alert, "test");
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.deepEqual(sent, ["919000000001"], "a form's own number replaces the default numbers");
 });
 
 test("legacy accounts require an enrollment code and temporary passwords cannot produce a challenge", async () => {

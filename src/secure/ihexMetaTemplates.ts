@@ -384,7 +384,7 @@ export async function sendIhexMedia360WhatsApp(
       type: "template",
       templateId,
       parameters,
-      idempotencyKey: `ihex-${params.reference}-${params.channel}`.slice(0, 100),
+      idempotencyKey: `ihex-${params.reference}-${params.channel}-${to.slice(-10)}`.slice(0, 100),
     },
     `ihex:${params.channel}`,
     appTemplateKey,

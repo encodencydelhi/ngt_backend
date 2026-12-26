@@ -21,7 +21,9 @@ import { HttpError, parse } from "./http.ts";
 import { audit, auditAny, database, type Staff, type SystemAuditContext } from "./store.ts";
 import { sendLetter } from "./mail.ts";
 import { contactPhone, siteSettings } from "./siteSettings.ts";
+import { teamInbox } from "./teamInbox.ts";
 import { sendManaged } from "./messageTemplates/delivery.ts";
+import { alertTeam } from "./whatsapp.ts";
 import { objectId, text } from "./validation.ts";
 import * as message from "./ayushMessages.ts";
 
@@ -283,7 +285,7 @@ export function createAyushOps(config: Config, auth: ReturnType<typeof createAut
       note: "Payment pending · " + input.method + (input.transactionRef ? " · " + input.transactionRef : "") });
     const c = await channels();
     const out = message.paymentPending(row, c.phone);
-    const team = config.FORM_NOTIFY_EMAIL;
+    const team = teamInbox(config, "AYUSH_TEAM_EMAIL");
     const sent = input.notifyApplicant ? await deliver(updated, [
       ["Email to provider", c.visitorEmail && email(row.email, out.email)],
       ["WhatsApp to provider", whatsapp(row, out.whatsapp, "ayush:payment-pending", c.visitorWhatsApp)],
@@ -337,7 +339,7 @@ export function createAyushOps(config: Config, auth: ReturnType<typeof createAut
     const c = await channels();
     const details = { amountPaise: payment.amountPaise, transactionRef: payment.transactionRef, paidOn: payment.paidOn, receiptNumber, method: payment.method };
     const out = message.paymentReceipt(row, details, c.phone);
-    const team = config.FORM_NOTIFY_EMAIL;
+    const team = teamInbox(config, "AYUSH_TEAM_EMAIL");
     const receipt = c.visitorEmail && row.email ? await sendLetter(config, row.email, out.email).then(() => true, () => false) : false;
     if (receipt) await payments().updateOne({ _id: payment._id }, { $set: { receiptEmailedAt: new Date() } });
     const sent = await deliver(updated, [
@@ -345,6 +347,8 @@ export function createAyushOps(config: Config, auth: ReturnType<typeof createAut
       ["WhatsApp to provider", whatsapp(row, out.whatsapp, "ayush:payment-received", c.visitorWhatsApp)],
       ["Email to accounts team", c.teamEmail && Boolean(team) && email(team!, message.accountsVerified(row, details, adminLink("ayushProvider", row)))],
     ]);
+    if (c.teamWhatsApp) alertTeam(config, "AYUSH_TEAM_EMAIL",
+      `Ayush Mitra team: registration fee of ${formatInr(payment.amountPaise)} received for ${row.reference}. Receipt ${receiptNumber}. Open the record: ${adminLink("ayushProvider", row)}`, "ayush:payment-received-team");
     void pushNotification({ type: "AYUSH", title: "Ayush Mitra registration payment verified", team: "Ayush Mitra",
       message: [row.name, formatInr(payment.amountPaise), receiptNumber].join(" · "), link: "/forms/ayushProvider?open=" + row._id.toHexString(),
       permission: "ayushProvider.read", entity: { collection: "forms", id: row._id } });

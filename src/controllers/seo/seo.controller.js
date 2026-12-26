@@ -179,9 +179,12 @@ import { publishedLocationExists } from "../../secure/seo/locations.ts";
 import { imageAlts, internalLinks } from "../../secure/seo/store.ts";
 import { validateCloudinaryUrl, validateImageBuffer } from "../../secure/imageValidation.ts";
 import { HttpError } from "../../secure/http.ts";
+import { SITE_ICON, chosenShareImage, chosenShareTags, mainPage, pageShareImages } from "../../secure/sharedPages.ts";
+import { getDetailPageBy } from "../../models/site_pages/detailPageDefaults.js";
 
 function validateOpenGraphImage(url, pagePath) {
-  // Only accept the built-in image on its own page. Uploaded images still need validation.
+  // Only accept the site icon, and the built-in image on its own page. Uploaded images still need validation.
+  if (url === SITE_ICON) return;
   if (Object.values(SITE_PAGE_DEFAULTS).some(({ path, seo }) => pagePath === path && url === seo?.ogImage)) return;
   validateCloudinaryUrl(url);
 }
@@ -354,8 +357,16 @@ export const getSeoByPath = async (req, res, next) => {
     try { rawPath = decodeURIComponent(rawPath); } catch { /* keep raw if undecodable */ }
     if (!rawPath.startsWith("/")) rawPath = "/" + rawPath;
     const candidates = rawPath === "/" ? ["/", "/home", ""] : [rawPath];
-    const sitePage = await SitePage.findOne({ path: { $in: candidates } }).lean();
-    const about = rawPath === "/about" ? await AboutPage.findOne().select("status publish").lean() : null;
+    // Pages sharing this address: the SEO and the images are those of the page itself
+    const defaultPages = Object.entries(SITE_PAGE_DEFAULTS).filter(([, page]) => candidates.includes(page.path))
+      .map(([key, page]) => ({ ...page, key }));
+    const defaultEntry = mainPage(defaultPages);
+    const sitePages = await SitePage.find({ path: { $in: candidates } }).lean();
+    const sitePage = (defaultEntry ? sitePages.find(({ key }) => key === defaultEntry.key) : mainPage(sitePages)) ?? null;
+    // A built-in heading was never chosen by staff (the editor used to save it along with other SEO fields). It must not
+    // replace the title they edit in the page's Hero section.
+    const chosenHeading = value => defaultPages.some(({ seo }) => seo?.h1Tag === value) ? "" : value || "";
+    const about = rawPath === "/about" ? await AboutPage.findOne().select("status publish hero.backgroundImage").lean() : null;
     const hidden = page => page?.publish?.status === "Draft" || page?.publish?.visibility === "Private";
     const editor = res.locals.permissions?.includes("seo.read");
     if (!editor && rawPath.startsWith("/locations/") && !await publishedLocationExists(rawPath)) {
@@ -368,6 +379,18 @@ export const getSeoByPath = async (req, res, next) => {
       status: "Active",
       deletedAt: null,
     });
+
+    // An objective, an initiative or an album has its own content instead of a built-in page
+    const [, group, slug] = /^\/(objectives|initiatives|gallery\/photos)\/([^/]+)$/.exec(rawPath) ?? [];
+    const detail = slug && !defaultEntry
+      ? await getDetailPageBy({ objectives: "objective", initiatives: "initiative", "gallery/photos": "album" }[group], { slug })
+      : null;
+    const images = about
+      ? pageShareImages({
+        publish: about.publish, sections: { hero: about.hero },
+        definition: { sections: [{ key: "hero", fields: [{ key: "backgroundImage" }] }] },
+      })
+      : pageShareImages(sitePage, defaultEntry ?? detail ?? undefined);
 
     // Only publish approved fields on the exact source page. Never expose staff or audit data.
     const [alts, links] = editor ? [[], []] : await Promise.all([
@@ -387,15 +410,18 @@ export const getSeoByPath = async (req, res, next) => {
     if (seo) {
       return res.json({
         success: true,
-        data: editor ? seo : {
-          ...Object.fromEntries(Object.entries(seo.toObject()).filter(([key]) => !["created_by", "updated_by", "deletedBy", "deletedAt", "__v"].includes(key))),
+        data: {
+          ...(editor ? seo.toJSON() : Object.fromEntries(Object.entries(seo.toObject()).filter(([key]) => !["created_by", "updated_by", "deletedBy", "deletedAt", "__v"].includes(key)))),
+          h1tag: chosenHeading(seo.h1tag),
+          open_graph: chosenShareImage(seo.open_graph, defaultPages),
+          openGraphTags: chosenShareTags(seo.openGraphTags || "", defaultPages),
+          ...images,
           ...overrides,
         },
       });
     }
 
     // Fallback to SitePage SEO (from DB or SITE_PAGE_DEFAULTS) so known routes don't 404 before manual SEO creation
-    const defaultEntry = Object.values(SITE_PAGE_DEFAULTS).find((entry) => candidates.includes(entry.path));
     // Field by field: a blank stored value falls back to the page's default SEO
     const storedSeo = Object.fromEntries(
       Object.entries(sitePage?.seo || {}).filter(([, value]) => value != null && value !== ""),
@@ -409,7 +435,8 @@ export const getSeoByPath = async (req, res, next) => {
         success: true,
         data: {
           ...overrides,
-          ...(storedSeo.h1Tag ? { headingOverride: storedSeo.h1Tag } : {}),
+          ...images,
+          ...(chosenHeading(storedSeo.h1Tag) ? { headingOverride: storedSeo.h1Tag } : {}),
           page_name: sitePage?.title || defaultEntry?.title || rawPath,
           page_path: rawPath,
           metaTitle: fallbackSeo.metaTitle || "",
@@ -417,11 +444,11 @@ export const getSeoByPath = async (req, res, next) => {
           metaKeywords: fallbackSeo.metaKeywords || "",
           canonicalUrl: fallbackSeo.canonicalUrl || "",
           canonicalTag: fallbackSeo.canonicalTag || "",
-          openGraphTags: fallbackSeo.openGraphTags || "",
+          openGraphTags: chosenShareTags(fallbackSeo.openGraphTags || "", defaultPages),
           ogTitle: fallbackSeo.ogTitle || fallbackSeo.metaTitle || "",
           ogDescription: fallbackSeo.ogDescription || fallbackSeo.metaDescription || "",
-          open_graph: fallbackSeo.ogImage || "",
-          h1tag: fallbackSeo.h1Tag || "",
+          open_graph: chosenShareImage(storedSeo.ogImage, defaultPages),
+          h1tag: chosenHeading(fallbackSeo.h1Tag),
           breadcrumbName: fallbackSeo.breadcrumbName || "",
           schemaMarkup: fallbackSeo.schemaMarkup || "",
           robotsIndex: fallbackSeo.robotsIndex !== false,
@@ -430,7 +457,9 @@ export const getSeoByPath = async (req, res, next) => {
       });
     }
 
-    if (alts.length || approved.length) return res.json({ success: true, data: { page_path: rawPath, ...overrides } });
+    if (alts.length || approved.length || Object.keys(images).length) {
+      return res.json({ success: true, data: { page_path: rawPath, ...overrides, ...images } });
+    }
     return res.status(404).json({
       success: false,
       message: "SEO not found for this path",

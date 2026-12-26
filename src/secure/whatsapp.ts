@@ -4,6 +4,7 @@ import { messageTemplatesCollection } from "./messageTemplates/store.ts";
 // Sending never throws: a WhatsApp failure must not fail the form, the payment or the caller.
 // The API key travels in the URL (that is how Opus takes it), so the URL is never logged.
 import type { Config } from "./env.ts";
+import { type TeamInboxKey, teamNumbers } from "./teamInbox.ts";
 
 export const OPUS_SEND_URL = "https://api.opustechnology.in/wapp/v2/api/send";
 const TIMEOUT_MS = 20_000;
@@ -237,11 +238,11 @@ export async function sendWhatsApp(config: Config, phone: string, text: string, 
   }
 }
 
-/** One alert to every team number (ADMIN_WHATSAPP_NUMBERS). Logs once when no team number is configured. */
-export function alertTeam(config: Config, text: string, label: string) {
-  const numbers = config.ADMIN_WHATSAPP_NUMBERS;
+/** One alert to the numbers of the team that owns the form (teamInbox.ts). Logs once when no number is configured. */
+export function alertTeam(config: Config, team: TeamInboxKey, text: string, label: string) {
+  const numbers = teamNumbers(config, team);
   if (!numbers.length) {
-    log.info({ event: "whatsapp_team_skipped", label, reason: "ADMIN_WHATSAPP_NUMBERS is not set" });
+    log.info({ event: "whatsapp_team_skipped", label, reason: "No team number is set" });
     return;
   }
   for (const number of numbers) void import("./messageTemplates/delivery.ts").then(({ sendManaged }) =>

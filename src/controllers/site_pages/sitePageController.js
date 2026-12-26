@@ -232,7 +232,7 @@ const pageKey = (value) => {
 
 const actorId = (res) => res.locals.actor?._id?.toString() ?? null;
 
-async function syncDocWithDefaults(doc, source = SITE_PAGE_DEFAULTS[doc?.key], persist = false) {
+export async function syncDocWithDefaults(doc, source = SITE_PAGE_DEFAULTS[doc?.key], persist = false) {
   if (!doc || !source) return doc;
 
   let changed = false;
