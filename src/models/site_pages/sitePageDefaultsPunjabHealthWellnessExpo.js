@@ -1,4 +1,3 @@
-import { extraList } from "./extraList.js";
 import sections from "./punjabHealthWellnessExpoContent.json" with { type: "json" };
 
 export const PUNJAB_HEALTH_WELLNESS_EXPO_PAGE_KEY = "punjabHealthWellnessExpo";
@@ -14,16 +13,8 @@ function fields(keys, required) {
   }));
 }
 
+// The website and the admin use the numbered fields (pillar1Title, focusImage1, note1Text), not these older lists
 const arrayKeys = new Set(["items", "pillars", "focusImages", "notes"]);
-
-const EXTRA_LISTS = {
-  spotlight: [extraList("pillars", "Pillars", sections.spotlight.pillars, { canAdd: false, required: ["title"] })],
-  reach: [
-    extraList("focusImages", "Focus photos", sections.reach.focusImages, { canAdd: false, required: ["image", "imageAlt"] }),
-    extraList("notes", "Notes", sections.reach.notes, { canAdd: false, required: ["title", "text"] }),
-  ],
-  yoga: [extraList("notes", "Notes", sections.yoga.notes, { canAdd: false, required: ["text"] })],
-};
 
 export const PUNJAB_HEALTH_WELLNESS_EXPO_PAGE_DEFAULT = {
   title,
@@ -59,7 +50,6 @@ export const PUNJAB_HEALTH_WELLNESS_EXPO_PAGE_DEFAULT = {
         max: ["spotlight", "about", "missionVision", "whyMatters", "reach", "sectors", "highlights", "participants", "yoga", "activities", "partnerships", "programme", "enquiries"].includes(key) ? section.items.length : Math.max(section.items.length, 24),
         fields: fields([...new Set(section.items.flatMap(item => Object.keys(item)))], ["title"]),
       } : null,
-      ...(EXTRA_LISTS[key] && { extraLists: EXTRA_LISTS[key] }),
     })),
   },
 };

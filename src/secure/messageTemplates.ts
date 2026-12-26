@@ -1088,7 +1088,57 @@ const SAMPLE_VAR_VALUES: Record<string, { label: string; sample: string }> = {
   case_update: { label: "Case Update", sample: "Our team has reviewed your profile details." },
   next_step: { label: "Next Step", sample: "We will contact you when a suitable opportunity is available." },
   missing_items: { label: "Information Needed", sample: "a copy of your latest certification" },
+  // Mission, event and blog copy files: without an entry here a test message shows the variable's own name
+  reference_no: { label: "Reference Number", sample: "NGT-2026-000124" },
+  received_at: { label: "Received At", sample: "23 Dec 2026, 10:15 am IST" },
+  submitted_at_ist: { label: "Submitted At", sample: "23 Dec 2026, 10:15 am IST" },
+  action_url: { label: "Website Link", sample: "https://namogange.org/blog" },
+  crm_url: { label: "Admin Record URL", sample: "https://admin.namogange.org" },
+  crm_record_url: { label: "Admin Record URL", sample: "https://admin.namogange.org" },
+  registration_url: { label: "Registration Link", sample: "https://namogange.org/event/bharat-organic-expo-2027" },
+  map_url: { label: "Venue Map Link", sample: "https://namogange.org/event/bharat-organic-expo-2027" },
+  feedback_url: { label: "Feedback Link", sample: "https://namogange.org/event/bharat-organic-expo-2027" },
+  source_screen: { label: "Website Section", sample: "Enquiry form" },
+  reason: { label: "Reason", sample: "Please add the source of the figures you quote." },
+  subject: { label: "Subject", sample: "Programme details" },
+  mode: { label: "Mode", sample: "Online" },
+  interest: { label: "Interest", sample: "Community programmes" },
+  primary_interest: { label: "Primary Interest", sample: "Natural farming" },
+  programme_interest: { label: "Programme Interest", sample: "Farm visit" },
+  partnership_interest: { label: "Partnership Interest", sample: "Programme support" },
+  market_interest: { label: "Market Interest", sample: "Organic produce" },
+  support_interest: { label: "Support Interest", sample: "Farmer training" },
+  product_category: { label: "Product Category", sample: "Organic food" },
+  product_interest: { label: "Product Interest", sample: "Organic food" },
+  visitor_count: { label: "Number of Visitors", sample: "25" },
+  visitor_id: { label: "Visitor ID", sample: "BOE-VIS-2027-000124" },
+  institution: { label: "Institution", sample: "Sample Public School" },
+  org: { label: "Organisation", sample: "Sample Foundation" },
+  kind: { label: "Request Type", sample: "Workshop" },
+  art: { label: "Art Form", sample: "Madhubani painting" },
+  support: { label: "Support Needed", sample: "Exhibition opportunity" },
+  experience: { label: "Experience", sample: "5 years" },
+  group: { label: "Group Name", sample: "Sample Folk Group" },
+  members: { label: "Group Members", sample: "8" },
+  district: { label: "District", sample: "Ghaziabad" },
+  state: { label: "State", sample: "Uttar Pradesh" },
+  location: { label: "Location", sample: "Ghaziabad, Uttar Pradesh" },
+  availability: { label: "Availability", sample: "Weekends" },
+  role: { label: "Role", sample: "Programme Coordinator" },
+  commitment: { label: "Commitment", sample: "Keep my neighbourhood clean" },
 };
+
+/** What a visitor might have entered, so the preview and test email of a main form reads like a real one */
+const SAMPLE_FORM_DATA: Record<string, Record<string, unknown>> = {
+  contact: { enquiryType: "General", message: "Please share the details of your next programme." },
+  csr: { organisationName: "Sample Foundation", organisationType: "Company", project: "Ann Sewa", supportType: "Programme support", location: "Ghaziabad", purpose: "CSR partnership", brief: "We would like to support a ration distribution drive." },
+  support: { prefferedContribution: "Time", city: "Ghaziabad", state: "Uttar Pradesh" },
+  volunteer: { city: "Ghaziabad", stateUt: "Uttar Pradesh", availability: ["Weekends"] },
+  member: { membership: "1year", city: "Ghaziabad", state: "Uttar Pradesh" },
+};
+
+/** Names the copy files use for the reference shown in the email's reference box, first match wins */
+const REFERENCE_VARIABLES = ["reference", "reference_no", "reference_number", "receiptNumber", "enquiry_id", "receipt_number", "vendor_ref", "membership_id", "visitor_id", "payment_reference"];
 
 function extractVariablesFromTexts(texts: string[]): TemplateVariable[] {
   const names = new Set<string>();
@@ -1577,13 +1627,13 @@ function renderEmailPreview(item: ReturnType<typeof materializeEmail>, overrideV
     .split(/\n{2,}/)
     .map((p) => p.trim())
     .filter(Boolean);
-  const sampleRef = item.variables.find((v) => v.name === "reference" || v.name === "receiptNumber")?.sample ?? "NGT-2026-0001";
+  const sampleRef = REFERENCE_VARIABLES.map((name) => item.variables.find((v) => v.name === name)?.sample).find(Boolean) ?? "NGT-2026-0001";
   const sampleName = item.variables.find((v) => v.name === "name")?.sample ?? "Supporter";
   const vars = Object.fromEntries(item.variables.map(v=>[v.name,v.sample]));
   const form = item.key.split(".")[1];
   const eventId = form?.toUpperCase() ?? "";
   const record = {kind:form as FormKind, name:sampleName, reference:sampleRef, email:"sample@example.test",
-    createdAt:new Date("2026-01-01T10:00:00Z"), data:{enquiryType:"General"}};
+    createdAt:new Date("2026-01-01T10:00:00Z"), data:SAMPLE_FORM_DATA[form] ?? {}};
   const sample = item.key.startsWith("event.") && isEventMessageId(eventId) ? sampleEventMessage(eventId).letter :
     item.key.startsWith("website.") && ["contact","volunteer","member","campus","support","csr","ayush","ayushProvider"].includes(form)
       ? item.audience==="team" ? teamLetter(record,"https://admin.example.test") : visitorLetter(record)
