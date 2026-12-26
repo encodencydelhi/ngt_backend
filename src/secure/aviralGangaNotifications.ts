@@ -12,6 +12,7 @@ import { renderDelivery, type EmailSection, type EmailSpec, type Field } from ".
 import { formatDate } from "./emailTemplates.ts";
 import { media360Configured } from "./whatsapp.ts";
 import { siteSettings } from "./siteSettings.ts";
+import { teamNumbers } from "./teamInbox.ts";
 
 const channels = ["visitorEmail", "visitorWhatsApp", "staffEmail", "staffWhatsApp"] as const;
 type Channel = (typeof channels)[number];
@@ -24,8 +25,7 @@ type Row = {
 };
 const intake = () => database().collection<Row>("ngt_public_intake");
 
-const staffEmail = (config: Config) => config.AG_STAFF_EMAIL || config.IHEX_STAFF_EMAIL || config.BOE_STAFF_EMAIL || config.FORM_NOTIFY_EMAIL;
-const staffWhatsApp = (config: Config) => config.AG_STAFF_WHATSAPP || config.IHEX_STAFF_WHATSAPP || config.BOE_STAFF_WHATSAPP;
+const staffEmail = (config: Config) => config.AG_STAFF_EMAIL || config.FORM_NOTIFY_EMAIL;
 
 function enabled(config: Config, settings: Settings) {
   const waReady = Boolean(config.OPUS_API_KEY) || media360Configured(config);
@@ -33,7 +33,7 @@ function enabled(config: Config, settings: Settings) {
     visitorEmail: settings.visitorEmail && Boolean(config.SMTP_HOST && config.SMTP_FROM),
     visitorWhatsApp: settings.visitorWhatsApp && waReady,
     staffEmail: settings.teamEmail && Boolean(config.SMTP_HOST && config.SMTP_FROM && staffEmail(config)),
-    staffWhatsApp: settings.teamWhatsApp && waReady && Boolean(staffWhatsApp(config)),
+    staffWhatsApp: settings.teamWhatsApp && waReady && teamNumbers(config, "AG_STAFF_EMAIL").length > 0,
   };
 }
 
@@ -306,24 +306,16 @@ async function work(config: Config) {
           await mail(config, channel === "visitorEmail" ? row.email : teamAddress(delivery.override,staffEmail(config)!), message.subject, message.text, { html: message.html, replyTo: "info@namogange.org" });
           state = "sent";
         } else {
-          const recipient = channel === "visitorWhatsApp" ? row.mobile : staffWhatsApp(config);
-          if (recipient) {
-            if (media360Configured(config) && delivery.override?.campaignName===undefined) {
-              const res = await sendAviralGangaMedia360WhatsApp(config, {
-                formId: String(row.data.messageId),
-                channel: channel === "visitorWhatsApp" ? "visitorWhatsApp" : "staffWhatsApp",
-                recipientPhone: recipient,
+          const recipients = channel === "staffWhatsApp" ? teamNumbers(config, "AG_STAFF_EMAIL") : row.mobile ? [row.mobile] : [];
+          const results = await Promise.all(recipients.map(async (recipient, index) => media360Configured(config) && delivery.override?.campaignName===undefined
+            ? await sendAviralGangaMedia360WhatsApp(config, {
+                formId: String(row.data.messageId), channel, recipientPhone: recipient, reference: row.reference,
                 recipientName: channel === "visitorWhatsApp" ? row.name : "Aviral Ganga Team",
-                reference: row.reference,
-                officialUrl: message.officialUrl,
-                recordUrl: message.recordUrl,
-              });
-              if (res.sent) state = "sent";
-              else if (res.retryable && row.agDelivery[channel]!.attempts < 3) state = "pending";
-            } else if (await sendConfigured(config, recipient, message.text, delivery, "ag:" + channel, delivery.key+":"+row._id.toHexString())) {
-              state = "sent";
-            }
-          }
+                officialUrl: message.officialUrl, recordUrl: message.recordUrl,
+              })
+            : { sent: await sendConfigured(config, recipient, message.text, delivery, "ag:" + channel, delivery.key+":"+row._id.toHexString()+(index ? ":"+index : "")), retryable: false }));
+          if (results.some(result => result.sent)) state = "sent";
+          else if (results.some(result => result.retryable) && row.agDelivery[channel]!.attempts < 3) state = "pending";
         }
       }
     } catch (error) {
@@ -335,13 +327,6 @@ async function work(config: Config) {
       { _id: row._id, [path + ".state"]: "sending" },
       { $set: { [path + ".state"]: state, [path + ".nextAt"]: new Date(now.getTime() + 5 * 60_000), ...(state === "sent" && { [path + ".sentAt"]: new Date() }) } },
     );
-  }));
-}
-
-export async function agDeliveryIndexes() {
-  await Promise.all(channels.map((channel) => {
-    const path = "agDelivery." + channel;
-    return intake().createIndex({ deletedAt: 1, [path + ".state"]: 1, [path + ".nextAt"]: 1 }, { sparse: true });
   }));
 }
 

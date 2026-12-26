@@ -9,6 +9,7 @@ import { aiAvailable, asData, generateAiJson, generateAiVisionJson } from "./ai.
 import { AI_LIKELY, readAiCheck, VISION_VERSION } from "./audit/aiImageEvidence.ts";
 import { type CrawlResult, type HttpFetchResult, parseHtml } from "./audit/crawler.service.ts";
 import { getCrawlerUserAgent, getSiteDescription, getSiteName, getSiteOrigin } from "./audit/seoSite.ts";
+import { SITE_ICON, chosenShareImage } from "../sharedPages.ts";
 import { type Actor, FixError, toAbsoluteUrl, toCleanPath } from "./fixes.ts";
 import { allPageSeo, readPageSeo, writePageSeo } from "./pageSeo.ts";
 import { aiImageChecks, auditSnapshots, fixLogs, keywordAnalyses, liveSnapshot } from "./store.ts";
@@ -78,7 +79,7 @@ export async function getSocial(route: string) {
   const path = toCleanPath(route);
   const { crawl, auditedAt } = await crawlOf(path);
   const stored = await readPageSeo(path);
-  const saved: Record<SocialField, string> = { ogTitle: stored.seo.ogTitle, ogDescription: stored.seo.ogDescription, ogImage: stored.seo.ogImage, ogImageAlt: "", twitterCard: "", twitterTitle: "", twitterDescription: "", twitterImage: "" };
+  const saved: Record<SocialField, string> = { ogTitle: stored.seo.ogTitle, ogDescription: stored.seo.ogDescription, ogImage: chosenShareImage(stored.seo.ogImage), ogImageAlt: "", twitterCard: "", twitterTitle: "", twitterDescription: "", twitterImage: "" };
   const live: Record<SocialField, string | null> = {
     ogTitle: crawl?.openGraph?.["og:title"] ?? null,
     ogDescription: crawl?.openGraph?.["og:description"] ?? null,
@@ -94,7 +95,7 @@ export async function getSocial(route: string) {
   const metaDescription = stored.seo.metaDescription.trim() || crawl?.metaDescription || "";
   const ogTitle = saved.ogTitle.trim() || metaTitle;
   const ogDescription = saved.ogDescription.trim() || metaDescription;
-  const ogImage = saved.ogImage.trim() || live.ogImage || "";
+  const ogImage = (saved.ogImage === SITE_ICON ? toAbsoluteUrl(SITE_ICON) : saved.ogImage.trim()) || live.ogImage || "";
   const effective: Record<SocialField, string> = { ogTitle, ogDescription, ogImage, ogImageAlt: ogTitle, twitterCard: ogImage ? "summary_large_image" : "summary", twitterTitle: ogTitle, twitterDescription: ogDescription, twitterImage: ogImage };
   const checks = [
     { ok: Boolean(ogTitle), text: ogTitle ? `Share title: ${ogTitle.length} characters${ogTitle.length > SOCIAL_LIMITS.ogTitle ? ` (over ${SOCIAL_LIMITS.ogTitle}, it may be cut off)` : ""}` : "No share title" },
@@ -117,7 +118,7 @@ export async function saveSocial(route: string, input: Partial<Record<SocialFiel
       continue;
     }
     if (/<[a-z!/][^>]*>/i.test(value)) throw new FixError(400, `${field} must be plain text, not HTML.`);
-    if (field === "ogImage" && value && !/^https:\/\/[^\s]+$/i.test(value)) throw new FixError(400, "ogImage must be a full https:// address.");
+    if (field === "ogImage" && value && value !== SITE_ICON && !/^https:\/\/[^\s]+$/i.test(value)) throw new FixError(400, "ogImage must be a full https:// address.");
     if (value.length > (field === "ogImage" ? 1000 : field === "ogDescription" ? 300 : 200)) throw new FixError(400, `${field} is too long.`);
     next[field as "ogTitle" | "ogDescription" | "ogImage"] = value;
   }

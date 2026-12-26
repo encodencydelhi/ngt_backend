@@ -7,7 +7,7 @@ import { log } from "./log.ts";
 import { sendLetter } from "./mail.ts";
 import { sendManaged } from "./messageTemplates/delivery.ts";
 import { fill } from "./messageTemplates/render.ts";
-import { deliveryOverride, teamAddress } from "./messageTemplates/store.ts";
+import { teamInbox, teamNumbers } from "./teamInbox.ts";
 import { pushNotification } from "./notifications.ts";
 import { siteSettings } from "./siteSettings.ts";
 
@@ -95,11 +95,10 @@ export async function notifyAjo(config: Config, row: AjoRecipient, stage: AjoSta
         type: "ENQUIRY", title: "New AcharyaJiOnline.com " + ajoDefinitions[form].title, team: ajoTopic, message: row.reference,
         link: staffLink, permission: "contact.read", entity: { collection: "forms", id: row._id },
       }));
-      if (tpl.staffEmail && tpl.staffEmailSubject && notifications.teamEmail && config.FORM_NOTIFY_EMAIL && config.SMTP_HOST && config.SMTP_FROM) {
-        const staffKey = `copy.ajo.${slug}.staff.email`;
-        const recipients = teamAddress(await deliveryOverride(staffKey), config.FORM_NOTIFY_EMAIL);
-        pending.push(sendLetter(config, recipients, {
-          templateKey: staffKey, templateVars: vars, subject: fill(tpl.staffEmailSubject, vars),
+      const inbox = teamInbox(config, "AJO_TEAM_EMAIL");
+      if (tpl.staffEmail && tpl.staffEmailSubject && notifications.teamEmail && inbox && config.SMTP_HOST && config.SMTP_FROM) {
+        pending.push(sendLetter(config, inbox, {
+          templateKey: `copy.ajo.${slug}.staff.email`, templateVars: vars, subject: fill(tpl.staffEmailSubject, vars),
           spec: {
             title: ajoDefinitions[form].title, preheader: "Review in NGT Admin", department: ajoTopic, eyebrow: "Internal · AcharyaJiOnline.com",
             headline: "New " + ajoDefinitions[form].title, headlineAccent: "", greeting: "AcharyaJiOnline.com team,",
@@ -110,7 +109,7 @@ export async function notifyAjo(config: Config, row: AjoRecipient, stage: AjoSta
       }
       // Team WhatsApp carries no personal data: form, reference and the secure admin link only
       if (tpl.staffWhatsApp && notifications.teamWhatsApp) {
-        for (const number of config.ADMIN_WHATSAPP_NUMBERS) {
+        for (const number of teamNumbers(config, "AJO_TEAM_EMAIL")) {
           pending.push(sendManaged(config, number, fill(tpl.staffWhatsApp, vars), "ajo:team", `wa.ajo.${slug}.staff`, vars, undefined, { optedIn: true }));
         }
       }

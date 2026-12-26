@@ -106,7 +106,7 @@ export async function sendLetter(
     log.info({ event:"message_template_disabled", templateKey:key });
     return false;
   }
-  if (key?.endsWith(".team") || (key?.startsWith("copy.am.") && key.endsWith(".staff.email"))) address = teamAddress(override,address);
+  if (key && /\.(team|staff\.email)$/.test(key)) address = teamAddress(override,address);
   const { subject, spec } = applyEmail(letter,override?.values);
   const { html, text } = renderEmail(spec);
   return mail(config, address, subject, text, { ...extra, html, replyTo: letter.replyTo });

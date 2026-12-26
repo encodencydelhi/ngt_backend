@@ -97,9 +97,9 @@ export function supportsCustom(path: string, channel: string, audience: string) 
   if (!code) return false;
   if (
     channel === "whatsapp" &&
-    (code === "ica" || code === "ann-sewa" || code === "blog" ||
-      (audience === "team" &&
-        ["contact", "support", "member", "volunteer", "csr", "campus", "career", "ayush"].includes(code)))
+    (audience === "team"
+      ? ["contact", "support", "member", "volunteer", "csr", "campus", "career", "ayush", "vcl"].includes(code)
+      : code === "blog")
   )
     return false;
   if (

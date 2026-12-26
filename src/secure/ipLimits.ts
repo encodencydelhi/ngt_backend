@@ -10,7 +10,7 @@ import { ip } from "./rate.ts";
 import { sha256 } from "./crypto.ts";
 
 /*
- * Admin → Careers & Applications → IP Block Limits. Each protected public API gives one IP `maxAttempts` accepted requests
+ * Admin → Careers & Applications → IP Block Limits. Each protected public API allows one IP `maxAttempts` requests
  * within `blockHours`; the next attempt blocks that IP on that API for `blockHours`, until it ends or staff lift it.
  * This sits on top of the fixed per-route limits in rate.ts (those always apply; these are the ones staff can tune).
  * Outside production every test comes from one machine, so blocks only start in production.
@@ -161,7 +161,7 @@ export function createIpLimits(auth: ReturnType<typeof createAuth>) {
       liftedAt: block.liftedAt ?? null, liftedBy: block.liftedBy ?? null,
     }));
     res.json({ rules: ruleRows, blocks: blockRows, stats: {
-      blockedNow: blockRows.filter(row => row.status === "Blocked").length, blocks30d: blockRows.length,
+      blockedNow: activeRows.reduce((total, row) => total + row.n, 0), blocks30d: blockRows.length,
       attemptsToday: ruleRows.reduce((n, row) => n + row.attemptsToday, 0), ips7d: ips7d.length,
       protectedOn: ruleRows.filter(row => row.enabled).length, protectedTotal: ruleRows.length } });
   });

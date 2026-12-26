@@ -448,6 +448,28 @@ export function internalEnquiryAlert(q: Pick<Enquiry, "reference" | "role">, cas
   };
 }
 
+/** Internal only: an update request or a paid entry. No personal details, only the record link. */
+export function internalRecordAlert(event: string, reference: string, recordLink: string): Message {
+  return {
+    whatsapp: join(["TGMY Team,", "", `TGMY team: ${event}, reference ${reference}. Review the details in the authorised record: ${recordLink}.`, "", "TGMY Operations"]),
+    email: internalRecordLetter(event, reference, recordLink),
+  };
+}
+
+function internalRecordLetter(event: string, reference: string, recordLink: string): Letter {
+  return {
+    subject: `[Internal] TGMY | ${event} | ${reference}`,
+    templateKey: "website.tgmy.team", templateVars: { event, reference },
+    spec: {
+      title: "Internal alert | TGMY 2027", preheader: event + " · " + reference,
+      department: "The Grand Master of Yoga", eyebrow: "Internal alert", headline: event, headlineAccent: "", greeting: "TGMY Team,",
+      intro: ["Review the details in the authorised record. Do not forward personal information through group messages."],
+      reference: { label: "Reference", value: reference }, buttons: [{ label: "Open the record", href: recordLink }],
+      signoff: "TGMY Operations",
+    },
+  };
+}
+
 /* ================= Exceptions ================= */
 
 /** TGMY-25. An approved change that affects the recipient; the website and instructions are updated first. */

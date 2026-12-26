@@ -429,7 +429,8 @@ export async function autoFixPage(route: string, issueType: IssueType | "metadat
     const patch: Partial<PageSeo> = {};
     const title = cur.ogTitle.trim() || cur.metaTitle.trim() || (crawl?.title ?? "").trim();
     const desc = cur.ogDescription.trim() || cur.metaDescription.trim() || (crawl?.metaDescription ?? "").trim();
-    const image = cur.ogImage.trim() || options.ogImage?.trim() || (crawl?.openGraph?.["og:image"] ?? "").trim();
+    // The image the website shows now is not copied: with none saved, it follows the page's hero
+    const image = cur.ogImage.trim() || options.ogImage?.trim();
     if (options.ogImage && !/^https:\/\//i.test(options.ogImage)) throw new FixError(400, "The share image must be an https URL.");
     if (!cur.ogTitle.trim() && title) patch.ogTitle = title;
     if (!cur.ogDescription.trim() && desc) patch.ogDescription = desc;

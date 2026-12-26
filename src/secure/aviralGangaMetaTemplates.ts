@@ -198,7 +198,7 @@ export async function sendAviralGangaMedia360WhatsApp(
 
   return sendMedia360TemplateMessage(
     config,
-    { to, type: "template", templateId, parameters, idempotencyKey: `ag-${params.reference}-${params.channel}`.slice(0, 100) },
+    { to, type: "template", templateId, parameters, idempotencyKey: `ag-${params.reference}-${params.channel}-${to.slice(-10)}`.slice(0, 100) },
     `ag:${params.channel}`,
     appTemplateKey,
     values,

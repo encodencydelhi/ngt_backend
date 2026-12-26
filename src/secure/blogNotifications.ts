@@ -4,16 +4,19 @@ import { randomToken, sha256 } from "./crypto.ts";
 import type { Config } from "./env.ts";
 import { log } from "./log.ts";
 import { sendLetter } from "./mail.ts";
+import { sendManaged } from "./messageTemplates/delivery.ts";
 import { fill } from "./messageTemplates/render.ts";
 import { deliveryOverride, teamAddress } from "./messageTemplates/store.ts";
 import { siteSettings } from "./siteSettings.ts";
+import { teamNumbers, toTeamNumbers } from "./teamInbox.ts";
+import { whatsappConfigured } from "./whatsapp.ts";
 import { database } from "./store.ts";
 
 /**
  * Blog emails (NGT_Blog_Page_WhatsApp_and_Email_Templates_EN.docx, every one listed at /message-templates under "Blog"):
  * the four intakes (comment, newsletter, contributor, article) send a visitor acknowledgement and an editorial alert, and
  * staff decisions send the lifecycle messages (clarification, contributor verified, revision, decision, comment status,
- * newsletter confirmed). The forms collect no phone number, so WhatsApp is catalogued for review but never sent.
+ * newsletter confirmed). The forms collect no phone number, so WhatsApp goes to the team only.
  *
  * A message is queued in blog_message_outbox only after its record is saved, and a worker sends it, so a slow or failing
  * mail server never delays or fails the submission or the staff action. Each queued message has a unique dedupe key, so a
@@ -22,13 +25,13 @@ import { database } from "./store.ts";
  */
 export type BlogCode = keyof typeof copy;
 export type BlogTarget = "comment" | "contributor" | "submission" | "newsletter";
-export type BlogChannel = "visitorEmail" | "staffEmail";
+export type BlogChannel = "visitorEmail" | "staffEmail" | "staffWhatsApp";
 type JobState = "pending" | "sending" | "sent" | "review" | "skipped";
 type Outbox = {
   _id: ObjectId; dedupeKey: string; target: BlogTarget; recordId: ObjectId; code: BlogCode; channel: BlogChannel;
   values: { status?: string; reason?: string }; state: JobState; attempts: number; nextAt: Date; createdAt: Date; sentAt?: Date;
 };
-type Entry = { visitorEmailSubject?: string; visitorEmail?: string; staffEmailSubject?: string; staffEmail?: string };
+type Entry = { visitorEmailSubject?: string; visitorEmail?: string; staffEmailSubject?: string; staffEmail?: string; staffWhatsApp?: string };
 type Row = { _id: ObjectId; [key: string]: unknown };
 
 export const blogCollections: Record<BlogTarget, string> = {
@@ -66,7 +69,8 @@ export async function queueBlogMessages(config: Config, target: BlogTarget, reco
   if (!config.BLOG_NOTIFICATIONS_ENABLED) return;
   const tpl = entry(code);
   const now = new Date();
-  const jobs = channels.filter(channel => channel === "visitorEmail" ? tpl.visitorEmail : tpl.staffEmail).map((channel): Outbox => ({
+  const wanted: readonly BlogChannel[] = channels.includes("staffEmail") ? [...channels, "staffWhatsApp"] : channels;
+  const jobs = wanted.filter(channel => tpl[channel]).map((channel): Outbox => ({
     _id: new ObjectId(), dedupeKey: [target, recordId.toHexString(), code, channel, key].join(":"), target, recordId, code, channel,
     values, state: "pending", attempts: 0, nextAt: now, createdAt: now,
   }));
@@ -151,7 +155,7 @@ export async function blogVariables(config: Config, job: Outbox, row: Row): Prom
     reference_no: str(row.referenceNumber),
     received_at: receivedAt(created),
     support_email: blogSupportEmail,
-    secure_record_url: job.channel === "staffEmail" ? blogRecordUrl(config, job.target, row._id) : "",
+    secure_record_url: job.channel !== "visitorEmail" ? blogRecordUrl(config, job.target, row._id) : "",
     action_url: job.channel === "visitorEmail" ? await actionUrl(config, job, row) : "",
     status: job.values.status ?? "",
     reason: job.values.reason ?? "",
@@ -200,6 +204,15 @@ async function deliver(config: Config, job: Outbox): Promise<JobState> {
   // A newsletter that was unsubscribed (or already confirmed) before the email went out needs no confirmation link
   if (job.code === "newsletter" && row.status !== "Pending") return "skipped";
   if (job.code === "newsletter-confirmed" && row.status !== "Active") return "skipped";
+  if (job.channel === "staffWhatsApp") {
+    const vars = await blogVariables(config, job, row);
+    const text = fill(entry(job.code).staffWhatsApp ?? "", vars);
+    if (!text || text.includes("{{") || !vars.secure_record_url) return "review";
+    if (!teamNumbers(config, "BLOG_STAFF_EMAIL").length) return "skipped";
+    const sent = await toTeamNumbers(config, "BLOG_STAFF_EMAIL", number =>
+      sendManaged(config, number, text, "blog:team", "wa.blog." + job.code + ".staff", vars, undefined, { optedIn: true }));
+    return sent ? "sent" : job.attempts < 3 ? "pending" : "review";
+  }
   const staff = job.channel === "staffEmail";
   const address = staff ? staffEmail(config) : visitorAddress(job.target, row);
   if (!address) return "skipped";
@@ -228,7 +241,8 @@ export async function processBlogOutbox(config: Config, batch = 10) {
       { sort: { createdAt: 1 }, returnDocument: "after" },
     );
     if (!job) return;
-    const allowed = mailReady && (job.channel === "staffEmail" ? notifications.teamEmail : notifications.visitorEmail);
+    const allowed = job.channel === "staffWhatsApp" ? notifications.teamWhatsApp && whatsappConfigured(config)
+      : mailReady && (job.channel === "staffEmail" ? notifications.teamEmail : notifications.visitorEmail);
     let state: JobState = "skipped";
     if (allowed) {
       try { state = await deliver(config, job); }

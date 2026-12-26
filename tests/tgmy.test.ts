@@ -30,6 +30,7 @@ const config = loadConfig({
   ADMIN_ORIGIN: "http://localhost:3003", CORS_ORIGINS: site + ",http://localhost:3003", TRUST_PROXY: "0", COOKIE_NAME: "ngt-test",
   COOKIE_SECURE: "false", COOKIE_SAME_SITE: "strict", ACCESS_TOKEN_KEY: raw(), DATA_ENCRYPTION_KEY: raw(),
   RAZORPAY_API_ORIGIN: gatewayOrigin, RAZORPAY_KEY_ID: "rzp_fixture", RAZORPAY_KEY_SECRET: raw(), RAZORPAY_WEBHOOK_SECRET: raw(),
+  TGMY_TEAM_EMAIL: "tgmy-desk@example.test",
 });
 let memory: MongoMemoryServer;
 let server: { close(): void; address(): { port: number } };
@@ -187,6 +188,9 @@ test("an entry: eligibility on the server, one fee, one receipt, then the select
   assert.match(state.body.receiptNumber, /^NGT-TGR-/);
   const again = await json(await post(pay + "/payment/verify", { token: t, orderId, paymentId: "pay_tgm1", signature: sign("pay_tgm1") }));
   assert.equal(again.body.receiptNumber, state.body.receiptNumber);
+  // the team hears about the paid entry once, also after the retry (this test has no mail server, so it is recorded as not delivered)
+  const messages = (await intake().findOne({ reference }))?.tgmy.history.flatMap((item: { sent?: string[] }) => item.sent ?? []) as string[];
+  assert.deepEqual(messages.filter(item => item.startsWith("Internal alert")), ["Internal alert to the team (not delivered)"]);
   assert.equal(await database().collection("ngt_tgmy_payments").countDocuments({ applicationReference: reference }), 1);
   // the account's one common Razorpay webhook routes the same paid order here; settling again changes nothing
   const event = JSON.stringify({ event: "order.paid", payload: { payment: { entity: { id: "pay_tgm1", order_id: orderId } } } });

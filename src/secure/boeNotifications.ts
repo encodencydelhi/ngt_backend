@@ -9,6 +9,7 @@ import { database } from "./store.ts";
 import { mail } from "./mail.ts";
 import { renderEventEmailHtml } from "./emailLayout.ts";
 import { siteSettings } from "./siteSettings.ts";
+import { teamInbox, teamNumbers, toTeamNumbers } from "./teamInbox.ts";
 
 const channels = ["visitorEmail", "visitorWhatsApp", "staffEmail", "staffWhatsApp"] as const;
 type Channel = typeof channels[number];
@@ -25,8 +26,8 @@ function enabled(config: Config, settings: Settings) {
   return {
     visitorEmail: settings.visitorEmail && Boolean(config.SMTP_HOST && config.SMTP_FROM),
     visitorWhatsApp: settings.visitorWhatsApp && Boolean((config.OPUS_API_KEY || config.MEDIA360_API_KEY)),
-    staffEmail: settings.teamEmail && Boolean(config.SMTP_HOST && config.SMTP_FROM && config.BOE_STAFF_EMAIL),
-    staffWhatsApp: settings.teamWhatsApp && Boolean((config.OPUS_API_KEY || config.MEDIA360_API_KEY) && config.BOE_STAFF_WHATSAPP),
+    staffEmail: settings.teamEmail && Boolean(config.SMTP_HOST && config.SMTP_FROM && teamInbox(config, "BOE_STAFF_EMAIL")),
+    staffWhatsApp: settings.teamWhatsApp && Boolean((config.OPUS_API_KEY || config.MEDIA360_API_KEY) && teamNumbers(config, "BOE_STAFF_EMAIL").length),
   };
 }
 
@@ -41,10 +42,14 @@ export function initialBoeDelivery(
     .map(channel => [channel, { state: "pending", attempts: 0, nextAt: now }]));
 }
 
+/** Links in production must be HTTPS; a local setup (http://localhost) also gets its links, or the message would never be sent */
+const usable = (config: Config, origin: string | undefined) => origin && (config.NODE_ENV !== "production" || origin.startsWith("https://")) ? origin : undefined;
+
 export function buildBoeMessage(row: Row, channel: Channel, config: Config, delivery?: Delivery) {
   const id = String(row.data.messageId);
   if (!/^BOE-0[1-9]$/.test(id) || !Object.hasOwn(copy, id)) return null;
   const template = copy[id as keyof typeof copy];
+  const website = usable(config, config.WEBSITE_URL), admin = usable(config, config.ADMIN_ORIGIN);
   const values: Record<string, unknown> = {
     ...row.data,
     name: row.name, reference: row.reference, visitor_id: row.reference,
@@ -53,10 +58,9 @@ export function buildBoeMessage(row: Row, channel: Channel, config: Config, deli
     visitor_count: row.data.number_of_visitors,
     visit_date: row.data.visit_date || row.data.preferred_visit_date,
     submitted_at: row.createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
-    registration_url: config.WEBSITE_URL?.startsWith("https://") ? config.WEBSITE_URL + boePath + "?register=1" : "",
+    registration_url: website ? website + boePath + "?register=1" : "",
     map_url: boeMap,
-    crm_url: channel.startsWith("staff") && config.ADMIN_ORIGIN.startsWith("https://")
-      ? config.ADMIN_ORIGIN + boeInbox + "?open=" + row._id.toHexString() : "",
+    crm_url: channel.startsWith("staff") && admin ? admin + boeInbox + "?open=" + row._id.toHexString() : "",
   };
   bindVariables(delivery,values,template[channel] ?? "", channel === "staffEmail" ? template.staffEmailSubject : channel === "visitorEmail" ? template.visitorEmailSubject : "");
   const source = template[channel];
@@ -108,12 +112,12 @@ async function work(config: Config) {
     try {
       if (message) {
         if (channel === "visitorEmail" || channel === "staffEmail") {
-          await mail(config, channel === "visitorEmail" ? row.email : teamAddress(delivery.override,config.BOE_STAFF_EMAIL!), message.subject, message.text,
+          await mail(config, channel === "visitorEmail" ? row.email : teamAddress(delivery.override,teamInbox(config, "BOE_STAFF_EMAIL")!), message.subject, message.text,
             { html: message.html, replyTo: "info@namogangewellness.com" });
           state = "sent";
         } else {
-          const recipient = channel === "visitorWhatsApp" ? row.mobile : config.BOE_STAFF_WHATSAPP;
-          if (recipient && await sendConfigured(config, recipient, message.text, delivery, "boe:" + channel, delivery.key+":"+row._id.toHexString())) state = "sent";
+          const send = (to: string, index = 0) => sendConfigured(config, to, message.text, delivery, "boe:" + channel, delivery.key+":"+row._id.toHexString()+(index ? ":"+index : ""));
+          if (channel === "staffWhatsApp" ? await toTeamNumbers(config, "BOE_STAFF_EMAIL", send) : row.mobile && await send(row.mobile)) state = "sent";
         }
       }
     } catch (error) {
@@ -126,13 +130,6 @@ async function work(config: Config) {
       $set: { [path + ".state"]: state, ...(state === "sent" && { [path + ".sentAt"]: new Date() }),
         ...(state === "pending" && { [path + ".nextAt"]: new Date(Date.now() + lease) }) },
     });
-  }));
-}
-
-export async function boeDeliveryIndexes() {
-  await Promise.all(channels.map(channel => {
-    const path = "boeDelivery." + channel;
-    return intake().createIndex({ [path + ".state"]: 1, [path + ".nextAt"]: 1 }, { sparse: true });
   }));
 }
 

@@ -3,6 +3,7 @@ import type { Config } from "./env.ts";
 import type { Letter } from "./emailTemplates.ts";
 import { sendLetter } from "./mail.ts";
 import { siteSettings } from "./siteSettings.ts";
+import { teamNumbers } from "./teamInbox.ts";
 import { copyDelivery, sendConfigured } from "./messageTemplates/delivery.ts";
 import { fill } from "./messageTemplates/render.ts";
 import { deliveryOverride, teamAddress } from "./messageTemplates/store.ts";
@@ -39,7 +40,6 @@ export function mantraLetter(code: Code, staff: boolean, vars: Record<string, st
 export async function notifyArogyaMantra(config: Config, row: RequestRecord, code: Code) {
   const flags = (await siteSettings(config)).notifications;
   const staffEmail = (code === "REG" ? config.AM_REG_STAFF_EMAIL : config.AM_ENQ_STAFF_EMAIL) ?? config.FORM_NOTIFY_EMAIL;
-  const staffPhone = code === "REG" ? config.AM_REG_STAFF_WHATSAPP : config.AM_ENQ_STAFF_WHATSAPP;
   const vars: Record<string, string> = { reference: row.reference };
   for (const key of code === "REG" ? ["interest", "mode"] : ["subject"]) {
     if (typeof row.data[key] === "string") vars[key] = row.data[key];
@@ -62,8 +62,7 @@ export async function notifyArogyaMantra(config: Config, row: RequestRecord, cod
   if (flags.visitorEmail) jobs.push(email(false));
   if (flags.teamEmail) jobs.push(email(true));
   if (flags.teamWhatsApp) {
-    const numbers = staffPhone ? [staffPhone] : [...new Set(config.ADMIN_WHATSAPP_NUMBERS.map(n => n.slice(-10)))];
-    numbers.forEach((number, index) => jobs.push(whatsapp(true, number, index)));
+    teamNumbers(config, code === "REG" ? "AM_REG_STAFF_EMAIL" : "AM_ENQ_STAFF_EMAIL").forEach((number, index) => jobs.push(whatsapp(true, number, index)));
   }
   if (flags.visitorWhatsApp && row.mobile && row.data.whatsappConsent === true) jobs.push(whatsapp(false, row.mobile));
   for (const result of await Promise.allSettled(jobs)) {

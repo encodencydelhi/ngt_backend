@@ -231,8 +231,9 @@ test("every Ann Sewa form has its receipt and team alert, and the templates name
   for (const [form, template] of Object.entries(copy)) {
     const fields = definitions.forms[form as keyof typeof definitions.forms].fields;
     const allowed = new Set(["name", "reference_no", ...fields.filter((field) => field.required).map((field) => field.key)]);
-    for (const text of Object.values(template)) {
-      for (const [, name] of text.matchAll(/\{\{([a-z_]+)\}\}/g)) assert.ok(allowed.has(name), form + " uses " + name);
+    for (const [part, text] of Object.entries(template)) {
+      // Only the team's WhatsApp prints the link of the record; the email has a button
+      for (const [, name] of text.matchAll(/\{\{([a-z_]+)\}\}/g)) assert.ok(allowed.has(name) || (part === "staffWhatsApp" && name === "record_url"), form + " uses " + name);
     }
     ids.add(template.visitorEmailId).add(template.staffEmailId);
   }
@@ -242,41 +243,56 @@ test("every Ann Sewa form has its receipt and team alert, and the templates name
 test("the 14 Ann Sewa emails fill completely in the shared layout and escape visitor text", () => {
   for (const form of Object.keys(copy)) {
     const visitor = buildAnnSewaMessage(row(form), "visitorEmail", config);
-    assert.ok(visitor, form + " visitor email");
+    assert.ok(visitor?.html, form + " visitor email");
     assert.doesNotMatch(visitor.subject + visitor.text + visitor.html, /\{\{[a-z_]*\}\}/, form);
     assert.match(visitor.subject, /NGT-AS-HLP-2026-ABCDEFGH/);
     assert.match(visitor.text, /^Dear Test Donor,/);
     assert.match(visitor.html, /Ann Sewa/);
 
     const staffMail = buildAnnSewaMessage(row(form, { mobile: "+919000000000" }), "staffEmail", config);
-    assert.ok(staffMail, form + " staff email");
-    for (const message of [visitor, staffMail]) {
-      const embedded = embedEmailArtwork(message.html);
+    assert.ok(staffMail?.html, form + " staff email");
+    for (const html of [visitor.html, staffMail.html]) {
+      const embedded = embedEmailArtwork(html);
       assert.equal(embedded.attachments.length, 2, form);
       for (const image of embedded.attachments) assert.ok(embedded.html.includes("cid:" + image.cid), form);
     }
     assert.match(staffMail.text, /City: Test City/);
     assert.doesNotMatch(staffMail.text + staffMail.html, /9000000000/, form);
     assert.match(staffMail.html, /\/ann-sewa-submissions\?open=[a-f\d]{24}/);
+
+    const toVisitor = buildAnnSewaMessage(row(form), "visitorWhatsApp", config)!.text;
+    assert.match(toVisitor, /^Dear Test Donor,[^{]*Reference: NGT-AS-HLP-2026-ABCDEFGH/, form);
+    const toTeam = buildAnnSewaMessage(row(form, { mobile: "+919000000000" }), "staffWhatsApp", config)!.text;
+    assert.match(toTeam, /NGT-AS-HLP-2026-ABCDEFGH[^{]*City: Test City[^{]*\/ann-sewa-submissions\?open=[a-f\d]{24}$/, form);
+    assert.doesNotMatch(toTeam, /Test Donor|9000000000/, form);
   }
   assert.equal(buildAnnSewaMessage(row("help", { city: "" }), "staffEmail", config), null);
   assert.equal(buildAnnSewaMessage({ ...row("help"), name: "" }, "visitorEmail", config), null);
   assert.equal(buildAnnSewaMessage({ ...row("help"), data: { form: "unknown" } }, "visitorEmail", config), null);
-  const html = buildAnnSewaMessage({ ...row("volunteer"), name: "<b>Ravi</b>" }, "visitorEmail", config)!.html;
+  const html = buildAnnSewaMessage({ ...row("volunteer"), name: "<b>Ravi</b>" }, "visitorEmail", config)!.html ?? "";
   assert.doesNotMatch(html, /<b>Ravi<\/b>/);
   assert.match(html, /&lt;b&gt;Ravi&lt;\/b&gt;/);
 });
 
 test("Ann Sewa emails are queued only when enabled, with a visitor address, and with a staff recipient", () => {
   const now = new Date();
-  const settings = { visitorEmail: true, teamEmail: true };
+  const settings = { visitorEmail: true, visitorWhatsApp: true, teamEmail: true, teamWhatsApp: true };
   const live = { ...config, NODE_ENV: "development" as const, SMTP_HOST: "smtp.example.test", SMTP_FROM: "noreply@example.test", ANN_SEWA_STAFF_EMAIL: "team@example.test" };
   const job = { state: "pending", attempts: 0, nextAt: now };
-  assert.deepEqual(initialAnnSewaDelivery(live, settings, { email: "donor@example.test", data: { consent: true } }, now), { visitorEmail: job, staffEmail: job });
-  assert.deepEqual(initialAnnSewaDelivery(live, settings, { email: "", data: { consent: true } }, now), { staffEmail: job });
-  assert.deepEqual(initialAnnSewaDelivery({ ...live, ANN_SEWA_STAFF_EMAIL: undefined, FORM_NOTIFY_EMAIL: undefined }, settings, { email: "donor@example.test", data: { consent: true } }, now), { visitorEmail: job });
-  assert.deepEqual(initialAnnSewaDelivery(live, { visitorEmail: false, teamEmail: true }, { email: "donor@example.test", data: { consent: true } }, now), { staffEmail: job });
-  assert.deepEqual(initialAnnSewaDelivery({ ...live, SMTP_HOST: undefined }, settings, { email: "donor@example.test", data: { consent: true } }, now), {});
-  assert.deepEqual(initialAnnSewaDelivery({ ...live, ANN_SEWA_NOTIFICATIONS_ENABLED: false }, settings, { email: "donor@example.test", data: { consent: true } }, now), {});
-  assert.deepEqual(initialAnnSewaDelivery(config, settings, { email: "donor@example.test", data: { consent: true } }, now), {});
+  assert.deepEqual(initialAnnSewaDelivery(live, settings, { email: "donor@example.test", mobile: "", data: { consent: true } }, now), { visitorEmail: job, staffEmail: job });
+  assert.deepEqual(initialAnnSewaDelivery(live, settings, { email: "", mobile: "", data: { consent: true } }, now), { staffEmail: job });
+  assert.deepEqual(initialAnnSewaDelivery({ ...live, ANN_SEWA_STAFF_EMAIL: undefined, FORM_NOTIFY_EMAIL: undefined }, settings, { email: "donor@example.test", mobile: "", data: { consent: true } }, now), { visitorEmail: job });
+  assert.deepEqual(initialAnnSewaDelivery(live, { ...settings, visitorEmail: false }, { email: "donor@example.test", mobile: "", data: { consent: true } }, now), { staffEmail: job });
+  assert.deepEqual(initialAnnSewaDelivery({ ...live, SMTP_HOST: undefined }, settings, { email: "donor@example.test", mobile: "", data: { consent: true } }, now), {});
+  assert.deepEqual(initialAnnSewaDelivery({ ...live, ANN_SEWA_NOTIFICATIONS_ENABLED: false }, settings, { email: "donor@example.test", mobile: "", data: { consent: true } }, now), {});
+  assert.deepEqual(initialAnnSewaDelivery(config, settings, { email: "donor@example.test", mobile: "", data: { consent: true } }, now), {});
+
+  const whatsapp = { ...live, SMTP_HOST: undefined, OPUS_API_KEY: "test-fixture", ANN_SEWA_STAFF_WHATSAPP: undefined, ADMIN_WHATSAPP_NUMBERS: ["9876543210"] };
+  const request = { email: "", mobile: "+919123456780", data: { consent: true } };
+  assert.deepEqual(initialAnnSewaDelivery(whatsapp, settings, request, now), { visitorWhatsApp: job, staffWhatsApp: job });
+  assert.deepEqual(initialAnnSewaDelivery(whatsapp, settings, { ...request, mobile: "" }, now), { staffWhatsApp: job });
+  assert.deepEqual(initialAnnSewaDelivery(whatsapp, settings, { ...request, data: {} }, now), { staffWhatsApp: job });
+  assert.deepEqual(initialAnnSewaDelivery({ ...whatsapp, ADMIN_WHATSAPP_NUMBERS: [] }, settings, request, now), { visitorWhatsApp: job });
+  assert.deepEqual(initialAnnSewaDelivery({ ...whatsapp, ADMIN_WHATSAPP_NUMBERS: [], ANN_SEWA_STAFF_WHATSAPP: "+919000000001" }, settings, request, now), { visitorWhatsApp: job, staffWhatsApp: job });
+  assert.deepEqual(initialAnnSewaDelivery(whatsapp, { ...settings, visitorWhatsApp: false, teamWhatsApp: false }, request, now), {});
 });

@@ -47,12 +47,34 @@ export function mainPage<T extends PageContent>(pages: T[]): T | undefined {
   return pages.reduce<T | undefined>((best, page) => (!best || size(page) > size(best) ? page : best), undefined);
 }
 
+/** The website's logo, also its favicon: the staff can share a page with it instead of the hero */
+export const SITE_ICON = "/logo.png";
+
 /**
- * What a page is shared with when its OG image is empty: the Featured Image from Page Settings, then the page's own
- * picture. Sent beside the SEO record, so an OG image the staff cleared still reads back as empty.
+ * The OG image the staff chose, or "". The editors used to save a page's built-in picture along with the other SEO
+ * fields: nobody chose it, its file may be deleted since, and it must not replace the hero the page has now.
+ */
+export function chosenShareImage(value: unknown, defaults: PageContent[] = []) {
+  const url = text(value);
+  const builtIn = /\/(?:site_pages|about_page)\/defaults\//i.test(url) || defaults.some(({ seo }) => text(seo?.ogImage) === url);
+  return builtIn ? "" : url;
+}
+
+/** The same Open Graph Tags, without an og:image that nobody chose. Its width, height and alt go with it. */
+export function chosenShareTags(tags: string, defaults: PageContent[] = []) {
+  const metaTag = /<meta\b[^<>]*>/gi;
+  const isImage = (tag: string) => /["']og:image\b/i.test(tag);
+  const urls = (tags.match(metaTag) ?? []).filter(isImage).map((tag) => /\bcontent\s*=\s*["']([^"']*)/i.exec(tag)?.[1] ?? "");
+  if (!urls.some((url) => url && !chosenShareImage(url, defaults))) return tags;
+  return tags.replace(metaTag, (tag) => (isImage(tag) ? "" : tag));
+}
+
+/**
+ * What a page is shared with when its OG image is empty: the Featured Image from Page Settings, then the page's hero.
+ * Sent beside the SEO record, so an OG image the staff cleared still reads back as empty.
  */
 export function pageShareImages(page: PageContent | undefined, defaults?: PageContent) {
   const featured = imageUrl(page?.publish?.featuredImage);
-  const picture = imageUrl(page?.seo?.ogImage) || imageUrl(defaults?.seo?.ogImage) || mainPhoto(page, defaults);
+  const picture = mainPhoto(page, defaults);
   return { ...(featured ? { featured_image: featured } : {}), ...(picture ? { page_image: picture } : {}) };
 }

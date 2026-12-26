@@ -2,7 +2,7 @@
   "comment": {
     "label": "Leave a comment (BLOG-CMT)",
     "trigger": "Blog: sent after a comment on an article is saved and enters the moderation queue.",
-    "whatsappLive": false,
+    "visitorWhatsAppLive": false,
     "visitorEmailSubject": "Comment received — {{reference_no}}",
     "visitorEmail": "Dear {{name}},\n\nThank you for sharing your perspective. Your comment has been received and is awaiting moderation. It will be published only if it meets our comment guidelines.\n\nReference: {{reference_no}}\nReceived: {{received_at}}\nVisit the blog: {{action_url}}\n\nWarm regards,\nNamo Gange Trust Editorial Team\n{{support_email}}",
     "visitorWhatsApp": "Thank you for sharing your perspective. Your comment has been received and is awaiting moderation. It will be published only if it meets our comment guidelines. Reference: {{reference_no}}. View the blog: {{action_url}}. Namo Gange Trust Editorial Team.",
@@ -13,7 +13,7 @@
   "newsletter": {
     "label": "Newsletter subscription (BLOG-NEWS)",
     "trigger": "Blog: sent after a newsletter request is saved; delivery starts only after the visitor confirms.",
-    "whatsappLive": false,
+    "visitorWhatsAppLive": false,
     "visitorEmailSubject": "Confirm your newsletter subscription — {{reference_no}}",
     "visitorEmail": "Hello,\n\nThank you for requesting Namo Gange Trust’s editorial newsletter. Please confirm your email subscription using the secure link below. You may unsubscribe at any time.\n\nReference: {{reference_no}}\nReceived: {{received_at}}\nConfirm subscription: {{action_url}}\n\nWarm regards,\nNamo Gange Trust Editorial Team\n{{support_email}}",
     "visitorWhatsApp": "Thank you for requesting Namo Gange Trust’s editorial newsletter. Please confirm your email subscription using the secure link below. You may unsubscribe at any time. Reference: {{reference_no}}. Confirm subscription: {{action_url}}. Namo Gange Trust Editorial Team.",
@@ -24,7 +24,7 @@
   "contributor": {
     "label": "Contributor registration (BLOG-CON)",
     "trigger": "Blog: sent after a contributor registration is saved and enters contributor review.",
-    "whatsappLive": false,
+    "visitorWhatsAppLive": false,
     "visitorEmailSubject": "Contributor application received — {{reference_no}}",
     "visitorEmail": "Dear {{name}},\n\nThank you for applying to contribute to the Namo Gange Trust Blog. The editorial team will review your profile and may request further details. Approval does not guarantee publication.\n\nReference: {{reference_no}}\nReceived: {{received_at}}\nVisit the blog: {{action_url}}\n\nWarm regards,\nNamo Gange Trust Editorial Team\n{{support_email}}",
     "visitorWhatsApp": "Thank you for applying to contribute to the Namo Gange Trust Blog. The editorial team will review your profile and may request further details. Approval does not guarantee publication. Reference: {{reference_no}}. View the blog: {{action_url}}. Namo Gange Trust Editorial Team.",
@@ -35,7 +35,7 @@
   "article": {
     "label": "Article submission (BLOG-ART)",
     "trigger": "Blog: sent after an article submission is saved and enters editorial review.",
-    "whatsappLive": false,
+    "visitorWhatsAppLive": false,
     "visitorEmailSubject": "Article received for editorial review — {{reference_no}}",
     "visitorEmail": "Hello,\n\nThank you for submitting your original article to the Namo Gange Trust Blog. Your draft is awaiting editorial review. Publication is subject to verification, review and approval.\n\nReference: {{reference_no}}\nReceived: {{received_at}}\nVisit the blog: {{action_url}}\n\nWarm regards,\nNamo Gange Trust Editorial Team\n{{support_email}}",
     "visitorWhatsApp": "Thank you for submitting your original article to the Namo Gange Trust Blog. Your draft is awaiting editorial review. Publication is subject to verification, review and approval. Reference: {{reference_no}}. View the blog: {{action_url}}. Namo Gange Trust Editorial Team.",
@@ -46,7 +46,7 @@
   "clarification": {
     "label": "Clarification requested (lifecycle)",
     "trigger": "Blog: sent when staff request clarification on a contributor registration.",
-    "whatsappLive": false,
+    "visitorWhatsAppLive": false,
     "visitorEmailSubject": "Additional information requested — {{reference_no}}",
     "visitorEmail": "Dear {{name}},\n\nOur editorial team has reviewed your submission and would appreciate clarification: {{reason}}. Please respond through {{action_url}}.\n\nReference: {{reference_no}}\n\nWarm regards,\nNamo Gange Trust Editorial Team\n{{support_email}}",
     "visitorWhatsApp": "Our editorial team has reviewed your submission and would appreciate clarification: {{reason}}. Please respond through {{action_url}}. Namo Gange Trust Editorial Team."
@@ -54,7 +54,7 @@
   "contributor-verified": {
     "label": "Contributor verified (lifecycle)",
     "trigger": "Blog: sent when staff approve a contributor registration.",
-    "whatsappLive": false,
+    "visitorWhatsAppLive": false,
     "visitorEmailSubject": "Contributor status updated — {{reference_no}}",
     "visitorEmail": "Dear {{name}},\n\nYour contributor registration has been approved. You may submit original articles for review at {{action_url}}. Approval of your profile does not guarantee article publication.\n\nReference: {{reference_no}}\n\nWarm regards,\nNamo Gange Trust Editorial Team\n{{support_email}}",
     "visitorWhatsApp": "Your contributor registration has been approved. You may submit original articles for review at {{action_url}}. Approval of your profile does not guarantee article publication. Namo Gange Trust Editorial Team."
@@ -62,7 +62,7 @@
   "article-revision": {
     "label": "Article revisions (lifecycle)",
     "trigger": "Blog: sent when staff set an article submission to Revision Requested.",
-    "whatsappLive": false,
+    "visitorWhatsAppLive": false,
     "visitorEmailSubject": "Article revision requested — {{reference_no}}",
     "visitorEmail": "Hello,\n\nThank you for your contribution. Our editorial team has requested revisions: {{reason}}. Submit your revised draft through {{action_url}}.\n\nReference: {{reference_no}}\n\nWarm regards,\nNamo Gange Trust Editorial Team\n{{support_email}}",
     "visitorWhatsApp": "Thank you for your contribution. Our editorial team has requested revisions: {{reason}}. Submit your revised draft through {{action_url}}. Namo Gange Trust Editorial Team."
@@ -70,7 +70,7 @@
   "article-decision": {
     "label": "Article decision (lifecycle)",
     "trigger": "Blog: sent when staff approve, schedule, publish or decline an article submission.",
-    "whatsappLive": false,
+    "visitorWhatsAppLive": false,
     "visitorEmailSubject": "Editorial decision — {{reference_no}}",
     "visitorEmail": "Hello,\n\nThe editorial status of your article has changed to {{status}}. View the decision and any next steps here: {{action_url}}.\n\nReference: {{reference_no}}\n\nWarm regards,\nNamo Gange Trust Editorial Team\n{{support_email}}",
     "visitorWhatsApp": "The editorial status of your article has changed to {{status}}. View the decision and any next steps here: {{action_url}}. Namo Gange Trust Editorial Team."
@@ -78,7 +78,7 @@
   "comment-moderation": {
     "label": "Comment moderation (lifecycle)",
     "trigger": "Blog: sent when staff approve or reject a comment.",
-    "whatsappLive": false,
+    "visitorWhatsAppLive": false,
     "visitorEmailSubject": "Comment status — {{reference_no}}",
     "visitorEmail": "Dear {{name}},\n\nThe moderation status of your comment has changed to {{status}}. See the comment guidelines and next steps at {{action_url}}.\n\nReference: {{reference_no}}\n\nWarm regards,\nNamo Gange Trust Editorial Team\n{{support_email}}",
     "visitorWhatsApp": "The moderation status of your comment has changed to {{status}}. See the comment guidelines and next steps at {{action_url}}. Namo Gange Trust Editorial Team."
@@ -86,7 +86,7 @@
   "newsletter-confirmed": {
     "label": "Newsletter confirmation (lifecycle)",
     "trigger": "Blog: sent after a visitor confirms the newsletter subscription.",
-    "whatsappLive": false,
+    "visitorWhatsAppLive": false,
     "visitorEmailSubject": "Your newsletter subscription is confirmed",
     "visitorEmail": "Hello,\n\nThank you for subscribing to the Namo Gange Trust Blog. Manage preferences or unsubscribe: {{action_url}}.\n\nWarm regards,\nNamo Gange Trust Editorial Team\n{{support_email}}",
     "visitorWhatsApp": "Thank you for subscribing to the Namo Gange Trust Blog. Manage preferences or unsubscribe: {{action_url}}. Namo Gange Trust Editorial Team."
