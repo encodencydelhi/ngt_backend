@@ -4,10 +4,11 @@
     "eyebrow": "AYURVEDA & YOGA CLINIC",
     "heading": "Accessible Ayurveda and Yoga care for every family.",
     "lead": "Ayurveda and Yoga consultations, therapies and Panchakarma. Free treatment for economically disadvantaged families, with paid care for those who can afford it.",
-    "logo": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827892/ngt/missions/the-yogshala-clinic/yogshala-logo.webp",
+    "logo": "/missions/the-yogshala-clinic/optimized/02-yogshala-logo.webp",
     "logoAlt": "The Yogshala Clinic",
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827894/ngt/missions/the-yogshala-clinic/hero-bg.webp",
-    "imageAlt": "Ayurveda practitioner speaking warmly with a patient at The Yogshala Clinic",
+    "image": "/missions/the-yogshala-clinic/optimized/01-hero-bg.webp",
+    "mobileImage": "",
+    "imageAlt": "An attendee having his pulse checked at The Yogshala Chikitsa Shivir",
     "primaryCta": "Request Appointment",
     "secondaryCta": "Explore Services",
     "tertiaryCta": "Visit Clinic Website",
@@ -22,8 +23,8 @@
     "eyebrow": "ABOUT THE YOGSHALA CLINIC",
     "heading": "Rooted in Ayurveda. Guided by compassion.",
     "lead": "The Yogshala Clinic brings Ayurveda and Yoga together in a patient-focused setting. As a social initiative, it operates on a no-profit, no-loss basis: payments from those who can afford treatment help sustain access to care for economically disadvantaged families.",
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827895/ngt/missions/the-yogshala-clinic/about-clinic.webp",
-    "imageAlt": "Rooted in Ayurveda. Guided by compassion.",
+    "image": "/missions/the-yogshala-clinic/optimized/03-about-clinic.webp",
+    "imageAlt": "Archive photo of the Yogshala Ayurveda and Yoga centre in Ghaziabad",
     "points": "Consultation & OPD | Meet an Ayurveda practitioner to discuss your concerns, health history and suitable care options.\nYoga & traditional therapies | Explore supervised practice, therapy enquiries and Panchakarma assessment according to individual needs.\nAccessible care | Discuss appointment availability and free-treatment support privately with the clinic team.",
     "primaryCta": "Request Appointment",
     "secondaryCta": "Our Social Mission"
@@ -39,32 +40,32 @@
         "description": "Families facing financial hardship can request free-treatment support privately. The clinic team will discuss eligibility, available services and arrangements.",
         "cta": "Request Support",
         "action": "ayurveda",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797843049/ngt/missions/the-yogshala-clinic/mission-free-treatment.webp",
-        "imageAlt": "Free Treatment"
+        "image": "/missions/the-yogshala-clinic/optimized/04-mission-free-treatment.webp",
+        "imageAlt": "Visitors speaking with the team at an outdoor Yogshala health camp"
       },
       {
         "title": "Affordable Access",
         "description": "Patients able to pay can support the continuity of care through applicable service charges.",
         "cta": "Request Appointment",
         "action": "choice",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827897/ngt/missions/the-yogshala-clinic/mission-affordable-access.webp",
-        "imageAlt": "Affordable Access"
+        "image": "/missions/the-yogshala-clinic/optimized/05-mission-affordable-access.webp",
+        "imageAlt": "An attendee and volunteer at the Yogshala Chikitsa Shivir"
       },
       {
         "title": "No Profit, No Loss",
         "description": "Service income is intended to sustain clinic operations, materials and patient care.",
         "cta": "Learn More",
         "action": "enquiry",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827897/ngt/missions/the-yogshala-clinic/mission-no-profit.webp",
-        "imageAlt": "No Profit, No Loss"
+        "image": "/missions/the-yogshala-clinic/optimized/06-mission-no-profit.webp",
+        "imageAlt": "Team members meeting attendees at the Yogshala community health camp"
       },
       {
         "title": "Care with Dignity",
         "description": "Every person deserves respect, privacy and a clear conversation about their care options.",
         "cta": "Speak to the Clinic",
         "action": "enquiry",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827898/ngt/missions/the-yogshala-clinic/mission-dignity.webp",
-        "imageAlt": "Care with Dignity"
+        "image": "/missions/the-yogshala-clinic/optimized/07-mission-dignity.webp",
+        "imageAlt": "Two people talking across a table at the Yogshala health camp"
       }
     ]
   },
@@ -79,32 +80,32 @@
         "description": "Discuss health history, current treatment and concerns with a practitioner. Ask about OPD and online consultation availability.",
         "cta": "Request Consultation",
         "action": "ayurveda",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827899/ngt/missions/the-yogshala-clinic/service-ayurveda.webp",
-        "imageAlt": "Ayurveda Consultation"
+        "image": "/missions/the-yogshala-clinic/optimized/08-service-ayurveda.webp",
+        "imageAlt": "A clinician holding herbs and capsules for an Ayurveda consultation illustration"
       },
       {
         "title": "Yoga Consultation",
         "description": "Talk about your mobility, practice experience and wellness goals to explore suitable guided sessions.",
         "cta": "Request Consultation",
         "action": "yoga",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827900/ngt/missions/the-yogshala-clinic/service-yoga.webp",
-        "imageAlt": "Yoga Consultation"
+        "image": "/missions/the-yogshala-clinic/optimized/09-service-yoga.webp",
+        "imageAlt": "A yoga instructor demonstrating a standing posture at The Yogshala"
       },
       {
         "title": "Ayurveda Therapies",
         "description": "Learn about traditional therapies, how sessions are arranged and what the practitioner may recommend after assessment.",
         "cta": "Enquire Now",
         "action": "therapy",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827900/ngt/missions/the-yogshala-clinic/service-therapies.webp",
-        "imageAlt": "Ayurveda Therapies"
+        "image": "/missions/the-yogshala-clinic/optimized/10-service-therapies.webp",
+        "imageAlt": "Herbal compresses and brass bowls arranged for Ayurveda therapy"
       },
       {
         "title": "Panchakarma",
         "description": "Request an assessment to discuss whether a traditional Ayurvedic programme may be appropriate, including preparation and follow-up.",
         "cta": "Request Assessment",
         "action": "panch",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827901/ngt/missions/the-yogshala-clinic/service-panchakarma.webp",
-        "imageAlt": "Panchakarma"
+        "image": "/missions/the-yogshala-clinic/optimized/11-service-panchakarma.webp",
+        "imageAlt": "A practitioner holding a Shirodhara vessel during an oil therapy"
       }
     ]
   },
@@ -113,8 +114,8 @@
     "eyebrow": "AYURVEDA CONSULTATION",
     "heading": "Ayurveda consultation & OPD care",
     "lead": "A consultation begins with understanding you as an individual. Share your concerns, medical history, existing treatment and expectations with the practitioner, who can explain suitable options and the next steps.",
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827902/ngt/missions/the-yogshala-clinic/ayurveda-opd.webp",
-    "imageAlt": "Ayurveda consultation & OPD care",
+    "image": "/missions/the-yogshala-clinic/optimized/12-ayurveda-opd.webp",
+    "imageAlt": "A clinician checking a seated patient with a stethoscope",
     "points": "A meaningful conversation | Discuss the reason for your visit, relevant records, medicines and questions.\nIndividual assessment | Ask about proposed care, possible alternatives, consultation format and availability.\nContinuity of care | Clarify follow-up recommendations and how to contact the clinic with further questions.",
     "primaryCta": "Request Ayurveda Consultation",
     "secondaryCta": "Online Consultation Information",
@@ -125,8 +126,8 @@
     "eyebrow": "YOGA SERVICES",
     "heading": "Yoga consultation & guided practice",
     "lead": "Yoga is best approached with attention to individual ability, experience and comfort. Discuss your wellness goals with the clinic to explore guided practice that is appropriate for you.",
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797843050/ngt/missions/the-yogshala-clinic/yoga-guided.webp",
-    "imageAlt": "Yoga consultation & guided practice",
+    "image": "/missions/the-yogshala-clinic/optimized/13-yoga-guided.webp",
+    "imageAlt": "An instructor helps a participant adjust her pose during a group yoga class at The Yogshala",
     "points": "For different levels of experience | Ask about sessions for beginners, regular practitioners and those who require modifications.\nGuided practice | Discuss movement, breathing and relaxation under appropriate supervision.\nPlan your sessions | Check individual or group availability, suitability and what to bring before attending.",
     "primaryCta": "Request Yoga Consultation",
     "secondaryCta": "Explore Yoga Classes",
@@ -143,32 +144,32 @@
         "description": "Begin by discussing your concerns, preferences and relevant medical history. Ask about the available therapies and whether an assessment is required.",
         "cta": "Enquire Now",
         "action": "therapy",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827903/ngt/missions/the-yogshala-clinic/therapy-consultation.webp",
-        "imageAlt": "Therapy Consultation"
+        "image": "/missions/the-yogshala-clinic/optimized/14-therapy-consultation.webp",
+        "imageAlt": "Ayurvedic ingredients and a mortar on a treatment preparation surface"
       },
       {
         "title": "Traditional Oil Therapies",
         "description": "Ask about suitable oil-based therapies, preparation and what to expect during a session.",
         "cta": "Enquire Now",
         "action": "therapy",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827904/ngt/missions/the-yogshala-clinic/therapy-oil.webp",
-        "imageAlt": "Traditional Oil Therapies"
+        "image": "/missions/the-yogshala-clinic/optimized/15-therapy-oil.webp",
+        "imageAlt": "A therapist holding a bowl for Shirodhara oil treatment"
       },
       {
         "title": "Therapy Environment",
         "description": "Discuss privacy, hygiene, practitioner supervision and practical session arrangements.",
         "cta": "Enquire Now",
         "action": "therapy",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827905/ngt/missions/the-yogshala-clinic/therapy-environment.webp",
-        "imageAlt": "Therapy Environment"
+        "image": "/missions/the-yogshala-clinic/optimized/16-therapy-environment.webp",
+        "imageAlt": "A wooden treatment table in a Yogshala therapy room"
       },
       {
         "title": "Follow-up Guidance",
         "description": "Clarify after-session instructions, further appointments and whom to contact with questions.",
         "cta": "Enquire Now",
         "action": "therapy",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827905/ngt/missions/the-yogshala-clinic/therapy-followup.webp",
-        "imageAlt": "Follow-up Guidance"
+        "image": "/missions/the-yogshala-clinic/optimized/17-therapy-followup.webp",
+        "imageAlt": "A clinician reviewing notes on a clipboard"
       }
     ]
   },
@@ -177,8 +178,8 @@
     "eyebrow": "PANCHAKARMA SERVICES",
     "heading": "Panchakarma begins with a proper assessment",
     "lead": "Panchakarma is a traditional Ayurvedic programme. A practitioner should assess your circumstances before recommending any procedure, because it is not appropriate for everyone. Preparation, duration and follow-up vary with the proposed plan.",
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827906/ngt/missions/the-yogshala-clinic/panchakarma-assessment.webp",
-    "imageAlt": "Panchakarma begins with a proper assessment",
+    "image": "/missions/the-yogshala-clinic/optimized/18-panchakarma-assessment.webp",
+    "imageAlt": "The Yogshala health camp team speaking with visitors across a consultation table",
     "points": "Assess suitability | Share medical history, existing treatment and any relevant concerns with the practitioner.\nUnderstand the plan | Ask about the proposed procedures, preparation, potential risks, alternatives and schedule.\nDecide with confidence | Confirm arrangements and follow-up with the clinic before beginning a programme.",
     "primaryCta": "Request Panchakarma Assessment",
     "secondaryCta": "Panchakarma at The Yogshala",
@@ -195,32 +196,32 @@
         "description": "Share your concerns and goals in a private conversation. Ask any questions that matter to you.",
         "cta": "Request Consultation",
         "action": "ayurveda",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827907/ngt/missions/the-yogshala-clinic/approach-listen.webp",
-        "imageAlt": "Listen"
+        "image": "/missions/the-yogshala-clinic/optimized/19-approach-listen.webp",
+        "imageAlt": "Attendees and volunteers talking at a Yogshala health camp table"
       },
       {
         "title": "Assess",
         "description": "Discuss relevant records, current medicines and suitability for the requested service.",
         "cta": "Request Consultation",
         "action": "ayurveda",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827908/ngt/missions/the-yogshala-clinic/approach-assess.webp",
-        "imageAlt": "Assess"
+        "image": "/missions/the-yogshala-clinic/optimized/20-approach-assess.webp",
+        "imageAlt": "A clinician using a blood pressure monitor during an assessment"
       },
       {
         "title": "Plan",
         "description": "Review the proposed care options, availability, appointment arrangements and follow-up.",
         "cta": "Ask a Question",
         "action": "enquiry",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827908/ngt/missions/the-yogshala-clinic/approach-plan.webp",
-        "imageAlt": "Plan"
+        "image": "/missions/the-yogshala-clinic/optimized/21-approach-plan.webp",
+        "imageAlt": "A healthcare team reviewing documents around a table"
       },
       {
         "title": "Review",
         "description": "Discuss your experience at a follow-up and clarify any further questions with the clinic.",
         "cta": "Enquire Now",
         "action": "enquiry",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827909/ngt/missions/the-yogshala-clinic/approach-review.webp",
-        "imageAlt": "Review"
+        "image": "/missions/the-yogshala-clinic/optimized/22-approach-review.webp",
+        "imageAlt": "A clinician holding a clipboard and stethoscope"
       }
     ]
   },
@@ -235,32 +236,32 @@
         "description": "Select whether you need an Ayurveda consultation, guided Yoga support, a therapy enquiry, or a Panchakarma assessment. Review the service details so you can pick the option that best matches your health goals and needs.",
         "cta": "Choose Service",
         "action": "choice",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827910/ngt/missions/the-yogshala-clinic/journey-choose.webp",
-        "imageAlt": "Choose a service"
+        "image": "/missions/the-yogshala-clinic/optimized/23-journey-choose.webp",
+        "imageAlt": "Blue yoga mats laid out in the Yogshala practice room"
       },
       {
         "title": "Request an appointment",
         "description": "Share your contact details, preferred date, and consultation mode using the clinic request form. Submitting a request lets our team understand your requirements, though your slot is only finalised once confirmed.",
         "cta": "Request Appointment",
         "action": "choice",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827911/ngt/missions/the-yogshala-clinic/journey-request.webp",
-        "imageAlt": "Request an appointment"
+        "image": "/missions/the-yogshala-clinic/optimized/24-journey-request.webp",
+        "imageAlt": "A seated woman using her phone"
       },
       {
         "title": "Await clinic confirmation",
         "description": "Our clinic team will review your request, confirm practitioner and slot availability, and reach out to you directly. During this call, they will also discuss free-treatment support or any applicable charges privately.",
         "cta": "Ask the Clinic",
         "action": "enquiry",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827913/ngt/missions/the-yogshala-clinic/journey-confirm.webp",
-        "imageAlt": "Await clinic confirmation"
+        "image": "/missions/the-yogshala-clinic/optimized/25-journey-confirm.webp",
+        "imageAlt": "The Yogshala reception counter and waiting area"
       },
       {
         "title": "Visit or consult",
         "description": "Attend your session at the confirmed date and time, whether in person or online. Bring any relevant prescriptions, past reports, and a list of current medicines or questions to make the most of your consultation.",
         "cta": "Request Appointment",
         "action": "choice",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827913/ngt/missions/the-yogshala-clinic/journey-visit.webp",
-        "imageAlt": "Visit or consult"
+        "image": "/missions/the-yogshala-clinic/optimized/26-journey-visit.webp",
+        "imageAlt": "A Yogshala entrance with seating and a sign"
       }
     ]
   },
@@ -269,8 +270,8 @@
     "eyebrow": "BEFORE YOUR VISIT",
     "heading": "Make the most of your consultation",
     "lead": "A little preparation before your visit helps you have a clearer, more productive conversation with the practitioner. Confirm your appointment slot, clinic location, and any service-specific instructions with the clinic desk before you travel.",
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827914/ngt/missions/the-yogshala-clinic/visit-prep.webp",
-    "imageAlt": "Make the most of your consultation",
+    "image": "/missions/the-yogshala-clinic/optimized/27-visit-prep.webp",
+    "imageAlt": "Archive photo of a waiting area inside The Yogshala clinic in Ghaziabad",
     "points": "Bring relevant records | Carry previous prescriptions, recent diagnostic reports if relevant, and a complete list of your current medicines.\nShare important information | Mention allergies, ongoing treatment, medical concerns, and any specific symptoms or questions you want to discuss.\nConfirm arrangements | Ask about the session format, expected duration, and preparation. Do not change prescribed treatment without professional advice.\nArrive comfortably prepared | Wear comfortable clothing if you are attending a guided yoga or therapy session, and allow a few extra minutes for check-in.\nPlan your follow-up | Note any daily routine, diet, or lifestyle questions in advance so you can clarify recommended next steps before leaving.",
     "primaryCta": "Request Appointment",
     "secondaryCta": "Contact the Clinic",
@@ -287,32 +288,32 @@
         "description": "A private setting for patient–practitioner discussion.",
         "caption": "Private discussion with a practitioner.",
         "cta": "View Photo",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827915/ngt/missions/the-yogshala-clinic/gallery-consultation.webp",
-        "imageAlt": "Ayurveda practitioner speaking with a patient during a private consultation"
+        "image": "/missions/the-yogshala-clinic/optimized/28-gallery-consultation.webp",
+        "imageAlt": "A clinician fitting a blood pressure cuff on a seated patient"
       },
       {
         "title": "Yoga Practice",
         "description": "A calm, dedicated setting for supervised yoga sessions where participants practise postures, breathing techniques, and relaxation at a comfortable pace. Instructors observe alignment and offer thoughtful guidance suited to individual needs and mobility.",
         "caption": "A calm space for guided sessions.",
         "cta": "View Photo",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827915/ngt/missions/the-yogshala-clinic/gallery-yoga.webp",
-        "imageAlt": "Guided yoga practice session with instructor supervision"
+        "image": "/missions/the-yogshala-clinic/optimized/29-gallery-yoga.webp",
+        "imageAlt": "Participants practising a standing pose on blue mats at The Yogshala"
       },
       {
         "title": "Therapy Preparation",
         "description": "A considered approach to preparing each therapy session with traditional oils, herbal formulations, and clean linen arranged before you arrive. Every step follows practitioner guidance so your session begins smoothly and without hurry.",
         "caption": "A professional approach to session preparation.",
         "cta": "View Photo",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827916/ngt/missions/the-yogshala-clinic/gallery-therapy-prep.webp",
-        "imageAlt": "Preparation of traditional Ayurveda therapy oils and herbs"
+        "image": "/missions/the-yogshala-clinic/optimized/30-gallery-therapy-prep.webp",
+        "imageAlt": "Hands pouring oil into a traditional copper Shirodhara vessel"
       },
       {
         "title": "Therapy Room",
         "description": "A quiet, private room designed for patient comfort during traditional Ayurveda therapies, featuring a wooden therapy table and a peaceful atmosphere. Cleanliness, unhurried pacing, and personal privacy remain central to every scheduled session.",
         "caption": "A clean, comfortable setting.",
         "cta": "View Photo",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827917/ngt/missions/the-yogshala-clinic/gallery-therapy-room.webp",
-        "imageAlt": "Traditional wooden Ayurveda therapy table inside a calm room"
+        "image": "/missions/the-yogshala-clinic/optimized/31-gallery-therapy-room.webp",
+        "imageAlt": "Wooden treatment table in the Yogshala Panchakarma room"
       }
     ]
   },
@@ -321,8 +322,8 @@
     "eyebrow": "CLINIC CONTACT",
     "heading": "Connect with The Yogshala Clinic",
     "lead": "For an Ayurveda consultation, yoga session, therapy enquiry or information about free-treatment support, connect directly with The Yogshala Clinic team. Our desk helps you confirm practitioner availability, understand what medical records to bring, and plan your visit smoothly before travelling.",
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827918/ngt/missions/the-yogshala-clinic/contact-clinic.webp",
-    "imageAlt": "Connect with The Yogshala Clinic",
+    "image": "/missions/the-yogshala-clinic/optimized/32-contact-clinic.webp",
+    "imageAlt": "A desk and chairs inside a Yogshala consultation room",
     "locationLabel": "Clinic location",
     "address": "First Floor, E-1, opposite KFC, Kalkaji Main Market, Kalkaji, New Delhi 110019",
     "phoneLabel": "Call the clinic",
@@ -339,8 +340,8 @@
     "eyebrow": "FREQUENTLY ASKED QUESTIONS",
     "heading": "Your questions, answered",
     "lead": "Find out how appointments work, what to bring, how to ask about free-treatment support, and when to contact the clinic directly.",
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827919/ngt/missions/the-yogshala-clinic/faq-consultation.webp",
-    "imageAlt": "Ayurveda consultation",
+    "image": "/missions/the-yogshala-clinic/optimized/33-faq-consultation.webp",
+    "imageAlt": "Group photo from the inauguration of The Yogshala centre in Kavi Nagar",
     "items": [
       {
         "question": "What services does The Yogshala Clinic offer?",
@@ -393,8 +394,8 @@
     "eyebrow": "APPOINTMENTS & ENQUIRIES",
     "heading": "Take your next step towards informed care",
     "lead": "Connect with the clinic team for a service discussion that respects your needs and circumstances. Whether you are exploring Ayurveda, Yoga or traditional therapies, begin with an appointment request or enquiry.",
-    "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827920/ngt/missions/the-yogshala-clinic/join-care.webp",
-    "imageAlt": "Take your next step towards informed care",
+    "image": "/missions/the-yogshala-clinic/optimized/34-join-care.webp",
+    "imageAlt": "A community group gathered in the Yogshala practice room",
     "points": "Choose the right service | Ayurveda consultation, Yoga consultation, Ayurveda therapies or Panchakarma assessment.\nRequest a preferred date | The clinic will confirm availability, arrangements and the appointment directly.\nDiscuss support privately | Ask the clinic about free-treatment support or applicable service arrangements.",
     "primaryCta": "Request Appointment",
     "secondaryCta": "Send Enquiry",
@@ -411,32 +412,32 @@
         "description": "Discuss your concerns with an Ayurveda practitioner.",
         "cta": "Continue",
         "action": "ayurveda",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827899/ngt/missions/the-yogshala-clinic/service-ayurveda.webp",
-        "imageAlt": "Ayurveda Consultation"
+        "image": "/missions/the-yogshala-clinic/optimized/08-service-ayurveda.webp",
+        "imageAlt": "A clinician holding herbs and capsules for an Ayurveda consultation illustration"
       },
       {
         "title": "Yoga Consultation",
         "description": "Discuss suitable guided practice with the clinic.",
         "cta": "Continue",
         "action": "yoga",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827900/ngt/missions/the-yogshala-clinic/service-yoga.webp",
-        "imageAlt": "Yoga Consultation"
+        "image": "/missions/the-yogshala-clinic/optimized/09-service-yoga.webp",
+        "imageAlt": "A yoga instructor demonstrating a standing posture at The Yogshala"
       },
       {
         "title": "Ayurveda Therapies",
         "description": "Enquire about therapy options and availability.",
         "cta": "Continue",
         "action": "therapy",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827900/ngt/missions/the-yogshala-clinic/service-therapies.webp",
-        "imageAlt": "Ayurveda Therapies"
+        "image": "/missions/the-yogshala-clinic/optimized/10-service-therapies.webp",
+        "imageAlt": "Herbal compresses and brass bowls arranged for Ayurveda therapy"
       },
       {
         "title": "Panchakarma Assessment",
         "description": "Request an assessment before a programme.",
         "cta": "Continue",
         "action": "panch",
-        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797827901/ngt/missions/the-yogshala-clinic/service-panchakarma.webp",
-        "imageAlt": "Panchakarma Assessment"
+        "image": "/missions/the-yogshala-clinic/optimized/11-service-panchakarma.webp",
+        "imageAlt": "A practitioner holding a Shirodhara vessel during an oil therapy"
       }
     ]
   }

@@ -23,7 +23,7 @@ const isAltKey = (key) => /^(?:imageAlt|\w+ImageAlt|logoAlt)$/.test(key);
 
 function field(key) {
   if (key === "action") return { key, options: actionKeys, required: true };
-  if (isImageKey(key)) return { key, required: true };
+  if (isImageKey(key)) return { key, required: key !== "mobileImage" };
   const max = lineFields.has(key) ? 900 : bodyFields.has(key) ? 900 : 250;
   return { key, max, required: !isAltKey(key) };
 }
