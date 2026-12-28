@@ -50,7 +50,7 @@ import { createDonations, donationIndexes } from "./src/secure/donations.ts";
 import { createAuth } from "./src/secure/auth.ts";
 import { createStaffRouter } from "./src/secure/staff.ts";
 import { createSiteSettings } from "./src/secure/siteSettings.ts";
-import { createRuntimeSettings, loadRuntimeSettings, startRuntimeSettingsRefresh, withRuntimeSettings } from "./src/secure/runtimeSettings.ts";
+import { createRuntimeSettings, loadRuntimeSettings, noteWebsiteRead, startRuntimeSettingsRefresh, withRuntimeSettings } from "./src/secure/runtimeSettings.ts";
 import { createCareers } from "./src/secure/careers/routes.ts";
 import { careerIndexes } from "./src/secure/careers/store.ts";
 import { createIpLimits, ipBlockGuard, ipLimitIndexes } from "./src/secure/ipLimits.ts";
@@ -158,8 +158,10 @@ export function createApp(config, deps = {}) {
   app.use("/api/v1", deliveryWebhooks.webhookRouter);
   app.use("/api/v1", async (req, _res, next) => {
     if (!await auth.loadIdentity(req, req.res)) {
-      if (isWebsiteRead(req, config.NGT_SSR_READ_KEY)) await limit(req, "website_read", ip(req), 1500, 60_000);
-      else await limit(req, "global", ip(req), 300, 15 * 60_000);
+      if (isWebsiteRead(req, config.NGT_SSR_READ_KEY)) {
+        noteWebsiteRead(config);
+        await limit(req, "website_read", ip(req), 1500, 60_000);
+      } else await limit(req, "global", ip(req), 300, 15 * 60_000);
     }
     next();
   });

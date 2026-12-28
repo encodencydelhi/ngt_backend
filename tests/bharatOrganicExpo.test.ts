@@ -11,7 +11,7 @@ import { loadConfig } from "../src/secure/env.ts";
 import { formIndexes } from "../src/secure/forms.ts";
 import { hmac } from "../src/secure/donations.ts";
 import { newTotp, packSecret, randomToken } from "../src/secure/crypto.ts";
-import { secureIndexes, sessions, staff } from "../src/secure/store.ts";
+import { counters, secureIndexes, sessions, staff } from "../src/secure/store.ts";
 // @ts-expect-error The Express entry point is JavaScript.
 import { createApp } from "../server.js";
 
@@ -158,6 +158,44 @@ test("BOE staff inbox and export are authenticated and scoped, with consent reco
   const csv = await (await admin(base + "/export?topic=" + encodeURIComponent(boeTopic))).text();
   assert.match(csv, /BOE-VIS-2027-/);
   assert.doesNotMatch(await (await admin(base + "/export")).text(), /BOE-/);
+});
+
+test("the date, venue, contacts and consent wording saved in Pages & CMS reach the forms and messages", async () => {
+  await counters().deleteMany({});
+  const path = "/site-pages/bharatOrganicExpo", dialogs = "/site-pages/uibharatOrganicExpo";
+  const { data: { sections: { hero } } } = await (await fetch(api + path)).json();
+  assert.equal(hero.dates, "19–21 August 2027");
+  for (const wrong of [{ dates: "soon" }, { dates: "31 February 2028" }, { dates: "" }, { phone: "12345" }, { phone: "call us" }, { email: "nobody" }]) {
+    assert.equal((await admin(path + "/section/hero", "PUT", { ...hero, ...wrong })).status, 400, JSON.stringify(wrong));
+  }
+  const saved = { dates: "9–10 March 2028", venue: "Hall 5, Yashobhoomi, Dwarka, New Delhi", phone: "+91 91234 56789", email: "expo@example.test" };
+  assert.equal((await admin(path + "/section/hero", "PUT", { ...hero, ...saved })).status, 200);
+  const consentWording = "I agree to be contacted about the 2028 expo.";
+  const { data: ui } = await (await fetch(api + dialogs)).json();
+  assert.equal((await admin(dialogs + "/section/BharatOrganicExpoDialogs", "PUT",
+    { ...ui.sections.BharatOrganicExpoDialogs, labelConsentText: consentWording })).status, 200);
+
+  const group = { ...common, institution_group: "School", preferred_visit_date: "9 March 2028" };
+  assert.equal((await submit("28", visitor)).status, 422, "the original dates are closed");
+  for (const number_of_visitors of ["0", "10001", "999999999999999"]) assert.equal((await submit("25", { ...group, number_of_visitors })).status, 422);
+  assert.equal((await submit("25", { ...group, number_of_visitors: "10000" })).status, 201);
+  const response = await submit("28", { ...visitor, visit_date: "10 March 2028" });
+  assert.equal(response.status, 201);
+  const { data: { visitor_id } } = await response.json();
+  const row = await mongoose.connection.db!.collection("ngt_public_intake").findOne({ reference: visitor_id });
+  assert.ok(row);
+  assert.deepEqual([row.data.expoDates, row.data.expoVenue, row.data.expoPhone, row.data.expoEmail], Object.values(saved));
+  assert.deepEqual([row.data.consentWording, row.data.consentVersion], [consentWording, "boe-2027-v1-edited"]);
+
+  const originals = /19–21 August 2027|Hall No\. 12A|96549 00525|info@namogangewellness\.com/;
+  const now = await Promise.all((["visitorEmail", "visitorWhatsApp"] as const).map(channel => buildBoeMessage(row as never, channel, config)!.text));
+  for (const text of now) {
+    assert.doesNotMatch(text, originals);
+    assert.ok(text.includes(saved.dates) && text.includes(saved.venue), text);
+  }
+  const { expoDates: _dates, expoVenue: _venue, expoPhone: _phone, expoEmail: _email, ...older } = row.data;
+  assert.match(buildBoeMessage({ ...row, data: older } as never, "visitorEmail", config)!.text, /19–21 August 2027/);
+  assert.equal((await admin(path + "/section/hero", "PUT", hero)).status, 200);
 });
 
 test("message templates use persisted IDs, staff-only CRM links and explicit channel permissions", () => {

@@ -14,9 +14,12 @@ const enquiries = ["21", "22", "23", "24", "25", "26"] as const;
 type Field = { key: string; kind: string; required: boolean; options?: string[] };
 
 const decimal = z.string().trim().regex(/^(?:\d{1,9}(?:\.\d{1,2})?|\.\d{1,2})$/).transform(Number).pipe(z.number().positive());
-const integer = z.string().trim().regex(/^\d{1,15}$/).transform(Number).pipe(z.number().int().positive());
+// The only whole number asked for is the size of a visiting group
+const integer = z.string().trim().regex(/^\d{1,5}$/).transform(Number).pipe(z.number().int().min(1).max(10_000));
+const originalVisitDates = definitions["28"].fields.find(field => field.key === "visit_date")?.options ?? [];
 
-function schemaFor(field: Field): z.ZodType<string | number> {
+function schemaFor(field: Field, visitDates: string[]): z.ZodType<string | number> {
+  if (field.key === "visit_date" || field.key === "preferred_visit_date") return z.enum(visitDates);
   switch (field.kind) {
     case "select": return z.enum(field.options!);
     case "email": return email;
@@ -27,10 +30,10 @@ function schemaFor(field: Field): z.ZodType<string | number> {
   }
 }
 
-const schemas = new Map<string, z.ZodType<Record<string, unknown>>>(Object.entries(definitions).map(([screen, definition]) => [screen,
-  z.strictObject({
-    ...Object.fromEntries((definition.fields as Field[]).map(field => {
-      const schema = schemaFor(field);
+function screenSchema(screen: keyof typeof definitions, visitDates: string[]): z.ZodType<Record<string, unknown>> {
+  return z.strictObject({
+    ...Object.fromEntries((definitions[screen].fields as Field[]).map(field => {
+      const schema = schemaFor(field, visitDates);
       return [field.key, field.required ? schema : schema.optional()];
     })),
     consent: z.literal(true),
@@ -43,10 +46,10 @@ const schemas = new Map<string, z.ZodType<Record<string, unknown>>>(Object.entri
     if (fields.preferred_contact === "WhatsApp" && !fields.whatsappOptIn) {
       ctx.addIssue({ code: "custom", path: ["whatsappOptIn"], message: "Allow WhatsApp replies to use this contact preference" });
     }
-  }),
-]));
+  });
+}
 
-export function parseBoeSubmission(input: unknown, registration: boolean) {
+export function parseBoeSubmission(input: unknown, registration: boolean, visitDates = originalVisitDates) {
   const packet = z.strictObject({
     screen: registration ? z.literal("28") : z.enum(enquiries),
     idempotencyKey: z.uuid(),
@@ -55,7 +58,7 @@ export function parseBoeSubmission(input: unknown, registration: boolean) {
   if (!packet.success) throw new HttpError(422, "Invalid submission");
   const { screen, idempotencyKey, fields } = packet.data;
   const cleaned = Object.fromEntries(Object.entries(fields).filter(([, value]) => typeof value !== "string" || value.trim()));
-  const result = schemas.get(screen)!.safeParse(cleaned);
+  const result = screenSchema(screen, visitDates).safeParse(cleaned);
   if (!result.success) {
     const keys = result.error.issues.flatMap(issue => issue.code === "unrecognized_keys" ? issue.keys : issue.path.map(String));
     throw new HttpError(422, "Invalid fields: " + [...new Set(keys)].join(", "));

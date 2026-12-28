@@ -48,6 +48,7 @@ import { cleanIhweFile, ihweInbox, ihweTopic } from "./ihweIntake.ts";
 import { festivalLinks, festivalPayToken } from "./festivalPayments.ts";
 import { tgmyAfterSubmit, tgmyBeforeSave, tgmyToken } from "./tgmy/ops.ts";
 import { boeConsent, boeConsentVersion, boeInbox, boeTopic, parseBoeSubmission } from "./boeIntake.ts";
+import { loadBoeEvent } from "./boeEvent.ts";
 import { initialBoeDelivery, type BoeDelivery } from "./boeNotifications.ts";
 import { ihexConsent, ihexConsentVersion, ihexInbox, ihexTopic, parseIhexSubmission } from "./ihexIntake.ts";
 import { initialIhexDelivery, type IhexDelivery } from "./ihexNotifications.ts";
@@ -509,7 +510,8 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       if (!req.is("application/json")) throw new HttpError(415, "Send the form as JSON");
       const body = parse(z.strictObject({ guard: bot, fields: z.unknown() }), req.body);
       if (!timed(req, "contact", body.guard.formTicket, body.guard.website)) { res.sendStatus(204); return; }
-      const input = parseBoeSubmission(body.fields, registration);
+      const { event, visitDates, consent } = await loadBoeEvent();
+      const input = parseBoeSubmission(body.fields, registration, visitDates);
       const boeRequest = hmac(key, "boe:request:" + input.idempotencyKey);
       const boePayload = hmac(key, JSON.stringify([input.screen, input.data]));
       const respond = (row: FormRow, created: boolean) => {
@@ -536,7 +538,9 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
         ...(boePhoneDate && { boePhoneDate }), ...(boeEmailDate && { boeEmailDate }),
         data: {
           ...input.data, enquiryType: boeTopic, screen: input.screen, requestType: input.requestType, messageId: input.messageId,
-          consentAt: now.toISOString(), consentVersion: boeConsentVersion, consentWording: boeConsent
+          consentAt: now.toISOString(), consentVersion: consent === boeConsent ? boeConsentVersion : boeConsentVersion + "-edited", consentWording: consent,
+          // Kept as they were at submission, for messages that go out or are retried later
+          expoDates: event.dates, expoVenue: event.venue, expoPhone: event.phone, expoEmail: event.email,
         },
         boeDelivery: initialBoeDelivery(config, settings.notifications, input, now),
         status: "NEW", notes: "", version: 0, createdAt: now, updatedAt: now, deletedAt: null,

@@ -3,6 +3,7 @@ import { teamAddress } from "./messageTemplates/store.ts";
 import { log } from "./log.ts";
 import type { ObjectId } from "mongodb";
 import type { Config } from "./env.ts";
+import { type BoeEvent, boeOriginalEvent } from "./boeEvent.ts";
 import { boeInbox, boeMap, boePath } from "./boeIntake.ts";
 import copy from "./boeMessageCopy.json" with { type: "json" };
 import { database } from "./store.ts";
@@ -45,10 +46,22 @@ export function initialBoeDelivery(
 /** Links in production must be HTTPS; a local setup (http://localhost) also gets its links, or the message would never be sent */
 const usable = (config: Config, origin: string | undefined) => origin && (config.NODE_ENV !== "production" || origin.startsWith("https://")) ? origin : undefined;
 
+/** The expo details saved with the submission; older submissions have none and keep the original ones. */
+function eventOf(data: Row["data"]): BoeEvent {
+  const pick = (key: string, original: string) => typeof data[key] === "string" && data[key] ? data[key] : original;
+  return { dates: pick("expoDates", boeOriginalEvent.dates), venue: pick("expoVenue", boeOriginalEvent.venue),
+    phone: pick("expoPhone", boeOriginalEvent.phone), email: pick("expoEmail", boeOriginalEvent.email) };
+}
+
+/** The built-in wording names the original date, venue and contacts: use the ones staff have saved since. */
+const withEvent = (text: string, event: BoeEvent) => (Object.keys(boeOriginalEvent) as (keyof BoeEvent)[])
+  .reduce((copy, key) => copy.replaceAll(boeOriginalEvent[key], () => event[key].replace(/[{}]/g, "")), text);
+
 export function buildBoeMessage(row: Row, channel: Channel, config: Config, delivery?: Delivery) {
   const id = String(row.data.messageId);
   if (!/^BOE-0[1-9]$/.test(id) || !Object.hasOwn(copy, id)) return null;
   const template = copy[id as keyof typeof copy];
+  const event = eventOf(row.data);
   const website = usable(config, config.WEBSITE_URL), admin = usable(config, config.ADMIN_ORIGIN);
   const values: Record<string, unknown> = {
     ...row.data,
@@ -59,11 +72,11 @@ export function buildBoeMessage(row: Row, channel: Channel, config: Config, deli
     visit_date: row.data.visit_date || row.data.preferred_visit_date,
     submitted_at: row.createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
     registration_url: website ? website + boePath + "?register=1" : "",
-    map_url: boeMap,
+    map_url: event.venue === boeOriginalEvent.venue ? boeMap : "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(event.venue),
     crm_url: channel.startsWith("staff") && admin ? admin + boeInbox + "?open=" + row._id.toHexString() : "",
   };
   bindVariables(delivery,values,template[channel] ?? "", channel === "staffEmail" ? template.staffEmailSubject : channel === "visitorEmail" ? template.visitorEmailSubject : "");
-  const source = template[channel];
+  const source = withEvent(template[channel], event);
   const subject = channel === "staffEmail" ? template.staffEmailSubject : channel === "visitorEmail" ? template.visitorEmailSubject : "";
   const tokens = [...(subject + "\n" + source).matchAll(/\{\{([a-z_]+)\}\}/g)];
   if (tokens.some(([, key]) => !String(values[key] ?? "").trim() || /\{\{|\}\}/.test(String(values[key])))) return null;
@@ -113,7 +126,7 @@ async function work(config: Config) {
       if (message) {
         if (channel === "visitorEmail" || channel === "staffEmail") {
           await mail(config, channel === "visitorEmail" ? row.email : teamAddress(delivery.override,teamInbox(config, "BOE_STAFF_EMAIL")!), message.subject, message.text,
-            { html: message.html, replyTo: "info@namogangewellness.com" });
+            { html: message.html, replyTo: eventOf(row.data).email });
           state = "sent";
         } else {
           const send = (to: string, index = 0) => sendConfigured(config, to, message.text, delivery, "boe:" + channel, delivery.key+":"+row._id.toHexString()+(index ? ":"+index : ""));

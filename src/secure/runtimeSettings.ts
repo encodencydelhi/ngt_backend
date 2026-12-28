@@ -103,7 +103,8 @@ const mediaHosts = z.string().max(1000).refine(value => {
 /*
  * The .env values of the two Next.js apps. Not here, because they cannot work from the database: the address each app
  * reads these settings from (NEXT_PUBLIC_API_BASE_URL, NEXT_PUBLIC_API_URL, NGT_BACKEND_ORIGIN), the session cookie name
- * (ADMIN_SESSION_COOKIE must equal COOKIE_NAME) and the server secret NGT_SSR_READ_KEY, which a public read would reveal.
+ * (ADMIN_SESSION_COOKIE must equal COOKIE_NAME) and the website's copy of the server secret NGT_SSR_READ_KEY, which a
+ * public read would reveal. Only the backend's copy of that key can be saved here (RUNTIME_SETTINGS below).
  */
 const APP_SETTINGS: readonly Entry[] = [
   appAddress("website", "NEXT_PUBLIC_CLIENT_URL", "website", "Website address", "Canonical links, sitemap, robots, share links and SEO. A new domain first goes in CORS_ORIGINS in the backend .env"),
@@ -159,6 +160,9 @@ const TEAM_INBOXES: readonly Entry[] = [
 
 export const RUNTIME_SETTINGS: readonly Entry[] = [
   ...APP_SETTINGS,
+  // Not an app value: it is never handed out by /settings/apps/website, so the website keeps its own copy in its .env
+  secret("NGT_SSR_READ_KEY", "website", "Website read key", "Must equal NGT_SSR_READ_KEY in the website's .env. Gives the website's server its own limit for loading page content",
+    z.string().regex(/^[a-f0-9]{64}$/, "Use the 64-character key made of 0-9 and a-f")),
 
   secret("OPENAI_API_KEY", "ai", "OpenAI API key", "Starts with sk-. Careers, Media Feed and SEO use it.", z.string().regex(/^sk-[\w-]{20,300}$/, "An OpenAI key starts with sk- and has no spaces")),
   { key: "OPENAI_MODEL", group: "ai", label: "Main model", hint: "Careers match score, JD writer, Media Feed and SEO", kind: "select", options: MODEL_OPTIONS, rule: listedModel },
@@ -313,9 +317,16 @@ export function withRuntimeSettings(config: Config): Config {
   return live;
 }
 
+/** The last website read accepted with the read key. In memory only: it answers whether the website sends the same key. */
+let websiteRead: { key: string; at: number } | undefined;
+export function noteWebsiteRead(config: Config) {
+  if (config.NGT_SSR_READ_KEY) websiteRead = { key: config.NGT_SSR_READ_KEY, at: Date.now() };
+}
+
 /** Clears the in-memory values. Tests only. */
 export function resetRuntimeSettingsCache() {
   overrides = new Map();
+  websiteRead = undefined;
 }
 
 /** The values saved for one app, by .env name. An address the backend no longer allows is left out. */
@@ -445,6 +456,17 @@ async function checkGemini(config: Config): Promise<Check> {
   return { ok: check.ok, message: check.ok ? "The key works with this model." : "The check failed.", checks: [check] };
 }
 
+/** A key that differs from the website's causes no error there, only the lower visitor limit, so staff need a way to see it. */
+function checkWebsiteKey(config: Config): Check {
+  const key = config.NGT_SSR_READ_KEY;
+  if (!key) return { ok: false, message: "No website read key is saved here or in the server .env." };
+  const minutes = websiteRead?.key === key ? Math.floor((Date.now() - websiteRead.at) / 60_000) : undefined;
+  if (minutes === undefined || minutes >= 10) {
+    return { ok: false, message: "The website has not used this key in the last 10 minutes. Open any website page and test again. If this message stays, the key in the website's .env is missing or different." };
+  }
+  return { ok: true, message: "The website is using this key (last page read " + (minutes ? minutes + " min ago" : "just now") + ")." };
+}
+
 async function checkSmtp(config: Config): Promise<Check> {
   if (!config.SMTP_HOST || !config.SMTP_PORT) return { ok: false, message: "Mail server and port are not set." };
   if (config.NODE_ENV === "production") {
@@ -475,7 +497,7 @@ const empty = z.strictObject({});
 const appParams = z.strictObject({ app: z.enum(RUNTIME_APPS) });
 const keyParams = z.strictObject({ key: z.string().max(64).refine(key => byKey.has(key), "Unknown setting") });
 const valueBody = z.strictObject({ value: z.string().max(8000) });
-const providerParams = z.strictObject({ provider: z.enum(["openai", "gemini", "smtp"]) });
+const providerParams = z.strictObject({ provider: z.enum(["openai", "gemini", "smtp", "website"]) });
 const duplicateKey = (error: unknown) => Boolean(error && typeof error === "object" && "code" in error && error.code === 11000);
 
 export function createRuntimeSettings(config: Config, auth: ReturnType<typeof createAuth>) {
@@ -555,7 +577,7 @@ export function createRuntimeSettings(config: Config, auth: ReturnType<typeof cr
     parse(empty, req.query);
     parse(empty, req.body ?? {});
     await limit(req, "runtime-settings-test", res.locals.actor._id.toHexString(), 20, hour);
-    res.json(provider === "openai" ? await checkOpenAI() : provider === "gemini" ? await checkGemini(config) : await checkSmtp(config));
+    res.json(provider === "openai" ? await checkOpenAI() : provider === "gemini" ? await checkGemini(config) : provider === "website" ? checkWebsiteKey(config) : await checkSmtp(config));
   });
 
   return router;

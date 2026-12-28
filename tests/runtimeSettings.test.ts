@@ -322,6 +322,60 @@ test("website and admin .env values: separate groups, stored encrypted, never sh
   assert.deepEqual((await appRead("website")).values, {});
 });
 
+test("website read key: saved from the admin, used at once for website reads, and never handed out", async () => {
+  const path = "/system/runtime-settings/NGT_SSR_READ_KEY", first = secret(), second = secret();
+  const read = (key?: string) => fetch(base + "/seo/page/%2F", { headers: key ? { "x-ngt-website-read": key } : {} });
+  const check = async () => {
+    const response = await call("POST", "/system/runtime-settings/test/website", superToken, {});
+    assert.equal(response.status, 200);
+    return await response.json() as { ok: boolean; message: string };
+  };
+  assert.equal((await call("PUT", path, undefined, { value: first })).status, 401);
+  assert.equal((await call("PUT", path, readerToken, { value: first })).status, 403);
+  assert.equal((await call("PUT", path, staleToken, { value: first })).status, 403);
+  assert.equal((await call("POST", "/system/runtime-settings/test/website", readerToken, {})).status, 403);
+  for (const value of ["", "short", first.slice(1), first + "0", "G" + first.slice(1)]) {
+    assert.equal((await call("PUT", path, superToken, { value })).status, 400, "refused: length " + value.length);
+  }
+  assert.equal((await item("NGT_SSR_READ_KEY"))?.source, "none");
+  assert.match((await check()).message, /^No website read key/);
+
+  const saved = await call("PUT", path, superToken, { value: first });
+  const body = await saved.text();
+  assert.equal(saved.status, 200, body);
+  assert.equal(config.NGT_SSR_READ_KEY, first);
+  const row = await database().collection("ngt_runtime_settings").findOne({ _id: "NGT_SSR_READ_KEY" as never });
+  const audited = await audits().findOne({ action: "RUNTIME_SETTING_UPDATED", entityId: "NGT_SSR_READ_KEY" });
+  assert.ok(row?.packed && row.raw === undefined && audited);
+  const shown = [body, JSON.stringify(row), JSON.stringify(audited), JSON.stringify(await list()), JSON.stringify((await appRead("website")).values), JSON.stringify((await appRead("admin")).values)];
+  assert.ok(shown.every(text => !text.includes(first)), "the key is in no response, record or audit entry");
+
+  // Only a read that carries the saved key counts as the website, and it passes the 300 visitor reads
+  assert.equal((await check()).ok, false);
+  assert.equal((await read()).status, 200);
+  assert.equal((await read(second)).status, 200);
+  assert.equal((await check()).ok, false);
+  for (let done = 0; done < 310; done += 31) {
+    const statuses = await Promise.all(Array.from({ length: 31 }, async () => { const response = await read(first); await response.text(); return response.status; }));
+    assert.ok(statuses.every(status => status === 200));
+  }
+  assert.equal((await check()).ok, true);
+
+  // A replaced key stops the old one at once, and the check says so until the website sends the new one
+  assert.equal((await call("PUT", path, superToken, { value: second })).status, 200);
+  await read(first);
+  assert.equal((await check()).ok, false);
+  await read(second);
+  assert.equal((await check()).ok, true);
+
+  // Saved across a restart; "Use .env" goes back to the server value (none in this test)
+  resetRuntimeSettingsCache();
+  await loadRuntimeSettings(config.DATA_ENCRYPTION_KEY);
+  assert.equal(config.NGT_SSR_READ_KEY, second);
+  assert.equal((await call("POST", path + "/reset", superToken, {})).status, 200);
+  assert.equal(config.NGT_SSR_READ_KEY, undefined);
+});
+
 test("website and admin .env values: other sites, foreign scripts and server secrets are refused", async () => {
   const count = () => database().collection("ngt_runtime_settings").countDocuments();
   const before = await count();
