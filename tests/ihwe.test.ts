@@ -58,6 +58,49 @@ const admin = (path: string, method = "GET", body?: unknown) => fetch(base + pat
   headers: { Authorization: "Bearer " + token, Origin: "http://localhost:3003", "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
 const intake = () => mongoose.connection.db!.collection("ngt_public_intake");
 
+test("IHWE banner and sector photos are editable in Pages & CMS", async () => {
+  const url = "/site-pages/healthWellnessExpo";
+  const read = async () => {
+    const response = await fetch(base + url);
+    assert.equal(response.status, 200);
+    return (await response.json()).data;
+  };
+  const initial = await read();
+  const heroFields = initial.definition.sections.find((section: { key: string }) => section.key === "hero").fields;
+  const sectorFields = initial.definition.sections.find((section: { key: string }) => section.key === "sectors").items.fields;
+  assert.ok(heroFields.some(({ key }: { key: string }) => key === "desktopImage"));
+  assert.ok(heroFields.some(({ key }: { key: string }) => key === "mobileImage"));
+  assert.ok(sectorFields.some(({ key }: { key: string }) => key === "imageAlt"));
+  const official = "/event/international-health-wellness-expo/official/";
+  assert.equal(initial.sections.hero.desktopImage, official + "expo-banner.webp");
+  assert.equal(initial.sections.hero.mobileImage, official + "expo-banner.webp");
+  assert.equal(initial.sections.missionVision.missionImage, official + "mission-expo-demo.webp");
+  assert.equal(initial.sections.missionVision.visionImage, official + "vision-expo-opening.webp");
+  assert.equal(initial.sections.sectors.items[1].image, official + "sector-02.webp");
+
+  const heroPath = url + "/section/hero";
+  assert.equal((await admin(heroPath, "PUT", { ...initial.sections.hero, desktopImage: "https://example.test/banner.webp" })).status, 400);
+  const desktopImage = "/uploads/ihwe-banner-desktop.webp";
+  const mobileImage = "/uploads/ihwe-banner-mobile.webp";
+  const mobileImageAlt = "Visitors at the wellness exhibition";
+  assert.equal((await admin(heroPath, "PUT", { ...initial.sections.hero, desktopImage, mobileImage, mobileImageAlt })).status, 200);
+
+  const image = "/uploads/ihwe-ayurveda.webp";
+  const imageAlt = "Ayurveda products at IHWE";
+  const sectors = initial.sections.sectors;
+  const items = [...sectors.items];
+  items[1] = { ...items[1], image, imageAlt };
+  assert.equal((await admin(url + "/section/sectors", "PUT", { ...sectors, items })).status, 200);
+  const current = await read();
+  assert.equal(current.sections.hero.desktopImage, desktopImage);
+  assert.equal(current.sections.hero.mobileImage, mobileImage);
+  assert.equal(current.sections.hero.mobileImageAlt, mobileImageAlt);
+  assert.equal(current.sections.hero.image, initial.sections.hero.image);
+  assert.equal(current.sections.sectors.items[1].image, image);
+  assert.equal(current.sections.sectors.items[1].imageAlt, imageAlt);
+  assert.equal(current.sections.sectors.items[1].title, sectors.items[1].title);
+});
+
 /** A ZIP with stored (uncompressed) entries, enough to stand in for a DOCX */
 function zip(entries: Record<string, string>) {
   const locals: Buffer[] = [], centrals: Buffer[] = [];
