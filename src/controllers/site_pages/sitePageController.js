@@ -1,3 +1,4 @@
+import { ihweDates } from "../../secure/ihweSchedule.ts";
 import { DONATION_POLICY_KEY } from "../../models/site_pages/sitePageDefaultsLegal.js";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -310,6 +311,31 @@ export async function syncDocWithDefaults(doc, source = SITE_PAGE_DEFAULTS[doc?.
     } else {
       const merged = { ...currentSections[sKey] };
       let fieldAdded = false;
+      if (doc.key === "home" && sKey === "latestNewsMedia") {
+        const aliases = {
+          "resourceGalleryTitle": "resourceStrip1Title",
+          "resourcePhotosLabel": "resourceStrip1Link1Label",
+          "resourcePhotosHref": "resourceStrip1Link1Href",
+          "resourceVideosLabel": "resourceStrip1Link2Label",
+          "resourceVideosHref": "resourceStrip1Link2Href",
+          "resourceDownloadsTitle": "resourceStrip2Title",
+          "resourceBrochureLabel": "resourceStrip2Link1Label",
+          "resourceBrochureHref": "resourceStrip2Link1Href",
+          "resourceNewslettersLabel": "resourceStrip2Link2Label",
+          "resourceNewslettersHref": "resourceStrip2Link2Href",
+          "resourceExpoTitle": "resourceStrip3Title",
+          "resourceExpoStoryLabel": "resourceStrip3Link1Label",
+          "resourceExpoStoryHref": "resourceStrip3Link1Href",
+          "resourceExpoPhotosLabel": "resourceStrip3Link2Label",
+          "resourceExpoPhotosHref": "resourceStrip3Link2Href"
+        };
+        for (const [legacy, current] of Object.entries(aliases)) {
+          if (!Object.hasOwn(merged, legacy)) continue;
+          if (merged[legacy] && (!merged[current] || merged[current] === defSection[current])) merged[current] = merged[legacy];
+          delete merged[legacy];
+          fieldAdded = true;
+        }
+      }
       if (doc.key === THE_YOGSHALA_EXPO_PAGE_KEY && sKey === "hero" && Object.hasOwn(merged, "illustrationLabel")) {
         delete merged.illustrationLabel;
         fieldAdded = true;
@@ -517,7 +543,7 @@ function summary(doc) {
 export const listSitePages = async (req, res, next) => {
   try {
     // Retired pages keep their stored record but are no longer listed or synced
-    const [docs, details] = await Promise.all([SitePage.find({}).sort({ key: 1 }), listDetailPageDefaults()])
+    const [docs, details] = await Promise.all([SitePage.find({ key: { $not: /^ui/ } }).sort({ key: 1 }), listDetailPageDefaults()])
       .then(([all, sources]) => [all.filter((doc) => !RETIRED_SITE_PAGE_KEYS.has(doc.key)), sources]);
     const defaultsByKey = new Map(details.map((source) => [source.key, source]));
     const rows = [];
@@ -545,13 +571,14 @@ function sendPage(doc, res, editor = false) {
   delete data.saved;
   for (const meta of data.definition?.sections ?? []) {
     const section = data.sections?.[meta.key];
-    if (!editor && HIDDEN_SECTION_PAGE_KEYS.has(data.key) && section?.isActive === false) {
+    if (!editor && (data.key.startsWith("ui") || HIDDEN_SECTION_PAGE_KEYS.has(data.key)) && section?.isActive === false) {
       data.sections[meta.key] = { isActive: false };
       continue;
     }
     if (section) sanitizeSectionRichText(section, meta);
   }
   if (!editor) {
+    if (data.key.startsWith("ui")) delete data.definition;
     delete data.updatedBy;
     delete data.__v;
   }
@@ -565,6 +592,12 @@ export const getSitePage = async (req, res, next) => {
     const doc = await findPage(key, { sync: true });
     const unpublished = doc.publish?.status === "Draft" || doc.publish?.visibility === "Private";
     const editor = Boolean(res.locals.permissions?.includes("content.read"));
+    if (!editor && key.startsWith("ui") && SITE_PAGE_DEFAULTS[key.slice(2)]) {
+      const parent = await SitePage.findOne({ key: key.slice(2) }).select("publish").lean();
+      if (parent?.publish?.status === "Draft" || parent?.publish?.visibility === "Private") {
+        return res.json({ success: true, data: { key, sections: {} } });
+      }
+    }
     if (unpublished && !editor) {
       return res.json({
         success: true,
@@ -663,7 +696,7 @@ function sanitizeSectionRichText(section, meta) {
 const validateSectionInput = (doc, sectionKey, input) => {
   const meta = definitionFor(doc, sectionKey);
   if (!meta) throw new HttpError(400, "Unknown section");
-  const schema = sectionSchema(meta, PUBLISH_PROTECTED_SITE_PAGE_KEYS.has(doc.key));
+  const schema = sectionSchema(meta, PUBLISH_PROTECTED_SITE_PAGE_KEYS.has(doc.key) || ["support", "newsletterConfirm", "newsletterUnsubscribe", "yogaApplicationStatus"].includes(doc.key));
   const result = schema.safeParse(input);
   if (!result.success) {
     throw new HttpError(400, "Invalid section data: " + result.error.issues.map((i) => i.message).join("; "));
@@ -680,6 +713,9 @@ export const updateSection = async (req, res, next) => {
     const input = validateSectionInput(doc, sectionKey, req.body ?? {});
     const meta = definitionFor(doc, sectionKey);
     const validated = { ...(existing || {}), ...input };
+    if (key === "healthWellnessExpo" && sectionKey === "upcomingEvent" && !ihweDates(validated.dates).length) {
+      throw new HttpError(400, "Use a valid expo date or a range of up to 31 days, e.g. 19–21 August 2027.");
+    }
     sanitizeSectionRichText(validated, meta);
     if (isDetailPageKey(key) && typeof validated.description === "string" && meta.fields.some((field) => field.key === "description" && field.rich)) {
       validated.description = sanitizeDetailHtml(validated.description);

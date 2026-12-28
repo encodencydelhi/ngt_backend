@@ -825,3 +825,90 @@ test("Arogya Mantra stores separate opt-in and deduplicates contact submissions"
   assert.ok(whatsapp[0].includes(refs[1]) && whatsapp[0].includes(enq.subject));
   assert.ok(!whatsapp[0].includes("{{"));
 });
+
+test("website text uses authorised section writes, respects visibility, and stays out of the page list", async () => {
+  const route = "/site-pages/uihome";
+  const read = async () => (await (await fetch(api + route)).json()).data.sections;
+  assert.equal((await read()).HomeSlider.labelPlayText, "Play");
+  assert.equal(await pages().countDocuments({ key: "uihome" }), 0);
+  const edit = (data: unknown) => admin(route + "/section/HomeSlider", "PUT", data);
+  assert.equal((await edit({ arbitrary: "no" })).status, 400);
+  assert.equal((await edit({ labelPlayText: { value: "no" } })).status, 400);
+  assert.equal((await edit({ labelPlayText: "Resume" })).status, 200);
+  assert.equal((await read()).HomeSlider.labelPlayText, "Resume");
+  assert.equal((await edit({ isActive: false })).status, 200);
+  assert.deepEqual((await read()).HomeSlider, { isActive: false });
+  assert.equal((await (await admin(route)).json()).data.sections.HomeSlider.labelPlayText, "Resume");
+  const items = [{ heading: "News", body: "Staff update" }];
+  assert.equal((await admin(route + "/section/additional", "PUT", { items })).status, 200);
+  assert.deepEqual((await read()).additional.items, items);
+  assert.equal((await admin(route + "/section/additional", "PUT", { items: Array(11).fill(items[0]) })).status, 400);
+  const list = (await (await admin("/site-pages")).json()).data;
+  assert.equal(list.some((page: { key: string }) => page.key === "uihome"), false);
+  await pages().updateOne({ key: "home" }, { $set: { "publish.visibility": "Private" } }, { upsert: true });
+  assert.deepEqual(await read(), {});
+  await pages().updateOne({ key: "home" }, { $unset: { "publish.visibility": "" } });
+});
+
+test("IHWE sector cards round trip with visibility and keep their designed slots", async () => {
+  const route = "/site-pages/healthWellnessExpo";
+  const original = (await (await admin(route)).json()).data;
+  assert.equal(original.definition.sections.length, 18);
+  const sectors = original.sections.sectors;
+  assert.ok(sectors.items.length > 1);
+  sectors.items[0].pointOne = "Staff updated sector detail";
+  const save = (value: unknown) => admin(route + "/section/sectors", "PUT", value);
+  assert.equal((await save(sectors)).status, 200);
+  const updated = (await (await fetch(api + route)).json()).data;
+  assert.equal(updated.sections.sectors.items[0].pointOne, "Staff updated sector detail");
+  assert.equal((await save({ ...sectors, items: [] })).status, 400);
+  assert.equal((await save({ ...sectors, isActive: false })).status, 200);
+  assert.equal((await (await fetch(api + route)).json()).data.sections.sectors.isActive, false);
+});
+
+test("IHWE editor persists the schedule, enquiry cards and images and rejects invalid calendar ranges", async () => {
+  const route = "/site-pages/healthWellnessExpo";
+  const page = (await (await admin(route)).json()).data;
+  const save = (key: string, patch: Record<string, unknown>) =>
+    admin(route + "/section/" + key, "PUT", { ...page.sections[key], ...patch });
+  for (const dates of ["31 February 2028", "2–1 May 2028", "2028-01-01 to 2028-03-01"]) {
+    assert.equal((await save("upcomingEvent", { dates })).status, 400);
+  }
+  assert.equal((await save("upcomingEvent", { dates: "2–4 May 2028", venue: "Test Pavilion" })).status, 200);
+  const items = page.sections.enquiries.items;
+  assert.equal(items.length, 4);
+  items[0].cta = "New visitor button";
+  assert.equal((await save("enquiries", { items })).status, 200);
+  const desktopImage = page.sections.hero.mobileImage;
+  assert.equal((await save("hero", { desktopImage })).status, 200);
+  const { sections } = (await (await fetch(api + route)).json()).data;
+  assert.equal(sections.upcomingEvent.dates, "2–4 May 2028");
+  assert.equal(sections.enquiries.items[0].cta, "New visitor button");
+  assert.equal(sections.hero.desktopImage, desktopImage);
+});
+
+test("mission, membership, media, account and campus controls appear in CMS and persist", async () => {
+  const edits = [
+    ["acharyajiOnline", "pricing", "navLabel"],
+    ["yogshalaJobs", "candidates", "audienceLabel"],
+    ["yogshalaJobs", "opportunities", "navLabel"],
+    ["membership", "registrationForm", "monetarySupportOptions"],
+    ["volunteer", "registrationForm", "nextStep3Label"],
+    ["contactUs", "enquirySection", "confirmMessage"],
+    ["studentCampus", "enquiryForm", "chapterConfirmTitle"],
+    ["media", "hero", "socialMediaNavLabel"],
+    ["home", "chairmanMessage", "modalParagraph3"],
+    ["home", "latestNewsMedia", "newspaperHeading"],
+    ["websiteAccount", "profileNotice", "saveLabel"],
+  ] as const;
+  for (const [key, section, field] of edits) {
+    const route = "/site-pages/" + key;
+    const { data } = await (await admin(route)).json();
+    const meta = data.definition.sections.find((entry: { key: string }) => entry.key === section);
+    assert.equal(meta.fields.filter((item: { key: string }) => item.key === field).length, 1, field);
+    const value = "Edited " + field;
+    assert.equal((await admin(route + "/section/" + section, "PUT", { ...data.sections[section], [field]: value })).status, 200, field);
+    const result = await (await fetch(api + route)).json();
+    assert.equal(result.data.sections[section][field], value, field);
+  }
+});

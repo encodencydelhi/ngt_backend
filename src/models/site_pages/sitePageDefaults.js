@@ -1,3 +1,4 @@
+import WEBSITE_TEXT from "./websiteText.json" with { type: "json" };
 import SCREEN_COPY_DEFAULTS from "./screenCopyDefaults.json" with { type: "json" };
 import {
   DONATE_CATEGORY_CALLOUT_ICONS,
@@ -417,7 +418,7 @@ export const SITE_PAGE_DEFAULTS = {
             { key: "officeIcon" },
             { key: "officeIconAlt" },
             { key: "directionsLabel" },
-            { key: "directionsUrl" },
+            { key: "directionsUrl", format: "https" },
             { key: "formTitle" },
             { key: "formSubtitle" },
             { key: "nameLabel" },
@@ -2306,6 +2307,7 @@ export const SITE_PAGE_DEFAULTS = {
         messageHeading: "No one should face hardship alone.",
         quoteText: "\"How could the care I received become care for someone else?\"",
         inviteText: "Wherever you call home, I invite you to put your time, knowledge or resources to work with us.",
+        readMessageHref: "/about#chairmans-message",
         readMessageLabel: "Read the Chairman's Message",
         aboutCtaLabel: "About the Trust",
         aboutCtaHref: "/about",
@@ -2542,21 +2544,6 @@ export const SITE_PAGE_DEFAULTS = {
         ndtvCtaLabel: "Read NDTV Report",
         ndtvCtaHref: "/communication/latestNews",
         newspaperHeading: "Newspaper Coverage",
-        resourceGalleryTitle: "Photo & Video Gallery",
-        resourcePhotosLabel: "Browse Photos",
-        resourcePhotosHref: "/gallery/photos",
-        resourceVideosLabel: "Browse Videos",
-        resourceVideosHref: "/gallery/videos",
-        resourceDownloadsTitle: "Downloads",
-        resourceBrochureLabel: "2026 IHWE Brochure",
-        resourceBrochureHref: "/communication/newsLetter",
-        resourceNewslettersLabel: "Newsletters",
-        resourceNewslettersHref: "/communication/newsLetter",
-        resourceExpoTitle: "Bharat Organic Expo 2026",
-        resourceExpoStoryLabel: "Exhibitor Story",
-        resourceExpoStoryHref: "/gallery/videos",
-        resourceExpoPhotosLabel: "Event Photos",
-        resourceExpoPhotosHref: "/gallery/photos",
         resourceStrip1Title: "Photo & Video Gallery",
         resourceStrip1Link1Label: "Browse Photos",
         resourceStrip1Link1Href: "/gallery/photos",
@@ -2944,6 +2931,7 @@ export const SITE_PAGE_DEFAULTS = {
             { key: "quoteText", max: 300 },
             { key: "inviteText", max: 400 },
             { key: "readMessageLabel" },
+            { key: "readMessageHref", format: "link" },
             { key: "aboutCtaLabel" },
             { key: "aboutCtaHref" },
             { key: "portraitImage" },
@@ -3126,21 +3114,6 @@ export const SITE_PAGE_DEFAULTS = {
             { key: "ndtvCtaLabel" },
             { key: "ndtvCtaHref" },
             { key: "newspaperHeading" },
-            { key: "resourceGalleryTitle" },
-            { key: "resourcePhotosLabel" },
-            { key: "resourcePhotosHref" },
-            { key: "resourceVideosLabel" },
-            { key: "resourceVideosHref" },
-            { key: "resourceDownloadsTitle" },
-            { key: "resourceBrochureLabel" },
-            { key: "resourceBrochureHref" },
-            { key: "resourceNewslettersLabel" },
-            { key: "resourceNewslettersHref" },
-            { key: "resourceExpoTitle" },
-            { key: "resourceExpoStoryLabel" },
-            { key: "resourceExpoStoryHref" },
-            { key: "resourceExpoPhotosLabel" },
-            { key: "resourceExpoPhotosHref" },
             { key: "resourceStrip1Title" },
             { key: "resourceStrip1Link1Label" },
             { key: "resourceStrip1Link1Href" },
@@ -5485,6 +5458,7 @@ export const SITE_PAGE_DEFAULTS = {
       topbar: {
         isActive: true,
         sewaLabel: "Sewa",
+        profileLabel: "My Profile",
         adminLabel: "Admin",
         mobileAdminLabel: "Admin Login",
         adminHref: "",
@@ -5507,6 +5481,11 @@ export const SITE_PAGE_DEFAULTS = {
         ],
       },
       navigation: {
+        aboutMenuOnMissions: [
+          { label: "About the Trust", href: "/about" },
+          { label: "Vision & Mission", href: "/about#vision-mission" },
+          { label: "Leadership", href: "/about#leadership" },
+        ],
         isActive: true,
         ctaLabel: "Join a Programme",
         ctaHref: "/contact",
@@ -5740,7 +5719,7 @@ export const SITE_PAGE_DEFAULTS = {
         {
           key: "topbar",
           name: "Topbar — Sewa and Admin",
-          fields: [{ key: "sewaLabel" }, { key: "adminLabel" }, { key: "mobileAdminLabel" }, { key: "adminHref" }],
+          fields: [{ key: "sewaLabel" }, { key: "profileLabel" }, { key: "adminLabel" }, { key: "mobileAdminLabel" }, { key: "adminHref" }],
           items: {
             label: "Sewa menu links",
             addLabel: "Add link",
@@ -5781,6 +5760,10 @@ export const SITE_PAGE_DEFAULTS = {
         {
           key: "navigation",
           name: "Main Navigation & Buttons",
+          extraLists: [{
+            key: "aboutMenuOnMissions", label: "Missions page About dropdown", addLabel: "Add link", canAdd: true, max: 12,
+            fields: [{ key: "label", required: true, max: 90 }, { key: "href", required: true, format: "link" }],
+          }],
           fields: [
             { key: "ctaLabel" },
             { key: "ctaHref" },
@@ -6376,6 +6359,44 @@ for (const [key, heading, description] of coverageSections) {
 }
 
 
+function addTextFields(pageKey, sectionKey, values) {
+  const page = SITE_PAGE_DEFAULTS[pageKey];
+  const definition = page.definition.sections.find(section => section.key === sectionKey);
+  Object.assign(page.sections[sectionKey], values);
+  for (const key of Object.keys(values)) definition.fields.push({ key, max: 160 });
+}
+addTextFields("acharyajiOnline", "about", { navLabel: "About" });
+addTextFields("acharyajiOnline", "services", { navLabel: "Services" });
+addTextFields("acharyajiOnline", "providers", { navLabel: "Service Providers" });
+addTextFields("acharyajiOnline", "bookingProcess", { navLabel: "How to Book" });
+addTextFields("acharyajiOnline", "pricing", { navLabel: "Service Quotations" });
+addTextFields("acharyajiOnline", "faqs", { navLabel: "FAQs" });
+addTextFields("yogshalaJobs", "about", { navLabel: "About" });
+addTextFields("yogshalaJobs", "categories", { navLabel: "Career Categories" });
+addTextFields("yogshalaJobs", "opportunities", { navLabel: "Find Jobs" });
+addTextFields("yogshalaJobs", "candidates", { navLabel: "Job Seekers" });
+addTextFields("yogshalaJobs", "employers", { navLabel: "Employers" });
+addTextFields("yogshalaJobs", "learning", { navLabel: "Internships" });
+addTextFields("yogshalaJobs", "global", { navLabel: "International" });
+addTextFields("yogshalaJobs", "partnership", { navLabel: "Partners" });
+addTextFields("yogshalaJobs", "faqs", { navLabel: "FAQs" });
+addTextFields("yogshalaJobs", "candidates", { audienceLabel: "Job Seekers" });
+addTextFields("yogshalaJobs", "employers", { audienceLabel: "Employers & Recruiters" });
+addTextFields("yogshalaJobs", "partnership", { audienceLabel: "Institutional Partnerships" });
+addTextFields("studentCampus", "enquiryForm", {
+  institutionConfirmTitle: "Register Your Institution — Confirmation",
+  studentConfirmTitle: "Join as a Student — Confirmation",
+  chapterConfirmTitle: "Campus Chapter Enquiry — Confirmation",
+});
+addTextFields("media", "hero", {
+  pressNavLabel: "Press",
+  tvVideoNavLabel: "TV & Video",
+  radioNavLabel: "Radio",
+  podcastsNavLabel: "Podcasts",
+  socialMediaNavLabel: "Social Media",
+  faqsNavLabel: "FAQs",
+});
+
 for (const [key, { title, path, sections }] of Object.entries(SCREEN_COPY_DEFAULTS)) {
   SITE_PAGE_DEFAULTS[key] = {
     title,
@@ -6393,4 +6414,41 @@ for (const [key, { title, path, sections }] of Object.entries(SCREEN_COPY_DEFAUL
       })),
     },
   };
+}
+
+
+// The website editor uses the same section API as page content. These records
+// hold presentation text only. They never carry a URL, SEO record or form data.
+for (const [scope, groups] of Object.entries(WEBSITE_TEXT)) {
+  const key = "ui" + scope;
+  const title = (SITE_PAGE_DEFAULTS[scope]?.title || scope) + " website text";
+  const sections = {};
+  const definitions = [];
+  for (const [name, fields] of Object.entries(groups)) {
+    const id = name.replace(/[^a-zA-Z0-9]/g, "").slice(0, 40);
+    if (!id || sections[id]) throw new Error("Invalid website text group for " + scope);
+    sections[id] = { isActive: true, ...fields };
+    definitions.push({
+      key: id, name,
+      fields: Object.entries(fields).map(([field, value]) => ({
+        key: field, max: Math.max(160, value.length + 120),
+      })),
+      items: null,
+    });
+  }
+  if (!["careerApplication", "donationCheckout", "locations", "blogDetail", "albumDetail", "objectiveDetail", "initiativeDetail"].includes(scope)) {
+    sections.additional = { isActive: true, items: [] };
+    definitions.push({
+      key: "additional", name: "Additional website content", fields: [],
+      items: {
+        label: "Sections", addLabel: "Add section", canAdd: true, max: 10,
+        fields: [{ key: "heading", required: true, max: 120 }, { key: "body", required: true, max: 1800 }],
+      },
+    });
+  }
+  SITE_PAGE_DEFAULTS[key] = {
+    title, path: "", seo: {}, sections,
+    definition: { key, title, path: "", sections: definitions },
+  };
+  PUBLISH_PROTECTED_SITE_PAGE_KEYS.add(key);
 }
