@@ -488,7 +488,7 @@ test("a page's share images are the saved Featured Image and its own picture, wi
 
   // No default share image: the first photo of the first visible section, never a logo or the phone version
   const expo = "/event/bharat-organic-expo-2027";
-  assert.equal((await read(expo)).page_image, "/event/bharat-organic-expo/hero.webp");
+  assert.equal((await read(expo)).page_image, "/event/bharat-organic-expo/official/hero.webp");
   const pages = database().collection("ngt_site_pages");
   await pages.insertOne({
     key: "bharatOrganicExpo", path: expo, title: "Expo",
