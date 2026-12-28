@@ -21,6 +21,16 @@ const sections = {
     mobileImage: `${dir}hero-mobile.webp`,
     mobileImageAlt: "An Indian couple joining a puja consultation from home",
   },
+  navigation: {
+    items: [
+      { label: "About", href: "#about" },
+      { label: "Services", href: "#services" },
+      { label: "Service Providers", href: "#providers" },
+      { label: "How to Book", href: "#booking-process" },
+      { label: "Service Quotations", href: "#pricing" },
+      { label: "FAQs", href: "#faq" },
+    ],
+  },
   about: {
     isActive: true,
     eyebrow: "About AcharyaJiOnline.com",
@@ -269,6 +279,20 @@ const sections = {
     imageAlt: "Family consulting a pandit",
     secondImage: `${dir}faq-second.webp`,
     secondImageAlt: "Spiritual practitioner offering guidance",
+    items: [
+      { title: "What is AcharyaJiOnline.com?", text: "It is a Namo Gange Trust initiative designed to connect Hindu families with religious service providers and create work opportunities for religious professionals." },
+      { title: "What services can I book?", text: "Request puja, havan, path, sanskar, wedding rites, katha, satsang, kundli, muhurat, shraddha, tarpan, pind daan, antyeshti-related religious rites and other religious services." },
+      { title: "How do I book a pandit or other provider?", text: "Choose a service, provide the date and location, and submit a booking request. The team facilitates a suitable connection subject to availability." },
+      { title: "Who sets the service price?", text: "The provider tells the customer the quotation or dakshina directly. Discuss materials, travel and other expenses before agreeing; the platform has no common service tariff." },
+      { title: "How can I register as a service provider?", text: "Use Register as a Service Provider to complete your profile and view the registration requirements. Our team reviews applications and guides the next steps." },
+      { title: "Who can register as a service provider?", text: "Pandits, purohits, karmakandi priests, shastris, acharyas, Vedic scholars, Jyotish practitioners, Kathavachaks, bhajan/kirtan groups and other qualified religious specialists may apply." },
+      { title: "Does registration guarantee work?", text: "No. Registration creates an opportunity to receive relevant enquiries, not guaranteed income, employment or minimum bookings." },
+      { title: "Can I choose my language or family tradition?", text: "Yes. Share your preferred language, regional custom or sampradaya. Confirm the provider’s experience with your tradition before booking." },
+      { title: "Can I book online or in another city?", text: "Share your service location and preference. Online or in-person arrangements depend on provider capability and availability." },
+      { title: "Is the service confirmed when I submit a request?", text: "No. Submission is a booking request. A service is confirmed when the customer and provider agree on the scope, date, quotation and terms." },
+      { title: "How do I pay for the actual service?", text: "Discuss service charges, payment method and terms directly with the provider. Confirm arrangements before proceeding with the service." },
+      { title: "Does astrology guarantee results?", text: "No. Astrology is a belief-based tradition, not a scientifically established prediction method. It is not a substitute for medical, legal, financial or other professional advice." },
+    ],
   },
   donation: {
     isActive: true,
