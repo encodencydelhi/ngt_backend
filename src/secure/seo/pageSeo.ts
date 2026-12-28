@@ -145,7 +145,7 @@ export async function readPageSeo(route: string): Promise<StoredPageSeo> {
   const candidates = candidatesOf(path);
   const record = await seoRecords().findOne({ page_path: { $in: candidates }, status: "Active", deletedAt: null });
   if (record) return { path, source: "record", pageName: record.page_name, seo: fromRecord(record) };
-  const page = mainPage(await sitePages().find({ path: { $in: candidates } }, { projection: { title: 1, seo: 1, "definition.sections.key": 1 } }).toArray());
+  const page = mainPage(await sitePages().find({ path: { $in: candidates }, key: { $not: /^ui/ } }, { projection: { title: 1, seo: 1, "definition.sections.key": 1 } }).toArray());
   if (page?.seo && typeof page.seo === "object") return { path, source: "site_page", pageName: str(page.title) || path, seo: fromSitePage(page.seo) };
   return { path, source: "none", pageName: page?.title || path, seo: { ...EMPTY } };
 }
@@ -153,7 +153,7 @@ export async function readPageSeo(route: string): Promise<StoredPageSeo> {
 /** Every active SEO record and Pages & CMS SEO, keyed by path (for the issue list) */
 export async function allPageSeo(): Promise<Map<string, PageSeo>> {
   const map = new Map<string, PageSeo>();
-  const pages = await sitePages().find({}, { projection: { path: 1, seo: 1, "definition.sections.key": 1 } }).limit(1000).toArray();
+  const pages = await sitePages().find({ key: { $not: /^ui/ } }, { projection: { path: 1, seo: 1, "definition.sections.key": 1 } }).limit(1000).toArray();
   const byPath = new Map<string, SitePageRecord[]>();
   for (const page of pages) if (page.path) byPath.set(seoPathOf(page.path), [...(byPath.get(seoPathOf(page.path)) ?? []), page]);
   for (const [path, sharing] of byPath) {

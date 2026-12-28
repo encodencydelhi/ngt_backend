@@ -76,7 +76,9 @@ function policyPage({ key, path, sections, description }) {
       sections: Object.keys(sections).map((sectionKey) => ({
         key: sectionKey,
         name: sectionNames[sectionKey],
-        fields: fields[sectionKey],
+        fields: key === COOKIE_POLICY_PAGE_KEY && sectionKey === "document"
+          ? [...fields.document, { key: "cookieSettingsLabel", max: 80 }]
+          : fields[sectionKey],
         items: sectionKey === "policy" ? policyItems : null,
       })),
     },

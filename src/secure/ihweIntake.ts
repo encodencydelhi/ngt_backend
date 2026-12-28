@@ -4,6 +4,8 @@
 // supportingFile). Records are stored as contact records with enquiryType "IHWE 2027" (their own admin inbox,
 // /ihwe-2027) and reference NGT-IHW-<year>-<code>. Files are checked, virus-scanned and kept encrypted like
 // member and volunteer uploads; only staff with contact.read can open them.
+import { ihweDates } from "./ihweSchedule.ts";
+import { database } from "./store.ts";
 import { readFileSync } from "node:fs";
 import { Router, type RequestHandler } from "express";
 import multer from "multer";
@@ -41,10 +43,10 @@ const webAddress = z.string().max(500).refine(value => {
   const url = URL.parse(value.trim());
   return Boolean(url && (url.protocol === "https:" || url.protocol === "http:") && url.hostname.includes(".") && !url.username && !url.password);
 }, "Enter an http:// or https:// web address.").transform(value => value.trim());
-const expoDate = z.string().refine(value => ihweChoices.expoDates.includes(value), "Choose 19, 20 or 21 August 2027.");
+const expoDate = z.iso.date();
 
 const c = ihweChoices;
-const common = { name: personName(120), email, mobile: worldPhone, contactConsent: z.literal(true), message: optional(2000) };
+const common = { name: personName(120), email, mobile: worldPhone, contactConsent: z.literal(true), consent: z.literal(true).optional(), message: optional(2000) };
 const forms = {
   stall: z.strictObject({ ...common, formId: z.literal("stall"), organisation: required(180), sector: choice(c.sector),
     country: choice(c.country).optional(), stallArea: choice(c.stallArea).optional(), stallType: choice(c.stallType).optional(), website: webAddress.optional() }),
@@ -79,7 +81,7 @@ const fileRules: Partial<Record<IhweFormId, { field: "abstractFile" | "supportin
  * Validates one IHWE submission (fields keyed by the handoff's Field Keys; optional fields may be empty or left out)
  * and returns what is stored. Errors name the invalid Field Keys: "Invalid fields: mobile, visitDate".
  */
-export function parseIhweFields(input: unknown, file?: { field: string; name: string }) {
+export function parseIhweFields(input: unknown, file?: { field: string; name: string }, dates = ihweChoices.expoDates) {
   const given = input && typeof input === "object" && !Array.isArray(input) ? input as Record<string, unknown> : {};
   // an optional field left empty is the same as one left out
   const cleaned = Object.fromEntries(Object.entries(given).filter(([, value]) => !(typeof value === "string" && !value.trim())));
@@ -90,6 +92,8 @@ export function parseIhweFields(input: unknown, file?: { field: string; name: st
     throw new HttpError(400, "Invalid fields: " + ([...new Set(keys)].join(", ") || "formId"));
   }
   const data = result.data;
+  if ("visitDate" in data && !dates.includes(data.visitDate)) throw new HttpError(400, "Invalid fields: visitDate");
+  if ("meetingDate" in data && data.meetingDate && !dates.includes(data.meetingDate)) throw new HttpError(400, "Invalid fields: meetingDate");
   const rule = fileRules[data.formId];
   if (file && (!rule || rule.field !== file.field)) throw new HttpError(400, "Invalid fields: " + file.field);
   if (rule?.required && !file) throw new HttpError(400, "Invalid fields: " + rule.field);
@@ -208,7 +212,18 @@ export function createIhweIntake(config: Config, intake: ReturnType<typeof creat
     const uploaded = Object.values((req.files ?? {}) as Record<string, Express.Multer.File[]>).flat()[0];
     const file = uploaded && { field: uploaded.fieldname, name: displayName(uploaded.originalname) };
     // fields first (cheap, and they decide which file is allowed), then the file
-    const data = parseIhweFields(decoded, file);
+    const page = await database().collection("ngt_site_pages").findOne({ key: "healthWellnessExpo" }, {
+      projection: { "sections.upcomingEvent.dates": 1, "sections.upcomingEvent.venue": 1, publish: 1 },
+    });
+    if (page?.publish?.status === "Draft" || page?.publish?.visibility === "Private") throw new HttpError(403, "Registration is unavailable.");
+    const range = page?.sections?.upcomingEvent?.dates;
+    const dates = range == null ? ihweChoices.expoDates : ihweDates(range);
+    if (!dates.length) throw new HttpError(503, "The expo schedule needs updating. Please contact the event team.");
+    const data = parseIhweFields(decoded, file, dates);
+    const venue = page?.sections?.upcomingEvent?.venue;
+    // Keep the schedule used at submission time, including for later notification retries.
+    const schedule = { expoDates: range ?? "19–21 August 2027", expoYear: dates[0]?.slice(0, 4),
+      expoVenue: typeof venue === "string" ? venue.slice(0, 650) : "Hall No. 12, Pragati Maidan, New Delhi" };
     let stored: { contentType: PrivateContentType; content: Buffer } | undefined;
     if (uploaded) {
       await limit(req, "public-file-upload", ip(req), 10, 60 * 60_000);
@@ -217,7 +232,7 @@ export function createIhweIntake(config: Config, intake: ReturnType<typeof creat
     req.body = { guard: { formTicket: res.locals.ingestTicket, website: "" }, fields: decoded };
     const reference = await intake.submit(req, "contact", {
       verifiedBot: true, bucket: "ihwe", prefix: "IHW",
-      parseFields: async () => data,
+      parseFields: async () => ({ ...data, ...schedule }),
       attach: async () => stored && uploaded ? savePrivateFiles(config, "contact", [{ field: uploaded.fieldname, ...stored }]) : [],
     });
     if (!reference) { res.sendStatus(204); return; }
