@@ -6,9 +6,9 @@
     "tag": "Exhibitions & Expos · 2nd Edition",
     "accent": "Expo 2027",
     "note": "Organised by Namo Gange Wellness Pvt. Ltd. and co-organised by Namo Gange Trust.",
-    "logoImage": "/event/bharat-organic-expo/logo.webp",
-    "image": "/event/bharat-organic-expo/hero.webp",
-    "imageAlt": "An organic grower showing a basket of fresh vegetables at the Expo"
+    "logoImage": "/event/bharat-organic-expo/official/logo.webp",
+    "image": "/event/bharat-organic-expo/official/hero.webp",
+    "imageAlt": "Bharat Organic Expo display with fresh produce and packaged food"
   },
   "plan": {
     "isActive": true,
@@ -17,8 +17,8 @@
     "tag": "Upcoming Edition",
     "label": "Expo Spotlight",
     "caption": "From farm to market · New Delhi",
-    "image": "/event/bharat-organic-expo/spotlight.webp",
-    "imageAlt": "A visitor talking with an organic food exhibitor",
+    "image": "/event/bharat-organic-expo/official/spotlight.webp",
+    "imageAlt": "Bharat Organic Expo exhibition hall with stalls and green-carpeted aisles",
     "items": [
       {
         "title": "For Exhibitors",
@@ -37,8 +37,8 @@
     "tag": "The 2027 Edition",
     "kicker": "Bharat Organic Expo",
     "caption": "From the farm to the family table",
-    "image": "/event/bharat-organic-expo/about.webp",
-    "imageAlt": "A farmer presenting grain to a visitor",
+    "image": "/event/bharat-organic-expo/official/about.webp",
+    "imageAlt": "Bharat Organic Expo display with information boards and organic products",
     "items": [
       {
         "title": "A meeting place for India’s organic sector",
@@ -145,32 +145,32 @@
       {
         "title": "Organic Food",
         "text": "Grains, pulses, spices and cold-pressed oils. Compare grades, origin and shelf life.",
-        "image": "/event/bharat-organic-expo/organic.webp",
-        "imageAlt": "Organic Food"
+        "image": "/event/bharat-organic-expo/official/organic.webp",
+        "imageAlt": "Fresh vegetables, fruit, grains and packaged organic foods"
       },
       {
         "title": "Sustainable Farming",
         "text": "Seeds, compost and soil care. Ask how growers adapt irrigation and input costs per acre.",
-        "image": "/event/bharat-organic-expo/farming.webp",
-        "imageAlt": "Sustainable Farming"
+        "image": "/event/bharat-organic-expo/official/farming.webp",
+        "imageAlt": "Rows of leafy crops growing in a field"
       },
       {
         "title": "Herbs & Ayurveda",
         "text": "Medicinal plants, ingredients and extracts. Trace each batch from harvest to storage.",
-        "image": "/event/bharat-organic-expo/herbs.webp",
-        "imageAlt": "Herbs & Ayurveda"
+        "image": "/event/bharat-organic-expo/official/herbs.webp",
+        "imageAlt": "Ayurvedic herbs, roots and preparations displayed with brass vessels"
       },
       {
         "title": "Natural Personal Care",
         "text": "Plant-based oils, soaps and skincare. Explore ingredients and product testing.",
-        "image": "/event/bharat-organic-expo/care.webp",
-        "imageAlt": "Natural Personal Care"
+        "image": "/event/bharat-organic-expo/official/care.webp",
+        "imageAlt": "Bottles and jars of natural personal care products"
       },
       {
         "title": "Fresh Produce",
         "text": "Seasonal fruit, vegetables and greens. Discuss harvest dates and delivery schedules.",
-        "image": "/event/bharat-organic-expo/produce.webp",
-        "imageAlt": "Fresh Produce"
+        "image": "/event/bharat-organic-expo/official/produce.webp",
+        "imageAlt": "Fresh fruit and vegetables displayed with grains and nuts"
       },
       {
         "title": "Honey & Bee Products",
@@ -181,14 +181,14 @@
       {
         "title": "Processing & Packaging",
         "text": "Explore storage, labelling and retail packs that protect food during transport.",
-        "image": "/event/bharat-organic-expo/packaging.webp",
-        "imageAlt": "Processing & Packaging"
+        "image": "/event/bharat-organic-expo/official/packaging.webp",
+        "imageAlt": "Paper boxes, pouches and food containers"
       },
       {
         "title": "Organic Trade & Sourcing",
         "text": "Meet suppliers and distributors to discuss minimum orders, export needs and samples.",
-        "image": "/event/bharat-organic-expo/sourcing.webp",
-        "imageAlt": "Organic Trade & Sourcing"
+        "image": "/event/bharat-organic-expo/official/sourcing.webp",
+        "imageAlt": "Trade partners shaking hands above product samples and a certificate"
       }
     ]
   },
@@ -199,8 +199,8 @@
     "tag": "Exhibitor Guide",
     "label": "At the Stall",
     "caption": "Show buyers what makes your product distinctive.",
-    "image": "/event/bharat-organic-expo/exhibitor.webp",
-    "imageAlt": "An exhibitor presenting packaged organic products",
+    "image": "/event/bharat-organic-expo/official/exhibitor.webp",
+    "imageAlt": "Two business visitors discussing packaged products at an expo booth",
     "items": [
       {
         "title": "Farmers, FPOs & Cooperatives",
@@ -227,24 +227,24 @@
     "tag": "Visitor Guide",
     "label": "Plan Your Visit",
     "caption": "19–21 August 2027 · Hall No. 12A, Pragati Maidan, New Delhi",
-    "image": "/event/bharat-organic-expo/visitor.webp",
-    "imageAlt": "Visitors discussing exhibit samples",
+    "image": "/event/bharat-organic-expo/official/visitor.webp",
+    "imageAlt": "Visitors near a Bharat Organic Expo sign in the exhibition hall",
     "items": [
       {
         "title": "Families & Consumers",
-        "text": "Bring a label from your kitchen. Compare ingredients with a producer and ask for tips on choosing, cooking and storing a regional grain."
+        "text": "Compare organic products and ask producers how to choose, cook and store regional grains."
       },
       {
         "title": "Retailers & Distributors",
-        "text": "Compare suppliers by product grade, price and delivery area. Ask about minimum orders, replenishment times and samples for your stores."
+        "text": "Compare prices, pack sizes and delivery areas. Ask suppliers about samples, minimum orders and restocking times."
       },
       {
         "title": "Farmers & Cooperatives",
-        "text": "Compare how other growers manage soil and water. Ask equipment suppliers about running costs and spare parts in your district."
+        "text": "Share a challenge from your farm and compare soil care, water use and equipment servicing with other growers."
       },
       {
         "title": "Students & Educators",
-        "text": "Choose one crop and interview a grower and a processor. Take their answers into a classroom project on food, farming and livelihoods."
+        "text": "Follow a crop from farm to shop and collect ideas for a classroom project on food and farming."
       }
     ]
   },
@@ -269,14 +269,14 @@
       {
         "title": "Panel Discussions",
         "text": "Hear how growers handle certification, seasonal risks and transport. Bring a question about a challenge in your own district.",
-        "image": "/event/bharat-organic-expo/panels.webp",
-        "imageAlt": "Panel Discussions"
+        "image": "/event/bharat-organic-expo/official/panels.webp",
+        "imageAlt": "Conference panel on stage in front of a seated audience"
       },
       {
         "title": "Buyer–Seller Meetings",
         "text": "Compare a sample against a buyer’s requirements. Discuss prices, packaging and a realistic delivery date for a small trial order.",
-        "image": "/event/bharat-organic-expo/meetings.webp",
-        "imageAlt": "Buyer–Seller Meetings"
+        "image": "/event/bharat-organic-expo/official/meetings.webp",
+        "imageAlt": "Expo participants talking beside a product display"
       }
     ]
   },
@@ -339,8 +339,8 @@
     "tag": "Business Networking",
     "label": "A Focused Trade Conversation",
     "caption": "Sourcing · Product samples · Distribution",
-    "image": "/event/bharat-organic-expo/buyer.webp",
-    "imageAlt": "A buyer and seller reviewing samples",
+    "image": "/event/bharat-organic-expo/official/buyer.webp",
+    "imageAlt": "Attendees meeting across tables beneath a Buyer–Seller Meet sign",
     "items": [
       {
         "title": "Discuss supply needs",
@@ -377,20 +377,20 @@
       {
         "title": "Meeting the Exhibitors",
         "text": "",
-        "image": "/event/bharat-organic-expo/gallery-exhibitors.webp",
-        "imageAlt": "Expo visitors meeting exhibitors"
+        "image": "/event/bharat-organic-expo/official/gallery-exhibitors.webp",
+        "imageAlt": "Guests and exhibitors standing together inside the 2026 expo hall"
       },
       {
         "title": "Inaugural Ceremony",
         "text": "",
-        "image": "/event/bharat-organic-expo/gallery-ceremony.webp",
-        "imageAlt": "Guests at the Expo opening ceremony"
+        "image": "/event/bharat-organic-expo/official/gallery-ceremony.webp",
+        "imageAlt": "Guests lighting a ceremonial lamp at the 2026 expo opening"
       },
       {
         "title": "Recognising Participants",
         "text": "",
-        "image": "/event/bharat-organic-expo/gallery-recognition.webp",
-        "imageAlt": "Awards and recognition for Expo participants"
+        "image": "/event/bharat-organic-expo/official/gallery-recognition.webp",
+        "imageAlt": "A participant receiving a certificate on stage at the 2026 expo"
       }
     ]
   },
@@ -430,8 +430,8 @@
     "kicker": "Bharat Organic Expo",
     "label": "Meet buyers across borders",
     "caption": "Trade delegations · Exhibitors · Buyers",
-    "image": "/event/bharat-organic-expo/partners.webp",
-    "imageAlt": "A trade delegation meeting exhibitors",
+    "image": "/event/bharat-organic-expo/official/partners.webp",
+    "imageAlt": "Visitors at the international exhibition pavilion",
     "items": [
       {
         "title": "Institutional & Community Partners",
@@ -478,8 +478,8 @@
     "description": "Planning a family visit, bringing a college group or exhibiting for the first time? Start here for dates, registration and trade enquiries.",
     "tag": "Visitor & Exhibitor Guide",
     "photoTitle": "Still have a question?",
-    "image": "/event/bharat-organic-expo/faq.webp",
-    "imageAlt": "A member of the Expo team answering questions",
+    "image": "/event/bharat-organic-expo/official/faq.webp",
+    "imageAlt": "A visitor speaking to a staff member at an expo help desk",
     "items": [
       {
         "title": "When is Bharat Organic Expo 2027?",
@@ -530,8 +530,8 @@
     "tag": "Registration & Enquiries",
     "label": "Visitor Registration",
     "caption": "2nd Edition · Bharat Organic Expo",
-    "image": "/event/bharat-organic-expo/join.webp",
-    "imageAlt": "An Expo visitor receiving their badge",
+    "image": "/event/bharat-organic-expo/official/join.webp",
+    "imageAlt": "Two attendees in conversation at an expo meeting table",
     "items": [
       {
         "title": "For Exhibitors",
