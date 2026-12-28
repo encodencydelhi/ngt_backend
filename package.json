@@ -13,6 +13,7 @@
     "seed:photos": "node scripts/seed-photos.js",
     "seed:ann-sewa": "node scripts/migrate-ann-sewa-images-to-cloudinary.js",
     "seed:ayush-bkr": "node scripts/migrate-ayush-bkr-images-to-cloudinary.js",
+    "seed:acharyaji-online": "node scripts/migrate-acharyaji-online-images-to-cloudinary.js",
     "build": "tsc --noEmit",
     "lint": "node scripts/biome.ts lint",
     "format": "node scripts/biome.ts format",
