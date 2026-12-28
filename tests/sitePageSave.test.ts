@@ -166,6 +166,31 @@ test("no list starts out longer than its own limit, which would close adding in 
   assert.ok((defaults.siteLayout!.sections.navigation!.items as unknown[]).length < menu.items!.max, "the header menu has room for more links");
 });
 
+const awards = "Global Healthcare Excellence Awards";
+
+test("a link new in the defaults joins an edited header once, and the editor's own changes stay", async () => {
+  const navigation = defaults.siteLayout!.sections.navigation!;
+  const links = navigation.items as Fields[];
+  const previous = links.filter(({ dropdownMenu, label }) => label !== awards && (dropdownMenu !== "MISSIONS" || label === "Aviral Ganga"));
+  const own = { label: "Donate", href: "/donate", dropdownMenu: "GET INVOLVED" };
+  const store = async (items: Fields[]) => {
+    await storeOldPage("siteLayout", (sections) => { sections.navigation!.items = items; });
+    await pages().updateOne({ key: "siteLayout" }, { $set: { "defaults.navigation": { ...navigation, items: previous } } });
+    return (await read("siteLayout")).sections.navigation!.items as Fields[];
+  };
+  // The film festival was removed and Donate added before the missions and the awards joined the defaults
+  const kept = links.filter(({ label }) => label !== "Arogya Film Festival");
+  assert.deepEqual(await store([...previous.filter(({ label }) => label !== "Arogya Film Festival"), own]), [...kept, own]);
+
+  const items = [...kept.filter(({ label }) => label !== awards), own];
+  assert.equal((await put("siteLayout/section/navigation", { ...navigation, items })).status, 200);
+  assert.deepEqual((await read("siteLayout")).sections.navigation!.items, items);
+
+  // A renamed or removed menu is not brought back
+  const renamed = await store(previous.map((link) => link.dropdownMenu === "EVENTS" ? { ...link, dropdownMenu: "PROGRAMMES" } : link));
+  assert.equal(renamed.some(({ label, dropdownMenu }) => label === awards || dropdownMenu === "EVENTS"), false);
+});
+
 test("the header menu lists every mission, and a mission removed in the admin stays removed", async () => {
   const links = defaults.siteLayout!.sections.navigation!.items as Fields[];
   const missions = links.filter(({ dropdownMenu }) => dropdownMenu === "MISSIONS");
@@ -173,7 +198,7 @@ test("the header menu lists every mission, and a mission removed in the admin st
   assert.equal(new Set(missions.map(({ href }) => href)).size, 16);
 
   // The list shipped before held Aviral Ganga only; a stored copy nobody edited gets the full menu
-  const old = links.filter(({ dropdownMenu, label }) => dropdownMenu !== "MISSIONS" || label === "Aviral Ganga");
+  const old = links.filter(({ dropdownMenu, label }) => label !== awards && (dropdownMenu !== "MISSIONS" || label === "Aviral Ganga"));
   await storeOldPage("siteLayout", (sections) => { sections.navigation!.items = old; });
   assert.deepEqual((await read("siteLayout")).sections.navigation!.items, links);
 

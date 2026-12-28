@@ -5542,6 +5542,7 @@ export const SITE_PAGE_DEFAULTS = {
           { label: "Agritech Innovate India 2027", href: "/event/agritech-innovate-india", dropdownMenu: "EVENTS" },
           { label: "Bharat Development & Welfare Schemes Expo", href: "/event/bharat-development-welfare-schemes-expo", dropdownMenu: "EVENTS" },
           { label: "The Yogshala Expo", href: "/event/the-yogshala-expo", dropdownMenu: "EVENTS" },
+          { label: "Global Healthcare Excellence Awards", href: "/event/global-healthcare-excellence-awards", dropdownMenu: "EVENTS" },
           { label: "MEDIA & PRESS", href: "/media-press", dropdownMenu: "" },
           { label: "CSR & PARTNERSHIPS", href: "/csr-partnerships", dropdownMenu: "" },
           { label: "Blog", href: "/blog", dropdownMenu: "GET INVOLVED" },
