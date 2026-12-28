@@ -21,8 +21,8 @@
     "visionImageAlt": "Guests gathered for a ribbon-cutting at the IHWE exhibition"
   },
   "whyPlatform": {
-    "platformImage": "/event/international-health-wellness-expo/official/why-ihwe.webp",
-    "platformImageAlt": "Visitors and exhibitors talking among IHWE stalls"
+    "platformImage": "/event/international-health-wellness-expo/platform-matters-reference.webp",
+    "platformImageAlt": "Collage linking modern healthcare, yoga wellness, Ayurvedic herbs and IHWE around a global health icon"
   },
   "reach": {
     "floorImage": "/event/international-health-wellness-expo/official/exhibition-floor.webp",
@@ -77,36 +77,36 @@
   "highlights": {
     "items": [
       {
-        "image": "/event/international-health-wellness-expo/official/highlight-exhibition.webp",
-        "imageAlt": "Visitors at a large green AYUSH exhibition stall at IHWE"
+        "image": "/event/international-health-wellness-expo/official/highlight-floor-original.webp",
+        "imageAlt": "Visitors walking between exhibition stalls at IHWE"
       },
       {
-        "image": "/event/international-health-wellness-expo/official/highlight-conference.webp",
-        "imageAlt": "Speaker at a podium and panel on stage at the IHWE conference on integrating traditional wisdom with modern science"
+        "image": "/event/international-health-wellness-expo/official/highlight-arogya-original.webp",
+        "imageAlt": "A speaker presenting beside a panel at Arogya Sangoshthi"
       },
       {
-        "image": "/event/international-health-wellness-expo/official/highlight-buyer-seller.webp",
-        "imageAlt": "Business handshake at the IHWE B2B Buyer–Seller Meet"
+        "image": "/event/international-health-wellness-expo/official/highlight-bsm-original.webp",
+        "imageAlt": "Buyers and exhibitors discussing wellness products at an IHWE stall"
       },
       {
-        "image": "/event/international-health-wellness-expo/official/highlight-awards.webp",
-        "imageAlt": "Golden star trophy on stage at the IHWE awards ceremony"
+        "image": "/event/international-health-wellness-expo/official/highlight-awards-original.webp",
+        "imageAlt": "A recipient accepting a golden trophy at the Healthcare Excellence Awards"
       }
     ]
   },
   "whoParticipate": {
     "items": [
       {
-        "image": "/event/international-health-wellness-expo/official/participation-visitors.webp",
-        "imageAlt": "Smiling doctor in a white coat with a stethoscope talking to a colleague"
+        "image": "/event/international-health-wellness-expo/official/participation-visitors-original.webp",
+        "imageAlt": "Two visitors reading together on the exhibition floor"
       },
       {
-        "image": "/event/international-health-wellness-expo/official/participation-exhibitors.webp",
-        "imageAlt": "Manufacturers showing herbal health products at an exhibition stall"
+        "image": "/event/international-health-wellness-expo/official/participation-exhibitors-original.webp",
+        "imageAlt": "Two exhibitors talking in front of a wellness product display"
       },
       {
-        "image": "/event/international-health-wellness-expo/official/participation-buyers.webp",
-        "imageAlt": "Distributors and importers in suits at a business meeting"
+        "image": "/event/international-health-wellness-expo/official/participation-buyers-original.webp",
+        "imageAlt": "Two trade delegates in conversation at an expo table"
       }
     ]
   },
@@ -123,12 +123,12 @@
     "meetingImageAlt": "Business delegates discussing a deal over a laptop at a B2B meeting at IHWE"
   },
   "healthcareAwards": {
-    "trophyImage": "/event/international-health-wellness-expo/official/healthcare-awards.webp",
-    "trophyImageAlt": "Golden star trophies of the Global Health Excellence Awards"
+    "trophyImage": "/event/international-health-wellness-expo/awards-trophy-wide.webp",
+    "trophyImageAlt": "Sculpted golden Global Healthcare Excellence Award trophy on stage"
   },
   "partnerships": {
-    "partnersImage": "/event/international-health-wellness-expo/official/international-partnerships.webp",
-    "partnersImageAlt": "Trade visitors exchanging information at a wellness products stall"
+    "partnersImage": "/event/international-health-wellness-expo/official/partnerships-original.webp",
+    "partnersImageAlt": "International trade delegates conversing inside a health expo pavilion"
   },
   "gallery": {
     "pavilionImage": "/event/international-health-wellness-expo/official/gallery-ayurveda-pavilion.webp",
@@ -153,11 +153,11 @@
     "landmarkImageAlt": "Bharat Mandapam with its reflecting pool at Pragati Maidan, New Delhi"
   },
   "faq": {
-    "visitorsImage": "/event/international-health-wellness-expo/official/expo-faq.webp",
-    "visitorsImageAlt": "Visitors exchanging brochures in front of the IHWE stand at the expo"
+    "visitorsImage": "/event/international-health-wellness-expo/faq-gallery-reference.webp",
+    "visitorsImageAlt": "Visitors and organisers at an IHWE exhibition booth"
   },
   "enquiries": {
-    "teamImage": "/event/international-health-wellness-expo/official/event-enquiries.webp",
-    "teamImageAlt": "Visitors speaking with exhibitors at an IHWE display"
+    "teamImage": "/event/international-health-wellness-expo/official/enquiries-team.webp",
+    "teamImageAlt": "IHWE organising team welcoming a senior dignitary at the exhibition hall"
   }
 }
