@@ -230,6 +230,29 @@ const normalizeLegacyPageLinks = (value) => {
   ]));
 };
 
+/**
+ * Header links added to the defaults since this page was last saved join an edited list, each at its place in its menu.
+ * A link the editor removed was in those earlier defaults (`previous`), so it stays removed.
+ */
+function addNewHeaderLinks(links, defaults, previous) {
+  const menuOf = (link) => String(link?.dropdownMenu ?? "").trim();
+  // "All Missions" in a menu and the top-level "MISSIONS" share an address
+  const address = (link) => `${menuOf(link) ? "menu" : "top"} ${String(link?.href ?? "").trim().replace(/\/$/, "")}`;
+  const known = new Set([...links, ...previous].map(address));
+  const result = [...links];
+  defaults.forEach((link, index) => {
+    const menu = menuOf(link);
+    if (known.has(address(link))) return;
+    const top = result.findIndex((item) => menu && !menuOf(item) && item?.label === menu);
+    const first = result.findIndex((item) => menuOf(item) === menu);
+    if (top < 0 && first < 0) return; // The editor removed or renamed this menu
+    const earlier = defaults.slice(0, index).filter((item) => menuOf(item) === menu).map(address);
+    const after = result.findLastIndex((item) => earlier.includes(address(item)));
+    result.splice(after >= 0 ? after + 1 : first >= 0 ? first : top + 1, 0, clone(link));
+  });
+  return result;
+}
+
 const pageKey = (value) => {
   const result = pageKeySchema.safeParse(value);
   if (!result.success) throw new HttpError(404, "Site page not found");
@@ -348,6 +371,15 @@ export async function syncDocWithDefaults(doc, source = SITE_PAGE_DEFAULTS[doc?.
           continue;
         }
         const defList = defSection[listKey];
+        if (doc.key === "siteLayout" && sKey === "navigation" && listKey === "items") {
+          // Links have no id: matching them to the defaults by position, as below, would mix up an edited menu
+          const links = Array.isArray(prevSection?.items) ? addNewHeaderLinks(merged.items, defList, prevSection.items) : merged.items;
+          if (links.length !== merged.items.length) {
+            merged.items = links;
+            fieldAdded = true;
+          }
+          continue;
+        }
         const findDefaultItem = (item, index) =>
           defList.find((d) =>
             (item?.id && d?.id && item.id === d.id) ||
