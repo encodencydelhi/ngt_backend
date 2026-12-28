@@ -2240,7 +2240,18 @@
       "labelEmailEnquiriesText": "Email enquiries",
       "labelOfficialWebsiteText": "Official website",
       "labelBharatorganicexpoComText": "bharatorganicexpo.com",
-      "labelExpoHelpdeskText4": "Expo helpdesk"
+      "labelExpoHelpdeskText4": "Expo helpdesk",
+      "labelBookYourStallText": "Book Your Stall",
+      "labelStallEnquiryText": "Stall Enquiry",
+      "labelVisitorEnquiryText": "Visitor Enquiry",
+      "labelEnquireAboutAGroupVisitText": "Enquire About a Group Visit",
+      "labelExploreBuyerSellerMeetText": "Explore Buyer–Seller Meet",
+      "labelMeetingEnquiryText": "Meeting Enquiry",
+      "labelViewFullGalleryText": "View Full Gallery",
+      "labelPartnerWithUsText": "Partner With Us",
+      "labelPartnershipEnquiryText": "Partnership Enquiry",
+      "labelInternationalEnquiryText": "International Enquiry",
+      "labelSponsorshipEnquiryText": "Sponsorship Enquiry"
     },
     "Bharat Organic Expo Dialogs": {
       "labelSelectText": "Select…",
@@ -2274,7 +2285,19 @@
       "labelKeepYourIdHandyForCheckInContactTheHelpdeskForCurrenText": "Keep your ID handy for check-in. Contact the helpdesk for current entry terms.",
       "labelBackToEventText": "Back to Event",
       "labelViewVenueMapText": "View Venue Map",
-      "labelRegisterAsVisitorText": "Register as Visitor"
+      "labelRegisterAsVisitorText": "Register as Visitor",
+      "labelIntroStallBookingText": "Share your product category and space requirements. The Expo team will confirm availability and pricing.",
+      "labelIntroVisitorPassEnquiryText": "Ask about visitor passes or entry. To receive a visitor ID, choose Visitor Registration.",
+      "labelIntroPartnershipSponsorshipText": "Tell us how your organisation would like to take part.",
+      "labelIntroBuyerSellerMeetText": "Tell us what you want to source or sell so the trade team can look for a match.",
+      "labelIntroGroupVisitText": "Share your coordinator’s details, group size and preferred date. The team will confirm arrangements.",
+      "labelIntroGeneralEnquiryText": "Send the Expo helpdesk a question.",
+      "labelIntroVisitorRegistrationText": "Choose your visit date and enter your details to receive your visitor registration ID.",
+      "labelConsentText": "I agree that the Expo team may use my details to process this submission and contact me about it.",
+      "labelSubmitEnquiryText": "Submit Enquiry",
+      "labelUseVisitorRegistrationToReceiveAVisitorIdText": "Use Visitor Registration to receive a visitor ID.",
+      "labelQuoteYourReferenceIfYouContactTheExpoTeamText": "Quote your reference if you contact the Expo team.",
+      "labelNetworkErrorText": "Could not reach the server. Check your internet connection and try again."
     },
     "Form wording": {
       "labelFormStallBookingText": "Stall Booking",

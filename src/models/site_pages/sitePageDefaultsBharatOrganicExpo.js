@@ -32,7 +32,7 @@ export const BHARAT_ORGANIC_EXPO_PAGE_DEFAULT = {
     sections: Object.entries(sections).map(([key, section], index) => ({
       key,
       name: String(index + 1).padStart(2, "0") + ". " + (key === "hero" ? title : section.heading),
-      fields: fields(Object.keys(section).filter(field => field !== "isActive" && field !== "items"), ["heading", "accent", "image", "imageAlt", "logoImage"]),
+      fields: fields(Object.keys(section).filter(field => field !== "isActive" && field !== "items"), ["heading", "accent", "dates", "venue", "phone", "email", "image", "imageAlt", "logoImage"]),
       items: section.items ? {
         label: key === "faq" ? "Questions & answers" : "Cards",
         addLabel: key === "faq" ? "Add question" : "Add card",
