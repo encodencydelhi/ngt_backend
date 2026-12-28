@@ -4,7 +4,8 @@
 // and the applicant and staff messages carry the submitted values.
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { hmac } from "../src/secure/donations.ts";
+import { randomBytes, randomInt } from "node:crypto";
 import { setTimeout } from "node:timers/promises";
 import { ObjectId } from "mongodb";
 import mongoose from "mongoose";
@@ -56,6 +57,49 @@ after(async () => {
 const admin = (path: string, method = "GET", body?: unknown) => fetch(base + path, { method,
   headers: { Authorization: "Bearer " + token, Origin: "http://localhost:3003", "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
 const intake = () => mongoose.connection.db!.collection("ngt_public_intake");
+
+test("IHWE banner and sector photos are editable in Pages & CMS", async () => {
+  const url = "/site-pages/healthWellnessExpo";
+  const read = async () => {
+    const response = await fetch(base + url);
+    assert.equal(response.status, 200);
+    return (await response.json()).data;
+  };
+  const initial = await read();
+  const heroFields = initial.definition.sections.find((section: { key: string }) => section.key === "hero").fields;
+  const sectorFields = initial.definition.sections.find((section: { key: string }) => section.key === "sectors").items.fields;
+  assert.ok(heroFields.some(({ key }: { key: string }) => key === "desktopImage"));
+  assert.ok(heroFields.some(({ key }: { key: string }) => key === "mobileImage"));
+  assert.ok(sectorFields.some(({ key }: { key: string }) => key === "imageAlt"));
+  const official = "/event/international-health-wellness-expo/official/";
+  assert.equal(initial.sections.hero.desktopImage, official + "expo-banner.webp");
+  assert.equal(initial.sections.hero.mobileImage, official + "expo-banner.webp");
+  assert.equal(initial.sections.missionVision.missionImage, official + "mission-expo-demo.webp");
+  assert.equal(initial.sections.missionVision.visionImage, official + "vision-expo-opening.webp");
+  assert.equal(initial.sections.sectors.items[1].image, official + "sector-02.webp");
+
+  const heroPath = url + "/section/hero";
+  assert.equal((await admin(heroPath, "PUT", { ...initial.sections.hero, desktopImage: "https://example.test/banner.webp" })).status, 400);
+  const desktopImage = "/uploads/ihwe-banner-desktop.webp";
+  const mobileImage = "/uploads/ihwe-banner-mobile.webp";
+  const mobileImageAlt = "Visitors at the wellness exhibition";
+  assert.equal((await admin(heroPath, "PUT", { ...initial.sections.hero, desktopImage, mobileImage, mobileImageAlt })).status, 200);
+
+  const image = "/uploads/ihwe-ayurveda.webp";
+  const imageAlt = "Ayurveda products at IHWE";
+  const sectors = initial.sections.sectors;
+  const items = [...sectors.items];
+  items[1] = { ...items[1], image, imageAlt };
+  assert.equal((await admin(url + "/section/sectors", "PUT", { ...sectors, items })).status, 200);
+  const current = await read();
+  assert.equal(current.sections.hero.desktopImage, desktopImage);
+  assert.equal(current.sections.hero.mobileImage, mobileImage);
+  assert.equal(current.sections.hero.mobileImageAlt, mobileImageAlt);
+  assert.equal(current.sections.hero.image, initial.sections.hero.image);
+  assert.equal(current.sections.sectors.items[1].image, image);
+  assert.equal(current.sections.sectors.items[1].imageAlt, imageAlt);
+  assert.equal(current.sections.sectors.items[1].title, sectors.items[1].title);
+});
 
 /** A ZIP with stored (uncompressed) entries, enough to stand in for a DOCX */
 function zip(entries: Record<string, string>) {
@@ -147,6 +191,7 @@ test("IHWE 2027: nine forms, server rules, private files, own inbox and messages
 
   // Field rules (QA sheet: missing fields, invalid input and consent, out-of-window dates, group size, files, website scheme)
   await rejected({ ...stall, contactConsent: false }, "contactConsent");
+  await rejected({ ...stall, consent: false }, "consent");
   await rejected({ ...stall, organisation: "" }, "organisation");
   await rejected({ ...stall, sector: "Fashion" }, "sector");
   await rejected({ ...stall, country: "Atlantis" }, "country");
@@ -223,4 +268,65 @@ test("IHWE 2027: nine forms, server rules, private files, own inbox and messages
   assert.equal(ihweChoices.country.length, 249);
   assert.equal(ihweChoices.country[0], "India");
   assert.equal(ihweChoices.state.length, 36);
+
+  await mongoose.connection.db!.collection("ngt_site_pages").updateOne({ key: "healthWellnessExpo" },
+    { $set: { "sections.upcomingEvent": { dates: "2–4 May 2028", venue: "Test Pavilion" } } }, { upsert: true });
+  await rejected({ ...person, formId: "visitor", visitDate: "2027-08-19" }, "visitDate");
+  const ref = await saved({ ...person, formId: "visitor", consent: true, visitDate: "2028-05-03" });
+  const row = await intake().findOne({ reference: ref });
+  assert.ok(row);
+  const letter = buildIhweNotifications({ _id: row._id, reference: ref, name: person.name, kind: "contact", data: row.data }, "https://admin.example");
+  assert.match(letter.applicantWhatsapp, /Test Pavilion/);
+  assert.match(letter.applicantLetter.subject, /IHWE 2028/);
+  assert.doesNotMatch(letter.applicantWhatsapp, /2027|Pragati/);
+});
+
+test("website sign-in binds a single-use challenge to a private profile and rejects stale edits", async () => {
+  const post = (path: string, body: unknown, session = "", origin = site) => fetch(base + path, {
+    method: "POST", headers: { Origin: origin, Cookie: session, "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  const account = (action: string, session = "", body = {}) => post("/account/" + action, body, session);
+  const number = "9000000001";
+  const ticket = await fetch(base + "/forms/login/ticket", { headers: { Origin: site } });
+  const { formTicket } = await ticket.json();
+  const input = { formKind: "login", guard: { formTicket, website: "" }, mobile: number };
+  assert.equal((await post("/otp/send-mobile-otp", input)).status, 200);
+  assert.equal((await post("/otp/send-mobile-otp", input)).status, 429);
+  const id = hmac(config.ACCESS_TOKEN_KEY, "website-login:+91" + number);
+  const rows = mongoose.connection.db!.collection<{ _id: string; codeHash: string; verifiedAt?: Date; sentAt: Date; expiresAt: Date }>("ngt_public_otp");
+  const code = String(randomInt(100000, 1000000));
+  const login = { mobile: number, otp: code };
+  const prepare = () => rows.updateOne({ _id: id }, { $set: { codeHash: hmac(config.ACCESS_TOKEN_KEY, id + ":" + code), sentAt: new Date() }, $unset: { verifiedAt: "" } });
+  assert.equal((await prepare()).matchedCount, 1);
+  assert.equal((await account("profile")).status, 401);
+  assert.equal((await account("save")).status, 401);
+  assert.equal((await post("/account/login", login, "", "")).status, 403);
+  assert.equal((await account("login", "", { ...login, otp: "000000" })).status, 400);
+  assert.equal((await post("/otp/verify-otp", login)).status, 400);
+  const replies = await Promise.all([account("login", "", login), account("login", "", login)]);
+  assert.deepEqual(replies.map(r => r.status).sort(), [200, 400]);
+  const rawCookie = replies.find(r => r.ok)?.headers.get("set-cookie") ?? "";
+  assert.match(rawCookie, /HttpOnly.*SameSite=Strict/i);
+  const session = rawCookie.split(";")[0];
+  const profile = await account("profile", session);
+  assert.match(profile.headers.get("cache-control") ?? "", /no-store/);
+  assert.deepEqual(await profile.json(), { name: "", city: "", version: 0 });
+  const inputProfile = { name: "Test Visitor", city: "Test City", version: 0 };
+  assert.equal((await account("save", session, { ...inputProfile, role: "staff" })).status, 400);
+  assert.equal((await account("save", session, inputProfile)).status, 200);
+  assert.equal((await account("save", session, inputProfile)).status, 409);
+  assert.equal((await account("logout", session)).status, 200);
+  assert.equal((await account("profile", session)).status, 401);
+  await prepare();
+  const next = await account("login", "", login);
+  const newSession = next.headers.get("set-cookie")?.split(";")[0];
+  assert.deepEqual(await (await account("profile", newSession)).json(), { ...inputProfile, version: 1 });
+  await mongoose.connection.db!.collection("ngt_website_accounts").updateOne({}, { $set: { expiresAt: new Date(0) } });
+  assert.equal((await account("profile", newSession)).status, 401);
+  await prepare();
+  await rows.updateOne({ _id: id }, { $set: { expiresAt: new Date(0) } });
+  assert.equal((await account("login", "", login)).status, 400);
+  let status = 0;
+  for (let i = 0; i < 61 && status !== 429; i++) status = (await account("profile")).status;
+  assert.equal(status, 429);
 });

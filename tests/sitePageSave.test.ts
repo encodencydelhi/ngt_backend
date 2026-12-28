@@ -140,6 +140,23 @@ test("a value the editor saved stays, even when it equals an older website defau
   assert.equal("saved" in page || "defaults" in page, false);
 });
 
+test("the yoga page shows its original photos instead of seeded ones, and a photo staff upload stays", async () => {
+  const key = "grandMasterOfYoga", cloud = "https://res.cloudinary.com/dq8fqakjf/image/upload/";
+  const seeded = cloud + "v1798440468/namo-gange/grand-master-of-yoga/event/grand-master-of-yoga/";
+  const uploaded = cloud + "v1798460000/namo-gange/content/staff-photo.webp";
+  await storeOldPage(key, (sections) => {
+    sections.upcoming!.spotlightImage = seeded + "spotlight-1e5d36bdfd3e.webp";
+    sections.why!.image = cloud + "v1798454503/namo-gange/grand-master-of-yoga/event/grand-master-of-yoga/gain-wide.webp";
+    sections.adultTrack!.image = "/event/grand-master-of-yoga/adult-track.webp";
+    sections.faq!.image = uploaded;
+  });
+  const { sections } = await read(key);
+  assert.match(String(sections.upcoming!.spotlightImage), /\/site_pages\/defaults\/.*\/spotlight\.png$/);
+  assert.match(String(sections.why!.image), /\/site_pages\/defaults\/.*\/gain\.png$/);
+  assert.match(String(sections.adultTrack!.image), /\/site_pages\/defaults\/.*\/adult-track\.png$/);
+  assert.equal(sections.faq!.image, uploaded);
+});
+
 test("lists of plain values are saved as they are and checked", async () => {
   await storeOldPage("aviralGanga", () => {});
   // The admin sends every plain field as text

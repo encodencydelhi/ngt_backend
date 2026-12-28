@@ -1,0 +1,428 @@
+{
+  "reach": {
+    "details": [
+      {
+        "title": "Industry Showcase",
+        "copy": "Explore products and services from healthcare, AYUSH and wellness organisations."
+      },
+      {
+        "title": "Professional Learning",
+        "copy": "Expert-led sessions give practitioners and researchers a place to compare approaches and discuss evidence."
+      },
+      {
+        "title": "Business Networking",
+        "copy": "Connect with buyers, exhibitors and institutions to discuss sourcing, distribution and partnerships."
+      }
+    ]
+  },
+  "sectors": {
+    "items": [
+      {
+        "title": "Healthcare & Medical Devices",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797326465/site_pages/defaults/event/international-health-wellness-expo/sector-01.png",
+        "pointOne": "Diagnostics and lab equipment",
+        "pointTwo": "Medical devices and rehab tools",
+        "pointThree": "Healthcare software"
+      },
+      {
+        "title": "AYUSH & Traditional Medicine",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797326466/site_pages/defaults/event/international-health-wellness-expo/sector-02.png",
+        "pointOne": "Ayurveda, Unani and Siddha",
+        "pointTwo": "Homeopathy and herbal products",
+        "pointThree": "Panchakarma products and oils"
+      },
+      {
+        "title": "Nutrition & Functional Foods",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797326467/site_pages/defaults/event/international-health-wellness-expo/sector-03.png",
+        "pointOne": "Nutraceuticals and supplements",
+        "pointTwo": "Functional foods and beverages",
+        "pointThree": "Superfoods and plant ingredients"
+      },
+      {
+        "title": "Beauty, Personal Care & Spa",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797326468/site_pages/defaults/event/international-health-wellness-expo/sector-04.png",
+        "pointOne": "Skincare, haircare and cosmetics",
+        "pointTwo": "Spa and salon equipment",
+        "pointThree": "Aromatherapy and essential oils"
+      },
+      {
+        "title": "Fitness & Lifestyle",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797326469/site_pages/defaults/event/international-health-wellness-expo/sector-05.png",
+        "pointOne": "Fitness equipment and yoga products",
+        "pointTwo": "Sports nutrition and supplements",
+        "pointThree": "Wearables and active lifestyle tools"
+      },
+      {
+        "title": "Organic & Sustainable Products",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797326470/site_pages/defaults/event/international-health-wellness-expo/sector-06.png",
+        "pointOne": "Organic and natural products",
+        "pointTwo": "Eco-friendly materials",
+        "pointThree": "Sustainable packaging"
+      },
+      {
+        "title": "Digital Health, HealthTech & AI",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797326472/site_pages/defaults/event/international-health-wellness-expo/sector-07.png",
+        "pointOne": "Digital platforms and health apps",
+        "pointTwo": "Telemedicine and remote care",
+        "pointThree": "AI tools and health analytics"
+      },
+      {
+        "title": "Hospitals & Infrastructure",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797326473/site_pages/defaults/event/international-health-wellness-expo/sector-08.png",
+        "pointOne": "Hospital and lab infrastructure",
+        "pointTwo": "ICU, OT and patient care equipment",
+        "pointThree": "Facility management"
+      },
+      {
+        "title": "Medical Tourism & Wellness Travel",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797326474/site_pages/defaults/event/international-health-wellness-expo/sector-09.png",
+        "pointOne": "Medical travel facilitators",
+        "pointTwo": "Ayurveda and yoga destinations",
+        "pointThree": "Retreats and wellness resorts"
+      },
+      {
+        "title": "CSR & Public Health",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797326475/site_pages/defaults/event/international-health-wellness-expo/sector-10.png",
+        "pointOne": "CSR and nonprofit programmes",
+        "pointTwo": "Public health and government initiatives",
+        "pointThree": "Skill development and awareness"
+      }
+    ]
+  },
+  "highlights": {
+    "items": [
+      {
+        "eyebrow": "EXHIBITION",
+        "title": "Exhibition Floor",
+        "copy": "Compare products and services across healthcare, AYUSH and wellness.",
+        "cta": "Explore Exhibition Sectors",
+        "href": "#sectors",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797326454/site_pages/defaults/event/international-health-wellness-expo/highlight-floor.png"
+      },
+      {
+        "eyebrow": "CONFERENCE",
+        "title": "Arogya Sangoshthi",
+        "copy": "Hear practitioners and researchers discuss AYUSH and modern healthcare.",
+        "cta": "View Conference",
+        "href": "#conference",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/c_crop,x_22,y_5,w_322,h_166/v1797326452/site_pages/defaults/event/international-health-wellness-expo/highlight-arogya.png"
+      },
+      {
+        "eyebrow": "BUSINESS",
+        "title": "Buyer–Seller Meet",
+        "copy": "Discuss sourcing needs, supplier fit and next steps for a business meeting.",
+        "cta": "Explore Buyer–Seller Meet",
+        "href": "#buyer-meet",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/c_crop,x_27,y_5,w_317,h_166/v1797326453/site_pages/defaults/event/international-health-wellness-expo/highlight-bsm.png"
+      },
+      {
+        "eyebrow": "RECOGNITION",
+        "title": "Healthcare Excellence Awards",
+        "copy": "Explore the awards and the contributions they recognise across healthcare.",
+        "cta": "View Awards",
+        "href": "#awards",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/c_crop,x_31,y_5,w_324,h_166/v1797326452/site_pages/defaults/event/international-health-wellness-expo/highlight-awards.png"
+      }
+    ]
+  },
+  "whoParticipate": {
+    "items": [
+      {
+        "title": "Visitors & Professionals",
+        "copy": "Healthcare and wellness professionals, researchers, students and other interested visitors.",
+        "bullet": "Discover products and meet exhibitors.",
+        "cta": "Register as Visitor",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797326459/site_pages/defaults/event/international-health-wellness-expo/part-visitors.png"
+      },
+      {
+        "title": "Exhibitors & Institutions",
+        "copy": "Manufacturers, brands, hospitals, clinics, startups and research institutions.",
+        "bullet": "Showcase your solutions to trade buyers.",
+        "cta": "Book Your Stall",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797326458/site_pages/defaults/event/international-health-wellness-expo/part-exhibitors.png"
+      },
+      {
+        "title": "Buyers & Trade Delegates",
+        "copy": "Distributors, retailers, institutional buyers and trade delegations.",
+        "bullet": "Find suppliers and explore sourcing options.",
+        "cta": "Register as Buyer",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797326457/site_pages/defaults/event/international-health-wellness-expo/part-buyers.png"
+      }
+    ]
+  },
+  "benefits": {
+    "items": [
+      {
+        "eyebrow": "FOR VISITORS & STUDENTS",
+        "title": "Compare options first-hand",
+        "copy": "Meet exhibitors, ask questions about products and meet sector professionals."
+      },
+      {
+        "eyebrow": "FOR PRACTITIONERS & RESEARCHERS",
+        "title": "Exchange practical knowledge",
+        "copy": "Discuss research and field experience with practitioners across disciplines."
+      },
+      {
+        "eyebrow": "FOR EXHIBITORS",
+        "title": "Get direct feedback",
+        "copy": "Show your products to interested buyers and use their feedback to guide follow-up."
+      },
+      {
+        "eyebrow": "FOR BUYERS & TRADE DELEGATES",
+        "title": "Shortlist suppliers",
+        "copy": "Compare products, supply capacity and delivery needs before arranging meetings."
+      }
+    ]
+  },
+  "arogyaSangoshthi": {
+    "items": [
+      {
+        "title": "Ayurveda in Practice",
+        "copy": "Preventive health, personalised nutrition and daily routines."
+      },
+      {
+        "title": "AYUSH & Allopathy",
+        "copy": "How AYUSH and modern medicine can work together in patient care."
+      },
+      {
+        "title": "Organic Food & Wellness",
+        "copy": "Organic farming, food quality and choosing certified products."
+      }
+    ]
+  },
+  "healthcareAwards": {
+    "firstColumn": [
+      {
+        "title": "Healthcare & Hospitals Excellence"
+      },
+      {
+        "title": "Ayurveda & Traditional Medicine"
+      },
+      {
+        "title": "Wellness & Preventive Health"
+      },
+      {
+        "title": "Healthcare Innovation & Technology"
+      },
+      {
+        "title": "Integrative & Holistic Care"
+      }
+    ],
+    "secondColumn": [
+      {
+        "title": "Research & Academia"
+      },
+      {
+        "title": "Community Health & CSR"
+      },
+      {
+        "title": "Leadership & Lifetime Contribution"
+      },
+      {
+        "title": "Sustainable & Natural Health"
+      },
+      {
+        "title": "Special Recognition"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Check Eligibility",
+        "copy": "For organisations, professionals and healthcare or wellness initiatives."
+      },
+      {
+        "title": "Submit a Nomination",
+        "copy": "Share achievements, impact and supporting documents."
+      },
+      {
+        "title": "Evaluation & Jury Review",
+        "copy": "Eligible submissions are assessed before final selection."
+      }
+    ]
+  },
+  "gallery": {
+    "items": [
+      {
+        "title": "Inauguration",
+        "copy": "Ceremonial lamp-lighting at the opening.",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/v1797326446/site_pages/defaults/event/international-health-wellness-expo/gallery-inauguration-reference.webp"
+      },
+      {
+        "title": "Exhibition Conversations",
+        "copy": "Exhibitors discuss wellness products with visitors.",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/c_crop,x_12,y_0,w_446,h_215/v1797326445/site_pages/defaults/event/international-health-wellness-expo/gallery-conversations.png"
+      },
+      {
+        "title": "Knowledge Sessions",
+        "copy": "Delegates attend a speaker-led conference session.",
+        "image": "https://res.cloudinary.com/dq8fqakjf/image/upload/c_crop,x_11,y_0,w_445,h_215/v1797326448/site_pages/defaults/event/international-health-wellness-expo/gallery-sessions.png"
+      }
+    ]
+  },
+  "faq": {
+    "visiting": [
+      {
+        "question": "When and where is IHWE 2027?",
+        "answer": "Hall No. 12, Pragati Maidan, New Delhi",
+        "accentAnswer": "19–21 August 2027",
+        "buttonLabel": "Venue information"
+      },
+      {
+        "question": "What is IHWE?",
+        "answer": "The International Health & Wellness Expo (IHWE) is Namo Gange’s annual exhibition and trade platform connecting healthcare, AYUSH, wellness, nutrition, and medical technology organisations.",
+        "accentAnswer": "",
+        "buttonLabel": "About IHWE"
+      },
+      {
+        "question": "Who can visit the Expo?",
+        "answer": "Healthcare and wellness professionals, AYUSH practitioners, researchers, students, trade buyers, institutional delegates, and interested visitors.",
+        "accentAnswer": "",
+        "buttonLabel": "Who can participate"
+      },
+      {
+        "question": "How do I register as a visitor?",
+        "answer": "Click Register as Visitor anywhere on this page and complete the Visitor Registration form in the Expo Help Centre so our team can confirm your pass details.",
+        "accentAnswer": "",
+        "buttonLabel": "Register as Visitor"
+      },
+      {
+        "question": "Is visitor registration free?",
+        "answer": "Visitor pass and entry terms are published ahead of each edition. Submit the Visitor Registration form or contact the IHWE team for current visitor pass details.",
+        "accentAnswer": "",
+        "buttonLabel": "Ask IHWE"
+      }
+    ],
+    "exhibiting": [
+      {
+        "question": "How do I book an exhibition stall?",
+        "answer": "Use any Book Your Stall button to open the Stall Booking enquiry form with your preferred stall area, sector, and setup requirements.",
+        "accentAnswer": "",
+        "buttonLabel": "Book a Stall"
+      },
+      {
+        "question": "How do I apply for the Buyer–Seller Meet?",
+        "answer": "Select Register as Buyer or open Buyer–Seller Meet inside the Expo Help Centre to share your sourcing or supplier requirements.",
+        "accentAnswer": "",
+        "buttonLabel": "Apply for the Meet"
+      },
+      {
+        "question": "Is Arogya Sangoshthi registration separate?",
+        "answer": "Yes. Seminar delegate registration and abstract submissions are handled separately from general Expo visitor passes via the Conference tabs in the Expo Help Centre.",
+        "accentAnswer": "",
+        "buttonLabel": "Delegate Registration"
+      },
+      {
+        "question": "How do I submit an award nomination?",
+        "answer": "Open Award Nomination from the Namo Gange Global Healthcare Excellence Awards section or Expo Help Centre to submit nominee details and supporting evidence.",
+        "accentAnswer": "",
+        "buttonLabel": "Award Nomination"
+      },
+      {
+        "question": "Can overseas organisations take part?",
+        "answer": "Yes. International brands, trade bodies, and country delegations can exhibit, visit as trade buyers, or connect via the Partnership & Sponsorship route.",
+        "accentAnswer": "",
+        "buttonLabel": "International Enquiry"
+      }
+    ]
+  },
+  "enquiries": {
+    "items": [
+      {
+        "eyebrow": "FOR VISITORS",
+        "title": "Visit the Expo",
+        "copy": "Meet exhibitors and explore healthcare, AYUSH and wellness products and services.",
+        "cta": "Register as Visitor"
+      },
+      {
+        "eyebrow": "FOR EXHIBITORS",
+        "title": "Exhibit at IHWE",
+        "copy": "Share your stall requirements and discuss space, costs and availability with our team.",
+        "cta": "Book Your Stall"
+      },
+      {
+        "eyebrow": "FOR PARTNERS",
+        "title": "Partnerships & sponsorship",
+        "copy": "Discuss sponsorship, association partnerships or ways for overseas organisations to take part.",
+        "cta": "Partnership Enquiry"
+      },
+      {
+        "eyebrow": "EVENT ENQUIRIES",
+        "title": "Contact the IHWE team",
+        "copy": "Ask us about registration, venue access or which programme is right for you.",
+        "cta": "Contact IHWE"
+      }
+    ]
+  },
+  "whyPlatform": {
+    "items": [
+      {
+        "title": "Connect fields that often work separately",
+        "copy": "Bring healthcare, traditional medicine, wellness and technology into the same conversation."
+      },
+      {
+        "title": "Make knowledge easier to share",
+        "copy": "Give practitioners and researchers space to discuss evidence and compare their experience."
+      },
+      {
+        "title": "Help institutions find partners",
+        "copy": "Make it easier to explore innovations and connect with organisations doing related work."
+      }
+    ]
+  },
+  "buyerSellerMeet": {
+    "steps": [
+      {
+        "title": "Register",
+        "copy": "Use the buyer or exhibitor route."
+      },
+      {
+        "title": "Share Your Requirements",
+        "copy": "Tell IHWE what you want to source or offer."
+      },
+      {
+        "title": "Explore Meetings",
+        "copy": "Discuss relevant meetings with the IHWE team."
+      }
+    ]
+  },
+  "partnerships": {
+    "items": [
+      {
+        "title": "Institutional & Association Partnerships",
+        "copy": "Work with IHWE on industry outreach, member engagement and shared healthcare and wellness priorities."
+      },
+      {
+        "title": "International Participation",
+        "copy": "For overseas organisations and trade bodies interested in exhibiting, joining a trade delegation or exploring a country pavilion."
+      },
+      {
+        "title": "Sponsorship",
+        "copy": "Explore branding and visibility opportunities across the Expo and discuss suitable options with the IHWE team."
+      }
+    ]
+  },
+  "missionVision": {
+    "missionTags": [
+      {
+        "label": "Knowledge Exchange"
+      },
+      {
+        "label": "Innovation Showcase"
+      },
+      {
+        "label": "Partnerships"
+      }
+    ],
+    "visionTags": [
+      {
+        "label": "Integrated Approaches"
+      },
+      {
+        "label": "Wider Access"
+      },
+      {
+        "label": "Healthier Communities"
+      }
+    ]
+  }
+}

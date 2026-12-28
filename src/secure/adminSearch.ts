@@ -111,7 +111,7 @@ async function findRows(collection: string, query: string, fields: Fields, proje
 
 type Source = { id: string; category: Category; permissions: Permission[]; run: (query: string, count: number, offset: number) => Promise<AdminSearchRecord[]> };
 function source(category: Category, permission: Permission, collection: string, fields: Fields, projection: Record<string, 1>, view: (row: Row) => AdminSearchRecord): Source {
-  return { id: collection, category, permissions: [permission], run: async (query, count, offset) => (await findRows(collection, query, fields, projection, count, live, offset)).map(view) };
+  return { id: collection, category, permissions: [permission], run: async (query, count, offset) => (await findRows(collection, query, fields, projection, count, collection === "ngt_site_pages" ? { ...live, key: { $not: /^ui/ } } : live, offset)).map(view) };
 }
 
 function formsSource(permissions: Permission[]): Source | null {

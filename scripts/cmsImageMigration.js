@@ -20,7 +20,7 @@ const seededPhotos = [
   /^\/(?!\/)/, // a file from the website's public folder
   /\/site_pages\/defaults\//,
   /\/namo-gange\/ann-sewa\/seed\//,
-  /\/namo-gange\/(?:ayush-mitra|bachchon-ki-rangshala|grand-master-of-yoga)\/.+-[0-9a-f]{12}\.\w+$/,
+  /\/namo-gange\/(?:ayush-mitra|bachchon-ki-rangshala|grand-master-of-yoga|acharyaji-online)\/.+-[0-9a-f]{12}\.\w+$/,
   /\/namo-gange\/blogs\/(?:download_5|listening_as_an_act_of_sewa)\.webp$/, // earlier starter articles
 ];
 

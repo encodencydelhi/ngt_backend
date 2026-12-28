@@ -207,8 +207,9 @@ test("seed:photos runs both seeds in one command: a dry run writes nothing, a fa
   await assert.rejects(run("--apply"), /lookup failed/);
   assert.equal(resources.size + await pages.countDocuments(), 1);
   broken = "";
-  assert.match(await run("--apply"), /Ann Sewa photos: 10 records changed[\s\S]*Yoga photos: 9 records changed[\s\S]*DONE\./);
+  assert.match(await run("--apply"), /Ann Sewa photos: 10 records changed[\s\S]*Yoga photos: 11 records changed[\s\S]*DONE\./);
   assert.equal((await pages.findOne({ key: "donate" })).sections.hero.image, staffPhoto);
+  assert.ok((await pages.findOne({ key: "yogaApplicationStatus" })).sections.pageHeader.image);
   const missions = JSON.stringify((await pages.findOne({ key: "missions" })).sections.directory);
   assert.match(missions, /seed-test\/[^"]*namo-gange\/ann-sewa\/seed\//);
   assert.match(missions, /seed-test\/[^"]*namo-gange\/ayush-mitra\//);

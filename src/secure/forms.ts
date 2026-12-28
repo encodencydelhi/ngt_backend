@@ -26,6 +26,7 @@ import { z } from "zod";
 import { type Config, websiteOrigin } from "./env.ts";
 import type { Permission, createAuth } from "./auth.ts";
 import { compareSecret, packSecret, randomToken, readableReference, sha256, unpackSecret } from "./crypto.ts";
+import { accountIndex, mountAccount, signIn } from "./websiteAccount.ts";
 import { hmac } from "./donations.ts";
 import { razorpay } from "./razorpay.ts";
 import { HttpError, parse } from "./http.ts";
@@ -47,6 +48,7 @@ import { cleanIhweFile, ihweInbox, ihweTopic } from "./ihweIntake.ts";
 import { festivalLinks, festivalPayToken } from "./festivalPayments.ts";
 import { tgmyAfterSubmit, tgmyBeforeSave, tgmyToken } from "./tgmy/ops.ts";
 import { boeConsent, boeConsentVersion, boeInbox, boeTopic, parseBoeSubmission } from "./boeIntake.ts";
+import { loadBoeEvent } from "./boeEvent.ts";
 import { initialBoeDelivery, type BoeDelivery } from "./boeNotifications.ts";
 import { ihexConsent, ihexConsentVersion, ihexInbox, ihexTopic, parseIhexSubmission } from "./ihexIntake.ts";
 import { initialIhexDelivery, type IhexDelivery } from "./ihexNotifications.ts";
@@ -343,6 +345,7 @@ export async function formIndexes() {
     forms().createIndex({ emailProofDigest: 1 }, { unique: true, sparse: true }),
     forms().createIndex({ mobileProofDigest: 1 }, { unique: true, sparse: true }),
     festivalRegistrations().createIndex({ reference: 1 }, { unique: true, partialFilterExpression: { active: true } }),
+    accountIndex(),
     otp().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     database().collection("ngt_turnstile_tokens").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     otp().createIndex({ proofDigest: 1 }, { sparse: true }),
@@ -352,7 +355,7 @@ export async function formIndexes() {
 
 export const csvCell = (value: unknown) => '"' + String(value ?? "").replace(/^[\s\uFEFF]*[=+\-@]/, match => "'" + match).replace(/"/g, '""') + '"';
 
-export function turnstileAccepted(mode: string, result: { success: boolean; action?: string; hostname?: string }, kind: Kind, hostname: string) {
+export function turnstileAccepted(mode: string, result: { success: boolean; action?: string; hostname?: string }, kind: Kind | "login", hostname: string) {
   return result.success && (mode !== "production" || (result.action === kind && result.hostname === hostname));
 }
 
@@ -420,7 +423,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   }
 
   /** Silent bot drop: the client only sees 204, the reason goes to the server log (no personal data). */
-  function timed(req: Request, kind: Kind, ticket: string, honeypot?: string) {
+  function timed(req: Request, kind: Kind | "login", ticket: string, honeypot?: string) {
     const host = origin(req), [timestamp, nonce, signature] = ticket.split(".");
     const elapsed = Date.now() - Number(timestamp);
     const reason = honeypot ? "honeypot_filled"
@@ -431,7 +434,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     return !reason;
   }
 
-  async function captcha(req: Request, kind: Kind, value?: string, validatedTicket?: string) {
+  async function captcha(req: Request, kind: Kind | "login", value?: string, validatedTicket?: string) {
     if (!(await siteSettings(config)).forms.turnstile) return;
     if (!config.TURNSTILE_SECRET) {
       if (config.NODE_ENV === "production") throw new HttpError(503, "Form verification is temporarily unavailable");
@@ -494,9 +497,9 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   }
 
   router.get("/forms/:kind/ticket", async (req, res) => {
-    const { kind } = parse(z.strictObject({ kind: kindSchema }), req.params);
+    const { kind } = parse(z.strictObject({ kind: z.union([kindSchema, z.literal("login")]) }), req.params);
     parse(empty, req.query);
-    await ensureOpen(kind);
+    if (kind !== "login") await ensureOpen(kind);
     const hostname = origin(req), stamp = Date.now(), nonce = randomToken();
     res.json({ formTicket: stamp + "." + nonce + "." + hmac(key, "form:" + kind + ":" + hostname + ":" + stamp + ":" + nonce), turnstileRequired: (await siteSettings(config)).forms.turnstile });
   });
@@ -507,7 +510,8 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       if (!req.is("application/json")) throw new HttpError(415, "Send the form as JSON");
       const body = parse(z.strictObject({ guard: bot, fields: z.unknown() }), req.body);
       if (!timed(req, "contact", body.guard.formTicket, body.guard.website)) { res.sendStatus(204); return; }
-      const input = parseBoeSubmission(body.fields, registration);
+      const { event, visitDates, consent } = await loadBoeEvent();
+      const input = parseBoeSubmission(body.fields, registration, visitDates);
       const boeRequest = hmac(key, "boe:request:" + input.idempotencyKey);
       const boePayload = hmac(key, JSON.stringify([input.screen, input.data]));
       const respond = (row: FormRow, created: boolean) => {
@@ -534,7 +538,9 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
         ...(boePhoneDate && { boePhoneDate }), ...(boeEmailDate && { boeEmailDate }),
         data: {
           ...input.data, enquiryType: boeTopic, screen: input.screen, requestType: input.requestType, messageId: input.messageId,
-          consentAt: now.toISOString(), consentVersion: boeConsentVersion, consentWording: boeConsent
+          consentAt: now.toISOString(), consentVersion: consent === boeConsent ? boeConsentVersion : boeConsentVersion + "-edited", consentWording: consent,
+          // Kept as they were at submission, for messages that go out or are retried later
+          expoDates: event.dates, expoVenue: event.venue, expoPhone: event.phone, expoEmail: event.email,
         },
         boeDelivery: initialBoeDelivery(config, settings.notifications, input, now),
         status: "NEW", notes: "", version: 0, createdAt: now, updatedAt: now, deletedAt: null,
@@ -1435,7 +1441,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     if (/^\+[1-9]\d{7,14}$/.test(clean)) return clean;
     return "";
   }).refine(v => v.length > 0, "Invalid mobile number");
-  const otpGuardBody = z.strictObject({ guard: bot, email: email.optional(), mobile: otpMobile.optional(), formKind: z.enum(["support", "career", "member"]) });
+  const otpGuardBody = z.strictObject({ guard: bot, email: email.optional(), mobile: otpMobile.optional(), formKind: z.enum(["support", "career", "member", "login"]) });
 
   async function issueOtp(req: Request, kind: "email" | "mobile"): Promise<boolean> {
     parse(empty, req.query);
@@ -1448,9 +1454,11 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       throw new HttpError(400, "Mobile verification is not supported for this country code");
     }
     await limit(req, "public-otp-ip", ip(req), 10, hour);
-    await ensureOpen(formKind);
+    if (formKind === "login") {
+      if (kind !== "mobile" || body.email || !/^\+91[6-9]\d{9}$/.test(address)) throw new HttpError(400, "Enter an Indian mobile number.");
+    } else await ensureOpen(formKind);
     if (!timed(req, formKind, guard.formTicket, guard.website)) return false;
-    await captcha(req, formKind, guard.turnstileToken);
+    await captcha(req, formKind, guard.turnstileToken, guard.formTicket);
     await limit(req, "public-otp-dest-short", address, 3, 15 * minute);
     await limit(req, "public-otp-dest-day", address, 10, day);
     const otpCap = kind === "email" ? config.OTP_DAILY_EMAIL_CAP : config.OTP_DAILY_MOBILE_CAP;
@@ -1473,7 +1481,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     }
     if (config.NODE_ENV === "production" && kind === "mobile" && !config.OPUS_API_KEY) throw new HttpError(503, "WhatsApp verification is not configured");
     if (config.NODE_ENV === "production" && kind === "email" && (!config.SMTP_HOST || !config.SMTP_FROM)) throw new HttpError(503, "Email verification is not configured");
-    const now = new Date(), id = hmac(key, "otp:" + address);
+    const now = new Date(), id = hmac(key, (formKind === "login" ? "website-login:" : "otp:") + address);
     const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
     try {
       await otp().updateOne({ _id: id, $or: [{ sentAt: { $lte: new Date(now.getTime() - minute) } }, { sentAt: { $exists: false } }] },
@@ -1501,12 +1509,15 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     if (!ok) { res.sendStatus(204); return; }
     res.json({ success: true });
   });
-  router.post("/otp/verify-otp", async (req, res) => {
+  mountAccount(router, config, origin);
+  const verifyOtp = (login: boolean): import("express").RequestHandler => async (req, res) => {
     parse(empty, req.query);
     origin(req);
     await limit(req, "public-otp-verify-ip", ip(req), 30, 15 * minute);
-    const data = parse(z.union([z.strictObject({ email, otp: totp }), z.strictObject({ mobile: otpMobile, otp: totp })]), req.body);
-    const id = hmac(key, "otp:" + ("email" in data ? data.email : data.mobile));
+    const data = login ? parse(z.strictObject({ mobile, otp: totp }), req.body)
+      : parse(z.union([z.strictObject({ email, otp: totp }), z.strictObject({ mobile: otpMobile, otp: totp })]), req.body);
+    const destination = "email" in data ? data.email : data.mobile;
+    const id = hmac(key, (login ? "website-login:" : "otp:") + destination);
     const now = new Date();
     const row = await otp().findOneAndUpdate({
       _id: id, expiresAt: { $gt: now }, verifiedAt: { $exists: false },
@@ -1521,13 +1532,22 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       throw new HttpError(400, "Invalid verification code");
     }
     if (!compareSecret(row.codeHash, hmac(key, id + ":" + data.otp))) throw new HttpError(400, "Invalid verification code");
+    if (login) {
+      const consumed = await otp().updateOne({ _id: id, codeHash: row.codeHash, sentAt: row.sentAt,
+        verifiedAt: { $exists: false }, expiresAt: { $gt: new Date() } }, { $set: { verifiedAt: now } });
+      if (!consumed.modifiedCount) throw new HttpError(400, "Invalid verification code");
+      await signIn(config, req, res, destination);
+      return;
+    }
     const proof = randomToken();
     const result = await otp().updateOne({ _id: id, codeHash: row.codeHash, verifiedAt: { $exists: false } }, {
       $set: { verifiedAt: now, proofDigest: sha256(proof), expiresAt: new Date(Date.now() + 15 * minute) },
     });
     if (!result.modifiedCount) throw new HttpError(400, "Invalid verification code");
     res.json({ success: true, proof });
-  });
+  };
+  router.post("/otp/verify-otp", verifyOtp(false));
+  router.post("/account/login", verifyOtp(true));
 
   async function submit(req: Request, kind: Kind, {
     verifiedBot = false, attach, parseFields, bucket = kind, prefix = referencePrefix[kind],

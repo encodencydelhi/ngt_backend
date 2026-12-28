@@ -8,93 +8,54 @@
         "values": {
           "welcomeLogin": "Welcome Login",
           "home": "Home",
-          "login": "- Login"
+          "login": "- Login",
+          "backgroundImage": "/home/login.webp"
         }
       },
       "loginForm": {
         "name": "Login Form",
         "values": {
           "welcomeBack": "Welcome Back",
-          "signInToAccessYourDashboard": "Sign in to access your dashboard and continue contributing toward a stronger, more connected community.",
+          "signInToAccessYourDashboard": "Sign in to access your Namo Gange Trust profile.",
           "organizationLogo": "Organization Logo",
-          "manageInitiativesCollaborateWithYourTeam": "Manage initiatives, collaborate with your team, track progress, and make a meaningful impact—all from one secure platform.",
+          "manageInitiativesCollaborateWithYourTeam": "Use your mobile number to receive a six-digit sign-in code on WhatsApp.",
           "secureLogin": "Secure Login",
           "logInToSecurelyAccessYour": "Log in to securely access your account and manage your data with confidence.",
           "mobileNumber": "Mobile Number",
           "enterYourMobileNumberPlaceholder": "Enter your mobile number",
           "sendOtp": "Send OTP",
-          "otpSentTo": "OTP sent to",
+          "otpSentTo": "WhatsApp code sent to",
           "changeMobileNumber": "Change Mobile Number",
-          "login": "Login"
+          "login": "Login",
+          "logoImage": "/logo.png",
+          "invalidMobile": "Please enter a valid 10-digit mobile number",
+          "otpDigitLabel": "OTP digit {number}",
+          "successMessage": "Signed in successfully",
+          "connectionError": "Unable to connect. Check your connection and try again.",
+          "sendError": "Could not send the code. Please try again.",
+          "verifyError": "Unable to verify the code."
         }
       },
-      "profile": {
-        "name": "Profile Header",
+      "profileNotice": {
+        "name": "My Profile",
         "values": {
-          "back": "Back",
-          "home": "Home",
-          "myProfile": "My Profile",
-          "manageYourProfile": "Manage Your Profile"
-        }
-      },
-      "profileSidebar": {
-        "name": "Profile Navigation",
-        "values": {
-          "profileAriaLabel": "Profile",
-          "id": "ID:",
-          "personalDetails": "Personal Details",
-          "bankAccountDetails": "Bank Account Details"
-        }
-      },
-      "profileForm": {
-        "name": "Personal Details Form",
-        "values": {
-          "myProfile": "My Profile",
-          "edit": "Edit",
-          "fullName": "Full Name",
-          "gender": "Gender",
-          "male": "Male",
-          "female": "Female",
-          "other": "Other",
-          "dateOfBirth": "Date of Birth",
-          "panNo": "PAN No",
-          "mobileNumber": "Mobile Number",
-          "whatsapp": "WhatsApp",
-          "email": "Email",
-          "pinCode": "Pin Code",
-          "country": "Country",
-          "india": "India",
-          "state": "State",
-          "delhi": "Delhi",
-          "uttarPradesh": "Uttar Pradesh",
-          "district": "District",
-          "city": "City",
-          "fullAddress": "Full Address",
-          "cancel": "Cancel",
-          "save": "Save"
-        }
-      },
-      "bankDetails": {
-        "name": "Bank Account Screen",
-        "values": {
-          "bankAccountDetails": "Bank Account Details",
-          "youCanDirectlyTransferMoneyTo": "You can directly transfer money to this account number/UPI ID. Your donation receipt will be generated automatically and sent to you.",
-          "thisAccountDetailIsValidFor": "This account detail is valid for you only and doesn’t expire.",
-          "generateBankAccount": "Generate Bank Account"
-        }
-      },
-      "bankDialog": {
-        "name": "Bank Account Dialog",
-        "values": {
-          "yourBankAccountDetails": "Your Bank Account Details",
-          "scanTheQrCodeBelowTo": "Scan the QR code below to make a donation securely.",
-          "theQrCodeIsNotAvailable": "The QR code is not available right now. Please use the bank details shown on this page.",
-          "bankAccountQr": "Bank Account QR",
-          "accountName": "Account Name:",
-          "accountNo": "Account No:",
-          "ifscCode": "IFSC Code:",
-          "upiId": "UPI ID:",
-          "close": "Close"
+          "homeLabel": "Home",
+          "breadcrumb": "My Profile",
+          "heading": "My Profile",
+          "description": "Sign in to view and update your name and city.",
+          "buttonLabel": "Go to donations",
+          "buttonHref": "/donate",
+          "loadingLabel": "Loading profile…",
+          "signInLabel": "Sign in with your mobile number",
+          "errorMessage": "Could not reach your profile. Please try again.",
+          "invalidMessage": "Enter a valid name and check your city.",
+          "savedMessage": "Profile saved.",
+          "conflictMessage": "Your profile changed. Reload to view the latest version.",
+          "reloadLabel": "Reload",
+          "nameLabel": "Full name",
+          "cityLabel": "City (optional)",
+          "saveLabel": "Save profile",
+          "logoutLabel": "Sign out"
         }
       }
     }
@@ -352,6 +313,191 @@
           "contactLabel": "Contact Support",
           "image": "",
           "imageAlt": "404 Illustration"
+        }
+      }
+    }
+  },
+  "yogaApplicationStatus": {
+    "title": "Grand Master of Yoga - Application Status",
+    "path": "/event/grand-master-of-yoga/application",
+    "sections": {
+      "pageHeader": {
+        "name": "Page Header & Browser Title",
+        "values": {
+          "browserTitle": "Application Status | The Grand Master of Yoga 2027",
+          "eventLabel": "The Grand Master of Yoga 2027",
+          "heading": "Application Status",
+          "image": "/event/grand-master-of-yoga/hero-v2.webp",
+          "imageAlt": "An adult yoga practitioner holding a standing balance pose in a historic courtyard"
+        }
+      },
+      "access": {
+        "name": "Link, Loading & Access Messages",
+        "values": {
+          "incompleteLinkMessage": "This link is incomplete. Open the status link from your registration email, or contact the championship team.",
+          "loadingMessage": "Loading your application…",
+          "loadErrorMessage": "Could not load this application."
+        }
+      },
+      "application": {
+        "name": "Application & Participant Details",
+        "values": {
+          "referenceLabel": "Application",
+          "participantLabel": "Participant",
+          "trackLabel": "Track",
+          "registrationFeeLabel": "Registration fee",
+          "receiptLabel": "Receipt"
+        }
+      },
+      "tracks": {
+        "name": "Competition Tracks",
+        "values": {
+          "adultLabel": "Adult · The Grand Master of Yoga",
+          "juniorLabel": "Junior · The Little Master of Yoga"
+        }
+      },
+      "paymentStatus": {
+        "name": "Fee Status & Payment Date",
+        "values": {
+          "paidLabel": "Paid",
+          "paidDatePrefix": "on",
+          "refundedLabel": "Refunded",
+          "failedLabel": "Last payment failed",
+          "notPaidLabel": "Not paid",
+          "pendingLabel": "Not paid"
+        }
+      },
+      "stages": {
+        "name": "Selection Stages & Results",
+        "values": {
+          "paymentPendingMessage": "Entry saved. It is confirmed once the registration fee is paid.",
+          "registeredMessage": "Registration confirmed. Your next step is the mandatory video audition. Registration does not mean you are shortlisted.",
+          "videoReceivedMessage": "Your video audition was received and is with the Jury for review.",
+          "shortlistedMessage": "Shortlisted for the in-person Practical and Viva. Check your email for the reporting details.",
+          "notShortlistedMessage": "Thank you for taking part. This entry was not shortlisted for the Practical and Viva.",
+          "finalistMessage": "Selected for the Grand Finale. Check your email for the details.",
+          "notSelectedMessage": "Thank you for taking part. This entry was not selected for the Grand Finale.",
+          "awardedMessage": "Congratulations. Your award details have been emailed to you.",
+          "refundedMessage": "The registration fee was refunded and the entry is withdrawn."
+        }
+      },
+      "paymentMessages": {
+        "name": "Payment Progress, Errors & Availability",
+        "values": {
+          "openingMessage": "Opening secure payment…",
+          "confirmingMessage": "Confirming your payment…",
+          "retryMessage": "You can try again.",
+          "incompletePaymentMessage": "The payment was not completed. You can try again.",
+          "paymentStartErrorMessage": "The payment could not start.",
+          "registrationClosedMessage": "Registration has closed, so the fee can no longer be paid online.",
+          "paymentUnavailableMessage": "Online payment is not available right now. Please try again later or contact the championship team."
+        }
+      },
+      "actions": {
+        "name": "Payment & Receipt Buttons",
+        "values": {
+          "beforeAmountLabel": "Pay",
+          "afterAmountLabel": "& Register",
+          "downloadReceiptLabel": "Download Receipt"
+        }
+      },
+      "navigation": {
+        "name": "Jury & Contact Links",
+        "values": {
+          "juryLabel": "Jury & Selection Criteria",
+          "juryHref": "/event/grand-master-of-yoga#jury",
+          "contactLabel": "Contact the Championship Team",
+          "contactHref": "/event/grand-master-of-yoga#enquiry"
+        }
+      }
+    }
+  },
+  "support": {
+    "title": "Support the Trust",
+    "path": "/support",
+    "sections": {
+      "hero": {
+        "name": "Support the Trust",
+        "values": {
+          "title": "Support the Trust",
+          "description": "Choose how you would like to support Namo Gange Trust."
+        }
+      },
+      "donate": {
+        "name": "Donate",
+        "values": {
+          "title": "Make a donation",
+          "description": "Choose a mission and contribute online.",
+          "buttonLabel": "Explore donations",
+          "buttonHref": "/donate"
+        }
+      },
+      "volunteer": {
+        "name": "Volunteer",
+        "values": {
+          "title": "Give your time",
+          "description": "Find a volunteering opportunity that fits your skills.",
+          "buttonLabel": "Become a volunteer",
+          "buttonHref": "/join/volunteer"
+        }
+      },
+      "contact": {
+        "name": "Support enquiries",
+        "values": {
+          "title": "Talk to our team",
+          "description": "Contact the Trust about partnerships or other ways to help.",
+          "buttonLabel": "Contact us",
+          "buttonHref": "/contact#write-to-trust"
+        }
+      }
+    }
+  },
+  "newsletterConfirm": {
+    "title": "Newsletter Confirmation",
+    "path": "/blog/newsletter/confirm",
+    "sections": {
+      "message": {
+        "name": "Newsletter Confirmation",
+        "values": {
+          "eyebrow": "NEWSLETTER",
+          "heading": "Confirm your subscription.",
+          "intro": "Confirm that you want to receive new Namo Gange Trust Blog articles by email.",
+          "button": "Confirm Subscription",
+          "homeLabel": "Home",
+          "blogLabel": "Blog",
+          "newsletterLabel": "Newsletter",
+          "questions": "Questions? Write to",
+          "contactEmail": "info@namogange.org",
+          "backLabel": "Return to Blog",
+          "expired": "This link is incomplete or has expired. Please use the latest email we sent you.",
+          "retry": "Please try again.",
+          "successMessage": "",
+          "failureMessage": ""
+        }
+      }
+    }
+  },
+  "newsletterUnsubscribe": {
+    "title": "Newsletter Unsubscribe",
+    "path": "/blog/newsletter/unsubscribe",
+    "sections": {
+      "message": {
+        "name": "Newsletter Unsubscribe",
+        "values": {
+          "eyebrow": "NEWSLETTER",
+          "heading": "Unsubscribe from the newsletter.",
+          "intro": "Stop receiving Namo Gange Trust Blog articles by email. You can subscribe again at any time.",
+          "button": "Unsubscribe",
+          "homeLabel": "Home",
+          "blogLabel": "Blog",
+          "newsletterLabel": "Newsletter",
+          "questions": "Questions? Write to",
+          "contactEmail": "info@namogange.org",
+          "backLabel": "Return to Blog",
+          "expired": "This link is incomplete or has expired. Please use the latest email we sent you.",
+          "retry": "Please try again.",
+          "successMessage": "",
+          "failureMessage": ""
         }
       }
     }

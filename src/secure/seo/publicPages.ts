@@ -48,6 +48,7 @@ export const publicPages: ReadonlySet<string> = new Set([
   "/privacy-policy",
   "/refund-policy",
   "/student-campus-engagement",
+  "/support",
   "/terms",
   "/volunteer-beneficiary-protection-policy"
 ]);
