@@ -166,6 +166,22 @@ test("no list starts out longer than its own limit, which would close adding in 
   assert.ok((defaults.siteLayout!.sections.navigation!.items as unknown[]).length < menu.items!.max, "the header menu has room for more links");
 });
 
+test("the header menu lists every mission, and a mission removed in the admin stays removed", async () => {
+  const links = defaults.siteLayout!.sections.navigation!.items as Fields[];
+  const missions = links.filter(({ dropdownMenu }) => dropdownMenu === "MISSIONS");
+  assert.equal(missions.length, 16);
+  assert.equal(new Set(missions.map(({ href }) => href)).size, 16);
+
+  // The list shipped before held Aviral Ganga only; a stored copy nobody edited gets the full menu
+  const old = links.filter(({ dropdownMenu, label }) => dropdownMenu !== "MISSIONS" || label === "Aviral Ganga");
+  await storeOldPage("siteLayout", (sections) => { sections.navigation!.items = old; });
+  assert.deepEqual((await read("siteLayout")).sections.navigation!.items, links);
+
+  const items = links.filter(({ label }) => label !== "NGT Farms");
+  assert.equal((await put("siteLayout/section/navigation", { ...defaults.siteLayout!.sections.navigation, items })).status, 200);
+  assert.deepEqual((await read("siteLayout")).sections.navigation!.items, items);
+});
+
 test("every section of every page can be saved unchanged from the admin without losing a list value", () => {
   const text = (value: unknown) => typeof value === "string" ? value.trim() : String(value ?? "");
   // Record ids the admin sends back without showing them
