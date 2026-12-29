@@ -11,7 +11,7 @@
     "fields": [
       { "key": "name", "label": "Full name", "control": "text", "required": true },
       { "key": "phone", "label": "Mobile number", "control": "tel", "required": true },
-      { "key": "email", "label": "Gmail address", "control": "email", "required": true },
+      { "key": "email", "label": "Email address", "control": "email", "required": true },
       { "key": "city", "label": "City / State", "control": "text", "required": true },
       { "key": "interest", "label": "Volunteering interest", "control": "select", "required": true,
         "options": ["Park & green development", "Plantation & tree care", "Riverbank cleaning & plantation", "Pond cleaning", "Awareness camps & seminars", "School painting contests", "Nukkad Natak & short films", "Digital media / Main Hoon Mali", "Community coordination"] },
@@ -32,7 +32,7 @@
     "fields": [
       { "key": "name", "label": "Contact person", "control": "text", "required": true },
       { "key": "organisation", "label": "Organisation / group name", "control": "text", "required": true },
-      { "key": "email", "label": "Gmail address", "control": "email", "required": true },
+      { "key": "email", "label": "Email address", "control": "email", "required": true },
       { "key": "phone", "label": "Mobile number", "control": "tel", "required": true },
       { "key": "city", "label": "Proposed location / city", "control": "text", "required": true },
       { "key": "type", "label": "Activity type", "control": "select", "required": true,
@@ -56,7 +56,7 @@
       { "key": "organisation", "label": "Organisation name", "control": "text", "required": true },
       { "key": "role", "label": "Designation", "control": "text", "required": true },
       { "key": "phone", "label": "Mobile number", "control": "tel", "required": true },
-      { "key": "email", "label": "Gmail address", "control": "email", "required": true },
+      { "key": "email", "label": "Official email", "control": "email", "required": true },
       { "key": "city", "label": "City / State", "control": "text", "required": true },
       { "key": "interest", "label": "Partnership interest", "control": "select", "required": true,
         "options": ["Park & green development", "Plantation & tree care", "Riverbank cleaning & plantation", "Pond cleaning", "Awareness campaigns", "Employee volunteering", "Other"] },
@@ -75,7 +75,7 @@
     "fields": [
       { "key": "name", "label": "Full name", "control": "text", "required": true },
       { "key": "phone", "label": "Mobile number", "control": "tel", "required": true },
-      { "key": "email", "label": "Gmail address", "control": "email", "required": true },
+      { "key": "email", "label": "Email address", "control": "email", "required": true },
       { "key": "city", "label": "City / State", "control": "text", "required": false },
       { "key": "amount", "label": "Intended amount (INR)", "control": "number", "required": true },
       { "key": "pan", "label": "PAN", "control": "pan", "required": false },
@@ -94,7 +94,7 @@
     "fields": [
       { "key": "name", "label": "Full name", "control": "text", "required": true },
       { "key": "city", "label": "City / State", "control": "text", "required": true },
-      { "key": "email", "label": "Gmail address", "control": "email", "required": true },
+      { "key": "email", "label": "Email address", "control": "email", "required": true },
       { "key": "commitment", "label": "Choose your Sankalp", "control": "select", "required": true,
         "options": ["General Green Sankalp", "Main Hoon Mali: Birthday Plantation"] }
     ]

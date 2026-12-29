@@ -216,9 +216,11 @@ test("required, format and optional-field rules are enforced on the server (QA Q
     assert.equal(res.status, 422, form + " " + JSON.stringify(fields).slice(0, 90));
   }
   for (const form of ngtFarmsForms) {
-    for (const email of ["", "test@example.test", "a..b@gmail.com"]) {
+    for (const email of ["", "test@example", "a..b@gmail.com"]) {
       assert.equal((await submit(form, { ...valid[form], email })).status, 422, form + " invalid email");
     }
+    // Any valid address will do, not only Gmail
+    for (const email of ["ravi@yahoo.com", "office@company.co.in"]) assert.equal((await submit(form, { ...valid[form], email }, randomUUID(), "203.0.113.91")).status, 201, form + " " + email);
   }
   assert.equal((await submit("activity", { ...valid.activity, organisation: "", proposed_date: "" })).status, 201);
   assert.equal((await submit("donation", { ...valid.donation, indicative_amount_inr: "", message: "" })).status, 201);
