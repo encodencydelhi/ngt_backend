@@ -127,12 +127,13 @@ test("filmmaker registration: window, one paid fee and receipt, then film submis
   assert.equal(response.status, 200);
   const { data: page } = await response.json();
   assert.equal(await pages().findOne({ key: "arogyaFilmFestival" }), null);
-  assert.equal((await admin("PUT", "/site-pages/arogyaFilmFestival/section/upcoming", page.sections.upcoming)).status, 200);
+  const { data: editorPage } = await (await admin("GET", "/site-pages/arogyaFilmFestival")).json();
+  assert.equal((await admin("PUT", "/site-pages/arogyaFilmFestival/section/upcoming", editorPage.sections.upcoming)).status, 200);
   assert.equal(page?.sections.upcoming.registrationOpensAt, "2027-01-01T00:00:00+05:30");
   assert.equal(page?.sections.upcoming.registrationClosesAt, "2027-06-02T00:00:00+05:30");
   // editors cannot close the window before it opens
   const invalid = await admin("PUT", "/site-pages/arogyaFilmFestival/section/upcoming", {
-    ...page?.sections.upcoming, registrationOpensAt: "2027-06-02T00:00:00+05:30", registrationClosesAt: "2027-01-01T00:00:00+05:30" });
+    ...editorPage.sections.upcoming, registrationOpensAt: "2027-06-02T00:00:00+05:30", registrationClosesAt: "2027-01-01T00:00:00+05:30" });
   assert.equal(invalid.status, 400);
 
   const ticket = await json(await get("/forms/contact/ticket"));

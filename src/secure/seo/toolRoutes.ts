@@ -54,6 +54,7 @@ const seoUpdateBody = z
   .refine((v) => v.metaTitle || v.metaDescription, { message: "metaTitle or metaDescription is required", path: ["metaTitle"] });
 const fixesQuery = z.strictObject({ pageKey: pageKeyText, _t: z.string().max(20).optional() });
 const fixBody = z.strictObject({ pageKey: pageKeyText, route: z.string().trim().max(300).optional(), testId: z.string().trim().min(1).max(60), group: z.string().trim().max(100).optional(), before: z.string().max(2000).optional(), fixedBy: z.string().trim().max(120).optional() });
+const pagePathQuery = z.strictObject({ path: z.string().max(500).regex(/^\/[\p{L}\p{N}/_-]*$/u) });
 const pageSpeedQuery = z.strictObject({ url: z.string().trim().min(1).max(2048), strategy: z.enum(["mobile", "desktop"]).default("mobile"), refresh: z.enum(["0", "1"]).optional() });
 
 /* ------------------------------------------------------------------ Advanced SEO settings */
@@ -373,7 +374,18 @@ export function createSeoTools(_config: Config, auth: Auth) {
     throw new HttpError(404, "File not found");
   });
 
-  // ---- the website's public read (tracking IDs and social links only)
+  // ---- the website's public reads
+
+  /**
+   * A page's SEO by its address: GET /seo/by-path?path=/event/x. The older /seo/page/%2Fevent%2Fx cannot be used behind
+   * Apache, which answers 404 itself for a %2F in the path. The same handler, rules and gate answer both.
+   */
+  router.get("/seo/by-path", (req, _res, next) => {
+    req.url = "/seo/page/" + encodeURIComponent(parse(pagePathQuery, req.query).path);
+    next();
+  });
+
+  // Tracking IDs and social links only
 
   router.get("/public/seo-settings", async (req, res) => {
     await limit(req, "public_seo_settings", ip(req), 120, 60_000);

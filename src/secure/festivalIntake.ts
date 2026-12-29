@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ObjectId } from "mongodb";
-import defaults from "../models/site_pages/arogyaFilmFestivalContent.json" with { type: "json" };
+import { FILM_REGISTRATION_FEE_RUPEES, festivalFilmLength, fillFestivalSections } from "./festivalDetails.ts";
 import { HttpError, parse } from "./http.ts";
 import { database } from "./store.ts";
 import { email, name, normalize, text, worldPhone } from "./validation.ts";
@@ -9,8 +9,6 @@ export const festivalTopic = "Arogya Film Festival";
 export const festivalRegistrationSchema = z.strictObject({ email, reference: text(3, 120) });
 // One record per filmmaker email. Active once the fee is paid online (paidReceipt) or staff record a confirmed registration.
 type Registration = { _id: string; reference: string; active: boolean; verifiedAt: Date; verifiedBy?: ObjectId | null; paidReceipt?: string };
-/** Handoff: ₹2,500 per filmmaker, collected online; registration and film submission are separate steps */
-export const FILM_REGISTRATION_FEE_RUPEES = 2500;
 export const festivalRegistrations = () => database().collection<Registration>("ngt_film_festival_registrations");
 const placeOrLanguage = (max: number) => text(1, max).refine((value) => /\p{L}/u.test(value));
 // Handoff "Field Specs": filmmakers and visitors may write from outside India, so the mobile takes a country code.
@@ -29,7 +27,8 @@ const fields = z.discriminatedUnion("submissionType", [
     registrationReference: festivalRegistrationSchema.shape.reference,
     title: text(1, 180),
     category: text(1, 160),
-    duration: z.number().min(3).max(5),
+    // The accepted length is set in the CMS (parseFestivalSubmission)
+    duration: z.number().min(1).max(999),
     language: placeOrLanguage(80),
     synopsis: text(1, 1500),
     screener: z.string().max(400).refine(isScreenerLink, "Enter a YouTube, Vimeo or Google Drive link to your film"),
@@ -51,34 +50,36 @@ const fields = z.discriminatedUnion("submissionType", [
 ]);
 
 type Availability = { isActive?: boolean; opensAt?: string; closesAt?: string };
-type Upcoming = { registrationOpensAt?: string; registrationClosesAt?: string };
 type ChoiceSection = Availability & { items: { title: string; sessionId?: string }[] };
 type FestivalPage = {
   key: string;
   publish?: { status?: string; visibility?: string };
-  sections?: {
-    categories?: ChoiceSection;
-    filmSubmission?: Availability;
-    attendeeRegistration?: ChoiceSection;
-    upcoming?: Upcoming;
-  };
+  sections?: Record<string, Record<string, unknown>>;
+};
+type FestivalSections = {
+  upcoming: { registrationOpensAt?: string; registrationClosesAt?: string };
+  categories: ChoiceSection;
+  filmSubmission: Availability & Record<string, unknown>;
+  attendeeRegistration: ChoiceSection;
 };
 
-const festivalPage = () => database().collection<FestivalPage>("ngt_site_pages").findOne(
-  { key: "arogyaFilmFestival" },
-  { projection: { publish: 1, "sections.categories": 1, "sections.filmSubmission": 1, "sections.attendeeRegistration": 1,
-    "sections.upcoming.registrationOpensAt": 1, "sections.upcoming.registrationClosesAt": 1 } },
-);
+/** The page as the website shows it. Until staff save a section, its original dates and choices apply here too. */
+async function festivalPage() {
+  const page = await database().collection<FestivalPage>("ngt_site_pages").findOne(
+    { key: "arogyaFilmFestival" },
+    { projection: { publish: 1, "sections.upcoming": 1, "sections.categories": 1, "sections.filmSubmission": 1, "sections.attendeeRegistration": 1 } },
+  );
+  return { hidden: unpublished(page), sections: fillFestivalSections(page?.sections) as FestivalSections };
+}
 const outside = (opensAt: string | undefined, closesAt: string | undefined, now = Date.now()) =>
   Boolean((opensAt && now < Date.parse(opensAt)) || (closesAt && now >= Date.parse(closesAt)));
 const unpublished = (page: FestivalPage | null) => page?.publish?.status === "Draft" || page?.publish?.visibility === "Private";
 
 /** Filmmaker registration window (CMS: Upcoming Festival → registrationOpensAt / registrationClosesAt, India time) */
 export async function filmRegistrationState() {
-  const page = await festivalPage();
-  const window = { ...defaults.upcoming, ...page?.sections?.upcoming } as Upcoming;
+  const { hidden, sections: { upcoming: window } } = await festivalPage();
   const now = Date.now();
-  const state = unpublished(page) ? "closed" as const
+  const state = hidden ? "closed" as const
     : window.registrationOpensAt && now < Date.parse(window.registrationOpensAt) ? "pre" as const
     : window.registrationClosesAt && now >= Date.parse(window.registrationClosesAt) ? "closed" as const : "open" as const;
   return { state, opensAt: window.registrationOpensAt ?? "", closesAt: window.registrationClosesAt ?? "", feeRupees: FILM_REGISTRATION_FEE_RUPEES };
@@ -97,9 +98,9 @@ export async function parseFestivalSubmission(input: unknown) {
     return { ...common, paymentStatus: "PENDING", message: ["Filmmaker registration", location].join(" · ") };
   }
 
-  const page = await festivalPage();
-  const section = data.submissionType === "film" ? page?.sections?.filmSubmission : page?.sections?.attendeeRegistration;
-  if (unpublished(page) || section?.isActive === false || outside(section?.opensAt, section?.closesAt)) {
+  const { hidden, sections } = await festivalPage();
+  const section = data.submissionType === "film" ? sections.filmSubmission : sections.attendeeRegistration;
+  if (hidden || section.isActive === false || outside(section.opensAt, section.closesAt)) {
     throw new HttpError(403, "This festival form is currently closed.");
   }
 
@@ -108,9 +109,12 @@ export async function parseFestivalSubmission(input: unknown) {
       _id: data.email, reference: data.registrationReference, active: true,
     });
     if (!registration) throw new HttpError(400, "Use the email and reference from your confirmed filmmaker registration, or contact the Trust.");
-    const categories = page?.sections?.categories?.items ?? defaults.categories.items;
-    if (!categories.some(({ title }) => normalize(title) === data.category)) {
+    if (!sections.categories.items.some(({ title }) => normalize(title) === data.category)) {
       throw new HttpError(400, "The festival categories have changed. Refresh the page and select a category.");
+    }
+    const { min, max } = festivalFilmLength(sections.filmSubmission);
+    if (data.duration < min || data.duration > max) {
+      throw new HttpError(400, min === max ? `The film must be ${min} minutes long.` : `The film must be ${min} to ${max} minutes long.`);
     }
     return {
       ...common, rightsDeclarationVersion: "2027-01",
@@ -118,7 +122,7 @@ export async function parseFestivalSubmission(input: unknown) {
     };
   }
 
-  const sessions = page?.sections?.attendeeRegistration?.items ?? defaults.attendeeRegistration.items;
+  const sessions = sections.attendeeRegistration.items;
   const session = data.sessionId
     ? sessions.find(({ sessionId }) => sessionId === data.sessionId)
     : sessions.find(({ title, sessionId }) => !sessionId && normalize(title) === data.session);

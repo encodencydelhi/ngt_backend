@@ -129,7 +129,8 @@ export async function computePendingState(): Promise<PendingState> {
     else if (dbDesc && sameText(dbDesc) !== sameText(c.metaDescription)) push({ route, issueType: "description", title: "Meta description updated in admin", detail: `Compliant description (${desc.length} chars) saved. Waiting for the website to show it.`, currentValue: desc, actions: ["auto_fix"] }, true);
 
     // Canonical
-    const dbCanonical = extractCanonicalUrl(db?.canonicalUrl, db?.canonicalTag);
+    // Saved SEO names the main domain; on any other address the website serves it as its own page (lib/seoMetadata.ts)
+    const dbCanonical = extractCanonicalUrl(db?.canonicalUrl, db?.canonicalTag)?.replace(/^https:\/\/(?:www\.)?namogange\.org(?=\/|$)/i, origin) ?? null;
     const liveCanonical = c.canonical?.trim() || null;
     if (dbCanonical) {
       const v = validateCanonical(dbCanonical, route, origin);
@@ -184,6 +185,8 @@ export async function computePendingState(): Promise<PendingState> {
     // Images
     for (const img of c.images ?? []) {
       if (!img.src || img.isDecorative) continue;
+      // An empty alt on an icon tells screen readers to skip it: correct, not an issue
+      if (img.alt === "" && Number(img.width) > 0 && Number(img.width) <= 48) continue;
       possible += WEIGHT.image_alt;
       const saved = altOf.get(img.src)?.trim();
       const alt = saved !== undefined && saved !== "" ? saved : (img.alt || "").trim();

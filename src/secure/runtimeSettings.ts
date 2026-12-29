@@ -30,6 +30,8 @@ import { type TeamInboxKey, teamPhoneKey } from "./teamInbox.ts";
  * - The website and the admin panel have their own .env values (RUNTIME_APPS). A value saved for them is stored
  *   encrypted and hidden here like a key, and each app reads its own through GET /settings/apps/:app. Those values are
  *   public by nature (they end up in the page), so a server secret must never be listed for an app.
+ *   The admin panel follows the website address saved for the website unless it has its own. This server's own
+ *   WEBSITE_URL (email and payment links, SEO audit) is an origin and stays in .env.
  */
 
 export const DEFAULT_MAIN_MODEL = "gpt-6.2-sol";
@@ -107,7 +109,7 @@ const mediaHosts = z.string().max(1000).refine(value => {
  * public read would reveal. Only the backend's copy of that key can be saved here (RUNTIME_SETTINGS below).
  */
 const APP_SETTINGS: readonly Entry[] = [
-  appAddress("website", "NEXT_PUBLIC_CLIENT_URL", "website", "Website address", "Canonical links, sitemap, robots, share links and SEO. A new domain first goes in CORS_ORIGINS in the backend .env"),
+  appAddress("website", "NEXT_PUBLIC_CLIENT_URL", "website", "Website address", "Canonical links, sitemap, robots, share links and SEO. A new domain first goes in CORS_ORIGINS in the backend .env, where WEBSITE_URL sets the links in emails and payments"),
   appAddress("website", "NEXT_PUBLIC_ADMIN_APP_URL", "admin", "Admin panel address", "The Admin button in the website header, when the header content has no link of its own"),
   appValue("website", "NEXT_PUBLIC_IMAGE_BASE_URL", "Old image address", "Put before old image paths that start with /uploads/", imageBase),
   appValue("website", "NEXT_PUBLIC_TURNSTILE_SITE_KEY", "Turnstile site key", "Website forms. Must belong to the same widget as the Turnstile secret below", siteKey),
@@ -115,7 +117,7 @@ const APP_SETTINGS: readonly Entry[] = [
   appValue("website", "NEXT_PUBLIC_TURNSTILE_SCRIPT_URL", "Turnstile script", "https://challenges.cloudflare.com/turnstile/v0/api.js", scriptOn("challenges.cloudflare.com")),
   appValue("website", "NEXT_PUBLIC_RAZORPAY_CHECKOUT_URL", "Razorpay checkout script", "https://checkout.razorpay.com/v1/checkout.js", scriptOn("checkout.razorpay.com")),
   appValue("website", "GA4_MEASUREMENT_ID", "GA4 measurement ID", "Used when SEO settings have no measurement ID. Starts with G-", z.string().regex(/^G-[A-Z0-9]{6,14}$/, "A measurement ID looks like G-XXXXXXXXXX")),
-  appAddress("admin", "NEXT_PUBLIC_CLIENT_URL", "website", "Website address", "Links to the website, image previews and SEO tools in this panel"),
+  appAddress("admin", "NEXT_PUBLIC_CLIENT_URL", "website", "Website address", "Links to the website, image previews and SEO tools in this panel. Empty: the address saved under Website (frontend) .env"),
   appAddress("admin", "NEXT_PUBLIC_SITE_PREVIEW_URL", "website", "Local website preview", "Used only while developing on a computer, never on the live admin"),
   appValue("admin", "ADMIN_EXTRA_MEDIA_HOSTS", "Extra image and video hosts", "Other https:// hosts this panel may show images, audio and video from, separated by commas", mediaHosts),
 ];
@@ -300,6 +302,14 @@ export function runtimeEnv(name: string): string | undefined {
 
 const bases = new WeakMap<object, Config>();
 
+const WEBSITE_ADDRESS = "website.NEXT_PUBLIC_CLIENT_URL";
+
+/** The value saved for an app. An address counts only while the backend still allows it. */
+function savedAppValue(key: string, config: Config): string | undefined {
+  const entry = byKey.get(key), saved = overrides.get(key)?.raw;
+  return entry && saved && (!entry.address || allowedOrigins(entry, config).includes(saved)) ? saved : undefined;
+}
+
 /**
  * The same config object, except that every key listed above is read live: the admin value when one is saved,
  * otherwise the .env value. Code keeps reading `config.SMTP_HOST` etc. and picks up a change without a restart.
@@ -329,13 +339,13 @@ export function resetRuntimeSettingsCache() {
   websiteRead = undefined;
 }
 
-/** The values saved for one app, by .env name. An address the backend no longer allows is left out. */
+/** The values saved for one app, by .env name. The admin panel follows the website's address unless it has its own. */
 function appValues(app: AppId, config: Config): Record<string, string> {
   const values: Record<string, string> = {};
   for (const entry of APP_SETTINGS) {
-    const saved = entry.app === app ? overrides.get(entry.key)?.raw : undefined;
-    if (!saved || !entry.name || entry.address && !allowedOrigins(entry, config).includes(saved)) continue;
-    values[entry.name] = saved;
+    if (entry.app !== app || !entry.name) continue;
+    const saved = savedAppValue(entry.key, config) ?? (entry.key === "admin.NEXT_PUBLIC_CLIENT_URL" ? savedAppValue(WEBSITE_ADDRESS, config) : undefined);
+    if (saved) values[entry.name] = saved;
   }
   return values;
 }

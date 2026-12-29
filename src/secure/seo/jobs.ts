@@ -1,6 +1,7 @@
 // The live SEO audit and its background jobs (ported from the Moksha Sewa audit queue, without Redis): one job at a
 // time across processes through a leased lock document, progress stored in Mongo so any process can answer "status",
 // the audit schedule checked every minute, and Auto-Pilot suggestions prepared for an admin's approval.
+import { asOwnPage, ownAddress } from "./audit/localSite.ts";
 import { auditPageRoutes } from "./audit/sitemapRoutes.ts";
 import { randomUUID } from "node:crypto";
 import { ObjectId } from "mongodb";
@@ -19,6 +20,7 @@ import type { SeoCheckupReportData } from "./audit/types.ts";
 import { type Actor, AUTO_PILOT, autoFixAllPages, autoFixPage, type AutoFixOptions, FixError, loadCrawls, MAX_AUTOFIX_PAGES, toCleanPath } from "./fixes.ts";
 import { type AuditJobDoc, auditJobs, auditSnapshots, type AutoPilotItemDoc, type AutoPilotProposalDoc, autoPilotProposals, liveSnapshot, type ProposalItemStatus, type SeoSettingsDoc, seoSettings } from "./store.ts";
 import { recordAuditAlerts } from "./searchTools.ts";
+import { type CmsSource, type GenerateMode, generateAllPages } from "./generate.ts";
 
 // Keep off-sitemap discovery bounded independently of the sitemap inventory.
 const DISCOVERY_BUDGET = 60;
@@ -77,7 +79,8 @@ function emptySiteChecks(origin: string): SiteChecks {
   };
 }
 
-type Progress = (percent: number, step: string) => Promise<void>;
+/** `result` is what the job has done so far: it can be read while the job runs and after it stopped early */
+type Progress = (percent: number, step: string, result?: unknown) => Promise<void>;
 
 export interface AuditRunOptions {
   route?: string;
@@ -95,7 +98,7 @@ export async function runAudit(options: AuditRunOptions, progress: Progress = as
   await progress(3, "Reading robots.txt and the sitemap");
   const siteChecks = await runSiteChecks(origin).catch(() => emptySiteChecks(origin));
   let paths = auditPageRoutes(siteChecks.sitemap.entries, origin).map(route => route.path);
-  if (paths.length === 0) throw new Error("The sitemap is unavailable or empty. The previous report has been preserved.");
+  if (paths.length === 0) throw new FixError(503, "The website's sitemap.xml did not open or is empty, so no page could be checked. Your last report was kept. Try again in a minute.");
   if (!paths.includes(reportRoute)) paths = [reportRoute, ...paths];
 
   await progress(10, `Crawling ${paths.length} pages`);
@@ -104,6 +107,12 @@ export async function runAudit(options: AuditRunOptions, progress: Progress = as
   if (discovered.length) {
     await progress(40, `Crawling ${discovered.length} linked pages missing from the sitemap`);
     crawls = [...crawls, ...(await crawlRoutes(origin, discovered, { concurrency: 2, delayMs: 200 }))];
+  }
+
+  if (isLocalSite(origin)) {
+    const read = ownAddress(siteChecks.sitemap.entries, origin);
+    crawls = crawls.map((crawl) => asOwnPage(crawl, read));
+    siteChecks.sitemap.entries = siteChecks.sitemap.entries.map((entry) => ({ ...entry, loc: read(entry.loc) }));
   }
 
   await progress(55, "Checking links");
@@ -124,7 +133,7 @@ export async function runAudit(options: AuditRunOptions, progress: Progress = as
 
   await progress(70, "PageSpeed, Search Console and AI visibility");
   const reportCrawl = crawls.find((c) => c.requestedPath === reportRoute);
-  if (!reportCrawl) throw new Error("The requested page was not crawled.");
+  if (!reportCrawl) throw new FixError(404, "The requested page could not be opened.");
   const pageUrl = reportCrawl?.url || `${origin}/`;
   const withPageSpeed = options.pageSpeed !== false;
   const [pageSpeed, pageSpeedDesktop, gsc, llm] = await Promise.all([
@@ -212,11 +221,11 @@ async function enqueue(kind: JobKind, createdBy: string | null, work: (progress:
   }
   const now = new Date();
   await auditJobs().insertOne({ _id: jobId, kind, state: "waiting", progress: 0, step: "Queued", createdBy, createdAt: now, updatedAt: now, leaseUntil: new Date(now.getTime() + LEASE_MS) });
-  const progress: Progress = async (percent, step) => {
+  const progress: Progress = async (percent, step, result) => {
     if (cancelled.has(jobId)) throw new JobCancelled("Stopped by an admin");
     const leaseUntil = new Date(Date.now() + LEASE_MS);
     await Promise.all([
-      auditJobs().updateOne({ _id: jobId }, { $set: { state: "active", progress: Math.round(percent), step, updatedAt: new Date(), leaseUntil } }),
+      auditJobs().updateOne({ _id: jobId }, { $set: { state: "active", progress: Math.round(percent), step, updatedAt: new Date(), leaseUntil, ...(result === undefined ? {} : { result }) } }),
       locks().updateOne({ _id: "audit", jobId }, { $set: { leaseUntil } }),
     ]);
   };
@@ -254,7 +263,7 @@ export async function jobStatus(jobId: string) {
     state: lost ? ("failed" as const) : job.state,
     progress: job.progress,
     step: job.step,
-    ...(job.state === "completed" ? { result: job.result } : {}),
+    ...(job.result === undefined ? {} : { result: job.result }),
     error: lost ? "The job stopped unexpectedly (server restart). Run it again." : (job.error ?? null),
     skipped: false,
     method: "in_process_fallback" as const,
@@ -273,6 +282,10 @@ export function triggerAudit(createdBy: string | null, trigger: "manual" | "sche
 
 export function triggerAutoFixAll(actor: Actor, maxPages: number) {
   return enqueue("autofix_all", actor.name, (progress) => autoFixAllPages(actor, maxPages, (done, total) => progress((done / Math.max(1, total)) * 100, `Fixed ${done} of ${total} pages`)));
+}
+
+export function triggerGenerateAll(actor: Actor, mode: GenerateMode, source: CmsSource) {
+  return enqueue("generate_all", actor.name, (progress) => generateAllPages(source, mode, actor, progress));
 }
 
 /** Runs an audit inside the request (POST /seo-audit/run) while holding the same lock as the queue */
