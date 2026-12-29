@@ -51,6 +51,7 @@ import { boeConsent, boeConsentVersion, boeInbox, boeTopic, parseBoeSubmission }
 import { loadBoeEvent } from "./boeEvent.ts";
 import { initialBoeDelivery, type BoeDelivery } from "./boeNotifications.ts";
 import { ihexConsent, ihexConsentVersion, ihexInbox, ihexTopic, parseIhexSubmission } from "./ihexIntake.ts";
+import { loadIhexVisitDays } from "./ihexEvent.ts";
 import { initialIhexDelivery, type IhexDelivery } from "./ihexNotifications.ts";
 import { phweConsent, phweConsentVersion, phweInbox, phweTopic, parsePhweSubmission } from "./phweIntake.ts";
 import { initialPhweDelivery, type PhweDelivery } from "./phweNotifications.ts";
@@ -569,7 +570,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     if (!req.is("application/json")) throw new HttpError(415, "Send the form as JSON");
     const body = parse(z.strictObject({ guard: bot, fields: z.unknown() }), req.body);
     if (!timed(req, "contact", body.guard.formTicket, body.guard.website)) { res.sendStatus(204); return; }
-    const input = parseIhexSubmission(body.fields);
+    const input = parseIhexSubmission(body.fields, await loadIhexVisitDays());
     const ihexRequest = hmac(key, "ihex:request:" + input.idempotencyKey);
     const ihexPayload = hmac(key, JSON.stringify([input.screen, input.data]));
     const respond = (row: FormRow, created: boolean) => {
