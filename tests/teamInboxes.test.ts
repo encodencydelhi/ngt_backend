@@ -258,11 +258,13 @@ const noWhatsApp: Record<string, string> = {
   CSR: "asks for no mobile", Campus: "asks for no mobile", "TGMY updates": "asks for no mobile", "Katha updates": "chose email", "Blog contributor": "asks for no mobile",
   "Vaidhyashala Clinic": "waits for the approved template",
 };
+/** These two forms take only Gmail addresses (intakeGmail); every other form is sent an office address */
+const gmailOnly = new Set(["NGT Farms", "Swachh Bharat"]);
 /** Sends every form once and waits until each person and each expected team mailbox and number has its message */
 async function round(name: string, teamOf: (box: TeamInboxKey) => string, numbersOf: (box: TeamInboxKey) => string[]) {
   sent.length = 0;
   whatsapps.length = 0;
-  const people = forms.map((_form, index) => "fixture." + name + index + "@office.example.test"), phones = forms.map(newPhone);
+  const people = forms.map(([label], index) => "fixture." + name + index + (gmailOnly.has(label) ? "@gmail.com" : "@office.example.test")), phones = forms.map(newPhone);
   const refused: string[] = [];
   for (const [index, [label, , send]] of forms.entries()) {
     await counters().deleteMany({});
