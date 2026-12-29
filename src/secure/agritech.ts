@@ -21,6 +21,7 @@ import { alertTeam } from "./whatsapp.ts";
 import { deliveryOverride, teamAddress } from "./messageTemplates/store.ts";
 import { teamInbox } from "./teamInbox.ts";
 import { renderEventEmail } from "./emailLayout.ts";
+import { loadAgritechEvent } from "./agritechEvent.ts";
 // @ts-expect-error Existing mail templates are shared with the legacy event.
 import { buildStaffAgritechEmail, buildStaffAgritechWhatsApp, buildVisitorAgritechEmail, buildVisitorAgritechWhatsApp } from "../utils/agritechMailer.js";
 
@@ -179,9 +180,10 @@ export async function processAgritechEmail(config: Config) {
       const override=await deliveryOverride(key);
       if (override?.enabled===false) state="skipped";
       else {
-        const base = channel === "visitor" ? buildVisitorAgritechEmail(record) : buildStaffAgritechEmail(record, config.ADMIN_ORIGIN);
+        const event = await loadAgritechEvent();
+        const base = channel === "visitor" ? buildVisitorAgritechEmail(record, event) : buildStaffAgritechEmail(record, config.ADMIN_ORIGIN, event);
         const vars={name:record.contactName,reference:record.referenceNumber};
-        const message=override?.values ? renderEventEmail({subject:base.subject,department:"Agritech Innovate India",eyebrow:"Agritech 2027",
+        const message=override?.values ? renderEventEmail({subject:base.subject,department:"Agritech Innovate India",eyebrow:["Agritech",event.year].filter(Boolean).join(" "),
           headline:base.subject,headlineAccent:"",reference:record.referenceNumber,bodyText:base.text}, {key,vars,override}) : base;
         await mail(config, channel === "visitor" ? record.email : teamAddress(override,team!), message.subject, message.text, { html: message.html });
         state = "sent";

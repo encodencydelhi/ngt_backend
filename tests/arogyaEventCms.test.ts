@@ -18,6 +18,7 @@ import { loadConfig } from "../src/secure/env.ts";
 import { hashPassword, newTotp, packSecret } from "../src/secure/crypto.ts";
 import { createForms, formIndexes } from "../src/secure/forms.ts";
 import { agritechIndexes, processAgritechEmail } from "../src/secure/agritech.ts";
+import { agritechEvent } from "../src/secure/agritechEvent.ts";
 import { editorialIndexes } from "../src/secure/editorial.ts";
 import { fetchMediaLink } from "../src/secure/media/links.ts";
 import agriForms from "../src/secure/agritechForms.json" with { type: "json" };
@@ -653,10 +654,12 @@ test("Agritech returns a receipt before email and claims each pending delivery o
   });
   t.after(() => instance.close());
   const sent: string[] = [];
+  const messages: Array<{ to: string; subject: string; text: string; html: string }> = [];
   const transport = nodemailer.createTransport({ streamTransport: true });
-  t.mock.method(transport, "sendMail", async (message: { to: string }) => {
+  t.mock.method(transport, "sendMail", async (message: typeof messages[number]) => {
     await setTimeout(70);
     sent.push(message.to);
+    messages.push(message);
   });
   t.mock.method(nodemailer, "createTransport", () => transport);
   const base = "http://127.0.0.1:" + instance.address().port + "/api/v1";
@@ -679,11 +682,33 @@ test("Agritech returns a receipt before email and claims each pending delivery o
   const filter = { referenceNumber: data.referenceNumber };
   assert.equal((await enquiries.findOne(filter))?.emailDelivery.visitor.state, "pending");
 
+  // The emails use the event details staff have saved when they are sent
+  const { hero } = (await (await fetch(api + "/site-pages/agritechInnovateIndia")).json()).data.sections;
+  const saveHero = async (section: object) => assert.equal((await admin("/site-pages/agritechInnovateIndia/section/hero", "PUT", section)).status, 200);
+  await saveHero({ ...hero, dates: "9–10 March 2028", venue: "Expo Mart, Greater Noida", phone: "+91 91234 56789", email: "expo@example.test" });
+  t.after(() => saveHero(hero));
   await Promise.all([processAgritechEmail(smtp), processAgritechEmail(smtp)]);
   const saved = await enquiries.findOne(filter);
   assert.equal(saved?.visitorEmailSent, true);
   assert.equal(saved?.staffEmailSent, true);
   assert.deepEqual(sent.sort(), ["agritech@example.test", "visitor@example.test"]);
+  for (const { subject, text, html } of messages) {
+    assert.match(subject, /2028/);
+    for (const body of [text, html]) {
+      assert.match(body, /9–10 March 2028, Expo Mart, Greater Noida/);
+      assert.doesNotMatch(subject + body, /September 2027|Innovate India 2027|Pragati Maidan/);
+    }
+  }
+  assert.match(messages.find(message => message.to === "visitor@example.test")!.text, /expo@example\.test \| \+91 91234 56789/);
+});
+
+test("Agritech emails keep the original event details until staff save others", () => {
+  assert.deepEqual(agritechEvent({ dates: " ", venue: "", phone: null }), {
+    title: "Agritech Innovate India 2027", year: "2027", dates: "21–23 September 2027", venue: "Pragati Maidan, New Delhi",
+    phone: "+91 96549 00525", email: "info@namogange.org",
+  });
+  assert.equal(agritechEvent({ dates: "To be announced" }).title, "Agritech Innovate India");
+  assert.equal(agritechEvent({ accent: "India 2028\r\nBcc: x" }).title, "Agritech Innovate India 2028 Bcc: x");
 });
 
 test("blog and FAQ changes survive reload and publish only public content", async () => {
