@@ -28,6 +28,11 @@ export function publishedLocations() {
   return locations().find({ published: true }, { projection: { _id: 0, slug: 1, updatedAt: 1 } }).toArray();
 }
 
+/** The published location pages with their text, for the SEO writer */
+export function publishedLocationPages() {
+  return locations().find({ published: true }, { projection: { _id: 0, slug: 1, title: 1, description: 1, content: 1 } }).limit(500).toArray();
+}
+
 export function createSeoLocations(auth: Auth) {
   const router = Router();
   router.get("/public/locations/:slug", async (req, res) => {

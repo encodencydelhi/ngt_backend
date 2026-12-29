@@ -41,7 +41,8 @@ import { formTeamWhatsApp, formVisitorWhatsApp, otpWhatsApp } from "./whatsappMe
 import { contactPhone, siteSettings } from "./siteSettings.ts";
 import { pushNotification, type NotificationType } from "./notifications.ts";
 import { ayushPayToken } from "./ayushOps.ts";
-import { festivalRegistrationSchema, festivalRegistrations, festivalTopic, parseFestivalSubmission, FILM_REGISTRATION_FEE_RUPEES } from "./festivalIntake.ts";
+import { FILM_REGISTRATION_FEE_RUPEES } from "./festivalDetails.ts";
+import { festivalRegistrationSchema, festivalRegistrations, festivalTopic, parseFestivalSubmission } from "./festivalIntake.ts";
 import { attendeeDecisions, buildEventMessage, festivalTeamAlert } from "./eventMessages.ts";
 import { buildIhweNotifications, isIhweRow } from "./ihweMessages.ts";
 import { cleanIhweFile, ihweInbox, ihweTopic } from "./ihweIntake.ts";

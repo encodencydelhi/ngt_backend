@@ -1,5 +1,6 @@
 import { ihweDates } from "../../secure/ihweSchedule.ts";
 import { boeEventProblem, expoHeroProblem } from "../../secure/boeEvent.ts";
+import { festivalSectionProblem, publicFestivalSections } from "../../secure/festivalDetails.ts";
 import { DONATION_POLICY_KEY } from "../../models/site_pages/sitePageDefaultsLegal.js";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -11,6 +12,7 @@ import {
   SITE_PAGE_DEFAULTS,
   SITE_PAGE_KEYS,
 } from "../../models/site_pages/sitePageDefaults.js";
+import { AROGYA_FILM_FESTIVAL_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsArogyaFilmFestival.js";
 import { AROGYA_SANGOSHTHI_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsArogyaSangoshthi.js";
 import { THE_YOGSHALA_EXPO_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsTheYogshalaExpo.js";
 import { INDIAN_FOLK_TRIBAL_ART_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsIndianFolkTribalArt.js";
@@ -579,6 +581,7 @@ function sendPage(doc, res, editor = false) {
     if (section) sanitizeSectionRichText(section, meta);
   }
   if (!editor) {
+    if (data.key === AROGYA_FILM_FESTIVAL_PAGE_KEY) data.sections = publicFestivalSections(data.sections);
     if (data.key.startsWith("ui")) delete data.definition;
     delete data.updatedBy;
     delete data.__v;
@@ -717,7 +720,8 @@ export const updateSection = async (req, res, next) => {
     if (key === "healthWellnessExpo" && sectionKey === "upcomingEvent" && !ihweDates(validated.dates).length) {
       throw new HttpError(400, "Use a valid expo date or a range of up to 31 days, e.g. 19–21 August 2027.");
     }
-    const problem = sectionKey === "hero" && (key === "bharatOrganicExpo" ? boeEventProblem(validated) : expoHeroProblem(key, validated));
+    const problem = key === AROGYA_FILM_FESTIVAL_PAGE_KEY ? festivalSectionProblem(sectionKey, validated)
+      : sectionKey === "hero" && (key === "bharatOrganicExpo" ? boeEventProblem(validated) : expoHeroProblem(key, validated));
     if (problem) throw new HttpError(400, problem);
     sanitizeSectionRichText(validated, meta);
     if (isDetailPageKey(key) && typeof validated.description === "string" && meta.fields.some((field) => field.key === "description" && field.rich)) {

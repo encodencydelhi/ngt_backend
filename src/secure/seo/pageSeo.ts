@@ -26,9 +26,11 @@ export interface PageSeo {
   robotsFollow: boolean;
   /** The share tags HTML without the editor marker */
   openGraphTags: string;
+  /** This page's own browser tab icon; "" shows the site's */
+  favicon: string;
 }
 export type PageSeoField = keyof PageSeo;
-export const PAGE_SEO_FIELDS: readonly PageSeoField[] = ["metaTitle", "metaDescription", "metaKeywords", "h1Heading", "ogTitle", "ogDescription", "ogImage", "canonicalUrl", "canonicalTag", "breadcrumbName", "schemaMarkup", "robotsIndex", "robotsFollow", "openGraphTags"];
+export const PAGE_SEO_FIELDS: readonly PageSeoField[] = ["metaTitle", "metaDescription", "metaKeywords", "h1Heading", "ogTitle", "ogDescription", "ogImage", "canonicalUrl", "canonicalTag", "breadcrumbName", "schemaMarkup", "robotsIndex", "robotsFollow", "openGraphTags", "favicon"];
 export const isPageSeoField = (key: string): key is PageSeoField => (PAGE_SEO_FIELDS as readonly string[]).includes(key);
 
 interface SeoRecord {
@@ -84,6 +86,8 @@ function readMarker(tags: string): Record<string, unknown> {
   return {};
 }
 const withoutMarker = (tags: string) => tags.replace(MARKER, "").trim();
+/** The page icon saved inside the share tags of an SEO record, or "" */
+export const faviconOf = (tags: unknown) => str(readMarker(str(tags)).favicon).trim();
 function writeMarker(tags: string, extra: Record<string, unknown>): string {
   const marker = `<!--ngt-editor:${JSON.stringify(extra).replace(/</g, "\\u003c").replace(/-->/g, "\\u002d\\u002d>")}-->`;
   const html = withoutMarker(tags);
@@ -108,10 +112,12 @@ function fromRecord(record: SeoRecord): PageSeo {
     robotsIndex: extra.robotsIndex !== false,
     robotsFollow: extra.robotsFollow !== false,
     openGraphTags: withoutMarker(tags),
+    favicon: str(extra.favicon),
   };
 }
 
-function fromSitePage(seo: Record<string, unknown>): PageSeo {
+/** The SEO a page has from Pages & CMS, before it has an SEO record */
+export function fromSitePage(seo: Record<string, unknown>): PageSeo {
   return {
     metaTitle: str(seo.metaTitle),
     metaDescription: str(seo.metaDescription),
@@ -127,10 +133,11 @@ function fromSitePage(seo: Record<string, unknown>): PageSeo {
     robotsIndex: seo.robotsIndex !== false,
     robotsFollow: seo.robotsFollow !== false,
     openGraphTags: withoutMarker(str(seo.openGraphTags)),
+    favicon: "",
   };
 }
 
-const EMPTY: PageSeo = { metaTitle: "", metaDescription: "", metaKeywords: "", h1Heading: "", ogTitle: "", ogDescription: "", ogImage: "", canonicalUrl: "", canonicalTag: "", breadcrumbName: "", schemaMarkup: "", robotsIndex: true, robotsFollow: true, openGraphTags: "" };
+const EMPTY: PageSeo = { metaTitle: "", metaDescription: "", metaKeywords: "", h1Heading: "", ogTitle: "", ogDescription: "", ogImage: "", canonicalUrl: "", canonicalTag: "", breadcrumbName: "", schemaMarkup: "", robotsIndex: true, robotsFollow: true, openGraphTags: "", favicon: "" };
 
 export interface StoredPageSeo {
   path: string;
@@ -181,6 +188,7 @@ function recordSet(next: PageSeo): Partial<SeoRecord> {
       breadcrumbName: next.breadcrumbName,
       robotsIndex: next.robotsIndex,
       robotsFollow: next.robotsFollow,
+      ...(next.favicon ? { favicon: next.favicon } : {}),
     }),
   };
 }
@@ -190,9 +198,9 @@ export class StalePageSeoError extends Error {}
 /**
  * Writes `patch` over the page's current SEO. With `expected`, the write only happens while every field in it still
  * holds that value (a rollback must not overwrite a newer edit): StalePageSeoError otherwise.
- * Returns the SEO as stored after the write.
+ * `pageName` names a record created here. Returns the SEO as stored after the write.
  */
-export async function writePageSeo(route: string, patch: Partial<PageSeo>, actor: string, expected?: Partial<PageSeo>): Promise<PageSeo> {
+export async function writePageSeo(route: string, patch: Partial<PageSeo>, actor: string, expected?: Partial<PageSeo>, pageName?: string): Promise<PageSeo> {
   const current = await readPageSeo(route);
   if (expected) {
     for (const [key, value] of Object.entries(expected)) {
@@ -217,12 +225,12 @@ export async function writePageSeo(route: string, patch: Partial<PageSeo>, actor
     { returnDocument: "after" },
   );
   if (revived) return fromRecord(revived);
-  const record: SeoRecord = { _id: new ObjectId(), page_name: current.pageName || current.path, page_path: current.path, page_banner: "", banner_alt: "", status: "Active", created_by: actor, updated_by: actor, deletedAt: null, createdAt: now, updatedAt: now, ...set };
+  const record: SeoRecord = { _id: new ObjectId(), page_name: pageName || current.pageName || current.path, page_path: current.path, page_banner: "", banner_alt: "", status: "Active", created_by: actor, updated_by: actor, deletedAt: null, createdAt: now, updatedAt: now, ...set };
   try {
     await seoRecords().insertOne(record);
   } catch (error) {
     // two fixes at once: the other one created the record first, so write over it
-    if ((error as { code?: number }).code === 11000) return writePageSeo(route, patch, actor);
+    if ((error as { code?: number }).code === 11000) return writePageSeo(route, patch, actor, expected, pageName);
     throw error;
   }
   return next;

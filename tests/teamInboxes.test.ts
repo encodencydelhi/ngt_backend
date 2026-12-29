@@ -86,6 +86,8 @@ before(async () => {
   await mongoose.connect(memory.getUri("ngt_team_inbox_test"));
   await Promise.all([secureIndexes(), formIndexes(), donationIndexes()]);
   await deliveryJobIndex();
+  // The film festival's attendee form follows its own dates: keep it open whatever day the test runs
+  await database().collection("ngt_site_pages").insertOne({ key: "arogyaFilmFestival", sections: { attendeeRegistration: { opensAt: "", closesAt: "" } } });
   globalThis.fetch = async (input, options) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
     if (url.hostname === "127.0.0.1") return realFetch(input, options);

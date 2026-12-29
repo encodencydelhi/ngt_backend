@@ -15,6 +15,7 @@ import { createSeoAuditExtras } from "./src/secure/seo/extraRoutes.ts";
 import { createSeoLocations, locationIndexes } from "./src/secure/seo/locations.ts";
 import { createSeoTools } from "./src/secure/seo/toolRoutes.ts";
 import { configureSeo } from "./src/secure/seo/runtime.ts";
+import { createSeoGenerate } from "./src/secure/seo/generateRoutes.ts";
 import { seoIndexes } from "./src/secure/seo/store.ts";
 import { startSeoScheduler, stopSeoScheduler } from "./src/secure/seo/jobs.ts";
 import { createContentLibrary, libraryIndexes } from "./src/secure/contentLibrary.ts";
@@ -70,7 +71,7 @@ import { secureIndexes } from "./src/secure/store.ts";
 import { rejectUnsafeKeys, reportError, requestId, HttpError, parse } from "./src/secure/http.ts";
 import express from "express";
 import cors from "cors";
-import { createSeoRoutes } from "./src/routes/seo/seo.routes.js";
+import { createSeoRoutes, seoSource } from "./src/routes/seo/seo.routes.js";
 import { createAboutPageRoutes } from "./src/routes/about_us/aboutPageRoutes.js";
 import { createSitePageRoutes } from "./src/routes/site_pages/sitePageRoutes.js";
 import { createSeoCodeRoutes } from "./src/routes/seo/seoCode.routes.js";
@@ -214,6 +215,7 @@ export function createApp(config, deps = {}) {
   app.use("/api/v1", createSeoAuditExtras(config, auth));
   app.use("/api/v1", createSeoLocations(auth));
   app.use("/api/v1", createSeoTools(config, auth));
+  app.use("/api/v1", createSeoGenerate(auth, seoSource));
 
   app.use("/api/v1", (req, res, next) => {
     const p = req.path.length > 1 ? req.path.replace(/\/+$/, "") : req.path;

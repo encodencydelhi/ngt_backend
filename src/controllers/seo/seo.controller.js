@@ -179,6 +179,7 @@ import { publishedLocationExists } from "../../secure/seo/locations.ts";
 import { imageAlts, internalLinks } from "../../secure/seo/store.ts";
 import { validateCloudinaryUrl, validateImageBuffer } from "../../secure/imageValidation.ts";
 import { HttpError } from "../../secure/http.ts";
+import { faviconOf } from "../../secure/seo/pageSeo.ts";
 import { SITE_ICON, chosenShareImage, chosenShareTags, mainPage, pageShareImages } from "../../secure/sharedPages.ts";
 import { getDetailPageBy } from "../../models/site_pages/detailPageDefaults.js";
 
@@ -205,6 +206,8 @@ function validateMetadata(body) {
   if (body.page_path && !/^\/[\p{L}\p{N}/_-]*$/u.test(body.page_path)) throw new HttpError(400, "Invalid page path");
   if (body.status && !["Active", "Inactive"].includes(body.status)) throw new HttpError(400, "Invalid SEO status");
   if (body.metaTitle?.length > 65 || body.metaDescription?.length > 155) throw new HttpError(400, "SEO title or description is too long");
+  const favicon = faviconOf(body.openGraphTags);
+  if (favicon && favicon !== SITE_ICON) validateCloudinaryUrl(favicon);
 }
 
 /* ================= CLOUDINARY HELPER ================= */

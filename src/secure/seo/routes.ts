@@ -84,7 +84,7 @@ const routeIdToPath = (route: string) => {
   return !cleaned || /^(home|index)$/i.test(cleaned) ? "/" : `/${cleaned}`;
 };
 /** Which report check a fix of each kind settles (shown as "saved after the audit" until the next audit) */
-export const TESTS_OF_FIX: Record<string, string[]> = { title: ["meta-title"], description: ["meta-description"], og: ["social-meta"], h1: ["heading-tags"], image_alt: ["image-alt"], schema: ["structured-data"], canonical: ["canonical"] };
+export const TESTS_OF_FIX: Record<string, string[]> = { title: ["meta-title"], description: ["meta-description"], og: ["social-meta"], h1: ["heading-tags"], image_alt: ["image-alt"], schema: ["structured-data"], canonical: ["canonical"], generated: ["meta-title", "meta-description", "social-meta", "structured-data", "canonical"] };
 async function markSavedAfterAudit(report: SeoCheckupReportData, auditedAt: Date) {
   if (!report.issues?.length) return;
   const logs = await fixLogs().find({ status: "applied", reverted: false, createdAt: { $gt: auditedAt } }, { projection: { route: 1, issueType: 1, createdAt: 1, fixedBy: 1 } }).limit(2000).toArray();
