@@ -90,6 +90,7 @@ const lastAudit = (action: string) => audits().findOne({ action }, { sort: { at:
 
 import { asOwnPage, ownAddress, withoutServerChecks } from "../src/secure/seo/audit/localSite.ts";
 import { parseHtml } from "../src/secure/seo/audit/crawler.service.ts";
+import { pageFindings } from "../src/secure/seo/audit/pageFindings.service.ts";
 import { sitemapHost } from "../src/secure/seo/audit/sitemapRoutes.ts";
 import { currentSearchText } from "../src/secure/seo/searchText.ts";
 // @ts-expect-error The page defaults are JavaScript.
@@ -192,6 +193,10 @@ test("an audit of a local copy reads the public address as its own and skips wha
   assert.equal(own.hreflang[0].href, local + "/about");
   assert.equal(page(live + "/contact").canonicalStatus, "points_elsewhere", "a wrong page is still an issue");
   assert.equal(page("https://other.example.test/about").canonicalStatus, "points_elsewhere");
+
+  const slow = (url: string) => pageFindings({ ...own, url, ttfbMs: 6000 }).items.some(({ ruleId }) => ruleId === "server_response");
+  assert.equal(slow(live + "/about"), true);
+  assert.equal(slow(local + "/about"), false, "a development copy is slow for another reason");
 
   const tests = ["ssl", "canonical", "ttfb"].map((id) => ({ id, name: id, status: "failed" as const }));
   assert.deepEqual(withoutServerChecks([{ id: "a", name: "A", tests }, { id: "b", name: "B", tests: tests.slice(0, 1) }], () => 5)

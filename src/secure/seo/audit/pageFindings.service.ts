@@ -1,5 +1,5 @@
 import type { CrawlResult } from "./crawler.service.ts";
-import { getSiteName, getSiteOrigin } from "./seoSite.ts";
+import { getSiteName, getSiteOrigin, isLocalSite } from "./seoSite.ts";
 
 /**
  * Rule-based findings for one crawled page, and the page score. Pure functions of the crawl: the same
@@ -322,8 +322,10 @@ export function pageFindings(crawl: CrawlResult): { items: RecommendationItem[];
     );
   }
 
-  // Speed
-  if (crawl.ttfbMs > SLOW_TTFB_MS) {
+  // Speed. A development copy builds each page while it is read, so its time says nothing about the website.
+  if (isLocalSite(crawl.url)) {
+    positives.push("[Speed] Measured only on the live website.");
+  } else if (crawl.ttfbMs > SLOW_TTFB_MS) {
     items.push(
       item({
         ruleId: "server_response",
