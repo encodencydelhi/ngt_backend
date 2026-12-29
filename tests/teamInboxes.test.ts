@@ -308,6 +308,16 @@ test("every form messages the person and its own team by email and WhatsApp; an 
   await database().collection<{ _id: string }>("ngt_message_templates").insertMany(["reg", "enq"].flatMap(code => ["visitor", "staff"].map(audience => (
     { _id: "wa.am." + code + "." + audience, channel: "whatsapp", enabled: true, deletedAt: null, approvalStatus: "approved" }))));
   await round("own", boxOf, box => [numberOf(box)]);
+  // Each form also shows as new beside its own page in the admin's menu
+  const links = await database().collection<{ link: string }>("ngt_admin_notifications").distinct("link");
+  assert.deepEqual([...new Set(links.map(link => link.split("?")[0]))].sort(), [
+    "/acharyaji-online-submissions", "/agritech-innovate-india-submissions", "/ann-sewa-submissions", "/applications-ai-response", "/aviral-ganga-submissions",
+    "/bharat-development-welfare-expo-submissions", "/bharat-organic-expo-submissions", "/blogs", "/donations", "/film-festival-submissions",
+    ...["ayush", "ayushProvider", "campus", "contact", "csr", "kathaSewa", "kathaUpdate", "member", "support", "tgmyEnquiry", "tgmyUpdate", "volunteer"].map(kind => "/forms/" + kind),
+    "/icoa-submissions", "/ihwe-2027", "/indian-folk-tribal-art-submissions", "/indo-himalayan-expo-submissions", "/meri-beti-mera-abhiman-submissions",
+    "/ngt-farms-submissions", "/punjab-health-wellness-expo-submissions", "/swachh-swasth-bharat-submissions", "/the-yogshala-clinic-submissions",
+    "/vaidhyashala-clinic-submissions", "/yogshala-jobs-submissions",
+  ]);
   // Only one team has its own mailbox and number: the others share the defaults
   for (const key of boxKeys) if (key !== "BOE_STAFF_EMAIL") config[key] = config[teamPhoneKey(key)] = undefined;
   await round("shared", box => box === "BOE_STAFF_EMAIL" ? boxOf(box) : defaultBox, box => box === "BOE_STAFF_EMAIL" ? [numberOf(box)] : defaultNumbers);

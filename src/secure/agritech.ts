@@ -10,6 +10,7 @@ import { HttpError, parse } from "./http.ts";
 import { cleanIhweFile } from "./ihweIntake.ts";
 import { log } from "./log.ts";
 import { mail } from "./mail.ts";
+import { pushNotification } from "./notifications.ts";
 import { ip, limit } from "./rate.ts";
 import { audit, database, live } from "./store.ts";
 import type { PrivateContentType } from "./uploads.ts";
@@ -272,6 +273,11 @@ export function createAgritech(config: Config, auth: ReturnType<typeof createAut
     catch (error) { if (duplicate(error) && await replay()) return; throw error; }
     await audit(req, "AGRITECH_SUBMITTED", "agritech", _id.toHexString(), undefined, { reference: row.referenceNumber }).catch(() => {
       log.warn({ event: "agritech_submission_audit_unavailable", enquiryId: _id });
+    });
+    // Bell and menu alert for staff who can read contact enquiries: form and reference only, no contact details
+    void pushNotification({
+      type: "ENQUIRY", title: "New Agritech Innovate India enquiry: " + form.name, team: "Agritech Innovate India", message: row.referenceNumber,
+      link: "/agritech-innovate-india-submissions?ref=" + encodeURIComponent(row.referenceNumber), permission: "contact.read",
     });
     void siteSettings(config).then(({ notifications }) => {
       if (notifications.teamWhatsApp) alertTeam(config, "AGRITECH_TEAM_EMAIL", buildStaffAgritechWhatsApp(row).text, "agritech");

@@ -32,6 +32,8 @@ interface AdminNotification {
 
 const notifications = () => database().collection<AdminNotification>("ngt_admin_notifications");
 const LIST_SIZE = 50;
+/** An admin page without the record it opens, such as /forms/contact. Only characters that mean nothing in a pattern. */
+const pagePath = z.string().max(120).regex(/^(?:\/[A-Za-z0-9-]+){1,4}$/);
 
 export async function notificationIndexes(ttlDays = 180) {
   await Promise.all([
@@ -61,7 +63,8 @@ export function createNotifications(auth: ReturnType<typeof createAuth>) {
     parse(empty, req.query);
     const { actor, permissions } = who(res);
     const filter = visibleTo(actor, permissions);
-    const [rows, unreadCount] = await Promise.all([
+    const unread = { ...filter, readBy: { $ne: actor } };
+    const [rows, unreadCount, pages] = await Promise.all([
       notifications().aggregate<AdminNotification & { isRead: boolean; form: { status: string }[] }>([
         { $match: filter }, { $sort: { createdAt: -1 } }, { $limit: LIST_SIZE },
         { $addFields: { isRead: { $in: [actor, "$readBy"] } } },
@@ -70,10 +73,17 @@ export function createNotifications(auth: ReturnType<typeof createAuth>) {
           pipeline: [{ $match: { deletedAt: null } }, { $project: { status: 1 } }] } },
         { $project: { readBy: 0, dismissedBy: 0, permission: 0 } },
       ]).toArray(),
-      notifications().countDocuments({ ...filter, readBy: { $ne: actor } }),
+      notifications().countDocuments(unread),
+      // The numbers beside the admin's menu. A submission with two alerts (received, then paid) is still one.
+      notifications().aggregate<{ _id: string; count: number }>([
+        { $match: unread },
+        { $group: { _id: { page: { $arrayElemAt: [{ $split: ["$link", "?"] }, 0] }, record: { $ifNull: ["$entity.id", "$_id"] } } } },
+        { $group: { _id: "$_id.page", count: { $sum: 1 } } },
+      ]).toArray(),
     ]);
     res.json({
       unreadCount,
+      newByPage: Object.fromEntries(pages.map(({ _id, count }) => [_id, count])),
       notifications: rows.map(({ form, entity, ...row }) => ({
         ...row, actionRequired: entity?.collection === "forms" && form[0]?.status === "NEW",
       })),
@@ -84,6 +94,15 @@ export function createNotifications(auth: ReturnType<typeof createAuth>) {
     parse(empty, req.body ?? {});
     const { actor, permissions } = who(res);
     await notifications().updateMany({ ...visibleTo(actor, permissions), readBy: { $ne: actor } }, { $addToSet: { readBy: actor } });
+    res.sendStatus(204);
+  });
+
+  // Opening a page in the admin: everything it lists is no longer new for this person.
+  router.patch("/notifications/admin/read-page", auth.authenticate, async (req, res) => {
+    const { page } = parse(z.strictObject({ page: pagePath }), req.body);
+    const { actor, permissions } = who(res);
+    await notifications().updateMany({ ...visibleTo(actor, permissions), readBy: { $ne: actor }, link: { $regex: "^" + page + "(?:\\?|$)" } },
+      { $addToSet: { readBy: actor } });
     res.sendStatus(204);
   });
 
