@@ -57,7 +57,7 @@ function recordUrl(config: Config, id: ObjectId) {
 }
 
 /**
- * Which channels this event is queued on. Visitor email needs a submitted address (optional on three forms) and
+ * Which channels this event is queued on. Visitor email needs a submitted address and
  * contact consent (always present: every form requires it); visitor WhatsApp needs the separate documented opt-in;
  * team alerts need a configured staff recipient.
  */

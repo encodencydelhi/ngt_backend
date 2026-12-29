@@ -111,18 +111,18 @@ function admin(path: string, method = "GET", body?: unknown, bearer = token) {
 }
 
 const valid: Record<SsbsForm, Record<string, unknown>> = {
-  volunteer: { name: "Asha Verma", phone: "9876543210", email: "asha@example.test", city: "Ghaziabad, Uttar Pradesh", interest: "Pond cleaning", availability: "Weekends", note: "I can help on Sunday mornings.", consent: true },
+  volunteer: { name: "Asha Verma", phone: "9876543210", email: "asha@gmail.com", city: "Ghaziabad, Uttar Pradesh", interest: "Pond cleaning", availability: "Weekends", note: "I can help on Sunday mornings.", consent: true },
   activity: {
-    name: "Rohan Gupta", organisation: "Green Valley RWA", email: "rwa@example.test", phone: "+91 98765 43211", city: "Indirapuram, Ghaziabad",
+    name: "Rohan Gupta", organisation: "Green Valley RWA", email: "rwa@gmail.com", phone: "+91 98765 43211", city: "Indirapuram, Ghaziabad",
     type: "Park development", date: ssbsToday(), participants: "40", note: "Plantation and upkeep in the central park.", consent: true,
   },
   csr: {
-    name: "Meera Iyer", organisation: "Example Industries Ltd", role: "CSR Manager", phone: "9876543212", email: "csr@example.test", city: "Noida, Uttar Pradesh",
+    name: "Meera Iyer", organisation: "Example Industries Ltd", role: "CSR Manager", phone: "9876543212", email: "csr@gmail.com", city: "Noida, Uttar Pradesh",
     interest: "Employee volunteering", note: "Quarterly employee plantation drives.", consent: true,
   },
   // at or below the PAN limit (INR 2,100), so no PAN; the PAN tests below go above it
-  donation: { name: "Karan Mehta", phone: "9876543213", email: "karan@example.test", amount: "1500", consent: true },
-  pledge: { name: "Priya Singh", city: "Delhi", commitment: "Main Hoon Mali: Birthday Plantation", consent: true },
+  donation: { name: "Karan Mehta", phone: "9876543213", email: "karan@gmail.com", amount: "1500", consent: true },
+  pledge: { name: "Priya Singh", email: "priya@gmail.com", city: "Delhi", commitment: "Main Hoon Mali: Birthday Plantation", consent: true },
 };
 
 // Each submission comes from its own documentation-range address, so the per-IP limit is tested on its own
@@ -150,6 +150,18 @@ test("all five forms save a request and return a sequential server reference SSB
     const { data } = await first.json();
     assert.match(data.reference, new RegExp("^SSBS-" + ssbsDefinitions[form].prefix + "-" + year + "-\\d{6}$"), form);
     assert.equal(data.form, form);
+    const inbox = await admin("/forms/admin/contact?topic=" + encodeURIComponent(ssbsTopic) + "&limit=100");
+    assert.equal(inbox.status, 200);
+    const entry = (await inbox.json()).items.find((item: { reference: string }) => item.reference === data.reference);
+    assert.ok(entry, form + " missing from the mission inbox");
+    const detail = await (await admin("/forms/admin/contact/" + entry.id)).json();
+    assert.equal(detail.data.form, form);
+    assert.equal(detail.email, valid[form].email);
+    assert.equal(detail.name, valid[form].name);
+    for (const [key, value] of Object.entries(valid[form])) {
+      if (["name", "phone", "email"].includes(key)) continue;
+      assert.equal(detail.data[key], ["participants", "amount"].includes(key) ? Number(value) : value, form + "." + key);
+    }
     const second = await (await submit(form, valid[form])).json();
     assert.equal(Number(second.data.reference.slice(-6)), Number(data.reference.slice(-6)) + 1, form);
     seen.add(data.reference).add(second.data.reference);
@@ -231,16 +243,14 @@ test("all five local forms accept Turnstile's dummy token with fresh tickets and
   }
 });
 
-test("the mobile rule of the handoff: 10 to 15 digits with + ( ) - and spaces, stored with the country code", async () => {
+test("Indian mobile numbers are stored with +91 and foreign numbers are rejected", async () => {
   assert.equal(ssbsPhone("9876543210"), "+919876543210");
   assert.equal(ssbsPhone("098765 43210"), "+919876543210");
   assert.equal(ssbsPhone("+91 (98765) 43210"), "+919876543210");
-  assert.equal(ssbsPhone("+44 20 7946 0958"), "+442079460958");
+  assert.equal(ssbsPhone("+44 20 7946 0958"), "");
   for (const bad of ["12345", "5876543210", "+91 12345 67890", "9999999999", "98765abcde", "+1234567", "+1 2345 6789 0123 4567"]) assert.equal(ssbsPhone(bad), "", bad);
   const response = await submit("volunteer", { ...valid.volunteer, phone: "+44 20 7946 0958" });
-  assert.equal(response.status, 201);
-  const row = await intake().findOne({ reference: (await response.json()).data.reference });
-  assert.equal(row?.mobile, "+442079460958");
+  assert.equal(response.status, 422);
 });
 
 test("required, format and optional-field rules are enforced on the server", async () => {
@@ -283,10 +293,15 @@ test("required, format and optional-field rules are enforced on the server", asy
     assert.equal(response.status, 422, form + " " + JSON.stringify(fields));
   }
   assert.equal((await submit("payment", valid.donation)).status, 422);
+  for (const form of ssbsForms) {
+    for (const email of ["", "user@example.test", "a..b@gmail.com"]) {
+      assert.equal((await submit(form, { ...valid[form], email })).status, 422, form);
+    }
+  }
   // Optional fields may be left out or blank
   assert.equal((await submit("activity", { ...valid.activity, date: "", participants: "" })).status, 201);
   assert.equal((await submit("donation", { ...valid.donation, city: "   ", note: "" })).status, 201);
-  assert.equal((await submit("pledge", { ...valid.pledge, email: "priya@example.test" })).status, 201);
+  assert.equal((await submit("pledge", { ...valid.pledge, email: "priya@gmail.com" })).status, 201);
   assert.equal(ssbsTextProblem("name", "Asha Verma"), "");
   assert.notEqual(ssbsTextProblem("short", "!!!"), "");
 });
@@ -446,10 +461,10 @@ test("staff review requests on their own admin page: list, open, update, archive
 });
 
 test("a Green Sankalp record keeps the pledge consent, no mobile and the chosen commitment", async () => {
-  const created = await (await submit("pledge", { ...valid.pledge, email: "priya@example.test" })).json();
+  const created = await (await submit("pledge", { ...valid.pledge, email: "priya@gmail.com" })).json();
   const row = await intake().findOne({ reference: created.data.reference });
   assert.equal(row?.mobile, "");
-  assert.equal(row?.email, "priya@example.test");
+  assert.equal(row?.email, "priya@gmail.com");
   assert.equal(row?.data.commitment, "Main Hoon Mali: Birthday Plantation");
   assert.equal(row?.data.consentWording, ssbsConsent.pledge);
   assert.equal(row?.data.whatsappOptIn, undefined);
@@ -515,7 +530,7 @@ test("19 templates fill completely; blank optional lines are left out; HTML is e
       assert.ok(message.text.includes(row.reference));
       assert.ok(message.text.includes("Asha Verma"));
       // Contact details are never put in a message
-      assert.ok(!message.text.includes("98765") && !message.text.includes("@example.test"));
+      assert.ok(!message.text.includes("98765") && !message.text.includes("@gmail.com"));
       if (channel.startsWith("staff")) assert.ok(message.text.includes("/swachh-swasth-bharat-submissions?open=" + row._id.toHexString()));
       assert.equal(message.id, (copy as Record<string, Record<string, string>>)[form][channel + "Id"]);
       count++;
@@ -588,7 +603,13 @@ test("visitor email only with an address; visitor WhatsApp only with its own opt
   const base = { email: "a@example.test", mobile: "+919876543210" };
   assert.deepEqual(Object.keys(initialSsbsDelivery(live, settings, { ...base, data: { consent: true, whatsappOptIn: false } }, now)).sort(), ["staffEmail", "staffWhatsApp", "visitorEmail"]);
   assert.ok(initialSsbsDelivery(live, settings, { ...base, data: { consent: true, whatsappOptIn: true } }, now).visitorWhatsApp);
-  // Green Sankalp: no mobile, optional email
+  for (const form of ssbsForms) {
+    const jobs = initialSsbsDelivery({ ...live, SSBS_STAFF_EMAIL: undefined, FORM_NOTIFY_EMAIL: "team@example.test" }, settings,
+      { email: String(valid[form].email), mobile: form === "pledge" ? "" : base.mobile, data: { ...valid[form], form } }, now);
+    assert.equal(jobs.visitorEmail?.state, "pending", form);
+    assert.equal(jobs.staffEmail?.state, "pending", form);
+  }
+  // Legacy records without contact details
   assert.deepEqual(Object.keys(initialSsbsDelivery(live, settings, { email: "", mobile: "", data: { consent: true } }, now)).sort(), ["staffEmail", "staffWhatsApp"]);
   assert.equal(initialSsbsDelivery(live, settings, { email: "", mobile: "", data: { consent: true, whatsappOptIn: true } }, now).visitorWhatsApp, undefined);
   // Channels switched off in Settings, or the feature switched off, queue nothing
