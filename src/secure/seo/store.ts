@@ -230,6 +230,8 @@ export interface SiteSeoSettingsDoc {
   gtmContainerId: string;
   googleSearchConsoleVerification: string;
   socialLinks: { facebook: string; instagram: string; twitter: string; youtube: string; linkedin: string };
+  /** AI bots kept out by robots.txt and the staff's own llms.txt ("" = written from the pages); see aiSearch.ts */
+  aiSearch?: { blockedBots: string[]; llmsTxt: string; revision: number; updatedAt: Date; updatedBy: string };
   updatedAt: Date;
   updatedBy: string | null;
 }

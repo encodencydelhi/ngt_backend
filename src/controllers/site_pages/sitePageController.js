@@ -1,3 +1,4 @@
+import { currentSearchText } from "../../secure/seo/searchText.ts";
 import { ihweDates } from "../../secure/ihweSchedule.ts";
 import { boeEventProblem, expoHeroProblem } from "../../secure/boeEvent.ts";
 import { festivalSectionProblem, publicFestivalSections } from "../../secure/festivalDetails.ts";
@@ -445,8 +446,9 @@ export async function syncDocWithDefaults(doc, source = SITE_PAGE_DEFAULTS[doc?.
 
   // Fill SEO fields that were never set (missing or blank) from the defaults; filled admin values stay
   if (source.seo && Object.keys(source.seo).length) {
-    const seo = { ...(doc.seo || {}) };
-    let seoFilled = false;
+    const saved = doc.seo || {};
+    const seo = { ...currentSearchText(source.path, saved) };
+    let seoFilled = !same(seo, saved);
     for (const [field, value] of Object.entries(source.seo)) {
       const current = seo[field];
       const missing = typeof value === "string" ? value && (current == null || current === "") : current == null;

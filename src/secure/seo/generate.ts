@@ -15,6 +15,7 @@ import { type Actor, FixError, newLog, pick, settleLog, toAbsoluteUrl } from "./
 import { publishedLocationPages } from "./locations.ts";
 import { fromSitePage, type PageSeo, type PageSeoField, readPageSeo, SEO_DESCRIPTION_LIMIT, SEO_TITLE_LIMIT, seoPathOf, StalePageSeoError, writePageSeo } from "./pageSeo.ts";
 import { publicPages } from "./publicPages.ts";
+import { currentSearchText } from "./searchText.ts";
 
 const BRAND = "Namo Gange Trust";
 const TITLE_MIN = 30;
@@ -98,7 +99,7 @@ function fromCms(key: string, defaults: CmsPage, saved?: CmsPage | null): SeoPag
     // The festival page keeps its dates in one place and names them in its texts as {finaleDates}
     text: pageText(key === FESTIVAL_KEY ? fillFestivalSections(sections as Parameters<typeof fillFestivalSections>[0]) : sections),
     picture: pageShareImages(saved ?? undefined, defaults).page_image,
-    seo: { ...filled(defaults.seo ?? {}), ...filled(saved?.seo ?? {}) },
+    seo: { ...filled(defaults.seo ?? {}), ...filled(currentSearchText(defaults.path, saved?.seo ?? {})) },
     hidden: isHidden(saved?.publish),
   };
 }

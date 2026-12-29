@@ -6,6 +6,7 @@
 import { ObjectId } from "mongodb";
 import { mainPage } from "../sharedPages.ts";
 import { database } from "../store.ts";
+import { currentSearchText } from "./searchText.ts";
 
 export const SEO_TITLE_LIMIT = 65;
 export const SEO_DESCRIPTION_LIMIT = 155;
@@ -97,7 +98,7 @@ function writeMarker(tags: string, extra: Record<string, unknown>): string {
 function fromRecord(record: SeoRecord): PageSeo {
   const tags = str(record.openGraphTags);
   const extra = readMarker(tags);
-  return {
+  return currentSearchText(seoPathOf(record.page_path || "/"), {
     metaTitle: str(record.metaTitle),
     metaDescription: str(record.metaDescription),
     metaKeywords: str(record.metaKeywords),
@@ -113,7 +114,7 @@ function fromRecord(record: SeoRecord): PageSeo {
     robotsFollow: extra.robotsFollow !== false,
     openGraphTags: withoutMarker(tags),
     favicon: str(extra.favicon),
-  };
+  });
 }
 
 /** The SEO a page has from Pages & CMS, before it has an SEO record */
@@ -137,6 +138,12 @@ export function fromSitePage(seo: Record<string, unknown>): PageSeo {
   };
 }
 
+/** Every page that has an SEO record, by its path */
+export async function readAllPageSeo(): Promise<Map<string, PageSeo>> {
+  const records = await seoRecords().find({ status: "Active", deletedAt: null }).toArray();
+  return new Map(records.map((record) => [seoPathOf(record.page_path), fromRecord(record)]));
+}
+
 const EMPTY: PageSeo = { metaTitle: "", metaDescription: "", metaKeywords: "", h1Heading: "", ogTitle: "", ogDescription: "", ogImage: "", canonicalUrl: "", canonicalTag: "", breadcrumbName: "", schemaMarkup: "", robotsIndex: true, robotsFollow: true, openGraphTags: "", favicon: "" };
 
 export interface StoredPageSeo {
@@ -153,7 +160,7 @@ export async function readPageSeo(route: string): Promise<StoredPageSeo> {
   const record = await seoRecords().findOne({ page_path: { $in: candidates }, status: "Active", deletedAt: null });
   if (record) return { path, source: "record", pageName: record.page_name, seo: fromRecord(record) };
   const page = mainPage(await sitePages().find({ path: { $in: candidates }, key: { $not: /^ui/ } }, { projection: { title: 1, seo: 1, "definition.sections.key": 1 } }).toArray());
-  if (page?.seo && typeof page.seo === "object") return { path, source: "site_page", pageName: str(page.title) || path, seo: fromSitePage(page.seo) };
+  if (page?.seo && typeof page.seo === "object") return { path, source: "site_page", pageName: str(page.title) || path, seo: currentSearchText(path, fromSitePage(page.seo)) };
   return { path, source: "none", pageName: page?.title || path, seo: { ...EMPTY } };
 }
 
@@ -165,7 +172,7 @@ export async function allPageSeo(): Promise<Map<string, PageSeo>> {
   for (const page of pages) if (page.path) byPath.set(seoPathOf(page.path), [...(byPath.get(seoPathOf(page.path)) ?? []), page]);
   for (const [path, sharing] of byPath) {
     const seo = mainPage(sharing)?.seo;
-    if (seo && typeof seo === "object") map.set(path, fromSitePage(seo));
+    if (seo && typeof seo === "object") map.set(path, currentSearchText(path, fromSitePage(seo)));
   }
   const records = await seoRecords().find({ status: "Active", deletedAt: null }).limit(2000).toArray();
   for (const record of records) map.set(seoPathOf(record.page_path || "/"), fromRecord(record));

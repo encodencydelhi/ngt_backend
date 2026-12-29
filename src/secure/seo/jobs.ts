@@ -1,6 +1,7 @@
 // The live SEO audit and its background jobs (ported from the Moksha Sewa audit queue, without Redis): one job at a
 // time across processes through a leased lock document, progress stored in Mongo so any process can answer "status",
 // the audit schedule checked every minute, and Auto-Pilot suggestions prepared for an admin's approval.
+import { asOwnPage, ownAddress } from "./audit/localSite.ts";
 import { auditPageRoutes } from "./audit/sitemapRoutes.ts";
 import { randomUUID } from "node:crypto";
 import { ObjectId } from "mongodb";
@@ -97,7 +98,7 @@ export async function runAudit(options: AuditRunOptions, progress: Progress = as
   await progress(3, "Reading robots.txt and the sitemap");
   const siteChecks = await runSiteChecks(origin).catch(() => emptySiteChecks(origin));
   let paths = auditPageRoutes(siteChecks.sitemap.entries, origin).map(route => route.path);
-  if (paths.length === 0) throw new Error("The sitemap is unavailable or empty. The previous report has been preserved.");
+  if (paths.length === 0) throw new FixError(503, "The website's sitemap.xml did not open or is empty, so no page could be checked. Your last report was kept. Try again in a minute.");
   if (!paths.includes(reportRoute)) paths = [reportRoute, ...paths];
 
   await progress(10, `Crawling ${paths.length} pages`);
@@ -106,6 +107,12 @@ export async function runAudit(options: AuditRunOptions, progress: Progress = as
   if (discovered.length) {
     await progress(40, `Crawling ${discovered.length} linked pages missing from the sitemap`);
     crawls = [...crawls, ...(await crawlRoutes(origin, discovered, { concurrency: 2, delayMs: 200 }))];
+  }
+
+  if (isLocalSite(origin)) {
+    const read = ownAddress(siteChecks.sitemap.entries, origin);
+    crawls = crawls.map((crawl) => asOwnPage(crawl, read));
+    siteChecks.sitemap.entries = siteChecks.sitemap.entries.map((entry) => ({ ...entry, loc: read(entry.loc) }));
   }
 
   await progress(55, "Checking links");
@@ -126,7 +133,7 @@ export async function runAudit(options: AuditRunOptions, progress: Progress = as
 
   await progress(70, "PageSpeed, Search Console and AI visibility");
   const reportCrawl = crawls.find((c) => c.requestedPath === reportRoute);
-  if (!reportCrawl) throw new Error("The requested page was not crawled.");
+  if (!reportCrawl) throw new FixError(404, "The requested page could not be opened.");
   const pageUrl = reportCrawl?.url || `${origin}/`;
   const withPageSpeed = options.pageSpeed !== false;
   const [pageSpeed, pageSpeedDesktop, gsc, llm] = await Promise.all([

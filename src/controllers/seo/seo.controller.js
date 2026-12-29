@@ -180,6 +180,7 @@ import { imageAlts, internalLinks } from "../../secure/seo/store.ts";
 import { validateCloudinaryUrl, validateImageBuffer } from "../../secure/imageValidation.ts";
 import { HttpError } from "../../secure/http.ts";
 import { faviconOf } from "../../secure/seo/pageSeo.ts";
+import { currentSearchText } from "../../secure/seo/searchText.ts";
 import { SITE_ICON, chosenShareImage, chosenShareTags, mainPage, pageShareImages } from "../../secure/sharedPages.ts";
 import { getDetailPageBy } from "../../models/site_pages/detailPageDefaults.js";
 
@@ -382,6 +383,7 @@ export const getSeoByPath = async (req, res, next) => {
       status: "Active",
       deletedAt: null,
     });
+    const searchText = value => currentSearchText(defaultEntry?.path, value);
 
     // An objective, an initiative or an album has its own content instead of a built-in page
     const [, group, slug] = /^\/(objectives|initiatives|gallery\/photos)\/([^/]+)$/.exec(rawPath) ?? [];
@@ -406,6 +408,8 @@ export const getSeoByPath = async (req, res, next) => {
       typeof toPath === "string" && /^\/(?!\/)[\p{L}\p{N}_/-]*$/u.test(toPath) &&
       toPath !== rawPath && typeof anchorText === "string" && anchorText.trim());
     const overrides = {
+      // The website reads this page's FAQ from its content for the FAQ data search engines and AI assistants use
+      ...(defaultEntry ? { page_key: defaultEntry.key } : {}),
       ...(alts.length ? { imageAlts: alts.map(({ _id, alt }) => ({ src: _id, alt })) } : {}),
       ...(approved.length ? { internalLinks: approved } : {}),
     };
@@ -414,10 +418,10 @@ export const getSeoByPath = async (req, res, next) => {
       return res.json({
         success: true,
         data: {
-          ...(editor ? seo.toJSON() : Object.fromEntries(Object.entries(seo.toObject()).filter(([key]) => !["created_by", "updated_by", "deletedBy", "deletedAt", "__v"].includes(key)))),
+          ...searchText(editor ? seo.toJSON() : Object.fromEntries(Object.entries(seo.toObject()).filter(([key]) => !["created_by", "updated_by", "deletedBy", "deletedAt", "__v"].includes(key)))),
           h1tag: chosenHeading(seo.h1tag),
           open_graph: chosenShareImage(seo.open_graph, defaultPages),
-          openGraphTags: chosenShareTags(seo.openGraphTags || "", defaultPages),
+          openGraphTags: chosenShareTags(searchText({ openGraphTags: seo.openGraphTags || "" }).openGraphTags, defaultPages),
           ...images,
           ...overrides,
         },
@@ -427,7 +431,7 @@ export const getSeoByPath = async (req, res, next) => {
     // Fallback to SitePage SEO (from DB or SITE_PAGE_DEFAULTS) so known routes don't 404 before manual SEO creation
     // Field by field: a blank stored value falls back to the page's default SEO
     const storedSeo = Object.fromEntries(
-      Object.entries(sitePage?.seo || {}).filter(([, value]) => value != null && value !== ""),
+      Object.entries(searchText(sitePage?.seo) || {}).filter(([, value]) => value != null && value !== ""),
     );
     const fallbackSeo = sitePage?.seo || defaultEntry?.seo
       ? { ...(defaultEntry?.seo || {}), ...storedSeo }

@@ -16,6 +16,8 @@ import { createSeoLocations, locationIndexes } from "./src/secure/seo/locations.
 import { createSeoTools } from "./src/secure/seo/toolRoutes.ts";
 import { configureSeo } from "./src/secure/seo/runtime.ts";
 import { createSeoGenerate } from "./src/secure/seo/generateRoutes.ts";
+import { createSeoAiSearch } from "./src/secure/seo/aiSearch.ts";
+import { createSitemapPages } from "./src/secure/seo/sitemapPages.ts";
 import { seoIndexes } from "./src/secure/seo/store.ts";
 import { startSeoScheduler, stopSeoScheduler } from "./src/secure/seo/jobs.ts";
 import { createContentLibrary, libraryIndexes } from "./src/secure/contentLibrary.ts";
@@ -216,6 +218,8 @@ export function createApp(config, deps = {}) {
   app.use("/api/v1", createSeoLocations(auth));
   app.use("/api/v1", createSeoTools(config, auth));
   app.use("/api/v1", createSeoGenerate(auth, seoSource));
+  app.use("/api/v1", createSeoAiSearch(auth, seoSource));
+  app.use("/api/v1", createSitemapPages(seoSource));
 
   app.use("/api/v1", (req, res, next) => {
     const p = req.path.length > 1 ? req.path.replace(/\/+$/, "") : req.path;
