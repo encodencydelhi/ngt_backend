@@ -856,17 +856,17 @@ test("Arogya Mantra stores separate opt-in and deduplicates contact submissions"
   const send = (fields: unknown) => fetch(base + "/contact-enquiry", {
     method: "POST", headers, body: JSON.stringify({ guard: { formTicket }, fields }),
   });
-  const common = { name: "Test Visitor", phone: "9123456789", email: "am.test+fixture@gmail.com", city: "Delhi", consent: true };
+  const common = { name: "Test Visitor", phone: "9123456789", email: "am.test+fixture@office.example.test", city: "Delhi", consent: true };
   const reg = { ...common, enquiryType: "Arogya Mantra \u2014 Programme Registration", interest: "AYUSH awareness", mode: "Online", message: "" };
   const enq = { ...common, enquiryType: "Arogya Mantra \u2014 Enquiry", subject: "Topic suggestion", message: "Educational topics", whatsappConsent: true };
   assert.equal((await send({ ...reg, consent: false })).status, 400);
   assert.equal((await send({ ...reg, mode: "invalid" })).status, 400);
   assert.equal((await send({ ...enq, message: "a".repeat(1001) })).status, 400);
   for (const invalid of [{ phone: "912345678" }, { phone: "91234567890" }, { phone: "+919123456789" },
-    { phone: "5123456789" }, { email: "am@example.test" }, { email: "am..test@gmail.com" }]) {
+    { phone: "5123456789" }, { email: "am@example" }, { email: "am..test@example.test" }]) {
     assert.equal((await send({ ...reg, ...invalid })).status, 400);
   }
-  assert.equal((await send({ ...enq, email: "am@gmail.co" })).status, 400);
+  assert.equal((await send({ ...enq, email: "am.example.test" })).status, 400);
   assert.equal((await send({ ...enq, phone: "912345678901" })).status, 400);
   const refs: string[] = [];
   for (const fields of [reg, enq]) {

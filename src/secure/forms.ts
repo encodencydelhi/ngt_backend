@@ -30,7 +30,7 @@ import { accountIndex, mountAccount, signIn } from "./websiteAccount.ts";
 import { hmac } from "./donations.ts";
 import { razorpay } from "./razorpay.ts";
 import { HttpError, parse } from "./http.ts";
-import { capitalizeIntakeName, intakeGmail, intakeLettersOnlyName } from "./formRules.ts";
+import { capitalizeIntakeName, intakeLettersOnlyName } from "./formRules.ts";
 import { name, normalize, email, mobile, objectId, opaqueToken, pagination, pincode, text, totp, isWorldPhone, worldPhone } from "./validation.ts";
 import { ip, limit } from "./rate.ts";
 import { audit, database } from "./store.ts";
@@ -117,7 +117,7 @@ const kathaWords = (min: number, max: number) => text(min, max).refine(hasLetter
 const kathaOptionalWords = (max: number) => optional(max).refine(hasLetter, "Enter words, not only numbers or symbols");
 export const kathaSupport = ["Volunteer Sewa", "Local Event Support", "Institutional Partnership", "Yajman Support"] as const;
 const mantraFields = {
-  name, email: email.refine(intakeGmail, "Enter a valid @gmail.com address"),
+  name, email,
   phone: mobile, city: kathaPlace,
   consent: z.literal(true), whatsappConsent: z.boolean().default(false),
 };
@@ -139,7 +139,7 @@ const schemas = {
       message: contactFields.message,
       enquiryType: z.enum(awardsContactTopics),
       name: text(2, 80).refine(intakeLettersOnlyName, "Use letters and spaces only").transform(capitalizeIntakeName),
-      email: email.refine(intakeGmail, "Enter a valid @gmail.com address"),
+      email,
       phone: mobile,
       consent: z.boolean().optional(),
     }),

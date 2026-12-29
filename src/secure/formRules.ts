@@ -62,9 +62,6 @@ export const intakeEmail = (value: string) => {
     /^(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+(?:[A-Za-z]{2,63}|xn--[A-Za-z0-9-]+)$/.test(domain);
 };
 
-export const intakeGmail = (value: string) =>
-  intakeEmail(value) && /^[a-z0-9]+(?:\.[a-z0-9]+)*(?:\+[^@]+)?@gmail\.com$/i.test(value);
-
 export const intakeLettersOnlyName = (value: string) =>
   intakeName(value) && /^\p{L}[\p{L}\p{M}]*(?: +\p{L}[\p{L}\p{M}]*)*$/u.test(normalizeFormText(value));
 

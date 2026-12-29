@@ -459,7 +459,7 @@
     "nameLabel": "Full name *",
     "namePlaceholder": "Enter your full name",
     "emailLabel": "Email address *",
-    "emailPlaceholder": "name@gmail.com",
+    "emailPlaceholder": "name@example.com",
     "mobileLabel": "Mobile number (optional)",
     "mobilePlaceholder": "9876543210",
     "topicLabel": "Enquiry topic *",

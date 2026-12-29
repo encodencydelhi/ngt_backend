@@ -147,7 +147,7 @@ test("all six ICA forms persist their fields and appear in the authorised admin 
       details: "Portfolio notes\nSecond line", portfolio },
     group: { ...common, group: "Test Collective", art: "Puppetry", members: "12", details: "Group profile", portfolio },
     opportunity: { ...common, org: "Test Event", kind: forms.opportunity.fields.find((field) => field.key === "kind")!.options![0],
-      date: "2027-01-15", details: "Event requirements", email: "icafixture2026@gmail.com" },
+      date: "2027-01-15", details: "Event requirements", email: "ica.fixture@office.example.test" },
     partner: { ...common, org: "Test Organisation", kind: forms.partner.fields.find((field) => field.key === "kind")!.options![0],
       details: "Partnership proposal" },
     volunteer: { ...common, interest: forms.volunteer.fields.find((field) => field.key === "interest")!.options![0],
@@ -161,7 +161,7 @@ test("all six ICA forms persist their fields and appear in the authorised admin 
     guard: { ...guard, website: "filled" }, fields: { form: "artist", idempotencyKey: randomUUID(), fields: values.artist },
   })).status, 204);
   await new Promise((resolve) => setTimeout(resolve, 3100));
-  assert.equal((await submit("artist", { ...values.artist, email: "artist@example.test" })).status, 422);
+  assert.equal((await submit("artist", { ...values.opportunity, email: "artist@example" })).status, 422);
   assert.equal((await submit("artist", { ...values.artist, status: "CLOSED" })).status, 422);
   assert.equal((await submit("artist", { ...values.artist, consent: false })).status, 422);
   assert.equal((await submit("opportunity", { ...values.opportunity, date: "2027-02-31" })).status, 422);

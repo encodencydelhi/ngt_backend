@@ -262,7 +262,7 @@ const noWhatsApp: Record<string, string> = {
 async function round(name: string, teamOf: (box: TeamInboxKey) => string, numbersOf: (box: TeamInboxKey) => string[]) {
   sent.length = 0;
   whatsapps.length = 0;
-  const people = forms.map((_form, index) => "fixture." + name + index + "@gmail.com"), phones = forms.map(newPhone);
+  const people = forms.map((_form, index) => "fixture." + name + index + "@office.example.test"), phones = forms.map(newPhone);
   const refused: string[] = [];
   for (const [index, [label, , send]] of forms.entries()) {
     await counters().deleteMany({});
