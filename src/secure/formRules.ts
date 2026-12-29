@@ -62,6 +62,10 @@ export const intakeEmail = (value: string) => {
     /^(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+(?:[A-Za-z]{2,63}|xn--[A-Za-z0-9-]+)$/.test(domain);
 };
 
+/** NGT Farms and Swachh & Swasth Bharat write only to Gmail addresses; every other form takes any valid address (intakeEmail) */
+export const intakeGmail = (value: string) =>
+  intakeEmail(value) && /^[a-z0-9]+(?:\.[a-z0-9]+)*(?:\+[^@]+)?@gmail\.com$/i.test(value);
+
 export const capitalizeIntakeName = (value: string) =>
   value.toLowerCase().replace(/(^| )(\p{Ll})/gu, (_, space: string, letter: string) => space + letter.toUpperCase());
 
