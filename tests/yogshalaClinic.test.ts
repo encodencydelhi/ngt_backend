@@ -136,12 +136,9 @@ test("yogshalaClinicTopic is allowed in contact topic filter and excluded from g
     new URL("../src/secure/forms.ts", import.meta.url),
     "utf8",
   );
-  const occurrences = formsSource.match(/annSewaTopic,\s*yogshalaClinicTopic/g) ?? [];
-  assert.equal(
-    occurrences.length,
-    3,
-    "expected yogshalaClinicTopic in topicFor, admin list $nin, and admin export $nin",
-  );
+  assert.match(formsSource, /annSewaTopic,\s*yogshalaClinicTopic/);
+  assert.match(formsSource, /const routedTopics = \[[^\]]*yogshalaClinicTopic/);
+  assert.match(formsSource, /\$nin:\s*routedTopics/);
 });
 
 test("frontend and backend yogshalaClinicContent.json stay byte-identical", () => {

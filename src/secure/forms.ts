@@ -1930,6 +1930,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     res.json(show(updated, true));
   });
 
+  const routedTopics = ["Media & Press", festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, icoaTopic, ajoTopic, yjTopic, ssbsTopic, annSewaTopic, yogshalaClinicTopic, clinicTopic];
   const topicFor = (kind: Kind) => kind === "contact"
     ? z.enum([...contactTopics, ...awardsContactTopics, ...bkrContactTopics, ...arogyaMantraTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, ngtFarmsTopic, aviralGangaTopic, bdweTopic, icaTopic, icoaTopic, ajoTopic, yjTopic, ssbsTopic, annSewaTopic, yogshalaClinicTopic, clinicTopic]).optional()
     : z.never().optional();
@@ -1940,22 +1941,22 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       const query = parse(z.strictObject({ ...pagination, archived: z.enum(["true", "false"]).default("false"),
         status: z.enum(["NEW", "IN_PROGRESS", "CLOSED"]).optional(), topic: topicFor(kind) }), req.query);
       const filter = { kind, deletedAt: query.archived === "true" ? { $type: "date" as const } : null, ...(query.status && { status: query.status }),
-        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic, boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, icoaTopic, ajoTopic, yjTopic, ssbsTopic, annSewaTopic, yogshalaClinicTopic, clinicTopic] } }) };
+        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: routedTopics } }) };
       const [total, items] = await Promise.all([forms().countDocuments(filter),
       forms().find(filter).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray()]);
       res.json({ total, items: items.map(item => show(item)) });
     });
     router.get(prefix + "/export", ...auth.requirePermission((kind + ".export") as Permission, "exportData"), async (req, res) => {
       const query = parse(z.strictObject({ ...pagination, topic: topicFor(kind) }), req.query);
-      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, icoaTopic, ajoTopic, yjTopic, ssbsTopic, annSewaTopic, yogshalaClinicTopic, clinicTopic] } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
+      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: routedTopics } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
       await audit(req, "FORM_EXPORTED", kind, undefined, undefined, { count: items.length });
       res.attachment(kind + ".csv").type("text/csv").send(["Reference,Name,Email,Phone,Status",
         ...items.map(item => [item.reference, item.name, item.email, item.mobile, item.status].map(csvCell).join(","))].join("\r\n"));
     });
     router.get(prefix + "/:id", ...auth.requirePermission((kind + ".read") as Permission), async (req, res) => {
-      parse(empty, req.query);
+      const { topic } = parse(z.strictObject({ topic: topicFor(kind) }), req.query);
       const { id } = parse(z.strictObject({ id: objectId }), req.params);
-      const record = await forms().findOne({ _id: new ObjectId(id), kind });
+      const record = await forms().findOne({ _id: new ObjectId(id), kind, ...(topic && { "data.enquiryType": topic }) });
       if (!record) throw new HttpError(404, "Record not found");
       res.json(show(record, true));
     });

@@ -146,7 +146,7 @@ export const sectionSchema = (sectionMeta, strict) => {
     let list = z.array(listMeta.plain ? plainValue(listMeta) : strict ? z.strictObject(itemShape) : z.object(itemShape).passthrough());
     if (strict) list = list.min(listMeta.min ?? 0).max(listMeta.max);
     shape[listKey] = listMeta.uniqueField
-      ? list.refine((items) => new Set(items.map((item) => normalize(item[listMeta.uniqueField]).toLowerCase())).size === items.length,
+      ? list.refine((items) => new Set(items.map((item) => normalize(item[listMeta.uniqueField] ?? "").toLowerCase())).size === items.length,
         { message: `${listMeta.label} must have unique ${listMeta.uniqueField === "title" ? "titles" : "IDs"}` }).optional()
       : list.optional();
   };

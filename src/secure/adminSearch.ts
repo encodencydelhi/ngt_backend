@@ -1,3 +1,4 @@
+import { sections, sectionKey } from "./contentLibrary.ts";
 import { icoaInbox, icoaTopic } from "./icoaIntake.ts";
 import { ajoInbox, ajoTopic } from "./ajoIntake.ts";
 import { yjInbox, yjTopic } from "./yogshalaJobsIntake.ts";
@@ -61,7 +62,7 @@ const ORG_KEYS = ["data.organisationName", "data.organisation", "data.organizati
   "data.organisation_institution", "data.company_institution", "data.institution_company", "data.institution_group", "data.startup_organisation",
   "data.enterprise_name", "data.organisation_media", "data.institution_practice", "data.org", "data.organisation_name", "data.organisation_employer_id"];
 const organisationOf = (data: Record<string, unknown>) => ORG_KEYS.map(key => str(data[key.slice(5)])).find(Boolean) ?? "";
-const CONTACT_TOPICS = new Map<string, string>([[festivalTopic, "/film-festival-submissions"], [ihweTopic, ihweInbox], [boeTopic, boeInbox],
+const CONTACT_TOPICS = new Map<string, string>([["Media & Press", "/media-enquiries"], [festivalTopic, "/film-festival-submissions"], [ihweTopic, ihweInbox], [boeTopic, boeInbox],
   [ihexTopic, ihexInbox], [phweTopic, phweInbox], [mbmaTopic, mbmaInbox], [ngtFarmsTopic, ngtFarmsInbox], [icaTopic, icaInbox], [icoaTopic, icoaInbox], [ajoTopic, ajoInbox], [yjTopic, yjInbox],
   [ssbsTopic, ssbsInbox], [aviralGangaTopic, aviralGangaInbox], [bdweTopic, bdweInbox], [annSewaTopic, annSewaInbox],
   [yogshalaClinicTopic, yogshalaClinicInbox], [clinicTopic, clinicInbox]]);
@@ -140,6 +141,11 @@ function formsSource(permissions: Permission[]): Source | null {
 }
 
 const SOURCES: Source[] = [
+  source("content", "content.read", "ngt_content_library", { text: ["title", "subtitle", "section", "body"] },
+    { section: 1, title: 1, subtitle: 1, published: 1, createdAt: 1 }, row => {
+      const section = sections[parse(sectionKey, row.section)];
+      return record(row, "content", section.label, row.title, direct(section.href, idOf(row)), { detail: row.subtitle, status: row.published ? "Published" : "Draft" });
+    }),
   source("donations", "donation.read", "donations", { text: ["name", "donationPackage"], email: ["email"], phone: ["phone"] },
     { name: 1, email: 1, phone: 1, donationPackage: 1, amount: 1, createdAt: 1 }, row => record(row, "donations", "Historical donations", row.name, "/donations", { detail: join(typeof row.amount === "number" ? `₹${row.amount}` : "", row.donationPackage), email: row.email, phone: row.phone })),
   source("forms", "contact.read", "agritechenquiries", { text: ["contactName", "referenceNumber", "enquiryType", "formKey", "assignedQueue", "status"], email: ["email"], phone: ["mobile"] },

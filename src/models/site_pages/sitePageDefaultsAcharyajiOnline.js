@@ -377,7 +377,7 @@ export const ACHARYAJI_ONLINE_PAGE_DEFAULT = {
             canAdd: key === "faqs",
             min: key === "faqs" ? 1 : section.items.length,
             max: key === "faqs" ? 30 : section.items.length,
-            uniqueField: "title",
+            uniqueField: key === "navigation" ? "label" : "title",
             fields: Object.keys(section.items[0]).map(field),
           }
         : null,

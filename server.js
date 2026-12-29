@@ -17,6 +17,7 @@ import { createSeoTools } from "./src/secure/seo/toolRoutes.ts";
 import { configureSeo } from "./src/secure/seo/runtime.ts";
 import { seoIndexes } from "./src/secure/seo/store.ts";
 import { startSeoScheduler, stopSeoScheduler } from "./src/secure/seo/jobs.ts";
+import { createContentLibrary, libraryIndexes } from "./src/secure/contentLibrary.ts";
 import { createEditorial, editorialIndexes } from "./src/secure/editorial.ts";
 import { createBlogPublic } from "./src/secure/blogPublic.ts";
 import { blogCategoryIndexes, createBlogCategories } from "./src/secure/blogCategories.ts";
@@ -205,6 +206,7 @@ export function createApp(config, deps = {}) {
   app.use("/api/v1", createBlogCommunity(config, auth, intake));
   app.use("/api/v1", createPublicContent());
   app.use("/api/v1", createEditorial(auth));
+  app.use("/api/v1", createContentLibrary(auth));
   app.use("/api/v1", createAdminOverview(auth, config));
   // Live SEO audit, fixes, Search Console and PageSpeed for the admin SEO pages
   configureSeo(config);
@@ -276,7 +278,7 @@ export async function start() {
     maxPoolSize: config.MONGO_MAX_POOL_SIZE,
   });
   await loadRuntimeSettings(config.DATA_ENCRYPTION_KEY);
-  await Promise.all([secureIndexes(), adminSearchIndexes(), agritechIndexes(), editorialIndexes(), blogCategoryIndexes(), blogCommunityIndexes(), blogNotificationIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(config.ADMIN_NOTIFICATION_TTL_DAYS), careerIndexes(), ipLimitIndexes(), ayushIndexes(), tgmyIndexes(), kathaIndexes(), festivalPaymentIndexes(), icoaPaymentIndexes(), ajoPaymentIndexes(), deliveryWebhookIndexes(), deliveryJobIndex(), seoIndexes(), locationIndexes()]);
+  await Promise.all([secureIndexes(), adminSearchIndexes(), libraryIndexes(), agritechIndexes(), editorialIndexes(), blogCategoryIndexes(), blogCommunityIndexes(), blogNotificationIndexes(), donationIndexes(), formIndexes(), mediaIndexes(), notificationIndexes(config.ADMIN_NOTIFICATION_TTL_DAYS), careerIndexes(), ipLimitIndexes(), ayushIndexes(), tgmyIndexes(), kathaIndexes(), festivalPaymentIndexes(), icoaPaymentIndexes(), ajoPaymentIndexes(), deliveryWebhookIndexes(), deliveryJobIndex(), seoIndexes(), locationIndexes()]);
   warmPosts();
   const stopMedia = startMediaFeedSchedule();
   const health = createHealth();
