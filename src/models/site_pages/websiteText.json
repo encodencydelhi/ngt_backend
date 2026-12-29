@@ -2433,7 +2433,9 @@
   },
   "globalHealthcareAwards": {
     "Global Healthcare Awards Dialogs": {
-      "labelPleaseEnterYourFullNameUsingLettersAndSpacesOnlyText": "Please enter your full name using letters and spaces only.",
+      "labelPleaseEnterAValidFullNameText": "Please enter a valid full name.",
+      "labelPleaseEnterAFullWebLinkOrLeaveItEmptyText": "Please enter a web link such as www.example.com, or leave that box empty.",
+      "labelYourEnquiryIsTooLongPleaseShortenItText": "Your enquiry is too long. Please shorten the details and try again.",
       "labelPleaseEnterAValidEmailAddressText": "Please enter a valid email address.",
       "labelPleaseEnterAValid10DigitMobileOrWhatsappNumberText": "Please enter a valid 10-digit mobile or WhatsApp number.",
       "labelPleaseEnterYourCityAndCountryText": "Please enter your city and country.",

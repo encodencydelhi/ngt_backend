@@ -202,7 +202,7 @@ const forms: [name: string, box: TeamInboxKey, send: (email: string) => Promise<
   ["Campus", "CAMPUS_TEAM_EMAIL", email => guarded("/campus-engagement/create", { formType: "student", fullName: person, city: "Delhi", email, programme: "Yoga & Wellness", consent: true }, "campus")],
   ["Careers", "CAREER_TEAM_EMAIL", careerForm],
   ["Donation", "DONATION_TEAM_EMAIL", donation],
-  ["Healthcare Awards", "AWARDS_TEAM_EMAIL", email => contact("Award Nomination Enquiry", email)],
+  ["Healthcare Awards", "AWARDS_TEAM_EMAIL", email => contact("Award Nomination Enquiry", email, { name: "Dr. A.P. O'Brien McDonald" })],
   ["Rangshala", "BKR_STAFF_EMAIL", email => contact("Bachchon Ki Rangshala — Volunteer", email, { message: "Please share the details.\nWhatsApp updates: Yes" })],
   ["Arogya Mantra registration", "AM_REG_STAFF_EMAIL", email => contact("Arogya Mantra — Programme Registration", email, { city: "Delhi", interest: "AYUSH awareness", mode: "Online", message: "", whatsappConsent: true })],
   ["Arogya Mantra enquiry", "AM_ENQ_STAFF_EMAIL", email => contact("Arogya Mantra — Enquiry", email, { city: "Delhi", subject: "Topic suggestion", whatsappConsent: true })],

@@ -30,7 +30,6 @@ import { accountIndex, mountAccount, signIn } from "./websiteAccount.ts";
 import { hmac } from "./donations.ts";
 import { razorpay } from "./razorpay.ts";
 import { HttpError, parse } from "./http.ts";
-import { capitalizeIntakeName, intakeLettersOnlyName } from "./formRules.ts";
 import { name, normalize, email, mobile, objectId, opaqueToken, pagination, pincode, text, totp, isWorldPhone, worldPhone } from "./validation.ts";
 import { ip, limit } from "./rate.ts";
 import { audit, database } from "./store.ts";
@@ -138,7 +137,7 @@ const schemas = {
     z.strictObject({
       message: contactFields.message,
       enquiryType: z.enum(awardsContactTopics),
-      name: text(2, 80).refine(intakeLettersOnlyName, "Use letters and spaces only").transform(capitalizeIntakeName),
+      name,
       email,
       phone: mobile,
       consent: z.boolean().optional(),
