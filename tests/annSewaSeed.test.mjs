@@ -207,7 +207,9 @@ test("seed:photos runs both seeds in one command: a dry run writes nothing, a fa
   await assert.rejects(run("--apply"), /lookup failed/);
   assert.equal(resources.size + await pages.countDocuments(), 1);
   broken = "";
-  assert.match(await run("--apply"), /Ann Sewa photos: 10 records changed[\s\S]*Yoga photos: 11 records changed[\s\S]*DONE\./);
+  // AcharyaJi Online starts with hosted photos and has its own command (seed:acharyaji-online), so it is not among these
+  assert.match(await run("--apply"), /Ann Sewa photos: 10 records changed[\s\S]*Yoga photos: 10 records changed[\s\S]*DONE\./);
+  assert.equal(await pages.countDocuments({ key: "acharyajiOnline" }), 0);
   assert.equal((await pages.findOne({ key: "donate" })).sections.hero.image, staffPhoto);
   assert.ok((await pages.findOne({ key: "yogaApplicationStatus" })).sections.pageHeader.image);
   const missions = JSON.stringify((await pages.findOne({ key: "missions" })).sections.directory);
