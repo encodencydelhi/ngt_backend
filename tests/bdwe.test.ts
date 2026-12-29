@@ -6,6 +6,8 @@ import { ObjectId } from "mongodb";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { bdweConsent, bdweConsentVersion, bdweDefinitions, bdweForms, bdwePath, bdweTopic, type BdweForm } from "../src/secure/bdweIntake.ts";
+import { loadIhexVisitDays } from "../src/secure/ihexEvent.ts";
+import { parseIhexSubmission } from "../src/secure/ihexIntake.ts";
 import { buildBdweMessage, initialBdweDelivery } from "../src/secure/bdweNotifications.ts";
 import copy from "../src/secure/bdweMessageCopy.json" with { type: "json" };
 import { loadConfig } from "../src/secure/env.ts";
@@ -114,6 +116,34 @@ test("CMS page: seeded, every section saves unchanged, card actions are limited,
   assert.equal((await admin(path + "/publish", "PUT", { status: "Draft", visibility: "Private" })).status, 200);
   assert.deepEqual((await (await fetch(api + path)).json()).data.sections, {});
   assert.equal((await admin(path + "/publish", "PUT", { status: "Published", visibility: "Public" })).status, 200);
+});
+
+test("expo pages: staff can change the date and contacts, and the forms' days follow the date", async () => {
+  for (const [page, checksDate] of [["agritechInnovateIndia", true], ["indoHimalayanExpo", true], ["punjabHealthWellnessExpo", false], ["bharatDevelopmentWelfareExpo", false]] as const) {
+    const path = "/site-pages/" + page;
+    const { hero } = (await (await fetch(api + path)).json()).data.sections;
+    assert.deepEqual([hero.phone, hero.email], ["+91 96549 00525", "info@namogange.org"]);
+    const save = async (change: object) => (await admin(path + "/section/hero", "PUT", { ...hero, ...change })).status;
+    assert.equal(await save({}), 200, page);
+    assert.equal(await save({ phone: "", email: "" }), 200, page);
+    assert.equal(await save({ phone: "12345" }), 400, page);
+    assert.equal(await save({ email: "not-an-email" }), 400, page);
+    if (checksDate) assert.equal(await save({ dates: "soon" }), 400, page);
+    assert.equal(await save({ phone: "+91 91234 56789", email: "expo@example.test", ...(checksDate && { dates: "9–10 March 2028" }) }), 200, page);
+    const saved = (await (await fetch(api + path)).json()).data.sections.hero;
+    assert.deepEqual([saved.phone, saved.email], ["+91 91234 56789", "expo@example.test"]);
+    assert.equal(await save({}), 200, page);
+  }
+  const group = (preferred_day: string) => ({ screen: "24", idempotencyKey: randomUUID(), fields: {
+    full_name: "Asha Verma", email_address: "asha@example.test", mobile_number: "9123456789", city: "Agra", state_ut: "Uttar Pradesh", consent: true, preferred_day } });
+  assert.deepEqual(await loadIhexVisitDays(), ["19 October 2027", "20 October 2027", "21 October 2027"]);
+  assert.equal(parseIhexSubmission(group("20 October 2027")).data.preferred_day, "20 October 2027");
+  const { hero } = (await (await fetch(api + "/site-pages/indoHimalayanExpo")).json()).data.sections;
+  assert.equal((await admin("/site-pages/indoHimalayanExpo/section/hero", "PUT", { ...hero, dates: "9–10 March 2028" })).status, 200);
+  const days = await loadIhexVisitDays();
+  assert.deepEqual(days, ["9 March 2028", "10 March 2028"]);
+  assert.equal(parseIhexSubmission(group("9 March 2028"), days).data.preferred_day, "9 March 2028");
+  assert.throws(() => parseIhexSubmission(group("20 October 2027"), days), /preferred_day/);
 });
 
 test("nine forms: server rules name the invalid fields; origin and consent are enforced", async () => {

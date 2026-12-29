@@ -92,7 +92,7 @@ function admin(path: string, method = "GET", body?: unknown, bearer = token) {
   });
 }
 
-const contact = { name: "Ravi Kumar", mobile: "9876543210", consent: true };
+const contact = { email: "ravi.kumar@gmail.com", name: "Ravi Kumar", mobile: "9876543210", consent: true };
 const valid: Record<NgtFarmsForm, Record<string, unknown>> = {
   farmer: { ...contact, location: "Rampur, Bareilly, Uttar Pradesh", current_crops: "Wheat, mustard", primary_interest: "Organic farming", farming_needs: "Guidance on composting." },
   activity: { ...contact, organisation: "Rampur FPO", location: "Rampur, Uttar Pradesh", programme_interest: "Soil health", proposed_date: istDate(), participant_requirements: "About 40 farmers." },
@@ -100,13 +100,13 @@ const valid: Record<NgtFarmsForm, Record<string, unknown>> = {
     ...contact,
     organisation: "Example Agro Ltd",
     designation: "CSR Head",
-    email: "csr@example.test",
+    email: "csr@gmail.com",
     location: "Noida, Uttar Pradesh",
     partnership_interest: "Crop procurement",
     proposal: "Procure organic wheat.",
   },
   market: { ...contact, location: "Rampur, Uttar Pradesh", product_category: "Organic turmeric", market_interest: "Bharat Organic Expo promotion", quantity_season_details: "2 tonnes, March" },
-  donation: { ...contact, email: "donor@example.test", location: "Delhi", support_interest: "Farmer training", indicative_amount_inr: "5000", message: "Happy to help." },
+  donation: { ...contact, email: "donor@gmail.com", location: "Delhi", support_interest: "Farmer training", indicative_amount_inr: "5000", message: "Happy to help." },
 };
 
 // Each submission comes from its own documentation-range address, so the per-IP limit is tested on its own
@@ -215,10 +215,10 @@ test("required, format and optional-field rules are enforced on the server (QA Q
     const res = await submit(form, fields);
     assert.equal(res.status, 422, form + " " + JSON.stringify(fields).slice(0, 90));
   }
-  // Email is optional on the farmer, training and market forms; optional date, amount and text may be left blank
-  for (const form of ["farmer", "activity", "market"] as const) {
-    const res = await submit(form, { ...valid[form], email: "" });
-    assert.equal(res.status, 201, form + " without email");
+  for (const form of ngtFarmsForms) {
+    for (const email of ["", "test@example.test", "a..b@gmail.com"]) {
+      assert.equal((await submit(form, { ...valid[form], email })).status, 422, form + " invalid email");
+    }
   }
   assert.equal((await submit("activity", { ...valid.activity, organisation: "", proposed_date: "" })).status, 201);
   assert.equal((await submit("donation", { ...valid.donation, indicative_amount_inr: "", message: "" })).status, 201);
@@ -372,6 +372,12 @@ test("visitor email only with an address; visitor WhatsApp only with a separate 
   };
   const settings = { visitorEmail: true, visitorWhatsApp: true, teamEmail: true, teamWhatsApp: true };
   const now = new Date();
+  for (const form of ngtFarmsForms) {
+    const jobs = initialNgtFarmsDelivery({ ...live, NGTF_STAFF_EMAIL: undefined, FORM_NOTIFY_EMAIL: "team@example.test" },
+      settings, { email: String(valid[form].email), data: { ...valid[form], form } }, now);
+    assert.equal(jobs.visitorEmail?.state, "pending", form);
+    assert.equal(jobs.staffEmail?.state, "pending", form);
+  }
   const without = initialNgtFarmsDelivery(live, settings, { email: "a@example.test", data: { consent: true, whatsappOptIn: false } }, now);
   assert.deepEqual(Object.keys(without).sort(), ["staffEmail", "staffWhatsApp", "visitorEmail"]);
   const noEmail = initialNgtFarmsDelivery(live, settings, { email: "", data: { consent: true, whatsappOptIn: false } }, now);

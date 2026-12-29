@@ -10,6 +10,7 @@ import { HttpError, parse } from "./http.ts";
 import { cleanIhweFile } from "./ihweIntake.ts";
 import { log } from "./log.ts";
 import { mail } from "./mail.ts";
+import { pushNotification } from "./notifications.ts";
 import { ip, limit } from "./rate.ts";
 import { audit, database, live } from "./store.ts";
 import type { PrivateContentType } from "./uploads.ts";
@@ -21,6 +22,7 @@ import { alertTeam } from "./whatsapp.ts";
 import { deliveryOverride, teamAddress } from "./messageTemplates/store.ts";
 import { teamInbox } from "./teamInbox.ts";
 import { renderEventEmail } from "./emailLayout.ts";
+import { loadAgritechEvent } from "./agritechEvent.ts";
 // @ts-expect-error Existing mail templates are shared with the legacy event.
 import { buildStaffAgritechEmail, buildStaffAgritechWhatsApp, buildVisitorAgritechEmail, buildVisitorAgritechWhatsApp } from "../utils/agritechMailer.js";
 
@@ -179,9 +181,10 @@ export async function processAgritechEmail(config: Config) {
       const override=await deliveryOverride(key);
       if (override?.enabled===false) state="skipped";
       else {
-        const base = channel === "visitor" ? buildVisitorAgritechEmail(record) : buildStaffAgritechEmail(record, config.ADMIN_ORIGIN);
+        const event = await loadAgritechEvent();
+        const base = channel === "visitor" ? buildVisitorAgritechEmail(record, event) : buildStaffAgritechEmail(record, config.ADMIN_ORIGIN, event);
         const vars={name:record.contactName,reference:record.referenceNumber};
-        const message=override?.values ? renderEventEmail({subject:base.subject,department:"Agritech Innovate India",eyebrow:"Agritech 2027",
+        const message=override?.values ? renderEventEmail({subject:base.subject,department:"Agritech Innovate India",eyebrow:["Agritech",event.year].filter(Boolean).join(" "),
           headline:base.subject,headlineAccent:"",reference:record.referenceNumber,bodyText:base.text}, {key,vars,override}) : base;
         await mail(config, channel === "visitor" ? record.email : teamAddress(override,team!), message.subject, message.text, { html: message.html });
         state = "sent";
@@ -270,6 +273,11 @@ export function createAgritech(config: Config, auth: ReturnType<typeof createAut
     catch (error) { if (duplicate(error) && await replay()) return; throw error; }
     await audit(req, "AGRITECH_SUBMITTED", "agritech", _id.toHexString(), undefined, { reference: row.referenceNumber }).catch(() => {
       log.warn({ event: "agritech_submission_audit_unavailable", enquiryId: _id });
+    });
+    // Bell and menu alert for staff who can read contact enquiries: form and reference only, no contact details
+    void pushNotification({
+      type: "ENQUIRY", title: "New Agritech Innovate India enquiry: " + form.name, team: "Agritech Innovate India", message: row.referenceNumber,
+      link: "/agritech-innovate-india-submissions?ref=" + encodeURIComponent(row.referenceNumber), permission: "contact.read",
     });
     void siteSettings(config).then(({ notifications }) => {
       if (notifications.teamWhatsApp) alertTeam(config, "AGRITECH_TEAM_EMAIL", buildStaffAgritechWhatsApp(row).text, "agritech");

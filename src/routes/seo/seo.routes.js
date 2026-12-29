@@ -10,6 +10,8 @@ import {
 } from "../../controllers/seo/seo.controller.js";
 import { generateSeo } from "../../controllers/seo/seoGenerate.controller.js";
 
+export { seoSource } from "../../controllers/seo/seoGenerate.controller.js";
+
 export function createSeoRoutes(auth, config) {
   const router = express.Router();
 

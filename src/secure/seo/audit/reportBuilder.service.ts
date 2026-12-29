@@ -16,7 +16,8 @@ import { RECOMMENDED_DESC, RECOMMENDED_TITLE, computeRouteScore, pageFindings } 
 
 const TITLE_MIN = RECOMMENDED_TITLE.min;
 const TITLE_MAX = RECOMMENDED_TITLE.max;
-import { getSiteHost, getSiteName } from "./seoSite.ts";
+import { getSiteHost, getSiteName, isLocalSite } from "./seoSite.ts";
+import { withoutServerChecks } from "./localSite.ts";
 import type { CrawlResult } from "./crawler.service.ts";
 import type { SiteChecks } from "./siteChecks.service.ts";
 import { brokenLinksOf, type LinkStatusMap } from "./linkCheck.service.ts";
@@ -1213,7 +1214,8 @@ function buildMobileGroup(crawl: CrawlResult): CheckupGroup {
 }
 
 function buildAdvancedGroup(crawl: CrawlResult, siteChecks: SiteChecks, _origin: string): CheckupGroup {
-  const disallowRules = siteChecks.robotsTxt.rules.flatMap((r) =>
+  // Rules for one AI assistant's bot do not keep the page out of Google
+  const disallowRules = siteChecks.robotsTxt.rules.filter((r) => r.userAgent === "*" || /googlebot/i.test(r.userAgent)).flatMap((r) =>
     r.disallow.map((d) => ({ userAgent: r.userAgent, path: d })),
   );
   const blockedIndexable = disallowRules.filter((rule) => {
@@ -1319,7 +1321,7 @@ export function buildSeoCheckupReport(input: ReportBuilderInput): SeoCheckupRepo
   const pageSpeedDesktop = samePage(input.pageSpeedDesktop);
 
   const routeSummaries = buildRouteSummaries(crawls, gsc);
-  const groups: CheckupGroup[] = [
+  let groups: CheckupGroup[] = [
     buildCommonSeoGroup(crawl, siteChecks, origin, input.linkStatuses, crawls),
     buildFreshnessGroup(crawls, siteChecks),
     buildSpeedGroup(crawl, siteChecks),
@@ -1335,6 +1337,8 @@ export function buildSeoCheckupReport(input: ReportBuilderInput): SeoCheckupRepo
   if (pageSpeed) {
     groups.unshift(buildPageSpeedGroup(pageSpeed));
   }
+  const local = isLocalSite(origin);
+  if (local) groups = withoutServerChecks(groups, groupScore);
 
   const totals = groups.reduce(
     (acc, group) => {
@@ -1426,6 +1430,7 @@ export function buildSeoCheckupReport(input: ReportBuilderInput): SeoCheckupRepo
       ? [{ label: "Audit data is out of date", value: `This stored audit has no ${missingChecks.join(", ")} data. Click "Re-Audit Page" to measure them.`, source: "derived" as const, status: "warning" as const }]
       : []),
     { label: "Overall On-Page SEO Score", value: `${seoScore} / 100 (Target: 85+)`, source: "derived" },
+    ...(local ? [{ label: "Copy on this computer", value: "HTTPS, speed, compressed files and robots.txt are checked only on the live website", source: "derived" as const }] : []),
     { label: "SEO Issues Detected", value: `${totals.failed + totals.warnings} issues (${totals.failed} failed, ${totals.warnings} warnings)`, source: "derived", status: totals.failed > 0 ? "failed" : totals.warnings > 0 ? "warning" : "passed" },
     { label: "Page Title Length", value: `${crawl.titleLength} chars`, source: "crawl" },
     { label: "Meta Description Length", value: crawl.descriptionLength ? `${crawl.descriptionLength} chars` : "not served", source: "crawl" },

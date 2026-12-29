@@ -304,7 +304,16 @@ test("website and admin .env values: separate groups, stored encrypted, never sh
   }
 
   assert.deepEqual((await appRead("website")).values, { NEXT_PUBLIC_CLIENT_URL: "https://site.example.test", NEXT_PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA" });
-  assert.deepEqual((await appRead("admin")).values, { ADMIN_EXTRA_MEDIA_HOSTS: "https://cdn.example.test, https://*.media.example.test" });
+  // The admin panel has no address of its own, so it follows the website's
+  assert.deepEqual((await appRead("admin")).values, { NEXT_PUBLIC_CLIENT_URL: "https://site.example.test", ADMIN_EXTRA_MEDIA_HOSTS: "https://cdn.example.test, https://*.media.example.test" });
+  // This server's own WEBSITE_URL is an origin: it stays as in .env, whatever is saved for the website
+  assert.equal((await call("PUT", "/system/runtime-settings/" + site, superToken, { value: "http://localhost:3002" })).status, 200);
+  assert.equal((await appRead("admin")).values?.NEXT_PUBLIC_CLIENT_URL, "http://localhost:3002");
+  assert.equal(config.WEBSITE_URL, "https://site.example.test");
+  assert.equal((await call("PUT", "/system/runtime-settings/" + site, superToken, { value: "https://site.example.test" })).status, 200);
+  assert.equal((await call("PUT", "/system/runtime-settings/admin.NEXT_PUBLIC_CLIENT_URL", superToken, { value: "http://localhost:3002" })).status, 200);
+  assert.equal((await appRead("admin")).values?.NEXT_PUBLIC_CLIENT_URL, "http://localhost:3002");
+  assert.equal((await call("POST", "/system/runtime-settings/admin.NEXT_PUBLIC_CLIENT_URL/reset", superToken, {})).status, 200);
   assert.equal((await appRead("backend")).status, 400);
 
   // After a restart the values are still there, and an address the backend no longer allows is not handed out
@@ -315,6 +324,7 @@ test("website and admin .env values: separate groups, stored encrypted, never sh
     { $set: { packed: packSecret("https://elsewhere.example.test", config.DATA_ENCRYPTION_KEY, "runtime-setting:" + site) } });
   await loadRuntimeSettings(config.DATA_ENCRYPTION_KEY);
   assert.deepEqual((await appRead("website")).values, { NEXT_PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA" });
+  assert.equal((await appRead("admin")).values?.NEXT_PUBLIC_CLIENT_URL, undefined);
 
   // Going back to the app's own .env
   const reset = await call("POST", "/system/runtime-settings/" + key + "/reset", superToken, {});

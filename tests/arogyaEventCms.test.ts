@@ -18,6 +18,7 @@ import { loadConfig } from "../src/secure/env.ts";
 import { hashPassword, newTotp, packSecret } from "../src/secure/crypto.ts";
 import { createForms, formIndexes } from "../src/secure/forms.ts";
 import { agritechIndexes, processAgritechEmail } from "../src/secure/agritech.ts";
+import { agritechEvent } from "../src/secure/agritechEvent.ts";
 import { editorialIndexes } from "../src/secure/editorial.ts";
 import { fetchMediaLink } from "../src/secure/media/links.ts";
 import agriForms from "../src/secure/agritechForms.json" with { type: "json" };
@@ -29,6 +30,7 @@ import express from "express";
 import { buildStaffAgritechEmail } from "../src/utils/agritechMailer.js";
 import { eventMessageList, festivalTeamAlert, sampleEventMessage } from "../src/secure/eventMessages.ts";
 import { renderEmail } from "../src/secure/emailLayout.ts";
+import { publicFestivalSections } from "../src/secure/festivalDetails.ts";
 import { audits, roles, sessions, staff } from "../src/secure/store.ts";
 // @ts-expect-error The Express entry point is JavaScript.
 import { createApp } from "../server.js";
@@ -187,10 +189,19 @@ test("seeds, lists and persists all festival CMS sections and exposes published 
   assert.equal(page.sections.categories.items.length, 5);
   assert.equal(page.sections.contact.attendeeFaqs.length, 5);
 
+  // Visitors get the values; editors get the {placeholders} they can type
+  assert.equal(page.sections.upcoming.registrationDates, "1 January – 1 June 2027");
+  assert.equal(page.sections.upcoming.deadline, "15 July 2027");
+  assert.equal(page.sections.upcoming.feeRupees, 2500);
+  assert.doesNotMatch(JSON.stringify(page.sections), /\{[a-zA-Z]+\}/);
+  const { data: editorPage } = await (await admin(festivalEndpoint)).json();
+  assert.equal(editorPage.sections.upcoming.registrationDates, "{registrationWindow}");
+  assert.equal(editorPage.sections.upcoming.feeRupees, undefined);
+
   const { data: listing } = await (await admin("/site-pages")).json();
   assert.ok(listing.some((item: { key: string }) => item.key === festivalKey));
   for (const { key: sectionKey } of page.definition.sections) {
-    const saved = await admin(festivalEndpoint + "/section/" + sectionKey, "PUT", page.sections[sectionKey]);
+    const saved = await admin(festivalEndpoint + "/section/" + sectionKey, "PUT", editorPage.sections[sectionKey]);
     assert.equal(saved.status, 200, sectionKey + " defaults must save: " + await saved.text());
   }
 
@@ -220,7 +231,7 @@ test("seeds, lists and persists all festival CMS sections and exposes published 
   assert.deepEqual(publicPage.sections.contact.attendeeFaqs, [faq]);
   assert.equal(publicPage.sections.contact.filmmakerFaqs.length, 5);
   assert.equal(publicPage.sections.impact.isActive, false);
-  assert.deepEqual((await pages().findOne({ key: festivalKey }))?.sections, publicPage.sections);
+  assert.deepEqual(publicFestivalSections((await pages().findOne({ key: festivalKey }))?.sections), publicPage.sections);
 
   const seoPath = "/seo/page/" + encodeURIComponent(festivalPath);
   const { data: defaultSeo } = await (await fetch(api + seoPath)).json();
@@ -243,6 +254,32 @@ test("seeds, lists and persists all festival CMS sections and exposes published 
   const { data: defaults } = await (await admin(festivalEndpoint + "/defaults")).json();
   const { data: reset } = await (await admin(festivalEndpoint + "/reset", "POST")).json();
   assert.deepEqual(reset, defaults.sections);
+});
+
+test("a saved festival date and film video reach the public page; a bad placeholder or link is refused", async () => {
+  const film = { label: "First Prize", title: "Test film", credit: "A Director", imageAlt: "A still",
+    image: "https://res.cloudinary.com/demo/image/upload/v1/namo-gange/content/thumb.webp", videoHref: "https://youtu.be/dQw4w9WgXcQ" };
+  assert.equal((await updateFestivalSection("upcoming", { finaleDates: "4–6 September 2028" })).status, 200);
+  assert.equal((await updateFestivalSection("winningFilms", { items: [film] })).status, 200);
+  assert.equal((await updateFestivalSection("winningFilms", { items: [{ ...film, videoHref: "https://mokshasewa.org/" }] })).status, 400);
+  assert.equal((await updateFestivalSection("about", { purpose: "See {finalDates}" })).status, 400);
+  const { data: { sections } } = await (await fetch(api + festivalEndpoint)).json();
+  assert.equal(sections.awards.label, "Arogya Film Festival · 2028");
+  assert.deepEqual(sections.winningFilms.items, [film]);
+});
+
+test("the original form windows apply before staff save the page", async () => {
+  await pages().deleteMany({ key: festivalKey });
+  const headers = { Origin: origin, "Content-Type": "application/json", "X-Forwarded-For": "192.0.2.40" };
+  const { formTicket } = await (await fetch(api + "/forms/contact/ticket", { headers })).json();
+  const { data: { sections } } = await (await fetch(api + festivalEndpoint)).json();
+  const { opensAt, closesAt } = sections.attendeeRegistration;
+  const open = Date.now() >= Date.parse(opensAt) && Date.now() < Date.parse(closesAt);
+  await setTimeout(3050);
+  const response = await fetch(api + festivalSubmissions, { method: "POST", headers, body: JSON.stringify({ guard: { formTicket }, fields: {
+    submissionType: "attendee", name: "Early Tester", email: "early@example.test", phone: "9123456793", city: "Delhi" } }) });
+  assert.equal(response.status, open ? 201 : 403);
+  await mongoose.connection.db!.collection("ngt_public_intake").deleteMany({ email: "early@example.test" });
 });
 
 test("validates festival entries against CMS choices and stores both types for authorized staff", async () => {
@@ -275,6 +312,8 @@ test("validates festival entries against CMS choices and stores both types for a
   assert.equal((await send({ ...film, registrationReference: "wrong-ref" }, "192.0.2.21")).status, 400);
   assert.equal((await send({ ...film, category: "Retired Category" })).status, 400);
   assert.equal((await send({ ...film, permission: false })).status, 400);
+  // The CMS sets the accepted length (3–5 minutes)
+  for (const duration of [2.9, 5.1]) assert.equal((await send({ ...film, duration }, "192.0.2.24")).status, 400);
   // Screeners are YouTube, Vimeo or Google Drive links with a path
   assert.equal((await send({ ...film, screener: "https://example.test/screening" }, "192.0.2.21")).status, 400);
   const savedFilm = await send(film);
@@ -653,10 +692,12 @@ test("Agritech returns a receipt before email and claims each pending delivery o
   });
   t.after(() => instance.close());
   const sent: string[] = [];
+  const messages: Array<{ to: string; subject: string; text: string; html: string }> = [];
   const transport = nodemailer.createTransport({ streamTransport: true });
-  t.mock.method(transport, "sendMail", async (message: { to: string }) => {
+  t.mock.method(transport, "sendMail", async (message: typeof messages[number]) => {
     await setTimeout(70);
     sent.push(message.to);
+    messages.push(message);
   });
   t.mock.method(nodemailer, "createTransport", () => transport);
   const base = "http://127.0.0.1:" + instance.address().port + "/api/v1";
@@ -679,11 +720,33 @@ test("Agritech returns a receipt before email and claims each pending delivery o
   const filter = { referenceNumber: data.referenceNumber };
   assert.equal((await enquiries.findOne(filter))?.emailDelivery.visitor.state, "pending");
 
+  // The emails use the event details staff have saved when they are sent
+  const { hero } = (await (await fetch(api + "/site-pages/agritechInnovateIndia")).json()).data.sections;
+  const saveHero = async (section: object) => assert.equal((await admin("/site-pages/agritechInnovateIndia/section/hero", "PUT", section)).status, 200);
+  await saveHero({ ...hero, dates: "9–10 March 2028", venue: "Expo Mart, Greater Noida", phone: "+91 91234 56789", email: "expo@example.test" });
+  t.after(() => saveHero(hero));
   await Promise.all([processAgritechEmail(smtp), processAgritechEmail(smtp)]);
   const saved = await enquiries.findOne(filter);
   assert.equal(saved?.visitorEmailSent, true);
   assert.equal(saved?.staffEmailSent, true);
   assert.deepEqual(sent.sort(), ["agritech@example.test", "visitor@example.test"]);
+  for (const { subject, text, html } of messages) {
+    assert.match(subject, /2028/);
+    for (const body of [text, html]) {
+      assert.match(body, /9–10 March 2028, Expo Mart, Greater Noida/);
+      assert.doesNotMatch(subject + body, /September 2027|Innovate India 2027|Pragati Maidan/);
+    }
+  }
+  assert.match(messages.find(message => message.to === "visitor@example.test")!.text, /expo@example\.test \| \+91 91234 56789/);
+});
+
+test("Agritech emails keep the original event details until staff save others", () => {
+  assert.deepEqual(agritechEvent({ dates: " ", venue: "", phone: null }), {
+    title: "Agritech Innovate India 2027", year: "2027", dates: "21–23 September 2027", venue: "Pragati Maidan, New Delhi",
+    phone: "+91 96549 00525", email: "info@namogange.org",
+  });
+  assert.equal(agritechEvent({ dates: "To be announced" }).title, "Agritech Innovate India");
+  assert.equal(agritechEvent({ accent: "India 2028\r\nBcc: x" }).title, "Agritech Innovate India 2028 Bcc: x");
 });
 
 test("blog and FAQ changes survive reload and publish only public content", async () => {
@@ -793,17 +856,17 @@ test("Arogya Mantra stores separate opt-in and deduplicates contact submissions"
   const send = (fields: unknown) => fetch(base + "/contact-enquiry", {
     method: "POST", headers, body: JSON.stringify({ guard: { formTicket }, fields }),
   });
-  const common = { name: "Test Visitor", phone: "9123456789", email: "am.test+fixture@gmail.com", city: "Delhi", consent: true };
+  const common = { name: "Test Visitor", phone: "9123456789", email: "am.test+fixture@office.example.test", city: "Delhi", consent: true };
   const reg = { ...common, enquiryType: "Arogya Mantra \u2014 Programme Registration", interest: "AYUSH awareness", mode: "Online", message: "" };
   const enq = { ...common, enquiryType: "Arogya Mantra \u2014 Enquiry", subject: "Topic suggestion", message: "Educational topics", whatsappConsent: true };
   assert.equal((await send({ ...reg, consent: false })).status, 400);
   assert.equal((await send({ ...reg, mode: "invalid" })).status, 400);
   assert.equal((await send({ ...enq, message: "a".repeat(1001) })).status, 400);
   for (const invalid of [{ phone: "912345678" }, { phone: "91234567890" }, { phone: "+919123456789" },
-    { phone: "5123456789" }, { email: "am@example.test" }, { email: "am..test@gmail.com" }]) {
+    { phone: "5123456789" }, { email: "am@example" }, { email: "am..test@example.test" }]) {
     assert.equal((await send({ ...reg, ...invalid })).status, 400);
   }
-  assert.equal((await send({ ...enq, email: "am@gmail.co" })).status, 400);
+  assert.equal((await send({ ...enq, email: "am.example.test" })).status, 400);
   assert.equal((await send({ ...enq, phone: "912345678901" })).status, 400);
   const refs: string[] = [];
   for (const fields of [reg, enq]) {

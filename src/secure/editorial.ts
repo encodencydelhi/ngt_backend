@@ -61,7 +61,8 @@ function serialize(kind: "blog" | "faq", row: EditorialRow) {
   const { _id, createdAt, updatedAt, slug, category, featured } = row;
   const common = { _id, createdAt, updatedAt, slug, category, featured };
   if (kind === "faq") return {
-    ...common, question: row.question, answer: sanitizeRichHtml(String(row.answer ?? "")), subCategory: row.subCategory,
+    ...common, views: typeof row.views === "number" ? row.views : 0, votes: typeof row.votes === "number" ? row.votes : 0,
+    question: row.question, answer: sanitizeRichHtml(String(row.answer ?? "")), subCategory: row.subCategory,
     shortAnswer: row.shortAnswer, visibility: row.visibility ?? "Public", order: row.order ?? 0, isActive: active(row),
     metaTitle: row.metaTitle, metaDescription: row.metaDescription,
   };

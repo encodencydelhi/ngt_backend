@@ -24,6 +24,18 @@ export function boeEventProblem(section: Record<string, unknown>): string {
   return "";
 }
 
+/** Why the date or contacts of another expo page's first section cannot be saved. An empty contact keeps the original one. */
+export function expoHeroProblem(page: string, section: Record<string, unknown>): string {
+  if (["agritechInnovateIndia", "indoHimalayanExpo"].includes(page) && saved(section.dates) && !ihweDates(section.dates).length) {
+    return "Use a valid expo date or a range of up to 31 days, e.g. 19–21 October 2027.";
+  }
+  if (!["agritechInnovateIndia", "indoHimalayanExpo", "punjabHealthWellnessExpo", "bharatDevelopmentWelfareExpo"].includes(page)) return "";
+  const phone = saved(section.phone);
+  if (phone && (!/^\+?[\d\s()-]+$/.test(phone) || phoneDigits(phone) < 10 || phoneDigits(phone) > 15)) return "Use a valid phone number, e.g. +91 96549 00525.";
+  if (saved(section.email) && !email.safeParse(saved(section.email)).success) return "Use a valid email address.";
+  return "";
+}
+
 /** The days a visitor can choose, written as the forms send them: 19 August 2027. */
 export const boeVisitDates = (range: string) => ihweDates(range).map(day =>
   new Date(day).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }));

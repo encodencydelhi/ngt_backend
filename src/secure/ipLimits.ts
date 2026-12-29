@@ -68,6 +68,7 @@ export async function ipLimitIndexes() {
   await Promise.all([
     attempts().createIndex({ ip: 1, api: 1, createdAt: -1 }),
     attempts().createIndex({ createdAt: 1 }, { expireAfterSeconds: 60 * 24 * 60 * 60 }),
+    blocks().createIndex({ isBlock: 1, createdAt: -1, _id: -1 }),
     blocks().createIndex({ ip: 1, api: 1, createdAt: -1 }),
     blocks().createIndex({ createdAt: 1 }, { expireAfterSeconds: 90 * 24 * 60 * 60 }),
   ]);
@@ -141,16 +142,36 @@ export function createIpLimits(auth: ReturnType<typeof createAuth>) {
   const router = Router();
   const notLifted = { $or: [{ liftedAt: { $exists: false } }, { liftedAt: null as unknown as Date }] };
 
-  router.get("/api-limits/admin", ...auth.requirePermission("system.read"), async (req, res) => {
+  const list: RequestHandler = async (req, res) => {
     parse(empty, req.query);
+    const query = parse(z.strictObject({
+      page: z.number().int().min(1).max(1000000).default(1),
+      active: z.boolean().default(false),
+      api: z.string().max(40).default(""),
+      search: z.string().trim().max(100).default(""),
+    }), req.method === "GET" ? {} : req.body);
+    if (query.api && !byKey(query.api)) throw new HttpError(400, "Unknown API");
+    const size = req.method === "GET" ? 500 : 15;
     const current = await rules(), now = new Date();
     const today = new Date(now); today.setHours(0, 0, 0, 0);
-    const [todayRows, activeRows, recent, ips7d] = await Promise.all([
+    const history = { isBlock: true, createdAt: { $gte: new Date(now.getTime() - 30 * 24 * HOUR) } };
+    const term = query.search.toLowerCase();
+    const matching = PROTECTED_APIS.filter(item => item.label.toLowerCase().includes(term)).map(item => item.key);
+    const filter = { ...history, ...(query.active && { blockedUntil: { $gt: now }, ...notLifted }),
+      ...(query.api && { api: query.api }),
+      ...(term && { $expr: { $or: [
+        { $gte: [{ $indexOfCP: [{ $toLower: "$ip" }, { $literal: term }] }, 0] },
+        { $in: ["$api", matching] },
+      ] } }),
+    };
+    const [todayRows, activeRows, blocks30d, total, ips7d] = await Promise.all([
       attempts().aggregate<{ _id: string; n: number }>([{ $match: { createdAt: { $gte: today } } }, { $group: { _id: "$api", n: { $sum: 1 } } }]).toArray(),
       blocks().aggregate<{ _id: string; n: number }>([{ $match: { isBlock: true, blockedUntil: { $gt: now }, ...notLifted } }, { $group: { _id: "$api", n: { $sum: 1 } } }]).toArray(),
-      blocks().find({ isBlock: true, createdAt: { $gte: new Date(now.getTime() - 30 * 24 * HOUR) } }).sort({ createdAt: -1 }).limit(500).toArray(),
+      blocks().countDocuments(history), blocks().countDocuments(filter),
       attempts().distinct("ip", { createdAt: { $gte: new Date(now.getTime() - 7 * 24 * HOUR) } }),
     ]);
+    const page = Math.min(query.page, Math.max(1, Math.ceil(total / size)));
+    const recent = await blocks().find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * size).limit(size).toArray();
     const todayBy = new Map(todayRows.map(row => [row._id, row.n])), activeBy = new Map(activeRows.map(row => [row._id, row.n]));
     const ruleRows = PROTECTED_APIS.map(api => ({ ...current.get(api.key)!, label: api.label, path: api.display,
       defaults: { maxAttempts: api.maxAttempts, blockHours: api.blockHours }, attemptsToday: todayBy.get(api.key) ?? 0, blockedNow: activeBy.get(api.key) ?? 0 }));
@@ -160,11 +181,13 @@ export function createIpLimits(auth: ReturnType<typeof createAuth>) {
       status: block.liftedAt && block.liftedAt < block.blockedUntil ? "Unblocked" : blockEnd(block) > now ? "Blocked" : "Expired",
       liftedAt: block.liftedAt ?? null, liftedBy: block.liftedBy ?? null,
     }));
-    res.json({ rules: ruleRows, blocks: blockRows, stats: {
-      blockedNow: activeRows.reduce((total, row) => total + row.n, 0), blocks30d: blockRows.length,
+    res.json({ rules: ruleRows, blocks: blockRows, total, page, stats: {
+      blockedNow: activeRows.reduce((total, row) => total + row.n, 0), blocks30d,
       attemptsToday: ruleRows.reduce((n, row) => n + row.attemptsToday, 0), ips7d: ips7d.length,
       protectedOn: ruleRows.filter(row => row.enabled).length, protectedTotal: ruleRows.length } });
-  });
+  };
+  router.get("/api-limits/admin", ...auth.requirePermission("system.read"), list);
+  router.post("/api-limits/admin/search", ...auth.requirePermission("system.read"), list);
 
   router.put("/api-limits/admin", ...auth.requirePermission("system.manage"), async (req, res) => {
     parse(empty, req.query);

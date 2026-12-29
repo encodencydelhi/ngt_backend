@@ -11,6 +11,8 @@ import * as http2 from "http2";
 import { promises as dnsPromises } from "dns";
 import { URL } from "url";
 import { fetchWithTiming } from "./crawler.service.ts";
+import { isLocalSite } from "./seoSite.ts";
+import { sitemapHost } from "./sitemapRoutes.ts";
 
 export interface RobotsCheck {
   available: boolean;
@@ -107,7 +109,9 @@ export async function checkRobotsTxt(origin: string): Promise<RobotsCheck> {
     const sitemaps: string[] = [];
     const invalidLines: string[] = [];
     const KNOWN = new Set(["user-agent", "allow", "disallow", "sitemap", "crawl-delay", "host", "clean-param", "noindex", "request-rate", "visit-time"]);
-    let current: { userAgent: string; allow: string[]; disallow: string[] } | null = null;
+    // User-agent lines that follow each other share the rules below them
+    let group: RobotsCheck["rules"] = [];
+    let named = false;
     for (const raw of lines) {
       const line = raw.split("#")[0].trim();
       if (!line) continue;
@@ -119,15 +123,15 @@ export async function checkRobotsTxt(origin: string): Promise<RobotsCheck> {
       const key = line.slice(0, idx).trim().toLowerCase();
       const value = line.slice(idx + 1).trim();
       if (key === "user-agent") {
-        current = { userAgent: value, allow: [], disallow: [] };
-        rules.push(current);
-      } else if (key === "allow" && current) {
-        current.allow.push(value);
-      } else if (key === "disallow" && current) {
-        current.disallow.push(value);
+        const agent = { userAgent: value, allow: [], disallow: [] };
+        group = named ? [...group, agent] : [agent];
+        rules.push(agent);
+      } else if (key === "allow" || key === "disallow") {
+        for (const agent of group) agent[key].push(value);
       } else if (key === "sitemap") {
         sitemaps.push(value);
       }
+      if (key !== "sitemap") named = key === "user-agent";
     }
     return { available: true, url, rules, sitemaps, error: null, invalidLines };
   } catch (err) {
@@ -200,10 +204,10 @@ export function sitemapProblems(xml: string, entries: SitemapEntry[]): string[] 
 
 /** Fetches the XML sitemap (following the robots.txt pointer when present). */
 export async function checkSitemap(origin: string, robots?: RobotsCheck): Promise<SitemapCheck> {
-  const candidates = [
-    ...(robots?.sitemaps ?? []),
-    `${origin}/sitemap.xml`,
-  ];
+  // This site's own sitemap first: robots.txt can still name the one of a former address, which lists that site's pages.
+  const listed = robots?.sitemaps ?? [];
+  const isOwn = (url: string) => URL.canParse(url) && new URL(url).host === new URL(origin).host;
+  const candidates = [...listed.filter(isOwn), `${origin}/sitemap.xml`, ...listed.filter((url) => !isOwn(url))];
   for (const url of Array.from(new Set(candidates))) {
     try {
       const res = await fetchWithTiming(url, { acceptEncoding: "identity" });
@@ -219,7 +223,14 @@ export async function checkSitemap(origin: string, robots?: RobotsCheck): Promis
           }
         } catch { /* skip unreachable child sitemap */ }
       }
-      if (entries.length > 0) return { available: true, url, entries, error: null, problems: sitemapProblems(res.body, entries), bytes: Buffer.byteLength(res.body) };
+      if (entries.length > 0) {
+        const problems = sitemapProblems(res.body, entries);
+        const host = sitemapHost(entries, origin);
+        if (!isLocalSite(origin) && host !== new URL(origin).hostname.replace(/^www\./, "")) {
+          problems.push(`The addresses are on ${host}, but the website is ${new URL(origin).host}. Correct Settings → Keys & integrations → Website address`);
+        }
+        return { available: true, url, entries, error: null, problems, bytes: Buffer.byteLength(res.body) };
+      }
     } catch { /* try next candidate */ }
   }
   return { available: false, url: null, entries: [], error: "No reachable sitemap.xml found" };

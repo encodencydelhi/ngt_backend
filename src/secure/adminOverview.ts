@@ -33,13 +33,40 @@ export function createAdminOverview(auth: ReturnType<typeof createAuth>, config:
   router.get("/reports/admin/overview", ...auth.requirePermission("donation.read"), async (req, res) => {
     parse(empty, req.query);
     type Totals = { count: number; amountPaise: number };
-    const [totals] = await database().collection("ngt_donation_payments").aggregate<Totals>([
-      { $match: { refundedAt: null } },
+    type MonthTotal = { _id: string; count: number; amountPaise: number };
+    const now = new Date();
+    const indiaParts = new Intl.DateTimeFormat("en", { timeZone: "Asia/Kolkata", year: "numeric", month: "numeric" }).formatToParts(now);
+    const currentYear = Number(indiaParts.find(part => part.type === "year")?.value);
+    const currentMonth = Number(indiaParts.find(part => part.type === "month")?.value) - 1;
+    const firstMonth = new Date(Date.UTC(currentYear, currentMonth - 5, 1) - 330 * 60_000);
+    const payments = database().collection("ngt_donation_payments");
+    const eligiblePayments = [
       { $lookup: { from: "ngt_donations", localField: "donationId", foreignField: "_id", as: "donation" } },
       { $match: { donation: { $elemMatch: live } } },
-      { $group: { _id: null, count: { $sum: 1 }, amountPaise: { $sum: "$amountPaise" } } },
-    ]).toArray();
-    res.json(totals ?? { count: 0, amountPaise: 0 });
+    ];
+    const [totals, monthly] = await Promise.all([
+      payments.aggregate<Totals>([
+        { $match: { refundedAt: null } },
+        ...eligiblePayments,
+        { $group: { _id: null, count: { $sum: 1 }, amountPaise: { $sum: "$amountPaise" } } },
+      ]).toArray(),
+      payments.aggregate<MonthTotal>([
+        { $match: { refundedAt: null, capturedAt: { $gte: firstMonth, $lte: now } } },
+        ...eligiblePayments,
+        { $group: {
+          _id: { $dateToString: { format: "%Y-%m", date: "$capturedAt", timezone: "Asia/Kolkata" } },
+          count: { $sum: 1 }, amountPaise: { $sum: "$amountPaise" },
+        } },
+      ]).toArray(),
+    ]);
+    const byMonth = new Map(monthly.map(item => [item._id, item]));
+    const trend = Array.from({ length: 6 }, (_, offset) => {
+      const monthDate = new Date(Date.UTC(currentYear, currentMonth - 5 + offset, 1));
+      const month = monthDate.toISOString().slice(0, 7);
+      const item = byMonth.get(month);
+      return { month, count: item?.count ?? 0, amountPaise: item?.amountPaise ?? 0 };
+    });
+    res.json({ ...(totals[0] ?? { count: 0, amountPaise: 0 }), trend });
   });
   return router;
 }

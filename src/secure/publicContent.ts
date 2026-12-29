@@ -105,7 +105,7 @@ export function createPublicContent() {
         ...(read.path === "/faq" && { visibility: { $in: [null, "Public"] } }),
         $or: [{ status: { $in: ["Active", "active"] } }, { status: { $exists: false } }],
       };
-      const items = await database().collection<Record<string, unknown>>(read.collection).find(filter, { projection }).sort({ createdAt: -1 }).skip(skip).limit(size).toArray();
+      const items = await database().collection<Record<string, unknown>>(read.collection).find(filter, { projection }).sort(read.path === "/faq" ? { order: 1, createdAt: -1, _id: -1 } : { createdAt: -1 }).skip(skip).limit(size).toArray();
       const defaults = { status: "Active", ...read.defaults };
       const hidden = read.detailPrefix && items.length ? new Set((await database().collection<{ key: string }>("ngt_site_pages").find({
         key: { $in: items.map(item => read.detailPrefix + String(item._id)) },

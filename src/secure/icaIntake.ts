@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { intakeGmail } from "./formRules.ts";
 import { HttpError } from "./http.ts";
 import definitions from "./icaForms.json" with { type: "json" };
 import { email, mobile, name, normalize, text } from "./validation.ts";
@@ -23,7 +22,7 @@ const details = z.string().max(800)
 function fieldSchema(field: Field): z.ZodType {
   switch (field.control) {
     case "select": return z.enum(field.options!);
-    case "email": return email.refine(intakeGmail);
+    case "email": return email;
     case "tel": return mobile;
     case "url": return portfolio;
     case "date": return z.iso.date();

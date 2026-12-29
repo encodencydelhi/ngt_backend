@@ -3,6 +3,7 @@ import definitions from "./ssbsForms.json" with { type: "json" };
 import { HttpError } from "./http.ts";
 import { database } from "./store.ts";
 import { SSBS_LIMITS, SSBS_MAX, SSBS_PAN_LIMIT, ssbsLatestDate, ssbsNeedsPan, ssbsPan, ssbsPhone, ssbsTextProblem, ssbsToday, type SsbsTextKind } from "./ssbsRules.ts";
+import { capitalizeIntakeName, intakeGmail } from "./formRules.ts";
 import { email, normalize, text } from "./validation.ts";
 
 /**
@@ -69,7 +70,7 @@ function schemaFor(field: Field): z.ZodType<unknown> {
     case "select":
       return z.enum(field.options as [string, ...string[]]);
     case "email":
-      return email;
+      return email.refine(intakeGmail, "Enter a valid @gmail.com address");
     case "tel":
       return phone;
     case "pan":
@@ -122,6 +123,7 @@ export function parseSsbsSubmission(input: unknown) {
     if (needed && typeof pan !== "string") throw new HttpError(422, "PAN is required for contributions above " + panLimitText + ".");
     if (!needed && pan !== undefined) throw new HttpError(422, "PAN is asked only for contributions above " + panLimitText + ".");
   }
+  data.name = capitalizeIntakeName(String(data.name));
   const definition = ssbsDefinitions[form];
   return {
     form,
@@ -131,8 +133,7 @@ export function parseSsbsSubmission(input: unknown) {
     data,
     pan: typeof pan === "string" ? pan : "",
     name: String(data.name),
-    // Email is optional on the Green Sankalp form, and that form has no mobile number: "" when absent
-    email: typeof data.email === "string" ? data.email : "",
+    email: String(data.email),
     mobile: typeof data.phone === "string" ? data.phone : "",
     requestType: definition.title,
     queue: definition.queue,

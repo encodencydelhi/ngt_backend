@@ -3,23 +3,13 @@
 //   ngt_frontend/components/missions/swachh-swasth-bharat/ssbsRules.ts (checks first, so each field shows its own message)
 // Change both together. No imports, so the same file builds in both projects.
 
-/**
- * Mobile (Developer Handoff, "Forms & Validation"): 10 to 15 digits; +, spaces, brackets and hyphens are allowed.
- * Without + it is an Indian mobile (10 digits from 6–9, optionally written with a leading 0 or 91). With + it carries
- * a country code: +91 needs the same 10 digits, any other code 10 to 15 digits in all. One digit repeated is refused.
- * Returns the number as +<country code><number>, or "" when it is not valid.
- */
+/** Store a valid Indian mobile in international format. */
 export function ssbsPhone(value: string) {
   const raw = value.trim();
   if (!/^\+?[\d\s()-]+$/.test(raw)) return "";
   const digits = raw.replace(/\D/g, "");
-  if (digits.length < 10 || digits.length > 15 || /^(\d)\1+$/.test(digits)) return "";
-  if (!raw.startsWith("+")) {
-    const match = /^(?:0|91)?([6-9]\d{9})$/.exec(digits);
-    return match ? "+91" + match[1] : "";
-  }
-  if (digits.startsWith("91")) return /^91[6-9]\d{9}$/.test(digits) ? "+" + digits : "";
-  return /^[1-9]\d{9,14}$/.test(digits) ? "+" + digits : "";
+  const match = (raw.startsWith("+") ? /^91([6-9]\d{9})$/ : /^(?:0|91)?([6-9]\d{9})$/).exec(digits);
+  return match && !/^(\d)\1+$/.test(match[1]) ? "+91" + match[1] : "";
 }
 
 /** Text kinds: a person's name, a short answer (city, organisation, designation) and a message box */

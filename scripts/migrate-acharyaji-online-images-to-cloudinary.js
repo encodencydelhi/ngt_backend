@@ -13,9 +13,6 @@
  * values. The command is idempotent and creates a Mongo backup before writes.
  */
 import "dotenv/config";
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { v2 as cloudinary } from "cloudinary";
 import { SITE_PAGE_DEFAULTS } from "../src/models/site_pages/sitePageDefaults.js";
 import { collectImages, isMissingAsset, runAsCommand, runPhotoSeeds } from "./cmsImageMigration.js";
@@ -23,37 +20,35 @@ import assetMap from "./ayushBkrCloudinaryMap.json" with { type: "json" };
 
 const PAGE_KEY = "acharyajiOnline";
 const PAGE_PREFIX = "/missions/acharyaji-online/";
-const repoRoot = resolve(fileURLToPath(new URL("../../", import.meta.url)));
-const frontendPublic = resolve(repoRoot, "ngt_frontend", "public");
-
-const heroFiles = {
-  [`${PAGE_PREFIX}hero-banner.webp`]: "4ec7821dafb9444de368a137861a83cacacdc8a0e1f8fd696a5f2ed6435b0c7d",
-  [`${PAGE_PREFIX}hero-mobile.webp`]: "e3454b1e386961b9b66cf6ce985eb04b08c467799058bc86475c2cef208dc961",
-};
+const SOURCE_CLOUDINARY_PREFIX = "https://res.cloudinary.com/dq8fqakjf/image/upload/";
 
 const clone = (value) => structuredClone(value);
+
+const byPublicId = new Map(
+  Object.entries(assetMap)
+    .filter(([key]) => key.startsWith(PAGE_PREFIX))
+    .map(([key, entry]) => [entry.publicId, { rel: key, entry }]),
+);
 
 function cleanPath(value) {
   if (typeof value !== "string") return "";
   return value.split("?")[0].split("#")[0];
 }
 
-/** Resolve only the two explicitly allowed local hero files. */
-function localHeroAsset(clean) {
-  const digest = heroFiles[clean];
-  if (!digest) return null;
-  const file = resolve(frontendPublic, clean.replace(/^\//, ""));
-  if (!existsSync(file)) throw new Error(`Missing local hero asset: ${clean}`);
-  const publicId = `namo-gange/acharyaji-online/${clean.split("/").pop().replace(/\.webp$/i, "")}-${digest.slice(0, 12)}`;
-  return { rel: clean, clean, sourceUrl: file, digest, publicId };
-}
-
 export function assetFor(value) {
   const clean = cleanPath(value);
-  if (!clean.startsWith(PAGE_PREFIX)) return null;
-  const entry = assetMap[clean];
-  if (entry) return { rel: value, clean, sourceUrl: entry.url, digest: entry.digest, publicId: entry.publicId };
-  return localHeroAsset(clean);
+  if (clean.startsWith(PAGE_PREFIX)) {
+    const entry = assetMap[clean];
+    if (!entry) return null;
+    return { rel: value, clean, sourceUrl: entry.url, digest: entry.digest, publicId: entry.publicId };
+  }
+  if (clean.startsWith(SOURCE_CLOUDINARY_PREFIX)) {
+    const rest = clean.slice(SOURCE_CLOUDINARY_PREFIX.length).replace(/^v\d+\//, "").replace(/\.\w+$/, "");
+    const found = byPublicId.get(rest);
+    if (!found) return null;
+    return { rel: value, clean: found.rel, sourceUrl: found.entry.url, digest: found.entry.digest, publicId: found.entry.publicId };
+  }
+  return null;
 }
 
 export const imageValues = (value) => collectImages(value, assetFor);

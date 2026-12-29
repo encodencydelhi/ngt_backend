@@ -106,9 +106,11 @@ export async function generateAiText(prompt: string, maxTokens = 200, timeoutMs 
   return text ? clean(text) : null;
 }
 
-/** A JSON answer checked against `schema`; null when no provider gave a valid one. */
-export async function generateAiJson<T>(prompt: string, schema: z.ZodType<T>, timeoutMs = 30_000): Promise<T | null> {
-  for (const call of [gemini, openai]) {
+const providers = { gemini, openai };
+
+/** A JSON answer checked against `schema`; null when no provider gave a valid one. `order` names who is asked. */
+export async function generateAiJson<T>(prompt: string, schema: z.ZodType<T>, timeoutMs = 30_000, order: readonly (keyof typeof providers)[] = ["gemini", "openai"]): Promise<T | null> {
+  for (const call of order.map((name) => providers[name])) {
     const raw = await call(prompt, 1200, true, timeoutMs);
     if (raw === GEMINI_BUDGET_EXHAUSTED) return null;
     if (!raw) continue;

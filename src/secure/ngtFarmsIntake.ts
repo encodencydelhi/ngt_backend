@@ -3,6 +3,7 @@ import definitions from "./ngtFarmsForms.json" with { type: "json" };
 import { HttpError } from "./http.ts";
 import { database } from "./store.ts";
 import { NGTF_LIMITS, NGTF_MAX_AMOUNT, ngtfLatestDate, ngtfMobile, ngtfTextProblem, type NgtfTextKind } from "./ngtFarmsRules.ts";
+import { capitalizeIntakeName, intakeGmail } from "./formRules.ts";
 import { email, normalize, text } from "./validation.ts";
 
 /**
@@ -56,7 +57,7 @@ function schemaFor(field: Field): z.ZodType<unknown> {
     case "select":
       return z.enum(field.options as [string, ...string[]]);
     case "email":
-      return email;
+      return email.refine(intakeGmail, "Enter a valid @gmail.com address");
     // Handoff: "normalize to valid phone format and verify server-side"
     case "tel":
       return tenDigitMobile;
@@ -103,15 +104,15 @@ export function parseNgtFarmsSubmission(input: unknown) {
     throw new HttpError(422, "Invalid fields: " + [...new Set(keys)].join(", "));
   }
   const data = result.data as Record<string, unknown>;
+  data.name = capitalizeIntakeName(String(data.name));
   const definition = ngtFarmsDefinitions[form];
   return {
     form,
     idempotencyKey,
     sourceCta: sourceCta ?? "",
     data,
-    // Email is optional on the farmer, training and market forms: "" when it was left blank
     name: String(data.name),
-    email: typeof data.email === "string" ? data.email : "",
+    email: String(data.email),
     mobile: String(data.mobile),
     requestType: definition.title,
     queue: definition.queue,

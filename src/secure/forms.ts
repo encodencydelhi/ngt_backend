@@ -30,7 +30,6 @@ import { accountIndex, mountAccount, signIn } from "./websiteAccount.ts";
 import { hmac } from "./donations.ts";
 import { razorpay } from "./razorpay.ts";
 import { HttpError, parse } from "./http.ts";
-import { capitalizeIntakeName, intakeGmail, intakeLettersOnlyName } from "./formRules.ts";
 import { name, normalize, email, mobile, objectId, opaqueToken, pagination, pincode, text, totp, isWorldPhone, worldPhone } from "./validation.ts";
 import { ip, limit } from "./rate.ts";
 import { audit, database } from "./store.ts";
@@ -41,7 +40,8 @@ import { formTeamWhatsApp, formVisitorWhatsApp, otpWhatsApp } from "./whatsappMe
 import { contactPhone, siteSettings } from "./siteSettings.ts";
 import { pushNotification, type NotificationType } from "./notifications.ts";
 import { ayushPayToken } from "./ayushOps.ts";
-import { festivalRegistrationSchema, festivalRegistrations, festivalTopic, parseFestivalSubmission, FILM_REGISTRATION_FEE_RUPEES } from "./festivalIntake.ts";
+import { FILM_REGISTRATION_FEE_RUPEES } from "./festivalDetails.ts";
+import { festivalRegistrationSchema, festivalRegistrations, festivalTopic, parseFestivalSubmission } from "./festivalIntake.ts";
 import { attendeeDecisions, buildEventMessage, festivalTeamAlert } from "./eventMessages.ts";
 import { buildIhweNotifications, isIhweRow } from "./ihweMessages.ts";
 import { cleanIhweFile, ihweInbox, ihweTopic } from "./ihweIntake.ts";
@@ -51,6 +51,7 @@ import { boeConsent, boeConsentVersion, boeInbox, boeTopic, parseBoeSubmission }
 import { loadBoeEvent } from "./boeEvent.ts";
 import { initialBoeDelivery, type BoeDelivery } from "./boeNotifications.ts";
 import { ihexConsent, ihexConsentVersion, ihexInbox, ihexTopic, parseIhexSubmission } from "./ihexIntake.ts";
+import { loadIhexVisitDays } from "./ihexEvent.ts";
 import { initialIhexDelivery, type IhexDelivery } from "./ihexNotifications.ts";
 import { phweConsent, phweConsentVersion, phweInbox, phweTopic, parsePhweSubmission } from "./phweIntake.ts";
 import { initialPhweDelivery, type PhweDelivery } from "./phweNotifications.ts";
@@ -115,7 +116,7 @@ const kathaWords = (min: number, max: number) => text(min, max).refine(hasLetter
 const kathaOptionalWords = (max: number) => optional(max).refine(hasLetter, "Enter words, not only numbers or symbols");
 export const kathaSupport = ["Volunteer Sewa", "Local Event Support", "Institutional Partnership", "Yajman Support"] as const;
 const mantraFields = {
-  name, email: email.refine(intakeGmail, "Enter a valid @gmail.com address"),
+  name, email,
   phone: mobile, city: kathaPlace,
   consent: z.literal(true), whatsappConsent: z.boolean().default(false),
 };
@@ -136,8 +137,8 @@ const schemas = {
     z.strictObject({
       message: contactFields.message,
       enquiryType: z.enum(awardsContactTopics),
-      name: text(2, 80).refine(intakeLettersOnlyName, "Use letters and spaces only").transform(capitalizeIntakeName),
-      email: email.refine(intakeGmail, "Enter a valid @gmail.com address"),
+      name,
+      email,
       phone: mobile,
       consent: z.boolean().optional(),
     }),
@@ -569,7 +570,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     if (!req.is("application/json")) throw new HttpError(415, "Send the form as JSON");
     const body = parse(z.strictObject({ guard: bot, fields: z.unknown() }), req.body);
     if (!timed(req, "contact", body.guard.formTicket, body.guard.website)) { res.sendStatus(204); return; }
-    const input = parseIhexSubmission(body.fields);
+    const input = parseIhexSubmission(body.fields, await loadIhexVisitDays());
     const ihexRequest = hmac(key, "ihex:request:" + input.idempotencyKey);
     const ihexPayload = hmac(key, JSON.stringify([input.screen, input.data]));
     const respond = (row: FormRow, created: boolean) => {
@@ -1930,6 +1931,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     res.json(show(updated, true));
   });
 
+  const routedTopics = ["Media & Press", festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, icoaTopic, ajoTopic, yjTopic, ssbsTopic, annSewaTopic, yogshalaClinicTopic, clinicTopic];
   const topicFor = (kind: Kind) => kind === "contact"
     ? z.enum([...contactTopics, ...awardsContactTopics, ...bkrContactTopics, ...arogyaMantraTopics, festivalTopic, ihweTopic, boeTopic, ihexTopic, phweTopic, mbmaTopic, ngtFarmsTopic, aviralGangaTopic, bdweTopic, icaTopic, icoaTopic, ajoTopic, yjTopic, ssbsTopic, annSewaTopic, yogshalaClinicTopic, clinicTopic]).optional()
     : z.never().optional();
@@ -1940,22 +1942,22 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       const query = parse(z.strictObject({ ...pagination, archived: z.enum(["true", "false"]).default("false"),
         status: z.enum(["NEW", "IN_PROGRESS", "CLOSED"]).optional(), topic: topicFor(kind) }), req.query);
       const filter = { kind, deletedAt: query.archived === "true" ? { $type: "date" as const } : null, ...(query.status && { status: query.status }),
-        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [festivalTopic, ihweTopic, boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, icoaTopic, ajoTopic, yjTopic, ssbsTopic, annSewaTopic, yogshalaClinicTopic, clinicTopic] } }) };
+        ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: routedTopics } }) };
       const [total, items] = await Promise.all([forms().countDocuments(filter),
       forms().find(filter).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray()]);
       res.json({ total, items: items.map(item => show(item)) });
     });
     router.get(prefix + "/export", ...auth.requirePermission((kind + ".export") as Permission, "exportData"), async (req, res) => {
       const query = parse(z.strictObject({ ...pagination, topic: topicFor(kind) }), req.query);
-      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: [boeTopic, mbmaTopic, ngtFarmsTopic, bdweTopic, aviralGangaTopic, icaTopic, icoaTopic, ajoTopic, yjTopic, ssbsTopic, annSewaTopic, yogshalaClinicTopic, clinicTopic] } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
+      const items = await forms().find({ kind, deletedAt: null, ...(query.topic ? { "data.enquiryType": query.topic } : kind === "contact" && { "data.enquiryType": { $nin: routedTopics } }) }).sort({ createdAt: -1 }).skip((query.page - 1) * query.limit).limit(query.limit).toArray();
       await audit(req, "FORM_EXPORTED", kind, undefined, undefined, { count: items.length });
       res.attachment(kind + ".csv").type("text/csv").send(["Reference,Name,Email,Phone,Status",
         ...items.map(item => [item.reference, item.name, item.email, item.mobile, item.status].map(csvCell).join(","))].join("\r\n"));
     });
     router.get(prefix + "/:id", ...auth.requirePermission((kind + ".read") as Permission), async (req, res) => {
-      parse(empty, req.query);
+      const { topic } = parse(z.strictObject({ topic: topicFor(kind) }), req.query);
       const { id } = parse(z.strictObject({ id: objectId }), req.params);
-      const record = await forms().findOne({ _id: new ObjectId(id), kind });
+      const record = await forms().findOne({ _id: new ObjectId(id), kind, ...(topic && { "data.enquiryType": topic }) });
       if (!record) throw new HttpError(404, "Record not found");
       res.json(show(record, true));
     });

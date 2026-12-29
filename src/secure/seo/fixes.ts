@@ -188,20 +188,20 @@ export function toLogView(log: FixLogDoc): FixLogView {
   };
 }
 
-async function newLog(entry: Omit<FixLogDoc, "_id" | "createdAt" | "updatedAt" | "reverted" | "fixedBy" | "fixedById">, actor: Actor): Promise<FixLogDoc> {
+export async function newLog(entry: Omit<FixLogDoc, "_id" | "createdAt" | "updatedAt" | "reverted" | "fixedBy" | "fixedById">, actor: Actor): Promise<FixLogDoc> {
   const now = new Date();
   const doc: FixLogDoc = { _id: new ObjectId(), ...entry, fixedBy: actor.name, fixedById: actor.id, reverted: false, createdAt: now, updatedAt: now };
   await fixLogs().insertOne(doc);
   return doc;
 }
-async function settleLog(id: ObjectId, error?: unknown): Promise<FixLogDoc | null> {
+export async function settleLog(id: ObjectId, error?: unknown): Promise<FixLogDoc | null> {
   const update = error
     ? { $set: { status: "failed" as const, errorReason: error instanceof FixError ? error.message : "The change could not be saved.", updatedAt: new Date() } }
     : { $set: { status: "applied" as const, updatedAt: new Date() }, $unset: { errorReason: "" as const } };
   return fixLogs().findOneAndUpdate({ _id: id }, update, { returnDocument: "after" });
 }
 
-const pick = (src: PageSeo, keys: string[]): Partial<PageSeo> => Object.fromEntries(keys.filter(isPageSeoField).map((k) => [k, src[k]]));
+export const pick = (src: PageSeo, keys: string[]): Partial<PageSeo> => Object.fromEntries(keys.filter(isPageSeoField).map((k) => [k, src[k]]));
 
 /** Active redirects as rules (for loop and chain checks) */
 async function activeRules(except: string): Promise<RedirectRule[]> {

@@ -1,7 +1,7 @@
 type Field = { key: string };
 type SectionMeta = { key: string; fields?: Field[] | null; items?: { fields?: Field[] } | null };
 type Values = Record<string, unknown>;
-type PageContent = {
+export type PageContent = {
   key?: string;
   sections?: Record<string, Values | null | undefined> | null;
   definition?: { sections?: SectionMeta[] } | null;

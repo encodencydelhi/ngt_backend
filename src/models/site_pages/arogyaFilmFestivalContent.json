@@ -1,7 +1,7 @@
 {
   "hero": {
     "isActive": true,
-    "image": "/event/arogya-film-festival/hero.webp",
+    "image": "/event/arogya-film-festival/hero-hd.webp",
     "imageAlt": "A filmmaker interviews a grower holding a basket of vegetables",
     "badge": "A Namo Gange Trust Initiative",
     "eyebrow": "Next edition",
@@ -20,16 +20,21 @@
     "isActive": true,
     "label": "Upcoming festival",
     "title": "Organic Short Film Festival",
-    "description": "The 2027 edition of Arogya Film Festival",
+    "description": "The {year} edition of Arogya Film Festival",
     "finaleLabel": "Grand Finale",
     "finaleDates": "19–21 August 2027",
     "venueLabel": "Venue",
     "venue": "Pragati Maidan, New Delhi, India",
+    "screeningDates": "20–21 July 2027",
+    "screeningVenue": "NGT Auditorium, Mohan Nagar, Ghaziabad, Uttar Pradesh, India",
+    "topFilmsDate": "20 August 2027",
     "registrationLabel": "Registration window",
-    "registrationDates": "1 January – 1 June 2027",
+    "registrationDates": "{registrationWindow}",
+    "registrationOpensAt": "2027-01-01T00:00:00+05:30",
+    "registrationClosesAt": "2027-06-02T00:00:00+05:30",
     "registrationNote": "Complete registration before submitting.",
     "deadlineLabel": "Film submission deadline",
-    "deadline": "15 July 2027",
+    "deadline": "{filmDeadline}",
     "deadlineNote": "Send your finished film by this date.",
     "actionNote": "Check your category and the entry requirements before applying.",
     "primaryHref": "#filmmaker-registration",
@@ -38,20 +43,21 @@
     "secondaryLabel": "View Entry Guidelines",
     "screeningLabel": "On the big screen",
     "screeningTitle": "Festival screenings",
-    "image": "/event/arogya-film-festival/festival-screening.webp",
+    "image": "/event/arogya-film-festival/festival-screening-hd.webp",
     "imageAlt": "A cinema audience watches a film set on a farm",
     "screeningHref": "#awards",
     "screeningLink": "See Awards & Recognition for the screening dates.",
     "caption": "",
     "registrationHeading": "Filmmaker registration details",
-    "registrationFee": "₹2,500 per filmmaker",
-    "registrationHelp": "Register and pay the ₹2,500 fee online. Your registration reference comes by email; use it with the same email address to submit your film.",
+    "registrationFee": "{fee} per filmmaker",
+    "registrationHelp": "Register and pay the {fee} fee online. Your registration reference comes by email; use it with the same email address to submit your film.",
     "registrationHref": "",
     "registrationContactHref": "mailto:info@namogange.org?subject=Arogya%20Film%20Festival%20%7C%20Filmmaker%20registration",
     "registrationButtonLabel": "Ask About Filmmaker Registration",
-    "registrationPayLabel": "Register & Pay ₹2,500",
-    "registrationOpensAt": "2027-01-01T00:00:00+05:30",
-    "registrationClosesAt": "2027-06-02T00:00:00+05:30"
+    "registrationPayLabel": "Register & Pay {fee}",
+    "registrationNotOpenMessage": "Filmmaker registration opens on {opensOn}.",
+    "registrationClosedMessage": "Filmmaker registration is closed for this edition.",
+    "registrationUnavailableMessage": "Online registration is not available right now."
   },
   "about": {
     "isActive": true,
@@ -108,8 +114,8 @@
       }
     ],
     "ideaLabel": "Story idea",
-    "durationLabel": "Duration · 3–5 minutes",
-    "noteLabel": "5-minute maximum",
+    "durationLabel": "Duration · {duration} minutes",
+    "noteLabel": "{maxDuration}-minute maximum",
     "note": "The same limit applies across all categories. The official call will confirm the remaining entry rules and youth eligibility."
   },
   "timeline": {
@@ -141,20 +147,20 @@
       {
         "label": "Screenings & review",
         "title": "NGT Auditorium screenings",
-        "date": "20–21 July 2027",
-        "description": "Mohan Nagar, Ghaziabad, Uttar Pradesh, India."
+        "date": "{screeningDates}",
+        "description": "{screeningVenue}."
       },
       {
         "label": "Grand Finale",
         "title": "Screening of the Top 10 films",
-        "date": "20 August 2027",
-        "description": "Pragati Maidan, New Delhi, India."
+        "date": "{topFilmsDate}",
+        "description": "{venue}."
       }
     ]
   },
   "awards": {
     "isActive": true,
-    "label": "Arogya Film Festival · 2027",
+    "label": "Arogya Film Festival · {year}",
     "title": "Awards, Prizes & Recognition",
     "description": "Cash prizes and recognition for the Top 10 Grand Finale films.",
     "tableLabel": "Festival cash prizes",
@@ -209,7 +215,7 @@
       {
         "label": "Confirmed",
         "title": "Film duration",
-        "description": "All five categories have a running time of 3–5 minutes. The maximum is 5 minutes. Check the official call for how credits are counted."
+        "description": "All categories have a running time of {duration} minutes. The maximum is {maxDuration} minutes. Check the official call for how credits are counted."
       },
       {
         "label": "Proposed",
@@ -229,7 +235,7 @@
       {
         "label": "Confirmed fee",
         "title": "Registration fee",
-        "date": "₹2,500",
+        "date": "{fee}",
         "description": "See the official call for participation terms."
       }
     ],
@@ -238,7 +244,7 @@
   },
   "jury": {
     "isActive": true,
-    "label": "Arogya Film Festival · 2027",
+    "label": "Arogya Film Festival · {year}",
     "title": "Jury & Advisory Panel",
     "description": "Three areas of expertise the festival plans to bring together.",
     "items": [
@@ -275,11 +281,15 @@
     "buttonLabel": "Submit Film",
     "successMessage": "Film submission received.",
     "hintLabel": "Need a registration reference?",
-    "hint": "Check the filmmaker registration details or contact the Trust.",
+    "hint": "",
     "registrationLinkHref": "#filmmaker-registration",
     "registrationLinkLabel": "See registration details",
     "opensAt": "",
-    "closesAt": "2027-07-16T00:00:00+05:30"
+    "closesAt": "2027-07-16T00:00:00+05:30",
+    "minMinutes": "3",
+    "maxMinutes": "5",
+    "notOpenMessage": "Film submissions open on {opensOn}.",
+    "closedMessage": "Film submissions closed on {closesOn}."
   },
   "attendeeRegistration": {
     "isActive": true,
@@ -292,20 +302,22 @@
     "hint": "Please wait for confirmation before planning your visit.",
     "items": [
       {
-        "title": "NGT Auditorium screenings · 20–21 July 2027",
+        "title": "NGT Auditorium screenings · {screeningDates}",
         "sessionId": "ngt-auditorium-july-2027"
       },
       {
-        "title": "Top 10 films screening · 20 August 2027",
+        "title": "Top 10 films screening · {topFilmsDate}",
         "sessionId": "grand-finale-top-10-2027"
       }
     ],
     "opensAt": "2027-01-01T00:00:00+05:30",
-    "closesAt": "2027-08-19T00:00:00+05:30"
+    "closesAt": "2027-08-19T00:00:00+05:30",
+    "notOpenMessage": "Attendee registration opens on {opensOn}.",
+    "closedMessage": "Attendee registration is closed for this edition."
   },
   "programme": {
     "isActive": true,
-    "label": "Arogya Film Festival · 2027",
+    "label": "Arogya Film Festival · {year}",
     "title": "Event Day Experience",
     "description": "What’s planned for festival visitors.",
     "image": "/event/arogya-film-festival/community-screening.webp",
@@ -336,7 +348,7 @@
   },
   "partners": {
     "isActive": true,
-    "label": "Arogya Film Festival · 2027",
+    "label": "Arogya Film Festival · {year}",
     "title": "Partners, Sponsors & Supporting Organisations",
     "description": "Ways to support the Organic Short Film Festival.",
     "sideLabel": "Festival organiser",
@@ -425,77 +437,77 @@
         "label": "First Prize",
         "title": "Swarg Ya Nark",
         "credit": "Aditya Narayan Ojha",
-        "image": "/event/arogya-film-festival/swarg-ya-nark.webp",
-        "videoHref": "https://mokshasewa.org/"
+        "image": "/event/arogya-film-festival/swarg-ya-nark-v2.webp",
+        "imageAlt": "Man in a yellow scarf raising his hand at a registration desk in a scene from Swarg Ya Nark",
+        "videoHref": "https://www.youtube.com/watch?v=hBfHq6cZqX4"
       },
       {
         "label": "Second Prize",
         "title": "Scent of Yoga",
         "credit": "Atul Bisht",
-        "image": "/event/arogya-film-festival/scent-of-yoga.webp",
-        "videoHref": "https://mokshasewa.org/"
+        "image": "/event/arogya-film-festival/scent-of-yoga-v2.webp",
+        "imageAlt": "Man and woman sitting together on the grass in a park in a scene from Scent of Yoga",
+        "videoHref": "https://www.youtube.com/watch?v=SCZfElEbHkk"
       },
       {
         "label": "Third Prize",
         "title": "Yoga in Life",
         "credit": "Saurabh Suman Jha",
-        "image": "/event/arogya-film-festival/yoga-in-life.webp",
-        "videoHref": "https://mokshasewa.org/"
+        "image": "/event/arogya-film-festival/yoga-in-life-v2.webp",
+        "imageAlt": "Man in a yellow shirt stretching his arms beside a lake in a scene from Yoga in Life",
+        "videoHref": "https://www.youtube.com/watch?v=uFnedotWCeM"
       }
     ],
     "creditLabel": "Filmmaker",
     "noteLabel": "Archive note",
-    "note": "Prize ranks and thumbnails are from the 2017 awards slide. Play buttons are examples only. No verified video links are available."
+    "note": "Prize ranks are from the 2017 awards slide. The pictures are from the films."
   },
   "recap": {
     "isActive": true,
     "label": "Arogya Film Festival · 2019 Archive",
     "title": "World Cancer Day Screening Recap",
     "description": "4 February 2019 · Marwah Studios, Film City, Noida",
-    "badge": "Video layout demo",
+    "badge": "2019 · Third edition",
     "dedication": "Dedicated to people affected by cancer and to survivors.",
     "items": [
+      {
+        "title": "The Last One",
+        "credit": "Deepak Upadhyay",
+        "image": "/event/arogya-film-festival/the-last-one.webp",
+        "imageAlt": "Two young men talking outdoors in a scene from The Last One",
+        "thumbnailLabel": "1st Prize Winner",
+        "videoHref": "https://www.youtube.com/watch?v=wz3F_aAb6Kg"
+      },
+      {
+        "title": "Zindagi Zindabad",
+        "credit": "Sagar Surinder Singh",
+        "image": "/event/arogya-film-festival/zindagi-zindabad.webp",
+        "imageAlt": "Two people in shawls sitting by a fire at night in a scene from Zindagi Zindabad",
+        "thumbnailLabel": "3rd Prize Winner",
+        "videoHref": "https://www.youtube.com/watch?v=oxkNezLFofM"
+      },
       {
         "title": "Caged",
         "credit": "Abhas Kumar",
         "image": "/event/arogya-film-festival/caged-v2.webp",
         "imageAlt": "Person looking through a barred window",
-        "videoHref": "https://mokshasewa.org/"
+        "thumbnailLabel": "World Cancer Day",
+        "videoHref": ""
       },
       {
         "title": "Cancer: An Ill Effect of Alcohol and Tobacco",
         "credit": "Shabir Anees",
         "image": "/event/arogya-film-festival/cancer-v2.webp",
         "imageAlt": "Glass of water beside a notebook",
-        "videoHref": "https://mokshasewa.org/"
-      },
-      {
-        "title": "A Ray of Hope",
-        "credit": "Raj Dutta",
-        "image": "/event/arogya-film-festival/ray-of-hope-v2.webp",
-        "imageAlt": "Sunlight streaming into a corridor",
-        "videoHref": "https://mokshasewa.org/"
-      },
-      {
-        "title": "Zehar",
-        "credit": "Abhishek Singh",
-        "image": "/event/arogya-film-festival/zehar-v2.webp",
-        "imageAlt": "A narrow street at dusk",
-        "videoHref": "https://mokshasewa.org/"
-      },
-      {
-        "title": "Life in Smoke",
-        "credit": "Gianluca Fratellini",
-        "image": "/event/arogya-film-festival/life-in-smoke-v2.webp",
-        "imageAlt": "A person looking across a hazy city",
-        "videoHref": "https://mokshasewa.org/"
+        "thumbnailLabel": "World Cancer Day",
+        "videoHref": ""
       }
     ],
     "filmLabel": "Film",
     "screenedLabel": "Screened",
     "creditLabel": "Director",
-    "noteLabel": "Layout preview only",
-    "note": "Thumbnails are illustrative, not original film stills. Play buttons are examples only. No verified video links are available."
+    "noteLabel": "Archive note",
+    "note": "The pictures of the two prize winners are from the films. The other thumbnails are illustrative, not original film stills."
   },
   "impact": {
     "isActive": true,
@@ -544,7 +556,7 @@
   },
   "contact": {
     "isActive": true,
-    "label": "Arogya Film Festival · 2027",
+    "label": "Arogya Film Festival · {year}",
     "title": "FAQs & Contact Desk",
     "description": "Answers for filmmakers, screening attendees and festival partners.",
     "navigationLabel": "Festival quick links",
@@ -557,15 +569,15 @@
     "filmmakerFaqs": [
       {
         "question": "When can I register and submit?",
-        "answer": "Register from 1 January to 1 June 2027. Submit your film separately by 15 July 2027."
+        "answer": "The registration window is {registrationWindow}. Submit your film separately by {filmDeadline}."
       },
       {
         "question": "What is the filmmaker registration fee?",
-        "answer": "The filmmaker registration fee is ₹2,500. See Entry Guidelines for participation terms."
+        "answer": "The filmmaker registration fee is {fee}. See Entry Guidelines for participation terms."
       },
       {
         "question": "How long can my short film be?",
-        "answer": "All categories use a 3–5 minute running time. Check the official call for how credits are counted."
+        "answer": "All categories use a {duration} minute running time. Check the official call for how credits are counted."
       },
       {
         "question": "How do I send my film?",
@@ -580,15 +592,15 @@
     "attendeeFaqs": [
       {
         "question": "When and where is the Grand Finale?",
-        "answer": "19–21 August 2027 at Pragati Maidan, New Delhi. Check the final programme for session times."
+        "answer": "{finaleDates} at {venue}. Check the final programme for session times."
       },
       {
         "question": "Where are the July screenings?",
-        "answer": "20–21 July 2027 at NGT Auditorium, Mohan Nagar, Ghaziabad, Uttar Pradesh."
+        "answer": "{screeningDates} at {screeningVenue}."
       },
       {
         "question": "When will the Top 10 films be screened?",
-        "answer": "20 August 2027 at Pragati Maidan. The Top 10 screening is part of the Grand Finale."
+        "answer": "{topFilmsDate} at {venue}. The Top 10 screening is part of the Grand Finale."
       },
       {
         "question": "How do I request a place at a screening?",
@@ -614,7 +626,7 @@
     "filmNote": "Include your film title and the email address you registered with.",
     "visitLabel": "Visit enquiries",
     "visitNote": "Mention the screening date and the session you’re asking about.",
-    "emailHref": "mailto:info@namogange.org?subject=Arogya%20Film%20Festival%202027",
+    "emailHref": "mailto:info@namogange.org?subject=Arogya%20Film%20Festival%20{year}",
     "phoneHref": "tel:+919654900525"
   }
 }

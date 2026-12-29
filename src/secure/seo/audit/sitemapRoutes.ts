@@ -1,23 +1,22 @@
 import { publicPages } from "../publicPages.ts";
 import type { SitemapEntry } from "./siteChecks.service.ts";
 
-function pathFromUrl(loc: string, origin: string): string | null {
-  try {
-    const url = new URL(loc);
-    const host = new URL(origin).hostname.replace(/^www\./, "");
-    if (url.hostname.replace(/^www\./, "") !== host) return null;
-    return url.pathname.replace(/\/$/, "") || "/";
-  } catch {
-    return null;
-  }
+const hostOf = (address: string) => URL.canParse(address) ? new URL(address).hostname.replace(/^www\./, "") : null;
+
+export function sitemapHost(entries: SitemapEntry[], origin: string): string | null {
+  const own = hostOf(origin);
+  const listed = new Set(entries.map(({ loc }) => hostOf(loc)).filter(host => host !== null));
+  return listed.has(own ?? "") || listed.size !== 1 ? own : [...listed][0];
 }
 
 /** The page selector and crawler must use the same bounded, ordered inventory. */
 export function auditSitemapRoutes(entries: SitemapEntry[], origin: string) {
   const unique = new Map<string, Omit<SitemapEntry, "loc"> & { path: string }>();
+  const host = sitemapHost(entries, origin);
   for (const { loc, lastmod, priority, changefreq } of entries) {
-    const path = pathFromUrl(loc, origin);
-    if (path) unique.set(path, { path, lastmod, priority, changefreq });
+    if (!host || hostOf(loc) !== host) continue;
+    const path = new URL(loc).pathname.replace(/\/$/, "") || "/";
+    unique.set(path, { path, lastmod, priority, changefreq });
   }
   return Array.from(unique.values()).slice(0, 2000);
 }

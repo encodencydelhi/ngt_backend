@@ -221,3 +221,84 @@ test("clinic CMS edits appear publicly, draft content is hidden, and clinic mess
   const send = await request("/admin/message-templates/wa.vcl.appointment.visitor/test", "POST", { to: "+916900000001" }, superToken);
   assert.equal(send.status, 409);
 });
+
+test("media records open from search and are scoped to the media inbox", async () => {
+  const id = new ObjectId(), now = new Date();
+  await database().collection("ngt_public_intake").insertOne({
+    _id: id, name: "Press Example", reference: "MEDIADEMO1234", kind: "contact", status: "NEW", notes: "", version: 0,
+    data: { enquiryType: "Media & Press" }, createdAt: now, updatedAt: now, deletedAt: null,
+  });
+  const { rows } = await allMatches(contactToken, "MEDIADEMO1234", "forms");
+  assert.equal(rows[0]?.href, "/media-enquiries?open=" + id.toHexString());
+  const get = (suffix: string, token = contactToken) => fetch(base + "/forms/admin/contact" + suffix, { headers: { Origin: origin, Authorization: "Bearer " + token } });
+  const topic = "?topic=Media%20%26%20Press";
+  assert.equal((await get(topic, emptyToken)).status, 403);
+  const response = await get(topic);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).total, 1);
+  assert.equal((await get("/" + contactId + topic)).status, 404);
+  assert.equal((await get("/" + id + topic)).status, 200);
+});
+
+test("IP block search counts full history and filters before pagination", async () => {
+  const now = Date.now();
+  const request = (token: string, body: unknown) => fetch(base + "/api-limits/admin/search", { method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json", ...(token && { Authorization: "Bearer " + token }) }, body: JSON.stringify(body) });
+  assert.equal((await request("", {})).status, 401);
+  assert.equal((await request(emptyToken, {})).status, 403);
+  assert.equal((await request(superToken, { page: -1 })).status, 400);
+  assert.equal((await request(superToken, { api: "unknown" })).status, 400);
+  await database().collection("ngt_ip_blocks").insertMany(Array.from({ length: 504 }, (_, i) => ({
+    createdAt: new Date(now - i * 100), blockedUntil: new Date(now + (i === 0 ? -1 : 600000)),
+    ip: i === 503 ? "192.0.2.8" : "192.0.2.1", api: "phone-otp", isBlock: true, attempts: 4, path: "/test",
+  })));
+  const response = await request(superToken, { active: true, page: 2, search: "Phone" });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.stats.blocks30d, 504);
+  assert.equal(result.total, 503);
+  assert.equal(result.blocks.length, 15);
+  const filtered = await (await request(superToken, { search: "192.0.2.8", api: "phone-otp" })).json();
+  assert.equal(filtered.total, 1);
+  assert.equal(filtered.blocks[0].ip, "192.0.2.8");
+  const lifted = await fetch(base + "/api-limits/admin/unblock", { method: "POST", headers: {
+    Origin: origin, "Content-Type": "application/json", Authorization: "Bearer " + superToken,
+  }, body: JSON.stringify({ ip: "192.0.2.8", api: "phone-otp" }) });
+  assert.equal(lifted.status, 200);
+  assert.equal((await (await request(superToken, { active: true, search: "192.0.2.8" })).json()).total, 0);
+});
+
+test("public content library validates roles, versions, publication and archive", async () => {
+  const editor = await makeToken("libraryeditor", ["content.read", "content.create", "content.update"]);
+  const admin = await makeToken("libraryadmin", ["content.read", "content.create", "content.update", "content.manage", "content.archive"]);
+  const endpoint = base + "/admin/content-library/blog-experts";
+  const call = (token: string, method: string, path = "", body?: unknown) => fetch(endpoint + path, {
+    method, headers: { Origin: origin, "Content-Type": "application/json", ...(token && { Authorization: "Bearer " + token }) },
+    ...(body !== undefined && { body: JSON.stringify(body) }),
+  });
+  const data = { title: "LibraryFixture River research", subtitle: "Fixture role", body: "Public fixture text",
+    asset: "", link: "/about", order: 0, published: false, version: 0 };
+  assert.equal((await call("", "GET")).status, 401);
+  assert.equal((await call(emptyToken, "GET")).status, 403);
+  assert.equal((await call(editor, "POST", "", { ...data, unexpected: true })).status, 400);
+  assert.equal((await call(editor, "POST", "", { ...data, published: true })).status, 403);
+  const created = await call(editor, "POST", "", data);
+  assert.equal(created.status, 201);
+  const draft = await created.json();
+  assert.equal(draft.version, 1);
+  const publicPage = async () => fetch(base + "/public/content-library/blog", { headers: { Origin: origin } });
+  assert.equal((await (await publicPage()).json()).some((group: { items: { title: string }[] }) =>
+    group.items.some(item => item.title === data.title)), false);
+  const published = await call(admin, "PUT", "/" + draft._id, { ...data, version: 1, published: true });
+  assert.equal(published.status, 200, await published.clone().text());
+  const live = await (await publicPage()).json();
+  const item = live.flatMap((group: { items: unknown[] }) => group.items).find((row: { title: string }) => row.title === data.title) as Record<string, unknown>;
+  assert.equal(item.subtitle, data.subtitle);
+  assert.equal("version" in item, false);
+  assert.equal("published" in item, false);
+  assert.equal((await call(admin, "PUT", "/" + draft._id, { ...data, version: 1 })).status, 409);
+  assert.equal((await call(admin, "DELETE", "/" + draft._id + "?version=2")).status, 200);
+  assert.equal(await database().collection("ngt_content_library").countDocuments({ _id: new ObjectId(draft._id) }), 1);
+  assert.equal((await (await publicPage()).json()).flatMap((group: { items: unknown[] }) => group.items).some((row: { title: string }) => row.title === data.title), false);
+  assert.equal((await call(admin, "DELETE", "/" + draft._id + "?version=2")).status, 409);
+});

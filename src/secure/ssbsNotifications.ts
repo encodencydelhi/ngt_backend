@@ -19,7 +19,7 @@ import { intakeEmail } from "./formRules.ts";
  * (skipped when staff switch the template off). A job is claimed atomically, so one event sends at most one message per
  * recipient: the retry-safe dispatch the handoff asks for.
  *
- * Visitor email needs an address (optional on the Green Sankalp form); visitor WhatsApp needs the separate opt-in, which
+ * Visitor email needs an address; visitor WhatsApp needs the separate opt-in, which
  * only forms with a mobile number offer, so the Green Sankalp never sends one. Team alerts need a configured recipient.
  */
 const channels = ["visitorEmail", "visitorWhatsApp", "staffEmail", "staffWhatsApp"] as const;
