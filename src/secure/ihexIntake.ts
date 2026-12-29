@@ -1,6 +1,7 @@
 import { z } from "zod";
 import definitions from "./ihexForms.json" with { type: "json" };
 import { HttpError } from "./http.ts";
+import { ihexOriginalVisitDays } from "./ihexEvent.ts";
 import { email, personName, text, worldPhone } from "./validation.ts";
 
 export const ihexTopic = "Indo Himalayan Expo 2027";
@@ -23,7 +24,8 @@ const httpUrl = z.string().trim().max(2048).refine(value => {
   }
 });
 
-function schemaFor(field: Field): z.ZodType<string | number> {
+function schemaFor(field: Field, visitDays: string[]): z.ZodType<string | number> {
+  if (field.key === "preferred_day") return z.enum(visitDays);
   switch (field.kind) {
     case "select": return z.enum(field.options!);
     case "email": return email;
@@ -35,12 +37,12 @@ function schemaFor(field: Field): z.ZodType<string | number> {
   }
 }
 
-const schemas = new Map<string, z.ZodType<Record<string, unknown>>>(
+const schemasFor = (visitDays: string[]) => new Map<string, z.ZodType<Record<string, unknown>>>(
   Object.entries(definitions).map(([screen, definition]) => [
     screen,
     z.strictObject({
       ...Object.fromEntries((definition.fields as Field[]).map(field => {
-        const schema = schemaFor(field);
+        const schema = schemaFor(field, visitDays);
         return [field.key, field.required ? schema : schema.optional()];
       })),
       message: definition.noteRequired ? text(1, 3000) : text(1, 3000).optional(),
@@ -55,7 +57,7 @@ const schemas = new Map<string, z.ZodType<Record<string, unknown>>>(
   ]),
 );
 
-export function parseIhexSubmission(input: unknown) {
+export function parseIhexSubmission(input: unknown, visitDays = ihexOriginalVisitDays) {
   const packet = z.strictObject({
     screen: z.enum(screens),
     idempotencyKey: z.uuid(),
@@ -67,7 +69,7 @@ export function parseIhexSubmission(input: unknown) {
   const cleaned = Object.fromEntries(
     Object.entries(fields).filter(([, value]) => typeof value !== "string" || value.trim()),
   );
-  const result = schemas.get(screen)!.safeParse(cleaned);
+  const result = schemasFor(visitDays).get(screen)!.safeParse(cleaned);
   if (!result.success) {
     const keys = result.error.issues.flatMap(issue =>
       issue.code === "unrecognized_keys" ? issue.keys : issue.path.map(String),

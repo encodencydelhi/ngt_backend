@@ -1,5 +1,5 @@
 import { ihweDates } from "../../secure/ihweSchedule.ts";
-import { boeEventProblem } from "../../secure/boeEvent.ts";
+import { boeEventProblem, expoHeroProblem } from "../../secure/boeEvent.ts";
 import { DONATION_POLICY_KEY } from "../../models/site_pages/sitePageDefaultsLegal.js";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -146,7 +146,7 @@ export const sectionSchema = (sectionMeta, strict) => {
     let list = z.array(listMeta.plain ? plainValue(listMeta) : strict ? z.strictObject(itemShape) : z.object(itemShape).passthrough());
     if (strict) list = list.min(listMeta.min ?? 0).max(listMeta.max);
     shape[listKey] = listMeta.uniqueField
-      ? list.refine((items) => new Set(items.map((item) => normalize(item[listMeta.uniqueField]).toLowerCase())).size === items.length,
+      ? list.refine((items) => new Set(items.map((item) => normalize(item[listMeta.uniqueField] ?? "").toLowerCase())).size === items.length,
         { message: `${listMeta.label} must have unique ${listMeta.uniqueField === "title" ? "titles" : "IDs"}` }).optional()
       : list.optional();
   };
@@ -717,7 +717,7 @@ export const updateSection = async (req, res, next) => {
     if (key === "healthWellnessExpo" && sectionKey === "upcomingEvent" && !ihweDates(validated.dates).length) {
       throw new HttpError(400, "Use a valid expo date or a range of up to 31 days, e.g. 19–21 August 2027.");
     }
-    const problem = key === "bharatOrganicExpo" && sectionKey === "hero" && boeEventProblem(validated);
+    const problem = sectionKey === "hero" && (key === "bharatOrganicExpo" ? boeEventProblem(validated) : expoHeroProblem(key, validated));
     if (problem) throw new HttpError(400, problem);
     sanitizeSectionRichText(validated, meta);
     if (isDetailPageKey(key) && typeof validated.description === "string" && meta.fields.some((field) => field.key === "description" && field.rich)) {
