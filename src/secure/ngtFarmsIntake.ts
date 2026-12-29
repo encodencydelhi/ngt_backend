@@ -3,7 +3,7 @@ import definitions from "./ngtFarmsForms.json" with { type: "json" };
 import { HttpError } from "./http.ts";
 import { database } from "./store.ts";
 import { NGTF_LIMITS, NGTF_MAX_AMOUNT, ngtfLatestDate, ngtfMobile, ngtfTextProblem, type NgtfTextKind } from "./ngtFarmsRules.ts";
-import { capitalizeIntakeName, intakeGmail } from "./formRules.ts";
+import { capitalizeIntakeName } from "./formRules.ts";
 import { email, normalize, text } from "./validation.ts";
 
 /**
@@ -57,7 +57,7 @@ function schemaFor(field: Field): z.ZodType<unknown> {
     case "select":
       return z.enum(field.options as [string, ...string[]]);
     case "email":
-      return email.refine(intakeGmail, "Enter a valid @gmail.com address");
+      return email;
     // Handoff: "normalize to valid phone format and verify server-side"
     case "tel":
       return tenDigitMobile;

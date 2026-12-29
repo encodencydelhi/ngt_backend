@@ -294,9 +294,11 @@ test("required, format and optional-field rules are enforced on the server", asy
   }
   assert.equal((await submit("payment", valid.donation)).status, 422);
   for (const form of ssbsForms) {
-    for (const email of ["", "user@example.test", "a..b@gmail.com"]) {
+    for (const email of ["", "user@example", "a..b@gmail.com"]) {
       assert.equal((await submit(form, { ...valid[form], email })).status, 422, form);
     }
+    // Any valid address will do, not only Gmail
+    for (const email of ["asha@yahoo.com", "office@company.co.in"]) assert.equal((await submit(form, { ...valid[form], email }, randomUUID(), "203.0.113.91")).status, 201, form + " " + email);
   }
   // Optional fields may be left out or blank
   assert.equal((await submit("activity", { ...valid.activity, date: "", participants: "" })).status, 201);

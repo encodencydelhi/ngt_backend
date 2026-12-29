@@ -3,7 +3,7 @@ import definitions from "./ssbsForms.json" with { type: "json" };
 import { HttpError } from "./http.ts";
 import { database } from "./store.ts";
 import { SSBS_LIMITS, SSBS_MAX, SSBS_PAN_LIMIT, ssbsLatestDate, ssbsNeedsPan, ssbsPan, ssbsPhone, ssbsTextProblem, ssbsToday, type SsbsTextKind } from "./ssbsRules.ts";
-import { capitalizeIntakeName, intakeGmail } from "./formRules.ts";
+import { capitalizeIntakeName } from "./formRules.ts";
 import { email, normalize, text } from "./validation.ts";
 
 /**
@@ -70,7 +70,7 @@ function schemaFor(field: Field): z.ZodType<unknown> {
     case "select":
       return z.enum(field.options as [string, ...string[]]);
     case "email":
-      return email.refine(intakeGmail, "Enter a valid @gmail.com address");
+      return email;
     case "tel":
       return phone;
     case "pan":
