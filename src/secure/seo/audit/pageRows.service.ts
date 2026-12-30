@@ -2,7 +2,7 @@ import { auditSnapshots } from "../store.ts";
 import type { CrawlResult } from "./crawler.service.ts";
 import type { GscResult } from "./gsc.service.ts";
 import type { SiteChecks } from "./siteChecks.service.ts";
-import { auditSitemapRoutes } from "./sitemapRoutes.ts";
+import { sitemapRoutes } from "./sitemapRoutes.ts";
 import type { PageSpeedSnapshot, SeoCheckupReportData } from "./types.ts";
 import {
   DESC_MAX,
@@ -98,7 +98,7 @@ function buildContext(snapshot: AuditSnapshot): Context {
     }
   }
 
-  const sitemapPaths = new Set(auditSitemapRoutes(snapshot.siteChecks?.sitemap?.entries ?? [], origin).map(({ path }) => path));
+  const sitemapPaths = new Set(sitemapRoutes(snapshot.siteChecks?.sitemap?.entries ?? [], origin).map(({ path }) => path));
   return { snapshot, origin, byPath, incoming, sitemapPaths };
 }
 

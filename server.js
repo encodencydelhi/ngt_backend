@@ -13,6 +13,12 @@ import { createAdminOverview } from "./src/secure/adminOverview.ts";
 import { createSeoAudit } from "./src/secure/seo/routes.ts";
 import { createSeoAuditExtras } from "./src/secure/seo/extraRoutes.ts";
 import { createSeoLocations, locationIndexes } from "./src/secure/seo/locations.ts";
+import { createSeoPlaces } from "./src/secure/seo/placeRoutes.ts";
+import { createSeoTopicPages } from "./src/secure/seo/topicRoutes.ts";
+import { createSeoAreas } from "./src/secure/seo/areaRoutes.ts";
+import { createSeoRemoval } from "./src/secure/seo/removalRoutes.ts";
+import { createSeoLocationTexts } from "./src/secure/seo/textRoutes.ts";
+import { topicReader } from "./src/secure/seo/topics.ts";
 import { createSeoTools } from "./src/secure/seo/toolRoutes.ts";
 import { configureSeo } from "./src/secure/seo/runtime.ts";
 import { createSeoGenerate } from "./src/secure/seo/generateRoutes.ts";
@@ -209,7 +215,10 @@ export function createApp(config, deps = {}) {
   app.use("/api/v1", createBlogCategories(auth));
   app.use("/api/v1", createBlogPublic());
   app.use("/api/v1", createBlogCommunity(config, auth, intake));
-  app.use("/api/v1", createPublicContent());
+  const readTopics = topicReader(seoSource);
+  // Reads the list at server start, so the first visitor or editor does not wait for it
+  app.locals.warmTopics = () => void readTopics("known").catch(() => undefined);
+  app.use("/api/v1", createPublicContent(readTopics));
   app.use("/api/v1", createEditorial(auth));
   app.use("/api/v1", createContentLibrary(auth));
   app.use("/api/v1", createAdminOverview(auth, config));
@@ -217,11 +226,16 @@ export function createApp(config, deps = {}) {
   configureSeo(config);
   app.use("/api/v1", createSeoAudit(config, auth));
   app.use("/api/v1", createSeoAuditExtras(config, auth));
+  app.use("/api/v1", createSeoPlaces(config, auth, readTopics));
+  app.use("/api/v1", createSeoTopicPages(config, auth, readTopics));
+  app.use("/api/v1", createSeoAreas(auth, readTopics));
+  app.use("/api/v1", createSeoRemoval(auth));
+  app.use("/api/v1", createSeoLocationTexts(auth, readTopics, seoSource));
   app.use("/api/v1", createSeoLocations(auth));
   app.use("/api/v1", createSeoTools(config, auth));
   app.use("/api/v1", createSeoGenerate(auth, seoSource));
   app.use("/api/v1", createSeoAiSearch(auth, seoSource));
-  app.use("/api/v1", createSitemapPages(seoSource));
+  app.use("/api/v1", createSitemapPages(seoSource, readTopics));
 
   app.use("/api/v1", (req, res, next) => {
     const p = req.path.length > 1 ? req.path.replace(/\/+$/, "") : req.path;
@@ -291,6 +305,7 @@ export async function start() {
   const stopMedia = startMediaFeedSchedule();
   const health = createHealth();
   const app = createApp(config, { health });
+  app.locals.warmTopics();
   const stopDonationReconciliation = app.locals.startDonationReconciliation();
   const stopDonationReceiptWorker = app.locals.startDonationReceiptWorker();
   const stopWebhookRetryWorker = app.locals.startWebhookRetryWorker();

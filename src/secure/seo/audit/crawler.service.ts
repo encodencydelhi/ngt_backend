@@ -50,6 +50,7 @@ export interface CrawlImage {
   isFill?: boolean;
   width: string | null;
   height: string | null;
+  /** Only its start: the checks ask whether there is one, and the full lists were the largest part of a stored audit */
   srcset: string | null;
   loading: string | null;
 }
@@ -524,7 +525,7 @@ export function parseHtml(path: string, res: HttpFetchResult): CrawlResult {
       isFill,
       width: $(el).attr("width") ?? null,
       height: $(el).attr("height") ?? null,
-      srcset: $(el).attr("srcset") ?? null,
+      srcset: $(el).attr("srcset")?.slice(0, 60) ?? null,
       loading: $(el).attr("loading") ?? null,
     });
   });
@@ -767,31 +768,42 @@ export async function crawlRoute(origin: string, path: string): Promise<CrawlRes
   }
 }
 
-/** Fetches + parses a batch of routes with limited concurrency. */
+const RETRY_MAX = 20;
+/** An error, a limit or no answer can be one busy moment of the server. A 404 cannot. */
+const mayBeBusy = ({ httpStatus }: CrawlResult) => !httpStatus || httpStatus === 429 || httpStatus >= 500;
+
+/** Fetches + parses a batch of routes with limited concurrency. Pages that failed are asked once more before they count as broken. */
 export async function crawlRoutes(
   origin: string,
   paths: string[],
-  options: { concurrency?: number; delayMs?: number } = {},
+  options: { concurrency?: number; delayMs?: number; retryAfterMs?: number } = {},
 ): Promise<CrawlResult[]> {
   const concurrency = Math.max(1, options.concurrency ?? 2);
   const delayMs = options.delayMs ?? 250;
-  const results: CrawlResult[] = [];
-  let index = 0;
+  const results = new Map<string, CrawlResult>();
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-  const worker = async () => {
-    while (index < paths.length) {
-      const current = index;
-      index += 1;
-      const path = paths[current];
-      results.push(await crawlRoute(origin, path));
-      if (delayMs > 0) await new Promise((r) => setTimeout(r, delayMs));
-    }
+  const crawl = async (batch: string[]) => {
+    let index = 0;
+    const worker = async () => {
+      while (index < batch.length) {
+        const path = batch[index];
+        index += 1;
+        results.set(path, await crawlRoute(origin, path));
+        if (delayMs > 0) await wait(delayMs);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(concurrency, batch.length) }, worker));
   };
 
-  await Promise.all(Array.from({ length: Math.min(concurrency, paths.length) }, worker));
-  const order = new Map(paths.map((p, i) => [p, i]));
-  results.sort((a, b) => (order.get(a.requestedPath) ?? 0) - (order.get(b.requestedPath) ?? 0));
-  return results;
+  await crawl(paths);
+  const failed = [...results].flatMap(([path, result]) => mayBeBusy(result) ? [path] : []);
+  // With more failures than this the website itself is down
+  if (failed.length && failed.length <= RETRY_MAX) {
+    await wait(options.retryAfterMs ?? 5_000);
+    await crawl(failed);
+  }
+  return paths.flatMap((path) => results.get(path) ?? []);
 }
 
 /** Reachability check used for internal link verification. */

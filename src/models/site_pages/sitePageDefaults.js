@@ -2020,6 +2020,7 @@ export const SITE_PAGE_DEFAULTS = {
         aboutTitle: "About Namo Gange Trust",
         aboutParagraph1: "Established in 2015, Namo Gange Trust is a public charitable trust serving communities in India.",
         aboutParagraph2: "Our work spans humanitarian services, women's empowerment, holistic wellness, environmental conservation and cultural education.",
+        aboutParagraph3: "Through initiatives such as Ann Sewa and Aviral Ganga, volunteers help pack dry ration kits, join local clean-up drives and care for newly planted trees. The Trust also works with schools, local organisations and CSR partners on projects that meet community needs.",
         aboutCtaLabel: "About Namo Gange Trust",
         aboutCtaHref: "/about",
         items: [
@@ -2128,7 +2129,7 @@ export const SITE_PAGE_DEFAULTS = {
         isActive: true,
         eyebrow: "FEATURED MISSIONS",
         heading: "Sewa, in action.",
-        description: "Meet six initiatives that put the Trust's commitment to service into practice.",
+        description: "Meet eight initiatives that put the Trust's commitment to service into practice.",
         miniCardTitle: "Find a programme that matters to you",
         miniCardCtaLabel: "View All Missions",
         miniCardCtaHref: "/activities/missions",
@@ -2237,6 +2238,24 @@ export const SITE_PAGE_DEFAULTS = {
             imageAlt: "Children painting Indian folk art in workshop",
             ctaLabel: "Explore Rangshala",
             href: "/donate/bachchon-ki-rangshala",
+          },
+          {
+            category: "Health & Holistic Wellness",
+            title: "Ayush Mitra",
+            description: "Clear information on AYUSH health and wellness systems, shared with local communities.",
+            image: "/ayush-mitra/hero.webp",
+            imageAlt: "Community yoga and breathing practice in a sunlit courtyard",
+            ctaLabel: "Explore Ayush Mitra",
+            href: "/activities/missions/ayush-mitra",
+          },
+          {
+            category: "Nature & Environment",
+            title: "NGT Farms",
+            description: "Organic farming and Gau Sewa, the care of cows, brought together.",
+            image: "/missions/ngt-farms/hero.webp",
+            imageAlt: "NGT Farms organic farming",
+            ctaLabel: "Explore NGT Farms",
+            href: "/activities/missions/ngt-farms",
           },
         ],
         spotlightSlides: [
@@ -2806,6 +2825,7 @@ export const SITE_PAGE_DEFAULTS = {
             { key: "aboutTitle" },
             { key: "aboutParagraph1", max: 400 },
             { key: "aboutParagraph2", max: 400 },
+            { key: "aboutParagraph3", max: 400 },
             { key: "aboutCtaLabel" },
             { key: "aboutCtaHref" },
           ],
@@ -4147,6 +4167,7 @@ export const SITE_PAGE_DEFAULTS = {
         calloutCtaHref: "/contact",
         cardButtonExploreLabel: "Explore to Donate",
         cardButtonEnquireLabel: "Enquire to Donate",
+        cardReadMoreLabel: "Read More",
         items: [
           {
             id: "humanitarian-services",
@@ -4406,6 +4427,7 @@ export const SITE_PAGE_DEFAULTS = {
             { key: "calloutCtaHref" },
             { key: "cardButtonExploreLabel" },
             { key: "cardButtonEnquireLabel" },
+            { key: "cardReadMoreLabel" },
           ],
           items: {
             label: "Service Category Header",
@@ -6316,7 +6338,7 @@ chooseMissionDefinition.extraLists = [{
   fields: [
     { key: "id", required: true, options: DONATE_LANDING_CARDS.map(({ id }) => id) },
     { key: "tag" }, { key: "title", required: true }, { key: "description", max: 500 },
-    { key: "image" }, { key: "imageAlt" }, { key: "footerLabel" }, { key: "href" },
+    { key: "image" }, { key: "imageAlt" }, { key: "href" }, { key: "readMoreHref" },
   ],
 }];
 

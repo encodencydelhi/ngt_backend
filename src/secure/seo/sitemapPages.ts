@@ -7,8 +7,10 @@ import { ip, limit } from "../rate.ts";
 import { mainPage, type PageContent } from "../sharedPages.ts";
 import { database } from "../store.ts";
 import type { CmsSource } from "./generate.ts";
+import { locationSlug } from "./locationPath.ts";
 import { publishedLocations } from "./locations.ts";
 import { seoPathOf } from "./pageSeo.ts";
+import type { ReadTopics } from "./topics.ts";
 
 type Values = Record<string, unknown>;
 type Page = PageContent & { key: string; path?: string; updatedAt?: Date };
@@ -22,12 +24,12 @@ function indexing(defaults: Values, saved: Values): Values {
   return Object.fromEntries(entries.filter(([, value]) => value != null && value !== ""));
 }
 
-export async function sitemapPages(source: CmsSource) {
+export async function sitemapPages(source: CmsSource, readTopics: ReadTopics) {
   const [records, stored, about, locations] = await Promise.all([
     database().collection<{ page_path?: string; openGraphTags?: string }>("seos").find({ status: "Active", deletedAt: null }, { projection: { _id: 0, page_path: 1, openGraphTags: 1 } }).toArray(),
     database().collection<Page>("ngt_site_pages").find({ key: { $not: /^ui/ } }, { projection: { _id: 0, key: 1, path: 1, seo: 1, publish: 1, updatedAt: 1, "definition.sections.key": 1 } }).toArray(),
     database().collection<{ status?: string; publish?: Values }>("aboutpages").findOne({}, { projection: { status: 1, publish: 1 } }),
-    publishedLocations(),
+    publishedLocations(readTopics),
   ]);
   const saved = new Map(stored.map((page) => [page.key, page]));
   const byPath = new Map<string, Page[]>();
@@ -50,21 +52,21 @@ export async function sitemapPages(source: CmsSource) {
     else if (main?.seo && Object.keys(main.seo).length) seo[path] = main.seo;
   }
   if (isHidden(about?.publish) || about?.status === "Inactive") hidden.add("/about");
-  const cities = new Set(locations.map(({ slug }) => "/locations/" + slug));
+  const shown = new Set(locations.map(({ path }) => path));
   for (const { page_path, openGraphTags } of records) {
     const path = seoPathOf(page_path ?? "");
-    if (hidden.has(path) || (path.startsWith("/locations/") && !cities.has(path))) continue;
+    if (hidden.has(path) || (!byPath.has(path) && locationSlug(path) && !shown.has(path))) continue;
     seo[path] = { openGraphTags: openGraphTags ?? "" };
   }
   return { pages, seo };
 }
 
-export function createSitemapPages(source: CmsSource) {
+export function createSitemapPages(source: CmsSource, readTopics: ReadTopics) {
   const router = Router();
   router.get("/public/sitemap-pages", async (req, res) => {
     await limit(req, "public_sitemap_pages", ip(req), 60, 60_000);
     parse(empty, req.query);
-    res.set("Cache-Control", "no-store").json({ success: true, data: await sitemapPages(source) });
+    res.set("Cache-Control", "no-store").json({ success: true, data: await sitemapPages(source, readTopics) });
   });
   return router;
 }

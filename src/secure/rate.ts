@@ -39,6 +39,6 @@ export function isWebsiteRead(req: Request, key?: string): boolean {
   if (!key || req.method !== "GET") return false;
   const token = req.get("x-ngt-website-read");
   if (!token || !/^[a-f0-9]{64}$/.test(token) || token.length !== key.length) return false;
-  if (!/^\/(?:seo\/page\/[^/]+|seo\/by-path|site-pages\/[^/]+|site-pages\/details\/(?:objective|initiative|album)\/[^/]+|public\/sitemap-entries|about-page|blog|blog\/categories)$/.test(req.path)) return false;
+  if (!/^\/(?:seo\/page\/[^/]+|seo\/by-path|site-pages\/[^/]+|site-pages\/details\/(?:objective|initiative|album)\/[^/]+|public\/sitemap-entries|public\/locations(?:\/[^/]+)?|about-page|blog|blog\/categories)$/.test(req.path)) return false;
   return timingSafeEqual(Buffer.from(token), Buffer.from(key));
 }

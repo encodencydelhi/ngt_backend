@@ -120,6 +120,31 @@ export async function listDetailPageDefaults() {
   ];
 }
 
+/** Lightweight inventory rows for the paginated admin list; do not assemble full page content here. */
+export async function listDetailPageSummaries() {
+  const [objectives, initiatives, albums] = await Promise.all([
+    Objective.find(active).select("_id slug title").lean(),
+    Initiative.find(active).select("_id slug title").lean(),
+    GalleryImage.find(active).select("_id slug").lean(),
+  ]);
+  const make = (kind, record) => {
+    const source = sources[kind];
+    const slug = asText(record.slug);
+    const fallback = displayTitle(slug);
+    const title = kind === "album" ? fallback : asText(record.title) || fallback;
+    return {
+      key: source.prefix + record._id, title, path: source.path + "/" + slug,
+      seo: { metaTitle: (title + " | Namo Gange Trust").slice(0, 65), metaDescription: (title + " on the Namo Gange Trust website.").slice(0, 155) },
+      sections: { hero: { isActive: true }, content: { isActive: true }, ...(kind === "objective" ? { related: { isActive: true } } : { photos: { isActive: true } }) },
+    };
+  };
+  return [
+    ...objectives.map((record) => make("objective", record)),
+    ...initiatives.map((record) => make("initiative", record)),
+    ...albums.map((record) => make("album", record)),
+  ];
+}
+
 export async function getDetailPageDefaults(key) {
   const match = recordKeyPattern.exec(key);
   if (!match) return null;
