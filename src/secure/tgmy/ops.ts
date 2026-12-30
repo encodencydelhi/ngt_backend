@@ -27,10 +27,11 @@ import { alertTeam } from "../whatsapp.ts";
 import { siteSettings } from "../siteSettings.ts";
 import { teamInbox } from "../teamInbox.ts";
 import { objectId, text } from "../validation.ts";
+import { mountFeeResume, pick, sameName, type FeeDetails, type FeeForm } from "../feeResume.ts";
 import * as m from "./messages.ts";
 import {
-  TGMY_DEFAULTS, SETTINGS_ID, checkEntry, clearTgmySettingsCache, ensureOpen, istInstant, registrationState,
-  tgmySettings, tgmySettingsCollection, tgmySettingsSchema, type TgmySettings, type Track,
+  TGMY_DEFAULTS, SETTINGS_ID, TRACKS, checkEntry, clearTgmySettingsCache, ensureOpen, istInstant, registrationState,
+  tgmyEntrySchema, tgmySettings, tgmySettingsCollection, tgmySettingsSchema, type TgmySettings, type Track,
 } from "./settings.ts";
 
 export const PAGE_PATH = "/event/grand-master-of-yoga";
@@ -53,6 +54,10 @@ type Payment = {
   refund?: { amountPaise: number; reference: string; at: Date; byName: string };
   partialRefundPaise?: number;
 };
+
+// A new entry has no stage until its fee is paid. $nin also matches a missing field, so null must be in the list:
+// without it unpaid entries counted as paid and their participants could not register again to pay.
+const PAID_STAGE = { $nin: [null, "PAYMENT_PENDING", "REFUNDED"] };
 
 const intake = () => database().collection<Row>("ngt_public_intake");
 const payments = () => database().collection<Payment>("ngt_tgmy_payments");
@@ -164,12 +169,35 @@ export async function tgmyBeforeSave(kind: string, data: Record<string, unknown>
   data.ageOnCutoff = checkEntry(settings, data.track as Track, String(data.dob));
   data.ageCutoff = settings.ageCutoff;
   data.feeRupees = settings.feeRupees;
-  // One paid entry per participant and track: the same name and date of birth cannot be charged twice
-  const paid = await intake().find({ kind: "tgmy", deletedAt: null, "data.track": data.track, "data.dob": data.dob,
-    "tgmy.stage": { $nin: ["PAYMENT_PENDING", "REFUNDED"] } }).project<{ name: string; reference: string }>({ name: 1, reference: 1 }).limit(50).toArray();
-  const same = paid.find(item => item.name.trim().toLowerCase() === String(data.participantName).trim().toLowerCase());
-  if (same) throw new HttpError(409, "This participant is already registered in this track (application " + same.reference + ").");
+  await refusePaidTwice(String(data.participantName), data);
 }
+
+/** One paid entry per participant and track: the same name and date of birth cannot be charged twice */
+async function refusePaidTwice(participant: string, data: Record<string, unknown>) {
+  const paid = await intake().find({ kind: "tgmy", deletedAt: null, "data.track": data.track, "data.dob": data.dob, "tgmy.stage": PAID_STAGE })
+    .project<{ name: string; reference: string }>({ name: 1, reference: 1 }).limit(50).toArray();
+  const same = paid.find(item => sameName(item.name, participant));
+  if (same) throw new HttpError(409, "This participant is already registered in this track and the fee is paid (application " + same.reference + ").");
+}
+
+export const tgmyDetails = (data: Record<string, unknown>): FeeDetails =>
+  ({ name: String(data.participantName), email: String(data.email), mobile: String(data.mobile), data });
+
+/** Coming back to an unpaid entry (src/secure/feeResume.ts) */
+export const tgmyFeeForm: FeeForm = {
+  path: "/tgmy/registrations", entity: "tgmy", reference: /^NGT-TGM-\d{4}-[A-Z0-9]{8}$/, history: "tgmy.history",
+  match: { kind: "tgmy" }, unpaid: { "tgmy.stage": { $in: [null, "PAYMENT_PENDING"] } },
+  payToken: tgmyToken,
+  // a parent can enter several children with one email
+  same: (a, b) => sameName(a.name, b.name) && a.data.dob === b.data.dob && a.data.track === b.data.track,
+  fields: ({ data }) => pick(data, ["track", "dob", "certificate", "guardianConsent", "guardianName", "participantName", "email", "mobile", "cityState"]),
+  detail: ({ data }) => TRACKS[data.track === "junior" ? "junior" : "adult"],
+  async parse(input) {
+    const data: Record<string, unknown> = parse(tgmyEntrySchema, input);
+    await tgmyBeforeSave("tgmy", data);
+    return tgmyDetails(data);
+  },
+};
 
 export function createTgmyOps(config: Config, auth: ReturnType<typeof createAuth>) {
   const router = Router();
@@ -376,9 +404,15 @@ export function createTgmyOps(config: Config, auth: ReturnType<typeof createAuth
     const settings = await tgmySettings();
     const record = await payments().findOne({ applicationId: row._id });
     if (record?.status === "VERIFIED" || record?.status === "REFUNDED") { res.json(await paymentState(req, row)); return; }
-    // closure is enforced on payment too, and the age and track are checked again before charging
+    // coming back after a payment that went through but was never confirmed here: settle it, never charge again
+    if (record?.orderId) {
+      const state = await paymentState(req, row);
+      if (state.status === "PAID" || state.status === "REFUNDED") { res.json(state); return; }
+    }
+    // closure is enforced on payment too, and the age, the track and a second fee are checked again before charging
     ensureOpen(settings);
     checkEntry(settings, row.data.track as Track, str(row.data.dob));
+    await refusePaidTwice(row.name, row.data);
     if (!gateway.configured) throw new HttpError(503, "Online payment is not available right now. Please contact the championship team.");
     const feePaise = settings.feeRupees * 100;
     // a retry reuses the same order, so one entry never has two open orders for the fee
@@ -398,6 +432,8 @@ export function createTgmyOps(config: Config, auth: ReturnType<typeof createAuth
     res.json({ ...await paymentState(req, row), checkout: { key: config.RAZORPAY_KEY_ID, orderId, amountPaise: feePaise,
       name: m.recipientOf(row.data, row.name), email: row.email, contact: row.mobile } });
   });
+
+  mountFeeResume(router, config, tgmyFeeForm, async (req, _id) => (await paymentState(req, await load("tgmy", _id))).status);
 
   router.post("/tgmy/registrations/:reference/payment/verify", async (req, res) => {
     const body = parse(z.strictObject({ token: z.string().max(80), orderId: z.string().regex(/^order_[A-Za-z0-9]+$/).max(64),
@@ -623,7 +659,7 @@ export function createTgmyOps(config: Config, auth: ReturnType<typeof createAuth
     const count = (filter: Record<string, unknown>) => intake().countDocuments({ deletedAt: null, ...filter });
     const [updates, open, reminder, paid, thanks, followUp] = await Promise.all([
       count({ kind: "tgmyUpdate" }), count({ kind: "tgmyUpdate", "tgmy.sent.OPEN": { $exists: true } }), count({ kind: "tgmyUpdate", "tgmy.sent.REMINDER": { $exists: true } }),
-      count({ kind: "tgmy", "tgmy.stage": { $nin: ["PAYMENT_PENDING", "REFUNDED"] } }),
+      count({ kind: "tgmy", "tgmy.stage": PAID_STAGE }),
       count({ kind: "tgmy", "tgmy.sent.THANK_YOU": { $exists: true } }), count({ kind: "tgmy", "tgmy.sent.FOLLOW_UP": { $exists: true } }),
     ]);
     res.json({ running, state: registrationState(await tgmySettings()), updates, sent: { OPEN: open, REMINDER: reminder, THANK_YOU: thanks, FOLLOW_UP: followUp }, paidEntries: paid });
@@ -652,7 +688,7 @@ export function createTgmyOps(config: Config, auth: ReturnType<typeof createAuth
     } else {
       const attended: Stage[] = ["SHORTLISTED", "NOT_SELECTED", "FINALIST", "AWARDED"];
       rows = await intake().find({ kind: "tgmy", deletedAt: null, ["tgmy.sent." + input.message]: { $exists: false },
-        "tgmy.stage": input.audience === "ATTENDED" ? { $in: attended } : { $nin: ["PAYMENT_PENDING", "REFUNDED"] } }).limit(5000).toArray();
+        "tgmy.stage": input.audience === "ATTENDED" ? { $in: attended } : PAID_STAGE }).limit(5000).toArray();
       // Junior messages go to the parent or guardian (template rule): the contact details on a Junior entry are theirs
       build = row => input.message === "THANK_YOU" ? m.thankYou(m.recipientOf(row.data, row.name), input.link) : m.impactFollowUp(m.recipientOf(row.data, row.name), input.link);
     }

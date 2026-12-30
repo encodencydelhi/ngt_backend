@@ -18,8 +18,8 @@ import { hmac, razorpay, razorpayPayment } from "./razorpay.ts";
 import { formatInr } from "./emailTemplates.ts";
 import { renderEmail } from "./emailLayout.ts";
 import { buildEventMessage, festivalReceiptLetter, festivalTeamAlert } from "./eventMessages.ts";
-import { FILM_REGISTRATION_FEE_RUPEES } from "./festivalDetails.ts";
-import { festivalRegistrations, festivalTopic, filmRegistrationState } from "./festivalIntake.ts";
+import { festivalRegistrations, festivalTopic, filmRegistrationState, parseFestivalSubmission } from "./festivalIntake.ts";
+import { mountFeeResume, pick, type FeeDetails, type FeeForm } from "./feeResume.ts";
 import { HttpError, parse } from "./http.ts";
 import { sendLetter } from "./mail.ts";
 import { pushNotification } from "./notifications.ts";
@@ -41,7 +41,6 @@ type Payment = {
 
 const intake = () => database().collection<Row>("ngt_public_intake");
 const payments = () => database().collection<Payment>("ngt_film_festival_payments");
-const feePaise = FILM_REGISTRATION_FEE_RUPEES * 100;
 const hour = 60 * 60_000;
 const PAGE_PATH = "/event/arogya-film-festival";
 
@@ -55,6 +54,29 @@ export async function festivalPaymentIndexes() {
 
 /** Lets only the person who registered (or opens their email link) pay and see the status of that registration */
 export const festivalPayToken = (config: Pick<Config, "DATA_ENCRYPTION_KEY">, reference: string) => hmac(config.DATA_ENCRYPTION_KEY, "festival-pay:" + reference);
+
+/** Only a registration, with its window and one-per-email rules; film and attendee entries have their own form */
+export async function parseFilmRegistration(input: unknown): Promise<Record<string, unknown>> {
+  if (!input || typeof input !== "object" || (input as { submissionType?: unknown }).submissionType !== "registration") {
+    throw new HttpError(400, "Invalid filmmaker registration");
+  }
+  return parseFestivalSubmission(input);
+}
+
+export const festivalDetails = (data: Record<string, unknown>): FeeDetails =>
+  ({ name: String(data.name), email: String(data.email), mobile: String(data.phone), data });
+
+const registrationFilter = { kind: "contact", "data.enquiryType": festivalTopic, "data.submissionType": "registration" };
+/** Coming back to an unpaid registration (src/secure/feeResume.ts) */
+export const festivalFeeForm: FeeForm = {
+  path: "/arogya-film-festival/registrations", entity: "FilmFestival", reference: /^NGT-[A-Z]{3}-\d{4}-[A-Z0-9]{8}$/,
+  match: registrationFilter, unpaid: { "data.paymentStatus": { $ne: "PAID" } },
+  payToken: festivalPayToken,
+  // one registration per email address, whatever the name
+  same: () => true,
+  fields: ({ data }) => pick(data, ["name", "email", "phone", "city", "whatsappOptIn"]),
+  parse: async input => festivalDetails(await parseFilmRegistration(input)),
+};
 
 /** Public links in messages are always HTTPS (the approved templates reject anything else) */
 export function festivalLinks(config: Pick<Config, "WEBSITE_URL" | "DATA_ENCRYPTION_KEY">) {
@@ -79,7 +101,7 @@ export function createFestivalPayments(config: Config) {
     if (typeof token !== "string" || !/^[\da-f]{64}$/i.test(token) || !compareSecret(festivalPayToken(config, reference), token.toLowerCase())) {
       throw new HttpError(403, "This link is not valid");
     }
-    const row = await intake().findOne({ kind: "contact", reference, deletedAt: null, "data.enquiryType": festivalTopic, "data.submissionType": "registration" });
+    const row = await intake().findOne({ ...registrationFilter, reference, deletedAt: null });
     if (!row) throw new HttpError(404, "Registration not found");
     return row;
   }
@@ -188,7 +210,7 @@ export function createFestivalPayments(config: Config) {
     const duplicate = !paid && await festivalRegistrations().findOne({ _id: row.email, active: true, reference: { $ne: row.reference } });
     return {
       status: paid ? "PAID" as const : failed ? "FAILED" as const : record?.orderId ? "PENDING" as const : "NOT_STARTED" as const,
-      reference: row.reference, name: row.name, email: row.email, amountPaise: record?.amountPaise ?? feePaise,
+      reference: row.reference, name: row.name, email: row.email, amountPaise: paid && record ? record.amountPaise : window.feeRupees * 100,
       receiptNumber: paid ? record?.receiptNumber : undefined, paidOn: paid ? day(record?.paidOn ?? "") : undefined,
       method: paid ? record?.method : undefined, transactionRef: paid ? record?.transactionRef : undefined,
       receiptEmailed: Boolean(record?.receiptEmailedAt),
@@ -211,8 +233,15 @@ export function createFestivalPayments(config: Config) {
     await limit(req, "festival-pay-ip", ip(req), 20, hour);
     const record = await payments().findOne({ applicationId: row._id });
     if (record?.status === "VERIFIED") { res.json(await paymentState(req, row)); return; }
+    // coming back after a payment that went through but was never confirmed here: settle it, never charge again
+    if (record?.orderId) {
+      const state = await paymentState(req, row);
+      if (state.status === "PAID") { res.json(state); return; }
+    }
     // the window and the one-registration-per-email rule are enforced again before charging
-    if ((await filmRegistrationState()).state !== "open") throw new HttpError(403, "Filmmaker registration is not open right now.");
+    const { state: windowNow, feeRupees } = await filmRegistrationState();
+    if (windowNow !== "open") throw new HttpError(403, "Filmmaker registration is not open right now.");
+    const feePaise = feeRupees * 100;
     if (await festivalRegistrations().findOne({ _id: row.email, active: true, reference: { $ne: row.reference } })) {
       throw new HttpError(409, "This email already has a confirmed filmmaker registration. Use its reference to submit your film.");
     }
@@ -232,6 +261,12 @@ export function createFestivalPayments(config: Config) {
       await audit(req, "FILM_REGISTRATION_PAYMENT_ORDER", "contact", row._id.toHexString(), undefined, { orderId });
     }
     res.json({ ...await paymentState(req, row), checkout: { key: config.RAZORPAY_KEY_ID, orderId, amountPaise: feePaise, name: row.name, email: row.email, contact: row.mobile } });
+  });
+
+  mountFeeResume(router, config, festivalFeeForm, async (req, _id) => {
+    const row = await intake().findOne({ ...registrationFilter, _id, deletedAt: null });
+    if (!row) throw new HttpError(404, "Registration not found");
+    return (await paymentState(req, row)).status;
   });
 
   router.post(base + "/payment/verify", async (req, res) => {
@@ -273,7 +308,7 @@ export function createFestivalPayments(config: Config) {
     return true;
   }
 
-  // Registration window and fee for the website (the CMS holds the window; the fee is fixed by the approved terms)
+  // Registration window and fee for the website (Admin → Film Festival Form Settings)
   router.get("/arogya-film-festival/registration-status", async (req, res) => {
     parse(z.strictObject({}), req.query);
     res.json({ ...await filmRegistrationState(), onlinePayment: gateway.configured });

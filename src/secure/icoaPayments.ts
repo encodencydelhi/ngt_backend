@@ -7,7 +7,9 @@ import { renderEmail } from "./emailLayout.ts";
 import { formatInr } from "./emailTemplates.ts";
 import type { Config } from "./env.ts";
 import { HttpError, parse } from "./http.ts";
-import { icoaFeePaise, icoaPaymentToken, icoaTopic } from "./icoaIntake.ts";
+import { mountFeeResume, pick, sameName, type FeeDetails, type FeeForm } from "./feeResume.ts";
+import { ensureFormOpen, formStatus } from "./formSettings.ts";
+import { icoaFeePaise, icoaPaymentToken, icoaSubmission, icoaTopic, icoaWhatsAppConsent } from "./icoaIntake.ts";
 import { notifyIcoa } from "./icoaNotifications.ts";
 import { ip, limit } from "./rate.ts";
 import { hmac, razorpay, razorpayPayment } from "./razorpay.ts";
@@ -30,6 +32,40 @@ const feeFilter = { $nin: ["PAID", "REFUNDED"] };
 const base = "/icoa/membership";
 const statusOf = (row: Membership) => row.data.paymentStatus as PaymentStatus;
 const hour = 60 * 60_000;
+
+const whatsAppConsentFields = (agreed: boolean) => ({ whatsappOptIn: agreed,
+  ...(agreed && { whatsappConsentAt: new Date().toISOString(), whatsappConsentVersion: "icoa-wa-v1", whatsappConsentWording: icoaWhatsAppConsent }) });
+const membershipFields = ["country", "city", "category", "discipline", "organisation", "message", "whatsappOptIn"];
+
+export const icoaDetails = ({ name, email, mobile, data, whatsappOptIn }: z.infer<typeof icoaSubmission>): FeeDetails =>
+  ({ name, email, mobile, data: { ...data, ...whatsAppConsentFields(whatsappOptIn) } });
+
+/** The membership is for life: refuses the same name and email when it is already paid */
+export async function refuseSecondMembership(name: string, email: string) {
+  const members = await records().find({ ...membershipFilter, email, deletedAt: null, "data.paymentStatus": "PAID" }).limit(20).toArray();
+  if (members.some(member => sameName(member.name, name))) {
+    throw new HttpError(409, "This person already has an ICOA lifetime membership. The membership number and receipt were sent to this email address.");
+  }
+}
+
+/** Coming back to an unpaid application (src/secure/feeResume.ts) */
+export const icoaFeeForm: FeeForm = {
+  path: base, entity: "contact", reference: /^ICOA-MEM-\d{4}-[0-9A-Z]{8}$/,
+  match: membershipFilter, unpaid: { "data.paymentStatus": feeFilter },
+  payToken: icoaPaymentToken,
+  same: (a, b) => sameName(a.name, b.name),
+  fields: ({ name, email, mobile, data }) => ({ name, email, phone: mobile ?? "", ...pick(data, membershipFields) }),
+  detail: ({ data }) => String(data.category ?? ""),
+  // the consent record, the source and the payment state stay as they were
+  keep: data => Object.fromEntries(Object.entries(data).filter(([key]) => !membershipFields.includes(key) && !key.startsWith("whatsappConsent"))),
+  async parse(input) {
+    const submitted = parse(icoaSubmission, input);
+    if (submitted.form !== "membership") throw new HttpError(400, "Invalid membership application");
+    await ensureFormOpen("icoaMembership");
+    await refuseSecondMembership(submitted.name, submitted.email);
+    return icoaDetails(submitted);
+  },
+};
 
 export async function icoaPaymentIndexes() {
   await Promise.all([
@@ -133,7 +169,8 @@ export function createIcoaPayments(config: Config) {
 
   router.get(base + "/fee", async (req, res) => {
     parse(z.strictObject({}), req.query);
-    res.json({ amountPaise: icoaFeePaise, onlineAvailable });
+    const { state, opensAt, closesAt } = await formStatus("icoaMembership");
+    res.json({ amountPaise: icoaFeePaise, onlineAvailable, state, opensAt, closesAt });
   });
 
   router.post(base + "/status", async (req, res) => {
@@ -145,6 +182,8 @@ export function createIcoaPayments(config: Config) {
     const original = await application(req, input(req, z.strictObject(authBody)));
     const current = await reconcile(req, original);
     if (current.status !== "NOT_STARTED" && current.status !== "FAILED") { res.json(current); return; }
+    await ensureFormOpen("icoaMembership");
+    await refuseSecondMembership(original.name, original.email);
     if (!onlineAvailable) throw new HttpError(503, "Online payment is currently unavailable. Your application has been saved.");
     let orderId = original.icoaOrderId;
     const lock = randomUUID(), now = new Date();
@@ -174,6 +213,12 @@ export function createIcoaPayments(config: Config) {
     } finally {
       await records().updateOne({ _id: original._id, "icoaCheckoutLock.id": lock }, { $unset: { icoaCheckoutLock: "" } });
     }
+  });
+
+  mountFeeResume(router, config, icoaFeeForm, async (req, _id) => {
+    const row = await records().findOne({ ...membershipFilter, _id, deletedAt: null });
+    if (!row) throw new HttpError(404, "Membership application not found.");
+    return (await reconcile(req, row)).status;
   });
 
   router.post(base + "/verify", async (req, res) => {

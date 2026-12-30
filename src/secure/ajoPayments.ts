@@ -9,6 +9,7 @@ import { compareSecret } from "./crypto.ts";
 import { renderEmail } from "./emailLayout.ts";
 import { formatInr } from "./emailTemplates.ts";
 import type { Config } from "./env.ts";
+import { formStatus } from "./formSettings.ts";
 import { HttpError, parse } from "./http.ts";
 import { ip, limit } from "./rate.ts";
 import { hmac, razorpay, razorpayPayment } from "./razorpay.ts";
@@ -170,7 +171,8 @@ export function createAjoPayments(config: Config, auth: ReturnType<typeof create
 
   router.get(base, async (req, res) => {
     parse(z.strictObject({}), req.query);
-    res.json({ amountPaise: ajoFeePaise, onlineAvailable });
+    const { state, opensAt, closesAt } = await formStatus("ajoProvider");
+    res.json({ amountPaise: ajoFeePaise, onlineAvailable, provider: { state, opensAt, closesAt } });
   });
 
   router.post(base + "/status", async (req, res) => {

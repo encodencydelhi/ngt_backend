@@ -41,7 +41,7 @@ const requiredMinutes = ["minMinutes", "maxMinutes"];
 
 const placeholders = "Words in {curly brackets} are filled in on the website: {finaleDates}, {venue}, {screeningDates}, {screeningVenue}, {topFilmsDate}, {year}, {registrationWindow}, {filmDeadline}, {fee}, {duration}, {maxDuration}.";
 const notes = {
-  upcoming: placeholders + " Change a date or venue here once and the whole page follows. {opensOn} and {closesOn} are the first and last day of registration. The fee is the amount the payment charges, so it is not edited here.",
+  upcoming: placeholders + " Change a date or venue here once and the whole page follows. {opensOn} and {closesOn} are the first and last day of registration. The fee, and opening or closing a form at once, are in Events & Expos → Film Festival Form Settings; the dates there and here are the same ones.",
   filmSubmission: placeholders + " {opensOn} and {closesOn} are this form's first and last day; {filmDeadline} is its last day.",
   attendeeRegistration: placeholders + " {opensOn} and {closesOn} are this form's first and last day.",
 };

@@ -54,7 +54,7 @@ export const icoaSubmission = z.strictObject({
   return { ...input, name, email, mobile: phone, data, definition: definitions[input.form] };
 });
 
-export function icoaPaymentToken(config: Config, reference: string) {
+export function icoaPaymentToken(config: Pick<Config, "DATA_ENCRYPTION_KEY">, reference: string) {
   return hmac(config.DATA_ENCRYPTION_KEY, "icoa:membership:" + reference);
 }
 

@@ -65,7 +65,11 @@
       "labelTryAgainText": "Try Again",
       "labelPreviousGalleryText": "← Previous gallery",
       "labelNextGalleryText": "Next gallery →",
-      "labelCloseText": "Close"
+      "labelCloseText": "Close",
+      "labelFormOpensOnText": "Registration opens on {date} (India time).",
+      "labelFormClosedOnText": "Registration closed on {date} (India time).",
+      "labelFormNotOpenYetText": "Registration has not opened yet. Please check again soon.",
+      "labelFormClosedText": "Registration is closed right now."
     },
     "Form wording": {
       "labelFormBookAReligiousServiceText": "Book a Religious Service",
@@ -461,7 +465,38 @@
       "labelCheckingText": "Checking…",
       "labelCheckStatusText": "Check status",
       "labelPayLaterText": "Pay later",
-      "labelOpeningText": "Opening…"
+      "labelOpeningText": "Opening…",
+      "labelEditDetailsText": "Edit details"
+    },
+    "Saved Form Details": {
+      "labelResumeQuestionText": "Already filled in this form but did not pay?",
+      "labelResumeLinkText": "Get my saved details",
+      "labelResumeOfflineText": "The service could not be reached. Please try again.",
+      "labelResumeEmailNotValidText": "Enter a valid email address.",
+      "labelResumeCodeNotValidText": "Enter the 6-digit code from the email.",
+      "labelResumeBackText": "Back to the Form",
+      "labelResumeFoundText": "These forms were sent with this email address. Open an unpaid one to check the details and pay.",
+      "labelResumeNoneText": "No earlier form was found for this email address. Please fill in the form.",
+      "labelResumePaidText": "Fee paid",
+      "labelResumeRefundedText": "Fee refunded",
+      "labelResumeUnpaidText": "Fee not paid yet",
+      "labelResumeEditAndPayText": "Check Details & Pay",
+      "labelResumeViewText": "View Status",
+      "labelResumeNewText": "Fill in a New Form",
+      "labelResumeSentText": "Enter the 6-digit code we sent to",
+      "labelResumeSentHintText": "It works for five minutes. Check the spam folder too.",
+      "labelResumeCodeText": "6-digit code *",
+      "labelResumeIntroText": "Enter the email address you used in the form. We’ll send a code to it and then open your saved details, so you can change them and pay.",
+      "labelResumeEmailText": "Email address *",
+      "labelResumeWaitText": "Please wait…",
+      "labelResumeOpenText": "Open My Details",
+      "labelResumeSendText": "Send Code",
+      "labelResumeResendText": "Send a new code",
+      "labelResumeOtherEmailText": "Use another email",
+      "labelFormOpensOnText": "Registration opens on {date} (India time).",
+      "labelFormClosedOnText": "Registration closed on {date} (India time).",
+      "labelFormNotOpenYetText": "Registration has not opened yet. Please check again soon.",
+      "labelFormClosedText": "Registration is closed right now."
     }
   },
   "bachchonKiRangshala": {
@@ -567,7 +602,8 @@
       "labelCloseDialogText": "Close dialog",
       "labelRequestReceivedText": "Request received!",
       "labelYourRequestHasBeenRecordedText": "Your request has been recorded.",
-      "labelRecreatedArtworkNotAnActualIcoaActivityPhotographText": "Recreated Artwork; not an actual ICOA activity photograph."
+      "labelRecreatedArtworkNotAnActualIcoaActivityPhotographText": "Recreated Artwork; not an actual ICOA activity photograph.",
+      "labelEditDetailsText": "Edit Details"
     },
     "Form wording": {
       "labelFormFullNameText": "Full name",
@@ -626,6 +662,36 @@
       "labelFormPartnershipsText": "Partnerships",
       "labelFormIndustryNetworkingText": "Industry networking",
       "labelFormYourEnquiryText": "Your enquiry"
+    },
+    "Saved Form Details": {
+      "labelResumeQuestionText": "Already filled in this form but did not pay?",
+      "labelResumeLinkText": "Get my saved details",
+      "labelResumeOfflineText": "The service could not be reached. Please try again.",
+      "labelResumeEmailNotValidText": "Enter a valid email address.",
+      "labelResumeCodeNotValidText": "Enter the 6-digit code from the email.",
+      "labelResumeBackText": "Back to the Form",
+      "labelResumeFoundText": "These forms were sent with this email address. Open an unpaid one to check the details and pay.",
+      "labelResumeNoneText": "No earlier form was found for this email address. Please fill in the form.",
+      "labelResumePaidText": "Fee paid",
+      "labelResumeRefundedText": "Fee refunded",
+      "labelResumeUnpaidText": "Fee not paid yet",
+      "labelResumeEditAndPayText": "Check Details & Pay",
+      "labelResumeViewText": "View Status",
+      "labelResumeNewText": "Fill in a New Form",
+      "labelResumeSentText": "Enter the 6-digit code we sent to",
+      "labelResumeSentHintText": "It works for five minutes. Check the spam folder too.",
+      "labelResumeCodeText": "6-digit code *",
+      "labelResumeIntroText": "Enter the email address you used in the form. We’ll send a code to it and then open your saved details, so you can change them and pay.",
+      "labelResumeEmailText": "Email address *",
+      "labelResumeWaitText": "Please wait…",
+      "labelResumeOpenText": "Open My Details",
+      "labelResumeSendText": "Send Code",
+      "labelResumeResendText": "Send a new code",
+      "labelResumeOtherEmailText": "Use another email",
+      "labelFormOpensOnText": "Registration opens on {date} (India time).",
+      "labelFormClosedOnText": "Registration closed on {date} (India time).",
+      "labelFormNotOpenYetText": "Registration has not opened yet. Please check again soon.",
+      "labelFormClosedText": "Registration is closed right now."
     }
   },
   "indianFolkTribalArt": {
@@ -2032,6 +2098,32 @@
       "labelPaymentUnavailableText": "Online payment is not available right now. Please try again.",
       "labelPaymentLinkNotValidText": "This payment link is not valid.",
       "labelRegistrationNotSavedText": "The registration could not be saved. Please try again."
+    },
+    "Saved Form Details": {
+      "labelResumeQuestionText": "Already filled in this form but did not pay?",
+      "labelResumeLinkText": "Get my saved details",
+      "labelResumeOfflineText": "The service could not be reached. Please try again.",
+      "labelResumeEmailNotValidText": "Enter a valid email address.",
+      "labelResumeCodeNotValidText": "Enter the 6-digit code from the email.",
+      "labelResumeBackText": "Back to the Form",
+      "labelResumeFoundText": "These forms were sent with this email address. Open an unpaid one to check the details and pay.",
+      "labelResumeNoneText": "No earlier form was found for this email address. Please fill in the form.",
+      "labelResumePaidText": "Fee paid",
+      "labelResumeRefundedText": "Fee refunded",
+      "labelResumeUnpaidText": "Fee not paid yet",
+      "labelResumeEditAndPayText": "Check Details & Pay",
+      "labelResumeViewText": "View Status",
+      "labelResumeNewText": "Fill in a New Form",
+      "labelResumeSentText": "Enter the 6-digit code we sent to",
+      "labelResumeSentHintText": "It works for five minutes. Check the spam folder too.",
+      "labelResumeCodeText": "6-digit code *",
+      "labelResumeIntroText": "Enter the email address you used in the form. We’ll send a code to it and then open your saved details, so you can change them and pay.",
+      "labelResumeEmailText": "Email address *",
+      "labelResumeWaitText": "Please wait…",
+      "labelResumeOpenText": "Open My Details",
+      "labelResumeSendText": "Send Code",
+      "labelResumeResendText": "Send a new code",
+      "labelResumeOtherEmailText": "Use another email"
     }
   },
   "arogyaSangoshthi": {
@@ -2631,6 +2723,32 @@
       "labelWillBePublishedBeforeTheyAreNeededText": "will be published before they are needed.",
       "labelSeeJurySelectionCriteriaText": "See Jury & Selection Criteria",
       "labelJurySelectionCriteriaText": "Jury & Selection Criteria"
+    },
+    "Saved Form Details": {
+      "labelResumeQuestionText": "Already filled in this form but did not pay?",
+      "labelResumeLinkText": "Get my saved details",
+      "labelResumeOfflineText": "The service could not be reached. Please try again.",
+      "labelResumeEmailNotValidText": "Enter a valid email address.",
+      "labelResumeCodeNotValidText": "Enter the 6-digit code from the email.",
+      "labelResumeBackText": "Back to the Form",
+      "labelResumeFoundText": "These forms were sent with this email address. Open an unpaid one to check the details and pay.",
+      "labelResumeNoneText": "No earlier form was found for this email address. Please fill in the form.",
+      "labelResumePaidText": "Fee paid",
+      "labelResumeRefundedText": "Fee refunded",
+      "labelResumeUnpaidText": "Fee not paid yet",
+      "labelResumeEditAndPayText": "Check Details & Pay",
+      "labelResumeViewText": "View Status",
+      "labelResumeNewText": "Fill in a New Form",
+      "labelResumeSentText": "Enter the 6-digit code we sent to",
+      "labelResumeSentHintText": "It works for five minutes. Check the spam folder too.",
+      "labelResumeCodeText": "6-digit code *",
+      "labelResumeIntroText": "Enter the email address you used in the form. We’ll send a code to it and then open your saved details, so you can change them and pay.",
+      "labelResumeEmailText": "Email address *",
+      "labelResumeWaitText": "Please wait…",
+      "labelResumeOpenText": "Open My Details",
+      "labelResumeSendText": "Send Code",
+      "labelResumeResendText": "Send a new code",
+      "labelResumeOtherEmailText": "Use another email"
     }
   },
   "indoHimalayanExpo": {

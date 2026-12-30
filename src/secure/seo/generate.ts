@@ -5,7 +5,8 @@
 // index and follow, share image, icon, a canonical that names another page, and any schema this module did not write.
 import { load } from "cheerio";
 import { z } from "zod";
-import { fillFestivalSections } from "../festivalDetails.ts";
+import { fillFestivalSections, type FestivalSchedules } from "../festivalDetails.ts";
+import { festivalSchedules } from "../formSettings.ts";
 import { log } from "../log.ts";
 import { mainPage, type PageContent, pageShareImages } from "../sharedPages.ts";
 import { database } from "../store.ts";
@@ -90,14 +91,14 @@ const aboutPages = () => database().collection<Values>("aboutpages");
 const PAGE_FIELDS = { projection: { _id: 0, key: 1, title: 1, path: 1, sections: 1, seo: 1, publish: 1 } } as const;
 const isHidden = (publish?: Values | null) => publish?.status === "Draft" || publish?.visibility === "Private";
 
-function fromCms(key: string, defaults: CmsPage, saved?: CmsPage | null): SeoPage {
+function fromCms(key: string, defaults: CmsPage, saved?: CmsPage | null, schedules: FestivalSchedules = {}): SeoPage {
   const sections = saved?.sections ?? defaults.sections ?? {};
   return {
     key,
     title: defaults.title || key,
     path: seoPathOf(defaults.path ?? "/"),
     // The festival page keeps its dates in one place and names them in its texts as {finaleDates}
-    text: pageText(key === FESTIVAL_KEY ? fillFestivalSections(sections as Parameters<typeof fillFestivalSections>[0]) : sections),
+    text: pageText(key === FESTIVAL_KEY ? fillFestivalSections(sections as Parameters<typeof fillFestivalSections>[0], schedules) : sections),
     picture: pageShareImages(saved ?? undefined, defaults).page_image,
     seo: { ...filled(defaults.seo ?? {}), ...filled(currentSearchText(defaults.path, saved?.seo ?? {})) },
     hidden: isHidden(saved?.publish),
@@ -148,7 +149,8 @@ export async function listSeoPages(source: CmsSource): Promise<SeoPage[]> {
   }
   const main = [...byPath.values()].map((pages) => mainPage(pages)).filter((page) => page !== undefined);
   const saved = new Map((await sitePages().find({ key: { $in: main.map(({ key }) => key) } }, PAGE_FIELDS).toArray()).map((page) => [page.key, page]));
-  const pages = [...main.map((page) => fromCms(page.key, page, saved.get(page.key))), await aboutPage()];
+  const schedules = await festivalSchedules();
+  const pages = [...main.map((page) => fromCms(page.key, page, saved.get(page.key), schedules)), await aboutPage()];
   pages.push(...await otherPages(source, new Set(pages.map(({ path }) => path))));
   return pages.sort((a, b) => Number(b.path === "/") - Number(a.path === "/") || a.path.localeCompare(b.path));
 }
@@ -161,7 +163,7 @@ export async function findSeoPage(source: CmsSource, raw: unknown): Promise<SeoP
   if (name === "aboutUs" || path === "/about") return aboutPage();
   const key = ALIASES[name] ?? (Object.hasOwn(source.defaults, name) ? name
     : mainPage(Object.entries(source.defaults).filter(([, page]) => page.path === path).map(([key, page]) => ({ ...page, key })))?.key);
-  if (key) return fromCms(key, source.defaults[key], await sitePages().findOne({ key }, PAGE_FIELDS));
+  if (key) return fromCms(key, source.defaults[key], await sitePages().findOne({ key }, PAGE_FIELDS), await festivalSchedules());
   return (await otherPages(source, new Set())).find((page) => page.key === name || page.path === path) ?? null;
 }
 
