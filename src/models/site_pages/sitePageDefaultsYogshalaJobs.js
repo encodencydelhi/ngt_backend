@@ -28,11 +28,11 @@ const sections = {
     eyebrow: "About Yogshala Jobs",
     title: "A career with purpose. A healthier world.",
     paragraph1:
-      "Yogshala Jobs is a proposed dedicated career initiative of Namo Gange Trust, designed to connect qualified wellness talent with meaningful employment.",
+      "Namo Gange Trust is developing Yogshala Jobs to connect wellness professionals with employers across India and beyond. The proposed initiative spans yoga, Ayurveda, naturopathy, nutrition and physiotherapy.",
     paragraph2:
-      "We envision a bridge between trained professionals, young graduates, employers, wellness institutions and healthcare organisations across India and beyond.",
+      "For a recent graduate, the first step might be a supervised internship at a wellness centre. An experienced yoga instructor might be ready to lead group classes at a retreat or mentor new teachers.",
     paragraph3:
-      "Our focus is on skills, responsible recruitment, career development and access to relevant opportunities.",
+      "We aim to help studios, clinics and wellness centres describe what each role involves, from daily responsibilities to the qualifications and practical experience they need. These details can help candidates decide where their skills fit before they apply.",
     ctaLabel: "Explore Career Categories",
     image: `${dir}about.webp`,
     imageAlt: "A young yoga professional discussing her profile on a tablet with a senior wellness mentor",
