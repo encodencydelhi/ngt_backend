@@ -2020,6 +2020,7 @@ export const SITE_PAGE_DEFAULTS = {
         aboutTitle: "About Namo Gange Trust",
         aboutParagraph1: "Established in 2015, Namo Gange Trust is a public charitable trust serving communities in India.",
         aboutParagraph2: "Our work spans humanitarian services, women's empowerment, holistic wellness, environmental conservation and cultural education.",
+        aboutParagraph3: "Through initiatives such as Ann Sewa and Aviral Ganga, volunteers help pack dry ration kits, join local clean-up drives and care for newly planted trees. The Trust also works with schools, local organisations and CSR partners on projects that meet community needs.",
         aboutCtaLabel: "About Namo Gange Trust",
         aboutCtaHref: "/about",
         items: [
@@ -2806,6 +2807,7 @@ export const SITE_PAGE_DEFAULTS = {
             { key: "aboutTitle" },
             { key: "aboutParagraph1", max: 400 },
             { key: "aboutParagraph2", max: 400 },
+            { key: "aboutParagraph3", max: 400 },
             { key: "aboutCtaLabel" },
             { key: "aboutCtaHref" },
           ],
