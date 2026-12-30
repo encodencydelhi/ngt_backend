@@ -1,6 +1,7 @@
 // The live SEO audit and its background jobs (ported from the Moksha Sewa audit queue, without Redis): one job at a
 // time across processes through a leased lock document, progress stored in Mongo so any process can answer "status",
 // the audit schedule checked every minute, and Auto-Pilot suggestions prepared for an admin's approval.
+import { crawlsThatFit } from "./audit/auditSample.ts";
 import { asOwnPage, ownAddress } from "./audit/localSite.ts";
 import { auditPageRoutes } from "./audit/sitemapRoutes.ts";
 import { randomUUID } from "node:crypto";
@@ -22,6 +23,7 @@ import { type AuditJobDoc, auditJobs, auditSnapshots, type AutoPilotItemDoc, typ
 import { recordAuditAlerts } from "./searchTools.ts";
 import { type AreaPlan, makeAreaPages } from "./areaPages.ts";
 import { type CmsSource, type GenerateMode, generateAllPages } from "./generate.ts";
+import { auditedLocations } from "./locations.ts";
 import { type TextProgress, writeTexts } from "./textWriter.ts";
 import type { Subject } from "./topicPages.ts";
 import type { Topics } from "./topics.ts";
@@ -101,13 +103,14 @@ export async function runAudit(options: AuditRunOptions, progress: Progress = as
   const reportRoute = options.route && /^\/(?!\/)/.test(options.route) ? options.route : "/";
   await progress(3, "Reading robots.txt and the sitemap");
   const siteChecks = await runSiteChecks(origin).catch(() => emptySiteChecks(origin));
-  let paths = auditPageRoutes(siteChecks.sitemap.entries, origin).map(route => route.path);
+  const locations = await auditedLocations();
+  let paths = auditPageRoutes(siteChecks.sitemap.entries, origin, locations).map(route => route.path);
   if (paths.length === 0) throw new FixError(503, "The website's sitemap.xml did not open or is empty, so no page could be checked. Your last report was kept. Try again in a minute.");
   if (!paths.includes(reportRoute)) paths = [reportRoute, ...paths];
 
-  await progress(10, `Crawling ${paths.length} pages`);
+  await progress(10, `Crawling ${paths.length} pages${locations.all.size > locations.chosen.size ? `, with ${locations.chosen.size} of the ${locations.all.size} location pages` : ""}`);
   let crawls = await crawlRoutes(origin, paths, { concurrency: 2, delayMs: 200 });
-  const discovered = discoverLinkedPaths(origin, crawls, new Set(paths)).slice(0, Math.max(0, DISCOVERY_BUDGET - paths.length));
+  const discovered = discoverLinkedPaths(origin, crawls, new Set([...paths, ...locations.all])).slice(0, Math.max(0, DISCOVERY_BUDGET - paths.length));
   if (discovered.length) {
     await progress(40, `Crawling ${discovered.length} linked pages missing from the sitemap`);
     crawls = [...crawls, ...(await crawlRoutes(origin, discovered, { concurrency: 2, delayMs: 200 }))];
@@ -118,6 +121,11 @@ export async function runAudit(options: AuditRunOptions, progress: Progress = as
     crawls = crawls.map((crawl) => asOwnPage(crawl, read));
     siteChecks.sitemap.entries = siteChecks.sitemap.entries.map((entry) => ({ ...entry, loc: read(entry.loc) }));
   }
+
+  // Before the checks, so that the report is about the same pages that are stored with it
+  const found = crawls.length;
+  crawls = crawlsThatFit(crawls, reportRoute);
+  if (crawls.length < found) log.warn({ event: "seo_audit_pages_left_out", pages: found - crawls.length });
 
   await progress(55, "Checking links");
   const linkStatuses = await checkLinks(crawls).catch(() => null);

@@ -10,7 +10,7 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 import { newTotp, packSecret, randomToken } from "../src/secure/crypto.ts";
 import { loadConfig } from "../src/secure/env.ts";
 import { type PostOffice, postOffices } from "../src/secure/pincode.ts";
-import { locationIndexes } from "../src/secure/seo/locations.ts";
+import { auditedLocations, locationIndexes } from "../src/secure/seo/locations.ts";
 import { nameKey, nearlySame, pinArea } from "../src/secure/seo/pinArea.ts";
 import { problemWith } from "../src/secure/seo/textWriter.ts";
 import { places } from "../src/secure/seo/places.ts";
@@ -387,6 +387,9 @@ test("a topic page goes to search engines only with its own text, and can be hid
   assert.equal((await editTopic(slug, { content: about("Ghaziabad", "Shrimad Bhagwat Katha buses leave from the town hall.") })).status, 200);
   assert.equal(await inSitemap(slug), true);
   assert.equal((await data(await visit("/public/locations/" + slug))).listed, true);
+  // An audit reads location pages that search engines may list
+  const audited = async () => { const { all, chosen } = await auditedLocations(); return [all.has("/" + slug), chosen.has("/" + slug), all.has("/donate-ann-sewa-in-ghaziabad")]; };
+  assert.deepEqual(await audited(), [true, true, false]);
   const copied = await editTopic("free-eye-check-up-in-uttar-pradesh", { content: about("Uttar Pradesh", "Free Eye Check-up buses leave from the town hall.") });
   assert.equal(copied.status, 409);
   assert.match((await copied.json()).message, /shrimad-bhagwat-katha-in-ghaziabad already has this text/);
@@ -394,6 +397,7 @@ test("a topic page goes to search engines only with its own text, and can be hid
 
   const show = (published: boolean) => call("/seo-audit/topic-pages/visibility", editor, "POST", { slugs: [slug, "donate-ann-sewa-in-ghaziabad"], published });
   assert.deepEqual(await data(await show(false)), { changed: 2 });
+  assert.deepEqual(await audited(), [false, false, false]);
   assert.equal((await visit("/public/locations/" + slug)).status, 404);
   assert.equal(await inSitemap(slug), false);
   assert.deepEqual(await data(await show(true)), { changed: 2 });

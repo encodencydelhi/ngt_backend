@@ -6,6 +6,8 @@ import { audit, database, live } from "../store.ts";
 import { text } from "../validation.ts";
 import { locationPath, locationSlug } from "./locationPath.ts";
 import { listedPlacePages, placeIndexes } from "./places.ts";
+import { type LocationRow, locationSample } from "./audit/auditSample.ts";
+import type { AuditedLocations } from "./audit/sitemapRoutes.ts";
 import type { Auth } from "./routes.ts";
 import { listedTopicPages, topicPageIndexes } from "./topicPages.ts";
 import type { ReadTopics } from "./topics.ts";
@@ -41,6 +43,14 @@ export async function publishedLocations(readTopics: ReadTopics) {
   const isPath = (topic?: string) => topic?.startsWith("/");
   const topics = rows.some(({ topic }) => isPath(topic)) ? await readTopics() : undefined;
   return rows.flatMap(({ updatedAt, topic, ...page }) => topic && isPath(topic) && !topics?.has(topic) ? [] : [{ path: locationPath(page), updatedAt }]);
+}
+
+/** Which of the location pages that search engines may list an audit reads */
+export async function auditedLocations(): Promise<AuditedLocations> {
+  const found = await database().collection<Omit<LocationRow, "path"> & { slug: string; service?: string }>("ngt_seo_locations")
+    .find(listed, { projection: { slug: 1, service: 1, level: 1, topic: 1, place: 1, ancestors: 1 } }).toArray();
+  const rows = found.map((row) => ({ ...row, path: locationPath(row) }));
+  return { all: new Set(rows.map(({ path }) => path)), chosen: new Set(locationSample(rows).map(({ path }) => path)) };
 }
 
 /** The published location pages with their text, for the SEO writer */

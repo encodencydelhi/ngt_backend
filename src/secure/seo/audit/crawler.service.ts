@@ -50,6 +50,7 @@ export interface CrawlImage {
   isFill?: boolean;
   width: string | null;
   height: string | null;
+  /** Only its start: the checks ask whether there is one, and the full lists were the largest part of a stored audit */
   srcset: string | null;
   loading: string | null;
 }
@@ -524,7 +525,7 @@ export function parseHtml(path: string, res: HttpFetchResult): CrawlResult {
       isFill,
       width: $(el).attr("width") ?? null,
       height: $(el).attr("height") ?? null,
-      srcset: $(el).attr("srcset") ?? null,
+      srcset: $(el).attr("srcset")?.slice(0, 60) ?? null,
       loading: $(el).attr("loading") ?? null,
     });
   });
