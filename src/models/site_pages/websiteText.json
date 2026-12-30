@@ -1711,7 +1711,13 @@
       "labelDonateToNamoGangeTrustText": "Donate to Namo Gange Trust",
       "labelDonateToTheWorkText": "Donate to the work",
       "labelYouBelieveInText": "you believe in.",
-      "labelSelectedMissionText": "Selected mission"
+      "labelSelectedMissionText": "Selected mission",
+      "labelSelectAServiceAreaText": "Select a service area",
+      "labelSelectAServiceAreaFirstText": "Select a service area first",
+      "labelSelectACauseOrProgrammeText": "Select a cause or programme",
+      "labelChooseAServiceAreaAndAMissionText": "Choose a service area and a mission to open its donation page.",
+      "labelPleaseSelectAServiceAreaText": "Please select a service area.",
+      "labelPleaseSelectACauseOrProgrammeText": "Please select a cause or programme."
     }
   },
   "agritechInnovateIndia": {

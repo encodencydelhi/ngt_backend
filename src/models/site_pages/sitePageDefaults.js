@@ -4149,6 +4149,7 @@ export const SITE_PAGE_DEFAULTS = {
         calloutCtaHref: "/contact",
         cardButtonExploreLabel: "Explore to Donate",
         cardButtonEnquireLabel: "Enquire to Donate",
+        cardReadMoreLabel: "Read More",
         items: [
           {
             id: "humanitarian-services",
@@ -4408,6 +4409,7 @@ export const SITE_PAGE_DEFAULTS = {
             { key: "calloutCtaHref" },
             { key: "cardButtonExploreLabel" },
             { key: "cardButtonEnquireLabel" },
+            { key: "cardReadMoreLabel" },
           ],
           items: {
             label: "Service Category Header",
@@ -6318,7 +6320,7 @@ chooseMissionDefinition.extraLists = [{
   fields: [
     { key: "id", required: true, options: DONATE_LANDING_CARDS.map(({ id }) => id) },
     { key: "tag" }, { key: "title", required: true }, { key: "description", max: 500 },
-    { key: "image" }, { key: "imageAlt" }, { key: "footerLabel" }, { key: "href" },
+    { key: "image" }, { key: "imageAlt" }, { key: "href" }, { key: "readMoreHref" },
   ],
 }];
 
