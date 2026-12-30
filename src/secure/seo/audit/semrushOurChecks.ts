@@ -162,7 +162,7 @@ export const OUR_CHECKS: Partial<Record<number, OurCheck>> = {
   10: (ctx) => {
     if (!ctx.siteChecks) return null;
     return {
-      found: ctx.siteChecks.canonicalization.wwwStatus === null ? 1 : 0,
+      found: ctx.siteChecks.canonicalization.wwwStatus === null && ctx.siteChecks.canonicalization.wwwNeeded !== false ? 1 : 0,
       total: 1,
       urls: [],
       scope: "site",
