@@ -30,6 +30,8 @@ const office = (Name: string, Block: string, District: string, State: string, De
 const DIRECTORY: Record<string, PostOffice[]> = {
   "201007": [office("Mohan Nagar (Ghaziabad)", "Ghaziabad", "Ghaziabad", "Uttar Pradesh")],
   "201002": [office("Kavi Nagar", "Ghaziabad", "Ghaziabad", "Uttar Pradesh"), office("Police Line", "NA", "Ghaziabad", "Uttar Pradesh", "Non-Delivery"), office("Ghaziabad ", "Ghaziabad", "Ghaziabad", "Uttar Pradesh")],
+  // A PIN code that is not in our own copy of the directory yet
+  "209999": [office("New Colony", "Ghaziabad", "Ghaziabad", "Uttar Pradesh")],
   "201204": [office("Modi Nagar", "Modinagar", "Ghaziabad", "Uttar Pradesh"), office("Niwari", "Modinagar", "Ghaziabad", "Uttar Pradesh"), office("Khanjarpur", "Hapur", "Ghaziabad", "Uttar Pradesh")],
   "110019": [office("Kalkaji", "New Delhi", "South Delhi", "Delhi"), office("Nehru Place", "New Delhi", "South Delhi", "Delhi", "Non-Delivery")],
   "249401": [office("Bhimgoda", "Hardwar", "Haridwar", "Uttarakhand", "Non-Delivery"), office("Haridwar", "Haridwar", "Haridwar", "Uttarakhand")],
@@ -136,7 +138,10 @@ test("place pages need a login, the SEO permission and valid input", async () =>
   assert.equal((await make("201007", "Ghaziabad", ["Bandra"])).status, 400);
   assert.equal((await call("/seo-audit/places", editor, "POST", { pincode: "201007", city: "Ghaziabad", localities: [], published: true })).status, 400);
   directoryDown = true;
-  try { assert.equal((await call("/seo-audit/pincodes/110019")).status, 503); } finally { directoryDown = false; }
+  try {
+    assert.equal((await call("/seo-audit/pincodes/209999")).status, 503);
+    assert.deepEqual((await data(await call("/seo-audit/pincodes/110020"))).cities, ["South Delhi"], "without India Post our own copy still answers");
+  } finally { directoryDown = false; }
   assert.equal(await places().countDocuments({}), 0);
 });
 
@@ -166,9 +171,9 @@ test("one PIN code makes every page from the country down, and the next one adds
 });
 
 test("two people adding the same PIN code at once get one page for each place", async () => {
-  const results = await Promise.all(Array.from({ length: 4 }, () => make("110019", "South Delhi", ["Kalkaji", "Nehru Place"])));
+  const results = await Promise.all(Array.from({ length: 4 }, () => make("110019", "South East Delhi", ["Kalkaji", "Nehru Place"])));
   const created = (await Promise.all(results.map(data))).flatMap((result) => slugs(result.created));
-  assert.deepEqual(created.sort(), ["delhi", "kalkaji-south-delhi", "nehru-place-south-delhi", "south-delhi"]);
+  assert.deepEqual(created.sort(), ["delhi", "kalkaji-south-east-delhi", "nehru-place-south-east-delhi", "south-east-delhi"]);
   assert.equal(await places().countDocuments({ nameKey: "delhi" }), 1);
 });
 
@@ -267,7 +272,7 @@ test("staff find a place by name or PIN code in the list and in the global searc
   assert.equal(top.rows[0].children, 3);
   const inside = await data(await call("/seo-audit/places?parent=ghaziabad"));
   assert.deepEqual(slugs(inside.crumbs), ["india", "uttar-pradesh", "ghaziabad"]);
-  assert.deepEqual(slugs((await data(await call("/seo-audit/places?search=kalka"))).rows), ["kalkaji-south-delhi"]);
+  assert.deepEqual(slugs((await data(await call("/seo-audit/places?search=kalka"))).rows), ["kalkaji-south-east-delhi"]);
   assert.deepEqual(slugs((await data(await call("/seo-audit/places?search=201007"))).rows), ["ghaziabad", "mohan-nagar-ghaziabad"]);
   assert.deepEqual(slugs((await data(await call("/seo-audit/places?level=city"))).rows), ["modinagar"]);
   assert.equal((await call("/seo-audit/places?parent=nowhere")).status, 404);
@@ -275,7 +280,7 @@ test("staff find a place by name or PIN code in the list and in the global searc
 
   const search = (auth: string, query: string) => call("/admin/search", auth, "POST", { query, category: "content" });
   const { results } = await (await search(reader, "Kalkaji")).json();
-  assert.deepEqual(results.map(({ href, status }: { href: string; status: string }) => [href, status]), [["/seo?tab=locations&open=kalkaji-south-delhi", "Published"]]);
+  assert.deepEqual(results.map(({ href, status }: { href: string; status: string }) => [href, status]), [["/seo?tab=locations&open=kalkaji-south-east-delhi", "Published"]]);
   assert.equal((await search(outsider, "Kalkaji")).status, 403);
 });
 
@@ -304,7 +309,7 @@ test("staff choose which levels of a PIN code get a page, and a place without on
   assert.equal((await visit("/public/locations/india")).status, 200);
 
   const { counts, rows } = await data(await call("/seo-audit/places?status=text&search=kalkaji"));
-  assert.deepEqual(rows.map(({ parentName }: { parentName: string }) => parentName), ["South Delhi"]);
+  assert.deepEqual(rows.map(({ parentName }: { parentName: string }) => parentName), ["South East Delhi"]);
   assert.equal(counts.total, await places().countDocuments({ level: { $exists: true } }));
   assert.equal(counts.total, counts.listed + counts.text + counts.hidden);
 });
@@ -399,10 +404,16 @@ test("a topic page goes to search engines only with its own text, and can be hid
 
 test("each page of the website knows the places it has pages for, and a place shows its topics", async () => {
   const strip = async (path: string) => data(await visit("/public/locations?page=" + encodeURIComponent(path)));
-  assert.deepEqual(await strip(MISSION), { name: "Ann Sewa", total: 3, pages: [
+  assert.deepEqual(await strip(MISSION), { name: "Ann Sewa", total: 3, words: {}, pages: [
     { slug: "ann-sewa-in-uttar-pradesh", name: "Uttar Pradesh" }, { slug: "mission-ann-sewa-in-ghaziabad", name: "Ghaziabad" }, { slug: "ann-sewa-in-mohan-nagar-ghaziabad", name: "Mohan Nagar" }] });
-  assert.deepEqual(await strip("/activities/missions/ngt-farms"), { name: "NGT Farms", pages: [], total: 0 });
-  assert.deepEqual(await strip("/no-such-page"), { name: "", pages: [], total: 0 });
+  assert.deepEqual(await strip("/activities/missions/ngt-farms"), { name: "NGT Farms", pages: [], total: 0, words: {} });
+  assert.deepEqual(await strip("/no-such-page"), { name: "", pages: [], total: 0, words: {} });
+  // The words of the strip are written under Pages & CMS
+  const words = (isActive: boolean) => database().collection("ngt_site_pages").updateOne({ key: "uilocations" }, { $set: { "sections.Stripattheendofotherpages": { isActive, labelStripOnHomeText: "We are near you", labelStripWithLongNameText: " " } } }, { upsert: true });
+  await words(true);
+  assert.deepEqual((await strip(MISSION)).words, { labelStripOnHomeText: "We are near you" });
+  await words(false);
+  assert.deepEqual((await strip("/")).words, {}, "a group that is switched off shows the first words again");
   const home = await strip("/");
   assert.equal(home.pages[0].slug, "india");
   assert.ok(home.pages.length <= 12 && home.total >= home.pages.length);
@@ -453,18 +464,18 @@ test("reading public pages changes nothing and an unknown visitor is rate limite
 
 test("two texts or two names saved in one moment cannot both get through", async () => {
   const shared = (place: string) => about(place, "Two people save this text in the same second.");
-  const saves = await Promise.all([edit("kalkaji-south-delhi", { content: shared("Kalkaji") }), edit("nehru-place-south-delhi", { content: shared("Nehru Place") })]);
+  const saves = await Promise.all([edit("kalkaji-south-east-delhi", { content: shared("Kalkaji") }), edit("nehru-place-south-east-delhi", { content: shared("Nehru Place") })]);
   assert.deepEqual(saves.map(({ status }) => status).sort(), [200, 409]);
-  await assert.rejects(places().updateMany({ _id: { $in: ["kalkaji-south-delhi", "nehru-place-south-delhi"] } }, { $set: { contentKey: "one-key" } }), { code: 11000 });
+  await assert.rejects(places().updateMany({ _id: { $in: ["kalkaji-south-east-delhi", "nehru-place-south-east-delhi"] } }, { $set: { contentKey: "one-key" } }), { code: 11000 });
 
   // A place cannot take the name of the place beside it, in any spelling, before or after a rename
   const taken = await edit("niwari-modinagar", { name: "Kalkaji" });
   assert.equal(taken.status, 200, "the name is used in another city");
-  assert.equal((await edit("nehru-place-south-delhi", { name: "Kalka Ji" })).status, 409);
-  const renames = await Promise.all([edit("kalkaji-south-delhi", { name: "Temple Road" }), edit("nehru-place-south-delhi", { name: "Temple Road" })]);
+  assert.equal((await edit("nehru-place-south-east-delhi", { name: "Kalka Ji" })).status, 409);
+  const renames = await Promise.all([edit("kalkaji-south-east-delhi", { name: "Temple Road" }), edit("nehru-place-south-east-delhi", { name: "Temple Road" })]);
   assert.deepEqual(renames.map(({ status }) => status).sort(), [200, 409]);
   // The PIN code still finds the renamed place
-  assert.deepEqual((await data(await make("110019", "South Delhi", ["Kalkaji", "Nehru Place"]))).created, []);
+  assert.deepEqual((await data(await make("110019", "South East Delhi", ["Kalkaji", "Nehru Place"]))).created, []);
 });
 
 test("two cities of one name in a state stay two places, and staff are told", async () => {
@@ -485,9 +496,9 @@ test("the PIN code directory is asked once, and an answer in another format is a
   await Promise.all([postOffices("249408"), postOffices("249408"), call("/seo-audit/pincodes/249408"), call("/seo-audit/pincodes/249408")]);
   assert.ok(asked.length <= 1, "one PIN code is asked for once at a time and then kept");
   try {
-    for (strange of [{ Status: "Success" }, [{ Status: "Success", PostOffice: [{ Name: 5 }] }], "gone"]) assert.equal((await call("/seo-audit/pincodes/400001")).status, 503, JSON.stringify(strange));
+    for (strange of [{ Status: "Success" }, [{ Status: "Success", PostOffice: [{ Name: 5 }] }], "gone"]) assert.equal((await call("/seo-audit/pincodes/809999")).status, 503, JSON.stringify(strange));
   } finally { strange = undefined; }
-  assert.equal((await call("/seo-audit/pincodes/400001")).status, 404, "a wrong answer is not kept");
+  assert.equal((await call("/seo-audit/pincodes/809999")).status, 404, "a wrong answer is not kept");
 });
 
 test("staff change the heading, pictures and parts of one page, and only of that page", async () => {
@@ -732,4 +743,90 @@ test("staff take pages off the website, one, many or all of a kind, and bring th
   assert.equal((await (await visit("/public/sitemap-entries")).json()).entries.filter(({ path }: { path: string }) => /-in-|locations\//.test(path)).length, 0);
   assert.equal(await saved(), before);
   assert.deepEqual(await data(await page("/restore", { removal: all.removal })), { restored: all.count });
+});
+
+test("staff make pages for a whole state, a district or all its PIN codes in one run", async () => {
+  await freshLimits();
+  const areas = (path: string, body?: unknown, auth: string | null = editor) => call("/seo-audit/areas" + path, auth, body ? "POST" : "GET", body);
+  const choice = { state: "Chandigarh", levels: ["state", "district"], areas: "main", home: true, topics: [], own: [] };
+  for (const [path, body] of [["", undefined], ["/Uttar%20Pradesh", undefined], ["/Uttar%20Pradesh/Ghaziabad", undefined], ["/run", { ...choice, expected: 1 }]] as const) {
+    assert.equal((await areas(path, body, null)).status, 401, path);
+    assert.equal((await areas(path, body, outsider)).status, 403, path);
+    assert.equal((await areas(path + "?more=1", body)).status, 400, path);
+  }
+  assert.equal((await areas("/run", { ...choice, expected: 1 }, reader)).status, 403);
+  for (const wrong of [{ areas: "some" }, { levels: ["country"] }, { expected: 20_001 }, { pins: ["12345"] }, { more: 1 }]) assert.equal((await areas("/run", { ...choice, expected: 1, ...wrong })).status, 400, JSON.stringify(wrong));
+  assert.equal((await areas("/Atlantis")).status, 404);
+  assert.equal((await areas("/Uttar%20Pradesh/Mumbai")).status, 404);
+
+  // What there is to choose
+  const { states } = await data(await areas("", undefined, reader));
+  assert.equal(states.length, 36);
+  const { found } = await data(await areas("?search=Ghazibad"));
+  assert.deepEqual([found[0].kind, found[0].name, found[0].state], ["district", "Ghaziabad", "Uttar Pradesh"], "one letter that is left out is no problem");
+  assert.equal((await data(await areas("?search=gurgaon"))).found[0].name, "Gurugram", "older names are known");
+  assert.deepEqual((await data(await areas("?search=201007"))).found, [{ kind: "district", name: "Ghaziabad", state: "Uttar Pradesh", district: "Ghaziabad", pin: "201007" }]);
+  const pradesh = await data(await areas("/uttar%20pradesh"));
+  const ghaziabad = pradesh.districts.find(({ name }: { name: string }) => name === "Ghaziabad");
+  assert.deepEqual([pradesh.districts.length, pradesh.made, ghaziabad.made], [75, true, true]);
+  assert.ok(ghaziabad.pages >= 4 && ghaziabad.towns === 1 && ghaziabad.pins > 20 && ghaziabad.main > 20 && ghaziabad.all > ghaziabad.main);
+  const { pins } = await data(await areas("/Uttar%20Pradesh/Ghaziabad"));
+  assert.deepEqual(pins.find(({ pin }: { pin: string }) => pin === "201007"), { pin: "201007", main: "Mohan Nagar", areas: [{ name: "Mohan Nagar", isTown: false, made: true }] });
+
+  const run = async (body: Record<string, unknown>) => {
+    const started = await areas("/run", { ...choice, ...body });
+    assert.equal(started.status, 202, await started.clone().text());
+    const { state, result, error } = await finished((await data(started)).jobId);
+    assert.equal(state, "completed", error);
+    return result;
+  };
+  const refused = await areas("/run", { ...choice, expected: 3 });
+  assert.equal(refused.status, 409);
+  const expected = Number(/makes (\d+) pages/.exec((await refused.json()).message)?.[1]);
+  assert.ok(expected > 15);
+  assert.equal((await areas("/run", { ...choice, home: false, expected: 1 })).status, 400, "there is nothing the pages are about");
+
+  // A state that is its own district is one page, and a second run adds nothing
+  const first = await run({ expected });
+  assert.deepEqual([first.total, first.done, first.places, first.created, first.existing, first.missing], [expected, expected, expected, expected, 0, 0]);
+  assert.equal(await places().countDocuments({ nameKey: "chandigarh" }), 1);
+  const page = await data(await visit("/public/locations/sector-22-chandigarh"));
+  assert.deepEqual([page.name, page.pincodes, page.crumbs.at(-1).name], ["Sector 22", ["160022"], "Chandigarh"]);
+  const again = await run({ expected });
+  assert.deepEqual([again.created, again.existing], [0, expected]);
+  assert.deepEqual((await audits().findOne({ action: "SEO_AREA_PAGES_STARTED" }))?.after, { state: "Chandigarh", districts: 1, places: expected, pages: expected, home: true, topics: [] });
+
+  // One PIN code of a district, with a mission: places that are there already are used, also one inside a town
+  const one = { state: "Uttar Pradesh", districts: ["Ghaziabad"], pins: ["201007", "201204"], levels: ["district", "town"], areas: "all", topics: [MISSION] };
+  const wanted = 1 + pins.filter(({ pin }: { pin: string }) => one.pins.includes(pin)).flatMap(({ areas }: { areas: object[] }) => areas).length;
+  const saved = await places().countDocuments({ level: { $exists: true } });
+  const known = await places().countDocuments({ nameKey: { $in: ["mohannagar", "modinagar", "ghaziabad"] }, level: { $exists: true } }) + await places().countDocuments({ _id: "niwari-modinagar" });
+  const both = await run({ ...one, expected: wanted * 2 });
+  assert.deepEqual([both.places, both.missing], [wanted, 0]);
+  assert.equal(await places().countDocuments({ level: { $exists: true } }), saved + wanted - known);
+  assert.equal(await places().countDocuments({ topic: MISSION, place: "niwari-modinagar" }), 1);
+  assert.equal(await places().countDocuments({ nameKey: "niwari" }), 1);
+  assert.equal((await areas("/run", { ...choice, ...one, districts: undefined, expected: 1 })).status, 400, "PIN codes belong to one district");
+  assert.equal((await areas("/run", { ...choice, ...one, pins: ["110019"], expected: 1 })).status, 400);
+
+  // Only pages about a mission: the places get no page of their own, and a removed page comes back
+  const only = await run({ state: "Lakshadweep", levels: ["state"], areas: "none", home: false, topics: [MISSION], expected: 1 });
+  assert.equal(only.created, 1);
+  assert.equal((await visit("/public/locations/lakshadweep")).status, 404);
+  assert.equal((await visit("/public/locations/ann-sewa-in-lakshadweep")).status, 200);
+  assert.ok(slugs((await data(await call("/seo-audit/places?parent=india"))).rows).includes("lakshadweep"));
+  const { count: gone } = await data(await call("/seo-audit/location-pages/remove", editor, "POST", { match: { slugs: ["sector-22-chandigarh"] }, expected: 1 }));
+  assert.equal(gone, 1);
+  assert.equal((await run({ expected })).created, 1);
+  assert.equal((await visit("/public/locations/sector-22-chandigarh")).status, 200);
+});
+
+test("a PIN code finds the places that a whole district made", async () => {
+  const { city, chain, localities } = await data(await call("/seo-audit/pincodes/201204"));
+  assert.deepEqual(chain.map(({ slug }: { slug: string | null }) => slug), ["india", "uttar-pradesh", "ghaziabad", "modinagar"]);
+  const delivered = localities.filter(({ suggested }: { suggested: boolean }) => suggested);
+  assert.ok(delivered.length > 10 && delivered.every(({ slug }: { slug: string | null }) => slug), "each area is there once, in the district or in its town");
+  const again = await make("201204", city, delivered.map(({ name }: { name: string }) => name));
+  assert.equal(again.status, 200, await again.clone().text());
+  assert.deepEqual((await data(again)).created, []);
 });

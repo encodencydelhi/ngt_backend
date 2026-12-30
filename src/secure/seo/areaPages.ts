@@ -83,7 +83,7 @@ export async function makeAreaPages(plan: AreaPlan, home: boolean, subjects: Sub
     const same = isState(state, district);
     const asDistrict = ofDistricts && !(same && ofState);
     const around = same ? (asDistrict ? await one("state", state.name, country.place, true) : top) : await one("district", district.name, top.place, asDistrict, pins[0]);
-    if (pins.some((pin) => !around.place.pincodes.includes(pin))) await places().updateOne({ _id: around.place._id }, { $addToSet: { pincodes: { $each: pins } } });
+    if (!same && pins.some((pin) => !around.place.pincodes.includes(pin))) await places().updateOne({ _id: around.place._id }, { $addToSet: { pincodes: { $each: pins } } });
     const inside = areas.length ? await visitAreas(areas.map(({ name, isTown, pincodes }) => ({ level: isTown ? "city" : "locality", name, pincodes })), around.place, home) : { picked: [], created: 0 };
     const picked = [...new Set([...(asDistrict ? around.picked : []), ...inside.picked])];
     await withTopics(picked, areas.length + Number(asDistrict), (asDistrict ? around.created : 0) + inside.created);

@@ -3,7 +3,7 @@ import { HttpError } from "../http.ts";
 import { database, live } from "../store.ts";
 import { lookOf, type PageLook, publicLook } from "./pageLook.ts";
 import type { Level } from "./pinArea.ts";
-import { DESCRIPTION_MAX, isDuplicate, isPlace, openPages, OWN_TEXT_MIN, ownTextKey, parentNames, type Place, places, STATE_FLAGS, savedOnce, slugOf, TITLE_MAX } from "./places.ts";
+import { DESCRIPTION_MAX, insertedNew, isPlace, openPages, OWN_TEXT_MIN, ownTextKey, parentNames, type Place, places, STATE_FLAGS, savedOnce, slugOf, TITLE_MAX } from "./places.ts";
 import type { Topic, TopicGroup, Topics } from "./topics.ts";
 
 /** One mission, event, donation page, blog post, other page or name of the staff's own, in one place */
@@ -145,12 +145,7 @@ export async function createTopicPages(at: Pick<Place, "_id">[], subjects: Subje
       return [{ _id: slug, slug, topic, topicName, group, place, title: "", description: "", content: "", published: true, listed: false, revision: 1, createdAt: now, updatedAt: now, deletedAt: null }];
     });
     if (!pages.length) break;
-    try {
-      created += (await topicPages().insertMany(pages, { ordered: false })).insertedCount;
-    } catch (error) {
-      if (!isDuplicate(error)) throw error;
-      if (error && typeof error === "object" && "insertedCount" in error && typeof error.insertedCount === "number") created += error.insertedCount;
-    }
+    created += await insertedNew(() => topicPages().insertMany(pages, { ordered: false }));
     known = await readKnown();
   }
   return { created, existing: existing + Math.max(0, known.size - existing - created), missing: wanted.filter((page) => !known.has(key(page))).length };

@@ -70,9 +70,14 @@ export async function pageGroups(inside?: string[]): Promise<{ groups: PageGroup
   return { groups: groups.sort((a, b) => LEVELS.indexOf(a.level ?? "locality") - LEVELS.indexOf(b.level ?? "locality") || PAGE_KINDS.indexOf(a.kind) - PAGE_KINDS.indexOf(b.kind)), removed };
 }
 
-/** Places that have a page of their own or a page about a topic, and the places around them: the ones a list has to show */
-export async function placesInUse(): Promise<string[]> {
-  const [own, withTopics] = await Promise.all([places().distinct("_id", homePage), topicPages().distinct("place", { ...isTopicPage, ...live })]);
-  const used = [...new Set([...own, ...withTopics])];
-  return [...new Set([...used, ...await places().distinct("ancestors", { _id: { $in: used } })])];
+/** Places without a page of their own, without a page about a topic and without either below them. A list leaves them out. They are few, however many places there are. */
+export async function placesUnused(): Promise<string[]> {
+  const without = await places().distinct("_id", { ...isPlace, $nor: [hasPage] });
+  if (!without.length) return [];
+  const withTopics = await topicPages().distinct("place", { ...isTopicPage, ...live, place: { $in: without } });
+  const named = new Set(withTopics);
+  const left = without.filter((id) => !named.has(id));
+  const around = left.length ? await Promise.all([places().distinct("ancestors", { ...homePage, ancestors: { $in: left } }), places().distinct("ancestors", { _id: { $in: withTopics } })]) : [];
+  const used = new Set(around.flat());
+  return left.filter((id) => !used.has(id));
 }

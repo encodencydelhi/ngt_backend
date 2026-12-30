@@ -2,14 +2,15 @@ import { Router } from "express";
 import { z } from "zod";
 import type { Config } from "../env.ts";
 import { HttpError, parse } from "../http.ts";
-import { postOffices } from "../pincode.ts";
+import type { PostOffice } from "../pincode.ts";
 import { ip, isWebsiteRead, limit } from "../rate.ts";
 import { audit, database, live } from "../store.ts";
 import { pagination, text } from "../validation.ts";
 import { lookOf, pageLook, publicLook } from "./pageLook.ts";
 import { isPlaceName, LEVELS, pinArea } from "./pinArea.ts";
+import { officesOf } from "./pinDirectory.ts";
 import { createArea, createNamed, isMade, isPlace, LINKS_MAX, LONG_FIELDS, type MadePlaces, OWN_TEXT_MIN, openPlaces, parentNames, type Place, placeSeo, places, previewArea, STATE_FLAGS, savePlace, slugOf } from "./places.ts";
-import { placesInUse } from "./removal.ts";
+import { placesUnused } from "./removal.ts";
 import type { Auth } from "./routes.ts";
 import { pagesInPlace, topicPlaces } from "./topicPages.ts";
 import type { ReadTopics } from "./topics.ts";
@@ -56,11 +57,11 @@ const STRIP_WORDS = "Stripattheendofotherpages";
 const pagePath = z.string().max(200).regex(/^\/[A-Za-z0-9/_-]*$/);
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-async function adminRows(found: Place[], inUse: string[]) {
+async function adminRows(found: Place[], unused: string[]) {
   const [names, counts] = await Promise.all([
     parentNames(found),
     places().aggregate<{ _id: string; count: number }>([
-      { $match: { parent: { $in: found.map(({ _id }) => _id) }, _id: { $in: inUse } } }, { $group: { _id: "$parent", count: { $sum: 1 } } },
+      { $match: { parent: { $in: found.map(({ _id }) => _id) }, _id: { $nin: unused } } }, { $group: { _id: "$parent", count: { $sum: 1 } } },
     ]).toArray(),
   ]);
   const children = new Map(counts.map(({ _id, count }) => [_id, count]));
@@ -113,9 +114,9 @@ async function above(place: Place) {
 }
 
 async function areaOf(pincode: string, city?: string) {
-  let offices: Awaited<ReturnType<typeof postOffices>>;
+  let offices: PostOffice[];
   try {
-    offices = await postOffices(pincode);
+    offices = await officesOf(pincode);
   } catch {
     throw new HttpError(503, "The PIN code directory is not answering. Try again in a minute.");
   }
@@ -218,13 +219,13 @@ export function createSeoPlaces(config: Config, auth: Auth, readTopics: ReadTopi
     const words = search && { $or: [{ name: new RegExp(escapeRegex(search), "i") }, { pincodes: search }] };
     // A place without a page is in the list only as the way to the pages inside it
     const inList = async () => {
-      const inUse = await placesInUse();
-      const filter = { $and: [{ ...isPlace, ...(level && { level }), ...(!everywhere && { parent: parent ?? null }) }, status ? STATUS[status] : { _id: { $in: inUse } }, words || {}] };
+      const unused = await placesUnused();
+      const filter = { $and: [{ ...isPlace, ...(level && { level }), ...(!everywhere && { parent: parent ?? null }) }, status ? STATUS[status] : { _id: { $nin: unused } }, words || {}] };
       const [found, total] = await Promise.all([
         places().find(filter, { projection: LONG_FIELDS }).sort({ name: 1, _id: 1 }).skip((page - 1) * size).limit(size).toArray(), places().countDocuments(filter),
       ]);
       // The texts come with one page, when staff open it
-      return { rows: (await adminRows(found as Place[], inUse)).map(({ content: _content, draft: _draft, look: _look, ...row }) => row), total };
+      return { rows: (await adminRows(found as Place[], unused)).map(({ content: _content, draft: _draft, look: _look, ...row }) => row), total };
     };
     const wayTo = async (slug: string) => {
       const current = await places().findOne({ ...isPlace, _id: slug }, { projection: LONG_FIELDS }) as Place | null;
@@ -239,7 +240,7 @@ export function createSeoPlaces(config: Config, auth: Auth, readTopics: ReadTopi
     parse(empty, req.query);
     const place = await places().findOne({ ...isPlace, _id: parse(z.strictObject({ slug }), req.params).slug });
     if (!place) throw new HttpError(404, "Place page not found");
-    res.json({ success: true, data: { ...(await adminRows([place], await placesInUse()))[0], ownTextMin: OWN_TEXT_MIN } });
+    res.json({ success: true, data: { ...(await adminRows([place], await placesUnused()))[0], ownTextMin: OWN_TEXT_MIN } });
   });
 
   router.post("/seo-audit/places", ...auth.requirePermission("seo.manage"), async (req, res) => {
@@ -271,7 +272,7 @@ export function createSeoPlaces(config: Config, auth: Auth, readTopics: ReadTopi
     const { before, after } = await savePlace(params.slug, revision, { name, title, description, content, look, links, published });
     await audit(req, "SEO_PLACE_SAVED", "seo_place", params.slug,
       { revision, published: before.published, listed: before.listed }, { revision: after.revision, published: after.published, listed: after.listed });
-    res.json({ success: true, data: { ...(await adminRows([after], await placesInUse()))[0], ownTextMin: OWN_TEXT_MIN } });
+    res.json({ success: true, data: { ...(await adminRows([after], await placesUnused()))[0], ownTextMin: OWN_TEXT_MIN } });
   });
   return router;
 }

@@ -678,7 +678,7 @@
 524001
 524002 Stonehousepet|Chinacherukuru|Chintopu|South Amaluru|Kodur|Kotha Kodur|Kothapalem|Navalakh Gardens|Nellimitta Kandriga|Mahalakshmipuram|Allipuram|Narukuru|Potlapudi|Venkannapalem
 524003 Dargamitta|Kanuparthipadu|Nellore Ceremic Factory|Kallurpalli|Chintareddypalem|Gundlapalem
-524004 Andhrakesari Nagar|Pottepalem|South Mopur|Buja Buja Nellore|Devarapalem|Kommarapudi|Kottur|Kondlapudi|Mulumudi
+524004 Andhrakesari Nagar|Pottepalem|South Mopur|Buja Buja|Devarapalem|Kommarapudi|Kottur|Kondlapudi|Mulumudi
 524005 Polytechnic
 524101 Gudur*
 524121 Sullurpeta*|Uchur|Vatambedu|Velagalaponnur|Mannarpolur|Uggumudi|Kadalur|Karijatha|Mambathi|Manganellore|Akkampeta|Damanellore
@@ -2225,7 +2225,7 @@
 841312 Khawaspur
 -Buxar
 802101
-802102 Buxar Jail|Kamarpur|MV College Buxar|Karhshi|Pulia
+802102 Buxar Jail|Kamarpur|MV College|Karhshi|Pulia
 802103 Buxar Gajadhar Ganj|Boksa|Nadaoan|Pandeypatti|Mahdah|Sondhila
 802111 Arak|Jogia|Parasia|Nuaon|Sowan|Diaman|Kathar
 802112 Brahampur*|Barki Nainijor|Deokuli|Kant|Mahuar|Nainijor|Umedpur
@@ -2343,7 +2343,7 @@
 823002 Gaya RS|Kesru Dharampur|Churi|Kujapi
 823003 Buniyad Ganj|Bhoremirganj|Bithosarif|Lodipur|Manpur|Alipur|Baragandhar|Bhadeji|Nauranga|Rasalpur|Sohaipur|Sondhi|Chhatubagh|Khanjahapur|Bijubigha|Budhgere|Maksudpur|Nagariyawan
 823004 Civil Aerodram|Pandey Parasawan|Bagadaha|Jamri
-823005 Asc Centre N Gaya
+823005 Asc Centre N
 823311 Atri*|Bairka|Bathani|Punar|Jamunapur Noudiha|Saren|Sarvahada|Tetar|Gehlore|Chiriyawan|Jethian|Khukri|Ayer|Patharkatti|Piyar|SMoulanagar|Teusa Bandhubigha|Dhusari|Bandimaniyara|Birnoi|Telari
 824116 Anti|Kathautia|Angra|Bham|Darma
 824118 Guraru Mills|Deokali|Konchi|Kormathu|Burman|Budhoul|Daboor|Diha|Kerki|Ghatera|Kanousi|Manjhiyawan|Mathurapur|Paharabali|Tineri|Dighi|Dushadh Bigha|Korap|Malpa
@@ -3047,29 +3047,29 @@
 845459 Jagdishpur|B Banahura|Jhakhara|Shyampur Kotaraha|Teluha|Majharia Kisun|Mangalpur Gudaria|Ramnagar Bankat|Ahwar Shaikh|Amwa Majhar|Bisunpura|Alamganj Bazar|Bishabhar Pur|Jagarnath Pur|Sareya|Victoria Mission
 =Chandigarh
 -Chandigarh
-160001 New Sectt Chandigarh
-160002 Ind Area Chandigarh|Hallomajra
+160001 New Sectt
+160002 Ind Area|Hallomajra
 160003 Aerodrome|Behlana
 160004 Airforce Highground
 160005 Ibc Chandgiarh
 160006
-160009 Sector 9 Chandigarh
-160011 Sector 11 Chandigarh
-160012 Sector 12 Chandigarh
-160014 Sector 14 Chandigarh|Behlolpur|Tira
-160015 Sector 15 Chandigarh
-160016 Nodal Delivery Speed Post Chandigarh
+160009 Sector 9
+160011 Sector 11
+160012 Sector 12
+160014 Sector 14|Behlolpur|Tira
+160015 Sector 15
+160016
 160017
-160018 Sector 18 Chandigarh
-160019 Sector 19 Chandigarh
-160020 Sector 20 Chandigarh
-160022 Sector 22 Chandigarh
-160023 Sector 23 Chandigarh
+160018 Sector 18
+160019 Sector 19
+160020 Sector 20
+160022 Sector 22
+160023 Sector 23
 160025 Maloya Colony
-160030 Sector 30 Chandigarh
-160036 Sector 36 Chandigarh|Badheri
-160043 Sector 43 Chandigarh
-160047 Sector 47 Chandigarh|Burail
+160030 Sector 30
+160036 Sector 36|Badheri
+160043 Sector 43
+160047 Sector 47|Burail
 160101 Manimajra|Kishangarh|Daria
 160102 Mauli Jagran|Raipur Kalan
 =Chhattisgarh
@@ -3296,13 +3296,13 @@
 495450 Jamnipali|Chhuri|Gopalpur|Gerwa
 495452 Wcl Gevra Project
 495454 Kusmunda Colliery|Bhairotal|Bhilaibazar|Durpa|Gevra Basti|Pandania
-495455 Balgi Project Korba
+495455 Balgi Project
 495671 Karainara|Faraswani|Chicholi|Kothari|Sukhrikala|Umreli|Pathiapali|Sohagpur
 495674 Bhaisma|Barpali S|Chachia|Champa|Chirra|Rampur|Gidhkunwari|Jilga|Kartalachak|Kudmura|Tuman|Dadarkala|Ghinara|Jarwe|Kotmer|Kudurmal|Pidia|Saragbundia|Solwan|Tilkeja|Barpali J|Beharchuwa|Chiknipali|Chorbhatti|Nonbirra|Sendripali|Syang
 495677
 495682 Manikpur Colliery|Dadarkhurd
 495683 Rajgamar Colliery|Korkoma|Risdi|Bundeli|Godhi|Pasarkhet
-495684 Balco Nagar Korba|Ajgarbahar|Garh Uproda
+495684 Balco Nagar|Ajgarbahar|Garh Uproda
 -Koriya
 497331 Patna|Badsara|Mahora|Ranai|Dumaria|Gangoti|Girjapur|Katkona Colly|Pandavpara|Sarbhoka|Tejpur
 497335 Baikunthpur*|Mansukh|Patrapali|Banjaridand|Barbaspur|Budhar|Chhinddand|Kasra|Nagar
@@ -3374,7 +3374,7 @@
 492015 Mana Camp|Rakhi|Sejbahar|Deopuri
 492016 Mana Basti
 492017 IBC Raipur
-492018 Sector 27 Naya Raipur
+492018 Sector 27 Naya
 492099 Tatibandh|Tenduwa
 492101 Mandir Hasod|Palod|Godhi|Kurud Camp|Chand Khuri
 493111 Mandhar Cement Factory|Chhapora|Mohdi|Akoli|Dondekala|Girod|Mandhar|Nagargaon|Siltara|Tarra|Barbanda|GSi|Nardaha
@@ -3509,7 +3509,7 @@
 110086 Sultanpuri C Block|Pooth Kalan|Begumpur|Prem Nagar
 110089 Rohini Sector 15
 110099 Rohini Sector 23
-110110 Nodal Delivery Centre , Rohini
+110110
 -Shahdara
 110031 Gandhi Nagar
 110032
@@ -3523,7 +3523,7 @@
 110016 Hauz Khas
 110017 Malviya Nagar
 110020 Okhla Industrial Estate
-110024 Lajpat Nagar South Delhi
+110024 Lajpat Nagar
 110025 New Friends Colony
 110029 Safdarjung Enclave
 110030 Mehrauli
@@ -3672,7 +3672,7 @@
 363423 Dholi Bhal|Hadalbhal
 380001
 380002 Railwaypura
-380003 Delivery Hub Ahmedabad
+380003 Delivery Hub
 380004 Shahibag
 380005 Sabarmati
 380006 Ellisbridge
@@ -3793,7 +3793,7 @@
 387530 Khada
 387710 Demol
 388001
-388110 Anand Agri Inst Anand|Hadgood
+388110 Anand Agri Inst|Hadgood
 388120 Vallabh Vidyanagar
 388121 Vithal Udyognagar
 388130 Boria|Dhundakuva|Ashi|Morad|Agas|Sinhol|Porda|Sandesar|Surkuva
@@ -4709,7 +4709,7 @@
 390012 Atladara
 390013 Maneja
 390014 Makarpura|Jambua|Dhaniavi
-390016 Industrial Estate Vadodara
+390016 Industrial Estate
 390017 Wadi SN Road
 390018 Karelibaug
 390019 Ajwa Road|Ankhol|Amodar|Bakrol|Kumetha|Nimetha|Sayajipura
@@ -4860,7 +4860,7 @@
 121007 Escortsnagar Faridabad
 121008 Faridabad Sector 29
 121009 Surajkund Faridabad
-121010 Nhpc Colony Faridabad
+121010 Nhpc Colony
 121012 Sector 21 D
 121013 Sector 91
 121014 Greater Faridabad
@@ -4910,10 +4910,10 @@
 122506 Farrukh Nagar|Khera Khurampur|Patil RS|Sewari|Sultanpur|Taj Nagar
 -Hisar
 125001
-125004 Ha U Hisar|Neoli Kalan|Burak|Sundawas|Shahpur|Dobhi|Ebs Hisar|Rawalwas Khurd|Arya Nagar|Sarsana|Kirtan|Kharia|Tokas|Mattar Sham|Balsmand|Bandaheri|Chaudhariwali
-125005 Modle Town Hisar|Niyana|Mangali|Singhran|Talwandi Rana|Behbalpur|Harita|Daya|Kaimri|Dabra|Mirzapur|Talwandi Rukka|Iacbp Hisar|Kheri Barki|Shaharwa|Dhansu|Badya Brahamana|Juglan
+125004 Ha U|Neoli Kalan|Burak|Sundawas|Shahpur|Dobhi|Ebs Hisar|Rawalwas Khurd|Arya Nagar|Sarsana|Kirtan|Kharia|Tokas|Mattar Sham|Balsmand|Bandaheri|Chaudhariwali
+125005 Modle Town|Niyana|Mangali|Singhran|Talwandi Rana|Behbalpur|Harita|Daya|Kaimri|Dabra|Mirzapur|Talwandi Rukka|Iacbp Hisar|Kheri Barki|Shaharwa|Dhansu|Badya Brahamana|Juglan
 125006 Hisar Cantt|Dahima|Ladwa|Satroad Kalan
-125007 Azad Nagar Hisar|Gangwa|Chakpanihar|Gawar|Chaudhariwas|Chirod|Gorchi|Muklan
+125007 Azad Nagar|Gangwa|Chakpanihar|Gawar|Chaudhariwas|Chirod|Gorchi|Muklan
 125011 BSF Hisar|Glf Hisar|Ttc Hisar|CSF Hisar
 125033 Hansi*|Dhana Kalan|Dhana Khurd|Dhanderi|Dhani Peeranwali|Puthimangal Khan|Sindher|Sorkhi|Sultanpur|Thurana|Hajampur|Kulana|Mehanda|Shaikhpura|Umra|Bhatla|Chainat|Garhi|Ghirai|Kumbha|Petwar|Jamawari|Kharkari|Khokha
 125037 Nalwa|Kanwari|Muzadpur
@@ -4932,7 +4932,7 @@
 124021 Bhambhewa
 124102 Dujana|Chamanpura|Mehrana|Madana Kalan|Seria|Birdhana
 124103 |Gawalison|Jondhi|Talao|Dadanpur|Dawla Raiya|Gurukul Jhajjar|Khatiwas|Sulodha|Utlodha|Karodha|Dadri Toe|Gudha|Hasanpur|Jahazgarh|Kheri Kumar|MP Majra|Palra|Silani|Yakubpur|Silana
-124104 Nehru College Jhajjar|Jahangirpur|Kheri Asra|Jnv Kiloi|Kablana|Ukhal Channa|Surha|Bajidpur Tappa Haveli|Bhadani|Khungai
+124104 Nehru College|Jahangirpur|Kheri Asra|Jnv Kiloi|Kablana|Ukhal Channa|Surha|Bajidpur Tappa Haveli|Bhadani|Khungai
 124105 Badli|Kheri Jat|Gubhana|Badsa|Ladpur|Sondhi|Bhupnia|Pelpa|Mundakhera|Bamnaula|Deverkhana
 124106 Matanhail|Birohar|Jharli|Marot|Chhuchhakwas|Khachrauli|Mundsa|Nogawan|Sasroli|Sehlenga|Achhej
 124107 Dighal|Barhana|Dhandlan|Chhochi|Gochhi
@@ -5041,10 +5041,10 @@
 134108 G.K. Panchkula
 134109 Panchkula Sector 8|Devi Nagar|Suketri
 134112 Panchkula Sector 4
-134113 Sector 15 Panchkula
+134113 Sector 15
 134114 Mansa Devi Sector 5
-134116 Sector 26 Panchkula
-134117 Sector 20 Panchkula
+134116 Sector 26
+134117 Sector 20
 134118 Barwala|Bhareli|Mauli|Billa|Jaloli|Khatauli|Kot|Rattewali
 134201 Toda
 134204 Raipur Rani|Manak Tabra|Khetpurali|Garhi Kotaha|Hangola|Haripur|Kandiwala
@@ -5100,7 +5100,7 @@
 -Sirsa
 125054 Bahaudin|Baruwalii|Mauju Khera|Patli Dabar
 125055 |Ahmedpur|Chamal|Jodhkan|Madho Singhana|Randhawa|Kusumbhi|Suchan Kotli|Bhuratwala|Umedpura|Keshopura|Maujdin|Gudia Kheda|Bhamboor|Ottu|Arniawali|Mallekan|Kutewadh|Chakarian|Chattargarh Patti|Ferozabad|Mangala|Jhornali|Shahpur Begu|Nezia Kheda
-125056 JCD Vidyapeeth Sirsa
+125056 JCD Vidyapeeth
 125058 Ding|Mochiwali
 125060 Sikander Pur|Bharokhan|Furwain Kalan|Nozadela Kalan|Phulkan|Panihari|Baidwala|Bajekan|Darbi|Moriwala|Rasulpur
 125075 Siri Jiwan Nagar|Balasar|Dudianwali|Kariwala|Banni|Bharolianwali|Damdama|Dharampura|Nakora|Nathore|Sant Nagar|Bahiya|Haripura|Thersahidan
@@ -5227,7 +5227,7 @@
 176110 Sujanpur Tira|Bir Bagehra|Kanerar|Charot|Tira|Thana
 176111 Patlander|Rangar|Dhail|Nalahi|Chamiana|Chauri|Jol Lambri
 177001 |Ropa|Bhira|Jhaniara|Daruhi|Bari|Dugha|Kakriar|Jhaniari|Masiana|Nalti|Bohni|Mohin|Neri|Khagal
-177005 Govt Degree College Hamirpur
+177005 Govt Degree College
 177006 Kashmir|Mansai
 177007 Chabutra|Ree
 177020 Kuthera|Amroh|Chowki Jamwalan|Khiah|Nareli|Majhog Sultani
@@ -5729,7 +5729,7 @@
 180012 Uchapind|Sailna|Gurah Kalyal|Lakhri
 184101
 184102 Ie Kathua|Dilwan|Jarai|Kharote|Krishnanagar|Mehtabpur|Parliwand|Govindasr
-184104 Mini Sectt Kathua|Changran|Janglote|Kothera|Logate|Rakh Lachhipura|Jakhbar
+184104 Mini Sectt|Changran|Janglote|Kothera|Logate|Rakh Lachhipura|Jakhbar
 184141 Surara|Raikoota|Naran|Said
 184142 Hiranagar*|Gurah Mundian|Sherpur|Garha Satura|Jandi
 184143 Barwal|Flote|Ghatti|Barnote|Budhi|Jasrota|Rajbagh|Beradhani|Palli
@@ -5783,7 +5783,7 @@
 -Rajouri
 185131 |Muradpur|Galuthi|Dehri Ralyote|Gambir Mughlan|Manjakot|Bathuni|Kakora|Dassal Jattan|Gambir Brahmana|Dalogora|Tandwal
 185132 Jawaharnagar|Dalhori|Khajmola|Dharsakri|Gunni|Palma|Swari|Badhoon|Chambitrar|Dhangri|Panihad|Peeri|Saranu|Trala|Gakhrote|Kalakas|Kandi|Nagrota
-185133 Post Graduate College Rajouri|Rehtal|Fatehpur|Dhani Dhar
+185133 Post Graduate College|Rehtal|Fatehpur|Dhani Dhar
 185135 Darhal Malkan|Chowkian|Dodaj|Raikban
 185151 Naushera|Bajnoa|Chingas|Dabbar Potha|Gagrote|Rajal|Seri|Jajote Kundu|Bagla|Bareri|Chowki|Deengmangot|Doongi Brahmana|Hanjana Thakra|Qilla Darhal|Kheri|Narian|Natryal|Nonial|Sangpur|Agrati|Androoth|Rajpur Kamila
 185152 Lamberi|Dehra|Prat|Dandesar|Garan|Siot|Thanda Pani|Bagnoti|Bakhar|Chani
@@ -5835,7 +5835,7 @@
 190005 Sanat Nagar
 190006 Kashmir University|Gulab Bagh|Malbagh|Saidpora Hamchi|Basurbagh|Chatterhama|Shuhama|Telbal|Pandech
 190008 Jawahar Nagar|KPadshai Bagh
-190009 New Secretariat Srinagar
+190009 New Secretariat
 190010 Karan Nagar
 190011 Noushara|Anchar
 190012 Zainakote
@@ -6029,7 +6029,7 @@
 831017 Baridih Colony
 831019 Birsanagar
 831020 Pardih
-831021 Nodal Delivery Centre Jamshedpur
+831021
 832101 Baharagora|Arong|Bamdole|Jamshola|Jarapal|Joypura|Kesharda|Khandamouda|Kumardubi|Malua|Angarpara|Chitreshwar|Darkhuli|Guhiapal|Mouda|Benda|Damjuri|Dandudih|Gamharia|Kaimi|Matihana|Murakati|Sakra|Baragaria|Chandrapur|Chhota Porulia|Ghaspada|Kaima|Ram Chandra Pur|Bankata|Banmakri
 832102 Jadugoda Mines|Butgora|Dhirol|Amlatola|Bengo|Kalikapur|Asanboni|Bhatin|Dorkasai|Manpur|Rajdoha|Hathibinda|Dhobani|Kuldiha
 832103 Moubhandar
@@ -6437,9 +6437,9 @@
 590015 Kanabargi|Ashte|Muchandi|Khanagaon
 590016 Belagavi Shivaji Nagar
 590017 Belagavi Mal Maruti Extension
-590018 VTU Campus Belagavi|Santibastwad|Bailur|Navage|Kinaye
+590018 VTU Campus|Santibastwad|Bailur|Navage|Kinaye
 590019 Belagavi Doordarshan Nagar
-590020 Suvarna Soudha Belagavi|Tarihal|Mastamardi|Alarwad|Halga|Bastwad
+590020 Suvarna Soudha|Tarihal|Mastamardi|Alarwad|Halga|Bastwad
 591101 Ankalgi|Akkatangerhal|Mallapur KA|Suldhal|Madwal|Tavag
 591102 Bailhongal*|Devalapur|Harugoppa|Nagnur|Hannikeri|Bailwad|Chachadi|Nayanagar|Vakkund|Yardal|Inchal|Lakkundi|Neginhal|Amtur|Anigol
 591103 Balekundri|Marihal|Karadiguddi|Modge|Balekundri Kshetra|Mavinkatti|Sulebhavi
@@ -6799,7 +6799,7 @@
 577550 Sollapura|Mudigere|Giriyapura|Katiganere|Asandi|Begur|Chikkanallur|Hirenallur
 -Chitradurga
 577501
-577502 Station Road chitradurga|Ayyanahalli|Madanayakanahalli|Matadakurabarahatty|Megalahally|Guddadarangavanahally|Rayanahally|Chikkagondanahally
+577502 Station Road|Ayyanahalli|Madanayakanahalli|Matadakurabarahatty|Megalahally|Guddadarangavanahally|Rayanahally|Chikkagondanahally
 577511 Adivala|Ikkanur|Javanagondanahally|Kariyala|Pitlali|T. Nagenahally|Arnakatte|Kasturirangappanahally|Kodihally|Ranganathapura
 577515 Bagur|Malali|Marabhaghatta|Sanehally|Aralihally|Konguvalli|Kondajji
 577517 Turuvanur|Hunsekatte|Kadabanakatte|Gonuru|Haikal|Bangarakkanahally|Kunabevu|Belaghatta
@@ -7464,7 +7464,7 @@
 572104 Kyathasandra|Belagumba|Haralur|Devarayapatna|Kattige Gollahalli|Kesaramadu|Mydala|Swandenahalli
 572105 Maralur|Melekote
 572106 Northren Extension|Obalapura|Oorkere|Arakere|Beladhara|Dibbur
-572107 M C Campus Tumakuru|Bellavi|Halanur|Bugudanahalli|Doddanaravangala|Channenahalli|Mallasandra|Siddarthanagar
+572107 M C Campus|Bellavi|Halanur|Bugudanahalli|Doddanaravangala|Channenahalli|Mallasandra|Siddarthanagar
 572111 Amruthur|Keelara|Markonahalli|Halagere|Jinnagara|Kadasettihalli|Volagerepura|Bettahalli|Holalagunda|K.Honnamachanahalli|Sanaba|Yadavanne|Hosakere|Paduvagere
 572112 Badavanahalli|Sidadaragal|Thimmalapura|Dabbeghatta|Hosahalli|Karpenahalli|Chandragiri|Kavanadala|Dodderi|Hanumanahalli|Jakkenahalli
 572113 Baragur|Lakkenahalli|Thadakalur|Hulikunte|Ragalahalli|Badamaranahalli|Chikkabanagere|Chirathahalli|Handikunte
@@ -8048,7 +8048,7 @@
 686514 Wembly|Mukkulam|Mukkulam East
 -Kannur|Cannanore
 670001
-670002 Civil Station Kannur
+670002 Civil Station
 670003 Kannur City|Katalayi
 670004 Pallikunnu
 670005 Kakkat|Kottali
@@ -8498,7 +8498,7 @@
 673582 Omasseri|Velimanna|Venappara|Kallurutty|Santhi Nagar|Neeleswaram|Puthur Kotuvalli
 673585 Narikkuni|Madavoor|Parannur|Punnasseri|Punnur Cherupalam|Eravannur|Muttancheri
 673586 Puduppadi|Adivaram Pudupadi|Kakkad Pudupadi|Kythapoyil|Mailellampara|Nooramthode|Perumpally
-673601 Nit Campus Po Kozhikode|Chathamangalam|Chulur|Malayamma|Nayar Kuzhi|Vellalasseri
+673601 Nit Campus Po|Chathamangalam|Chulur|Malayamma|Nayar Kuzhi|Vellalasseri
 673602 Mokkam|Pannicode|Karasseri|Alli|Manasseri|Mysore Mala|Nellika Paramba|Chennamangallur|Kodiyathur|Kumaranellur
 673603 Tiruvambadi|Anakampoyil|Ponnamkayam|Pulluram Para|Punnakkal|Thambalamanna|Muthappan Puzha
 673604 Kutaranni|Poovaranthod|Manha Kadavu|Koombara|Koombara Bazar|Kakkatampoyil|Kuliramutty
@@ -9015,7 +9015,7 @@
 679562 Vadakkekad|Kochannur|Kallur Vadakkekkad|Punnayur
 679563 Nhamanghat|Vayilathur
 679564 Andathode
-680001 |Nodal Delivery Center, Thrissur
+680001
 680002 Punkunnu
 680003 Ayyanthole
 680004 Poothole
@@ -9319,7 +9319,7 @@
 460668 Masod|Bisnoor|Etawa Masod|Gehubarsa|Hiwarkhed|Shirdi|Saongi masod|Ragadgaon|Sahangaon
 -Bhind
 477001 |Dharai|Ethar|Chandupura|Goara|Daboha|Garhpara|Gopalpura|Pidora|Lawan|Jamna|Ushanagar Colony
-477105 Nai Zameen Bhind|Didi|Jawasa|Babedi|Simrao|Siyawali|Paragoun|Masuri|Jampura|Bagulari|Charthar|Udhotpura B.O|Jari
+477105 Nai Zameen|Didi|Jawasa|Babedi|Simrao|Siyawali|Paragoun|Masuri|Jampura|Bagulari|Charthar|Udhotpura B.O|Jari
 477111 Attair|Chomho|Tarsokhar|Ahorli Kali|Jamsara|Khadit|Bindwa|Ridoli|Kanera|Pratappura|Balarpura|Akon|Ahoroli Ghat|Udotgarh|Jori Kotwal|Kharika
 477116 Gohad*|Bhagwasa|Charetha|Aino|Birkhadi Dang|Khaneta|Chitora|Pipahadi|Endori|Jhankari|Rai Ki Pali|Seetaram Ki Lawan|Suhans|Chandokhar|Kathama Hazi|Sondha|Piparsana|Khitoli|Gohad Choraha|Pali Darman
 477117 Malanpur|Kanchanpur|Sherpur|Tudila|Bhaunpura|Barahed B.O|Sarwa|Barona|Nonera|Rayat pura|Ghirongi|Gurikha
@@ -9518,9 +9518,9 @@
 474008 Gwalior Fort
 474009 Lashkar City
 474010 Moti Jheel|Janaktal|Shankarpur|Jigsoli|Odhpura|Purani Chhawani|Kuleth|Sigora
-474011 R. K. Puri Gwalior
+474011 R. K. Puri
 474012 S.P. Ashram
-474015 AB VIII TM Gwalior
+474015 AB VIII TM
 474020 Maharajpura A.F|Senthri|Girgaon|Bahadurpur
 475001 Antri|Barki Saray|Chirpura|Rora|Bhori|Urwa|Airaya|Billowa|Jorasi|Badori|Kachhaua|Amrol|Ladera|Banwar|Par|Mauch
 475002 Behat|Hastinapur|Tiholi|Jakhara|Tankoli|Rangawan|Dabka
@@ -9535,8 +9535,8 @@
 461335 Sirali
 461441 Khirkiyan R.S|Charuwa|Chokwdi|Dhanwara|Mandla|Mourgarhi|Ramtek|Somgaonkala|Bediakala|Temlawadi|Chhipawad|Deepgaon|Kudabamafi|Phokharni|Pratapura|Pehtakala
 -Hoshangabad|Narmadapuram
-461001 |Narmal School Hoshangabad|Sawalkheda|Gora|Raipur|Rohna|Chaplasar|Sangakheda Kalan|Baikhedi|Hasalpur|Jasalapur|Nimsadia|Sukkarwara|Panjara Kalan|Mangrol|Gunora
-461005 Sp Mills Hoshangabad
+461001 |Narmal School|Sawalkheda|Gora|Raipur|Rohna|Chaplasar|Sangakheda Kalan|Baikhedi|Hasalpur|Jasalapur|Nimsadia|Sukkarwara|Panjara Kalan|Mangrol|Gunora
+461005 Sp Mills
 461110 Powarkheda|Reshalpur
 461111 Itarsi*|PRtaku|Rampur|Saheli|Saket|Silwani|Bagda Tawa|Ghatli|Managaon|Sukhtawa|Bichuwa|Gajpur|Gurra|Kesla|Luharia|Pathrota|Sadhpura|Sankheda|Son Talai|Chandon|Dandiwada|Jujharpur|Kala Akhar|Taku
 461114 Cpe Itarsi
@@ -9972,7 +9972,7 @@
 -Sheopur
 476332 Bijaipur|Sahasram|Bangrod|Iklod|Dhondha|Gohta|Magradha|Arrod|Agra|Dord|Chimalwani|Gadi|Gaswani|Kathon
 476335 Beerpur|Kemarakalan|Heerapura B.O|Tarra Kalan|Balawani|Raghunathpur|Ghunghas|Shyampur|Ochhapura|Gohar
-476337 |Jalalpura|Javdeshwar|Sonthwa|Kanapur|Jaida Mandi|Jaini|Chambal Colony Sheopur|Javasa|Kalarna|Tillipur|Girdharpur|Dhodhar|Manpur|Asida|Bagadiya|Premsar|Soi Kalan|Nagda|Dantarda Kalan|Gurunawda
+476337 |Jalalpura|Javdeshwar|Sonthwa|Kanapur|Jaida Mandi|Jaini|Chambal Colony|Javasa|Kalarna|Tillipur|Girdharpur|Dhodhar|Manpur|Asida|Bagadiya|Premsar|Soi Kalan|Nagda|Dantarda Kalan|Gurunawda
 476339 Sheopur Baroda|Awada|Tulsef|Makdawadakalan|Pandola|Ratodhan|Udhotpura B.O|Bukhari|Radep|Filozpura
 476355 Karhal*|Sarari|Sunswada|Peda|Bargawan|Goras|Khirkhiri|Silpuri|Sasaipura
 -Shivpuri
@@ -10165,11 +10165,11 @@
 -Akola
 444001
 444002 Akola City|Bhaurad|Gajanan Nagar
-444003 Shivaji Park Akola|Apoti|Dapura|Donwada|Ghusar|Mhaisang|Mhatodi|Wadad
+444003 Shivaji Park|Apoti|Dapura|Donwada|Ghusar|Mhaisang|Mhatodi|Wadad
 444004 Gandhinagar Akola|Malkapur|Chandur
 444005 Jatharpeth Akola|Gudadhi|Umari
 444006 Tajnapeth Akola|Goregaon KD|Kapshi|Lonagra|Sindkhed|Sukoda|Chikhalgaon|Rajanda|Sangvi Kd|Khambora|Mhaispur|Nimbhora|Nimbi Malokar|Ugawa|Agar|Gandhigram|Mazod|Patkhed|Wairat Rajapur
-444007 Wholesale Kirana Market Sub Post Office, Akola
+444007 Wholesale Kirana Market Sub Post Office,
 444101 Akot*|Mohala|Panaj|Popatkheda|Punda|Ruikhed|Sawara|Umara|Kawasa BK|Kutasa|Palsod|Wadali Deshmukh|Khirkund|Warud Jaulka|Deori|Kalwadi|Akoli Jahangir|Akolkhed|Assegaon Bazar|Danori Panori|Chandikapur|Bordi|Chohatta
 444102 Borgaon Manju|Deoli|Dhotardi|Jambha|Kanshioni|Kolambi|Pailpada|Sanglood|Anvi|Goregaon|Kaulkhed|Nipana|Palso Badhe|Dahigaon Gawande|Kurankhed|Morgaon Kakad
 444103 Hiwarkhed Ruprao|Chittalwadi|Wari|Hingani KD|Khandala|Saundala|Talegaon Bazar
@@ -10480,8 +10480,8 @@
 424208 Fattepur|Chincholi Pimpri|Godri|Kasba Pimpri|Tornala|Deulgaon
 425001
 425002 M.J.College Jalgaon|Mamurabad|Shirsoli|Savkheda Bk|Dhamangaon|Idgaon|Kinod|Mohadi|Kanalda|Kathora|Nandra|Phupnagari|Bambhori|Avhane|Amoda|Bhokar
-425003 Audyogik Vasahat Jalgaon|Dhanwad|Umale|Tarsod|Chincholi|Kusumbe Kh|Kadgaon|Kandari
-425004 N M University Jalgaon
+425003 Audyogik Vasahat|Dhanwad|Umale|Tarsod|Chincholi|Kusumbe Kh|Kadgaon|Kandari
+425004 N M University
 425101 Asoda
 425102 Bhadli BK|Bholane
 425103 Paldhi|Chandsar|Ringangaon|Zurkheda|Dongaon|Kadholi|Kharchi|Pimpalkotha|Anjanvihire|Chorgaon|Ravanje Bk|Varad Bk|Shindi
@@ -10816,7 +10816,7 @@
 431602 Shivajinagar|Barbada|Dhoki|Kakandi|Rahati|Waghi|Kaudgaon|Limbgaon|Wajegaon|Kapsi|Martala
 431603 Cidco Nanded|Midc|Dhanegaon|Tuppa
 431604 Itwara Nanded
-431605 Taroda Road Nanded|Lakshminagar|Maralak|Nerli|Pimpalgaon|Taroda BK|Wadi BK
+431605 Taroda Road|Lakshminagar|Maralak|Nerli|Pimpalgaon|Taroda BK|Wadi BK
 431606 Srtmu Nanded|Vishnupuri|Wadepuri|Asarjan
 431704 Ardhapur*|Lahan|Nimgaon|Pardi Makta|Chabhara|Loni
 431707 Osmannagar|Dahikalamba|Telki|Joshisangavi|Shiradhone|Umara|Kiwala
@@ -11379,7 +11379,7 @@
 416412 Sankh|Sidhnath|Sordi|Tikundi|Asangi J|Boblad K|Asangi K|Daribadachi|Ankalagi
 416413 Umadi|Madgyal|Sonyal|Utagi|Vhaspet|Bellondagi|Boblad Jadar|Borgi|Girgaon|Balgaon|Suslad
 416414 Wanlsswadi|Payappachiwadi|Vaddi|Siddhewadi|Bolwad|Mallewadi|Dhavali|Banewadi|Bedag|Belanki|Kalambi|Shipur|Yerandoli|Deshing|Khanderajuri|Kharshing|Tanang
-416415 Willingdon College Sangli|Mouje Digraj|Brahmanal|Vasgade|Samdolii|Karnal|Yelavi|Ankali|Inam Dhamni|Nandre|Haripur|Padmale
+416415 Willingdon College|Mouje Digraj|Brahmanal|Vasgade|Samdolii|Karnal|Yelavi|Ankali|Inam Dhamni|Nandre|Haripur|Padmale
 416416
 416417 Kavathe Piran
 416418 Salgare|Kuktoli|Kognoli
@@ -11530,7 +11530,7 @@
 413005 Daji Peth
 413006 Midc Solapur|Kumbhari|Kardehalli|Mulegaon
 413007 Solapur City
-413008 SRPF Camp Solapur|Aurad|Takali|Soregaon|Nandani|Barur|Hattur|Honmurgi
+413008 SRPF Camp|Aurad|Takali|Soregaon|Nandani|Barur|Hattur|Honmurgi
 413101 Akluj|Bagechiwadi|Sangramnagar|Chakore|Kondbhav|Malewadi
 413107 Malsiras*|Mandki|Medad|Tarangphal|Islampur
 413108 Malinagar|Tambave
@@ -12275,7 +12275,7 @@
 753012 A D Market
 753013 Kalyani Nagar
 753014 Avinab Bidanasi|Bidanasi
-753015 Sector ll CDA, Cuttack
+753015 Sector ll CDA,
 753016
 754001 Fulnakhara|Raipur Cuttack|Telengapentha|Mahidharpara|Kothapatna|Gobabasta
 754002 Sundargram|Kantapada|Khandol
@@ -12531,9 +12531,9 @@
 758025 Uchaabali|Bangarkota
 -Jharsuguda
 768201
-768202 K.M. Road Jharsuguda|Ektali|Gudigaon|Markuta|Sripura|Sulahi|Badmal|Arda|H. Katapali|Hirma
+768202 K.M. Road|Ektali|Gudigaon|Markuta|Sripura|Sulahi|Badmal|Arda|H. Katapali|Hirma
 768203 Industrial Estate Jharsuguda S
-768204 O.M.P. Line Jharsuguda|Panchpara|Talmal|Talpatia|Durlaga
+768204 O.M.P. Line|Panchpara|Talmal|Talpatia|Durlaga
 768211 Bandhbahal Colony|Ramella|Dalgaon|Rampella|Sarandamal|Charpali barpali
 768213 Kolabira|Bhatlaida|Jhirlapali|Malidihi|Mudrajore|Niktimal|Paramanandapur|Raghunathpali|Samasingha
 768214 Sadamal
@@ -13121,8 +13121,8 @@
 -Amritsar
 143001
 143002 Khalsa College
-143003 Nodal Delivery Office
-143004 Nodal Delivery Centre, Amritsar
+143003
+143004
 143005 Guru Nanak Dev University
 143006 Gandhi Bazar
 143008 Sjs Avenue|Dist Jail|Gumtala|Pandori Warraich|Nangli|Naushehra Nangli
@@ -13199,7 +13199,7 @@
 151208 Bargari|Behbal Khurd|Jhakhar Wala
 151209 Sandhwan|Dhimanwali|Machaki Mal Singh|Sikhanwala|Wander Jatana|Wara Daraka
 151212 Sadiq|Momara|Bihle Wala|Deep Singh Wala|Machaki Kalan|Gurudwara Jand Sahib|Janerian|Mehmuana
-151213 Harindra Nagar Faridkot|Golewala|Tehna|Chandbaja|Dhudhi|Dhurkot|Kammiana|Moranwali|Sukhan Wala|Quila Nau
+151213 Harindra Nagar|Golewala|Tehna|Chandbaja|Dhudhi|Dhurkot|Kammiana|Moranwali|Sukhan Wala|Quila Nau
 151214 Golewala|Sadhanwala|Pipli|Arrayianwala|Bhagthala Kalan|Pakhi Kalan|Rajowala|Ghugiana
 152025 Khara
 -Fatehgarh Sahib
@@ -13328,7 +13328,7 @@
 -Jalandhar
 144001 Jalandhar City
 144002 Basti Guzan|Dhaliwal|Kohala|Athola|Gakhlan|Chamiara
-144003 Model Town Jalandhar
+144003 Model Town
 144004 Industrial Town|Randhawa Masanda|Raipur Rasulpur|Nurpur|Nussi|Bal|Lidhran
 144005 Jalandhar Cantt
 144006 PAP Lines Jalandhar Cantt
@@ -13337,7 +13337,7 @@
 144009 Chogitti
 144010 Dhanowali
 144011 REC Jalandhar
-144012 Nodal Delivery Centre, Jalandhar
+144012
 144020 Jamsher|Udhopur|Qadian Wali
 144021 Basti Bawa Khel|Mand|Hellor
 144022 Urban Estate|Dhina|Mithapur
@@ -13402,8 +13402,8 @@
 144408 Panchhat
 144411 University Campus Nanak Nagri|Chiheru|Khajurla|Maheru|Hardasspur|Madhopur
 144601
-144602 Rail Coach Factory Kapurthala
-144603 PTU Campus Kapurthala|Dhapai|Mansoorwal|Wadala Kalan|Ahmedpur|Khanowal|Ibban|Baler Khanpur|Nathu Chahal|Aujla Jogi
+144602 Rail Coach Factory
+144603 PTU Campus|Dhapai|Mansoorwal|Wadala Kalan|Ahmedpur|Khanowal|Ibban|Baler Khanpur|Nathu Chahal|Aujla Jogi
 144606 Talwandi Chaudharian|Fattu Dhinga|Khiranwali|Khukhrain|Bhawanipur
 144620 Sheikhupur|Bhulana|Mothanwala|Saidowal|Bhanolanga|Dadwindi|Khaira Dona|Mahabalipur|Merripur
 144621 Begowal|Akbarpur|Awan Bikeshah|Jaid|Bariar
@@ -13420,14 +13420,14 @@
 144819 Ibrahimwal|Raipur Pir Bux Wala|Maqsoodpur
 -Ludhiana
 141001
-141002 Model Town Ludhiana
+141002 Model Town
 141003 Millerganj
 141004 Pau
 141006 Gne College
 141007 Basti Jodhewal|Mattewara|Noorwala|Boothgarh|Mangat|Hawas|Khwajke
 141008 Central Post Office|Baggakhurd|Bhattia|Nurpurbet|Lodhowal
 141010 Focal Point
-141011 Nodal Delivery Centre, Ludhiana
+141011
 141012 Rajguru Nagar
 141013 Basant Avenue
 141014 Dhandari Kalan
@@ -13586,9 +13586,9 @@
 147003 D C W
 147004 Govt Printing Press|Nandpur Kesho
 147005 Majithia Enclave|Kalyan|Ranbirpura
-147006 Rgnul Punjab Patiala|Allowal|Lang|Bakshiwala|Sidhuwal|Chalela
+147006 Rgnul Punjab|Allowal|Lang|Bakshiwala|Sidhuwal|Chalela
 147007 New Lal Bagh Colony|Bhanra|Dakala|Nainkalan|Jhandi|Sular|Saphera|Wazidpur|Passiana
-147008 Nodal Delivery Center Patiala
+147008
 147021 Guruteghbahadurgarh|Daunkalan|Janherian|Chappar|Jogipur|Kheri Mandlan
 147101 Samana*|Behmna|Bibipur|Kulburchan|Kutbanpur|Marori|Panjola|Gajjumajra|Kularan|Balbera|Dhainthal|Gajewas|Kamalpur|Talwandi Malik|Charaso Kartarpur|Dhanetha|Karhali|Rajla
 147102 Ghagga|Badshahpur|Dedna|Kakrala|Harchandpura|Kulbanoo|Sadharanpur|Buzark
@@ -13621,7 +13621,7 @@
 140133 Bhanupali|Daroli|Dher|Kalitran|Khamera|Jandbari
 -Sangrur
 148001
-148002 H R Sangrur|Kheri|Mehlan|Uppli|Ubhewal|Kular Khurd|Duggan|Gaggarpur|Bhindran|Bahadurpur|Chathe Sekhwan|Badrukhan|Gurusar Mastuana|Mangwal|Balian
+148002 |Kheri|Mehlan|Uppli|Ubhewal|Kular Khurd|Duggan|Gaggarpur|Bhindran|Bahadurpur|Chathe Sekhwan|Badrukhan|Gurusar Mastuana|Mangwal|Balian
 148017 Bhalwan|Bhullerheri|Mehsampur|Meemsa|Harchandpur|Bhojowali
 148018 Kandhargarh
 148020 Fatehgarh Panjgrian
@@ -13694,7 +13694,7 @@
 143304 Kacha Pacca|Dayal Pura|Kalsian Kalan|Marjindpura|Bhai Ladhu|Chuslewar|Kullah|Manihala Jai Singh|Bhagwanpura|Makhi Kalan|Manakpura
 143305 Khalra|Dall|Chhina Bidhi Chand|Sidhwa|Wan Tara Singh|Mandir Mathra Bhagi|Mari Kamboke|Mari Megha|Basarke|Narli|Rajoke
 143401
-143402 Police Lines Tarn Taran|Tharu|Thathi Khara|Bagrian|Naurangabad|Johal Raju Singh|Pandori Gola|Daleke|Manochahal|Kadgill|Khabedogran|Qilla Kavi Santokh|Pandori Takhtmal|Palasaur|Pandori Ransingh
+143402 Police Lines|Tharu|Thathi Khara|Bagrian|Naurangabad|Johal Raju Singh|Pandori Gola|Daleke|Manochahal|Kadgill|Khabedogran|Qilla Kavi Santokh|Pandori Takhtmal|Palasaur|Pandori Ransingh
 143406 Kang|Dinewal|Kallah|Pakhoke|Deo|Jahangir|Bath
 143407 Fatehabad|Johal Dhai Wala|Munda Pind|Khela|Behal|Khawaspur
 143408 Chohla Sahib|Chamba Kalan|Pakhopura|Dhundhai Wala|Gharka Buwala|Ruriwala
@@ -13710,12 +13710,12 @@
 =Rajasthan
 -Ajmer
 305001
-305002 Ie Makhu Pura Ajmer|Makhupura|Sendaria
+305002 Ie Makhu Pura|Makhupura|Sendaria
 305003 Hmt Ajmer Dtso|Dorai|Somalpur
-305004 Nodal Delivery Centre|Regional College Ajmer|Chorsiawas|Makarwali|Nosar
+305004 |Regional College|Chorsiawas|Makarwali|Nosar
 305005 Crpf Ajmer|Hatikhera|Ajaiser|Kharkheri
-305007 Gc Road Ajmer
-305009 Mds University Ajmer
+305007 Gc Road
+305009 Mds University
 305012 Mss Hatundi|Hatundi
 305021 Karel|Kanwalai|Khori
 305022 Pushkar|Bhagwan Pura|Deo Nagar|Kanas|Nand|Ganahera|Kishanpura|Picholia|Tilora
@@ -13758,7 +13758,7 @@
 305814 Roopnagar|Bhadoon|Jajota|Kotdi|Nawa|Sinodia|Tyod|Nitooti|Paner|Nosal|Raghunath Pura
 305815 Salemabad|Singara|Pinglod|Tityari|Khatoli
 305816 Tiloniya|Patan|Nalu
-305817 Central University of Rajasthan
+305817 Central University of
 305819 Karkeri|Amarpura
 305901 |Andheri Deori|Balad|Bayala|Malpura|Sedaria|Delwara|Noondri Maldev|Roopnagar|Suhawa|Noondri Mendratan|Jalia i|Beawar Khas|Narbad Khera|Sarmalia|Jhak
 305922 Jawaja|Anakar|Bar Kochara|Dewata
@@ -13771,7 +13771,7 @@
 301001 |Madhogarh|Akbarpur|Bamboli|Mahuakhurd|Burja|Ghat|Machari|Raisis|Nangli Megha|Umren|Diwakari|Bagarrajput|Toolera|Khuteta Kalan|Bhoggore|Siliserh
 301002 Motidoongri
 301018 Khazuri Bass|Silarpur|Sheetal
-301019 Bhiwari Ind. Area. Alwar|Shahdod
+301019 Bhiwari Ind. Area.|Shahdod
 301020 Barrod|Kolila|Karoda|Dooghera
 301021 Barodameo|Deenar|Gandura|Molia|Itera|Nizamnagar|Buntoli|Sadhka|Beda|Butiyana|Nibhera
 301022 Thanagazi*|Dera Bamanwas|Dwarapur|Garh Basai|Saleta|Bhangroli|Gudhachurani|Malutana|Sariska Palace|Bhandrol|Duhar Chogan|Kishori|Seelibaori|Suratgarh
@@ -13800,7 +13800,7 @@
 301415 Rajpur|Bighota|Devti|Neemla|Koondla|Nathalwara|Sakat|Motiwara
 301416 Rampur
 301427 Karni Kot|Bhungra Ahir|Hatoondi|Mundanwara Kalan|Peepli|Jasai|Sodawas|Padmara Khurd|Rajwara
-301604 Govind Garh Alwar|Khera Mahmood|Rambas|Sedampur|Semla Khurd|Dongri|Phari
+301604 Govind Garh|Khera Mahmood|Rambas|Sedampur|Semla Khurd|Dongri|Phari
 301701 Bahror*|Manchal|gadoj|Sherpur|Jainpurwas|Pahari|Nangal Khoria|Tasing|Khatankhera|Hamidpur|Mohammedpur|Gunti|Jaguwas|Kankardopa|Rewali
 301702 Kotkassim|Bhagana|Beelaheri|Ikrotia|Jodia|Kalgaon|Khanpur|Pur|Ujoli|Khutabpura|Matalwas|Palpur|Ladpur
 301703 Majari Kalan|Kayasa|Majrikanhawas|Talwana|Doomroli|Kanhawas|Aklimpur|Dosod
@@ -14417,14 +14417,14 @@
 -Kota
 324001
 324002 Kota Jn|Borkheda|Arjunpura|Kishan Pura Takiya|Sogaria|Naya Nohra
-324003 Borkhera|Industerial Estate Kota
-324004 Udyog Puri Kota
+324003 Borkhera|Industerial Estate
+324004 Udyog Puri
 324005 P.I.P. Kota
 324006 Kota City
-324007 New Grain Mandi Kota
-324008 Thermal Colony Kota|Girdharpura|Nanta
+324007 New Grain Mandi
+324008 Thermal Colony|Girdharpura|Nanta
 324009 Dadabari Kota
-324010 Engineering College Kota|Dolya|Borabas
+324010 Engineering College|Dolya|Borabas
 325001 Kaithun|Deoli|Dhakadkhedi|Khajuri|Khajurna|Khandgaon|Aamli|Baniani|Khurad|Dhoti|Gandiphali|Kherdarasoolpur|Aralia Jagir|Arand Kheda|Golana|Jakhora|Mawasa
 325003 Mandana|Cable Nagar|Bhanwaria|Gopalpura|Mandlya|Ranpur|Ummedpura|Dhani Kasar
 325004 Itawa|Binayaka|Nonera|Pushod|Rajopa|Gainta|Ganeshganj|Karwad|Khyawada|Shahnawda|Bambolia Kalan|Piplda|Ranodia
@@ -17546,7 +17546,6 @@
 503311 Vailpur|Dharmora|Lakhora|Motha|Padgal|Akloor|Donkal|Venkatapur|Kuknoor|Anksapur
 503322 Telangana University
 505325 Konapur
-999999 Test Office
 -Peddapalli
 505152 Pothkapalli|Madaka|Gumpula|Odela|Komera|Shanagonda|Pandilla|Indurth|Kanagarthi
 505153 Kalvasrirampur|Gangaram|Keshanpalli|Parpalli|Kishtampet|Mallial|Motlapalli|Mirzampet|Tarpalli|Rathpalli
@@ -18546,7 +18545,7 @@
 281104 Unchagaon
 -Etawah
 206001
-206002 I T I Etawah|Vaidpura|Pratapner|Adhiyapur|Sarangpura|Datawali
+206002 I T I|Vaidpura|Pratapner|Adhiyapur|Sarangpura|Datawali
 206003 Ram Lila Road|Pilkhar|Musaoli|Chitbhawan|Manikpur Bissu
 206120 Aheripur|Bojha|Pilkhana|Ureng|Indrawakhi|Niwarikalan
 206121 Garha Kasda|Kariyawali|Bhareh
@@ -18852,7 +18851,7 @@
 202139 K G W Sasni|Sikur|Chandaiya|Lutsan|Komari
 202150 Basai Kazi|Tatarpur|Dedamai
 203001 Dariyapur|Salempur
-204101 |Ladpur|Allehpur|Arjunpur|Bisana|Gangcholi|Lakhnu|Ahen|Garhi Balna|Jogia|Karas|Koka|L C Hathras|Ahabaranpur|Hatisa Bhagwantpur|Kunwarpur|Luheta Khurd|Meetai|Ruheri|Tehra|Tuksan|Veernagar|Tochhigarh|Parsara|Sokhana
+204101 |Ladpur|Allehpur|Arjunpur|Bisana|Gangcholi|Lakhnu|Ahen|Garhi Balna|Jogia|Karas|Koka|Ahabaranpur|Hatisa Bhagwantpur|Kunwarpur|Luheta Khurd|Meetai|Ruheri|Tehra|Tuksan|Veernagar|Tochhigarh|Parsara|Sokhana
 204102 Hathras Jn RS|Kailora|Baghraya|Dhatroi|Punner|Thulai|Akhaipur|Khera Tikari|Mendu
 204211 Kachaura|Pipalgaon|Agrana|Dandesari|Garhi Hirasingh|Northa Isepur|Agsauli|Bhatikara|Pachaun|Sujawalpur|Bhisi Mirjapur|Ganthri Shahpur|Tikari Kalan|Bartar khas
 204212 Hasayan|Kanau|Maho|Band Abdulhamipur|Bapandai|Bonai Mohabbatpur|Nagla Danda|Bwarwana|Gangapur|Shankerpur|Gadola|Guarau Kalan|Rati Ka Nagla|Siktara|Srinagar
@@ -18936,7 +18935,7 @@
 284121 Baragaon|Dhamnakhurd|Garhmau|Jonri Buzurg|Palar|Birguwan|Ranguwan|Ujyan|Baratakalan|Sarol
 284127 Bhattagaon|Bhagwantpura|Simraha
 284128 Mlb Medical College|Kochha Bhanwar
-284135 33 Bn Pac Jhansi|Bijauli|Hasari
+284135 33 Bn Pac|Bijauli|Hasari
 284201 Barwasagar|Ghughuwa|Taindol
 284202 Gursarai|Asta|Sarsenda|Sutta|Tehrauli|Bangra Bangri|Dhawari|Garhwai|Jakhaura|Karguwan Khurd|Bamaur|Dhanaura|Ghuraiya|Kuretha|Nauta|Baghaira|Gokul|Kudri|Nagra
 284203 Garautha*|Kachir|Kakarwai|Khadaura|Moti Katra|Rampura|Simardha|Dumrai|Siya Kharka
@@ -19079,7 +19078,6 @@
 274409 Tarya Sujan|Baghachaur|Salemgarh|Bahadur Pur|Jabahi Dayal|Pipara Agarwa|Vedupar|Ahiraulidan|Mathia Sriram|Tarya Lachhiram
 274801 Chhitauni|Rampur Jungle
 274802 Raja Bazar Khadda|Kohargaddi|Mathia Buzurg|Nebua Raiganj|Siswa Maniraj|Bali|Gethihawa|Barwa Ratanpur|Belwaghat|Bhaisaha|Bhujauli Buzurg|Khairi|Madanpur Bherihari|Sohrauna
-900056 1cbpo
 -Lakhimpur Kheri|Kheri
 261121 Murai Tajpur
 261501 Behjam|Shankarpur|Sanigawan|Tikaula|Alipur|Bhoolanpur|Gauria|Kasta|Pahara|Ratasia|Lakhaha|Paila|Bel|Karanpur|Neemgaon
@@ -19313,7 +19311,7 @@
 244102 Pakbara|Umri Sabzi Pur|Gumsani|Ratanpur Kalan|Yusufpur Naglia
 244103 Majhola
 244104 Mundha|Akkadilari|Hiran Khera|Kankar Khera|Beerpur Than|Ganeshpur|Sardar Nagar|Sarkara Khas|Siras Khera|Chandanpur Isapur|Deolari
-244105 Vikas Bhawan Moradabad|Sonakpur|Qazipura
+244105 Vikas Bhawan|Sonakpur|Qazipura
 244401 Dilari|Aliabad|Dhakia Jut|Gakharpur|Rehta Mafi|Sarkara Bishnoi|Sihali Khadar|Malakpursemli|Sahaspuri
 244402 Pipalsana RS|Baheri Brahmnan|Bhagatpur Tanda|Padia Nagla|Pipalsana|Sidhlau Nazarpur|Burhanpur|Devipura|Chandpur|Laloowala
 244411 Bilari*|Amarpur Kashi|Sanai|Chandrapur Kalan|Chhitauni|Sagarpur|Gataura|Jalalpur|Jargaon|Ronda|Sihali Mala|Saifni|Syaundara|Thaonla|Dharampur Kalan|Kharsol|Khawari Awwal|Mangoopura
@@ -19708,7 +19706,7 @@
 228171 Akhandnagar|Mokalpur|Paudhan Rampur|Tajuddinpur|Anirudhpur|Harthua Babhanpur|Alimuddinpur|Alipur Saravan|Faridpur|Unurkha
 228172 Belwai|Harpur|Rupaipur|Bhelara|Kalan|Bangawan Deeh
 -Unnao
-209801 |Karowan|Sikandarpur Sihura|Singrosi|Deeh|Jamuka|Kanta Guljarpur|Makhi|Sarosi|Pidna|Poora N Pansari|Thana|Tikargadi|Takia Nigohi Unnao|Kursath|Shadipur|Sainta|Kesar Ganj|Patiyara|Ugoo|Patari|Raukarna|Aterdhani|Snc|Rupau|Dipwal|Gauraiya Kalan|Tikra
+209801 |Karowan|Sikandarpur Sihura|Singrosi|Deeh|Jamuka|Kanta Guljarpur|Makhi|Sarosi|Pidna|Poora N Pansari|Thana|Tikargadi|Takia Nigohi|Kursath|Shadipur|Sainta|Kesar Ganj|Patiyara|Ugoo|Patari|Raukarna|Aterdhani|Snc|Rupau|Dipwal|Gauraiya Kalan|Tikra
 209821 Maurawan|Kanchanpur|Sagoli|Samadha|Hilauli|Gujouly|Gulriha|Kardaha|Lotna|Lowa Singhan Khera|Mawai|Musandi|Sandana|Ahesa|Akohari|Drehata|Mouddinpur|Muktemau|Para|Sarwan|Bisara
 209825 Purwa|Banigaon|Bichhiya|Dela|Majhgawa Sadku|Taura|Jargaon|Madarpur Narainpur|Mohmmedpur|Nevarna|Orhar|Padri Khurd|Devmai|Chetra|Dhannipur|Mirzapur Sumbhari|Nathikhera|Padri Kalan|Targaon|Tripurarpur|Badaurra|Baigaon|Bhadnag|Bhopatpur
 209827 Chamiyani|Dubeypur|Mehramau|Pasakhera|Unchgaon Sani|Aon|Magraiyar
@@ -19744,7 +19742,7 @@
 221103 Manduadih
 221104 Chaubeypur|Mustafabad|Narainpur|Pachraon|Ambba|Gobraha|Jalhupur|Khetalpur|Piyari|Ramchandipur|Tiwaripur|Ukathi|Amauli|Hariadih|Shivdasa|Barthara Khurd|Bartharakalan|Chhitauni|Dhaurahara|Luthakalan|Moonari
 221105 Harhua|Jamalpur|Kotwa Koraut|Kajisarai|Birapatti|Ghamahapur
-221106 Industrial Estate Varanasi|Phulawaria|Bazardiha|Kandawa
+221106 Industrial Estate|Phulawaria|Bazardiha|Kandawa
 221107 Lohta|Mangalpur|Koruta Bazar
 221108 Bhulanpur Pac|Rohana
 221109 Jayapur
@@ -20418,7 +20416,7 @@
 711227 Ghoshpara|Anandanagar
 711301 Anantapur|Dakhin Durgapur|Deoly|Dihimandal Ghat|Jhumjhumi|Kotra|Radhapur
 711302 Andul mouri|Gangadharpur|Jhorehat|Mashila|Joynagar|Jujursa|Kendua|Kuldanga|Prasastha|Subhararah|Unsani|Argori|Dhulagori|Duillya|Gondalpara|New Kolora
-711303 Bagnan|Bainan|Bangalpur|Chakur|Chitnan|Deulti|Khadinan|Kantapukur|Olanpara|Panitras|Ramchandrapur|Sumda|Barunda|Bhatora|Mahishrekha|Mankur|Mellock|Bakshi|Bankura Bo Howrah|Birampur|Deul Gram|Khajutti|Kasmali|Orphuli|Pirpur|Agunshi|Harop|Haturia|Joargori|Kalyanpur|Nawpala|Samta|Subsit|Uttar Batora
+711303 Bagnan|Bainan|Bangalpur|Chakur|Chitnan|Deulti|Khadinan|Kantapukur|Olanpara|Panitras|Ramchandrapur|Sumda|Barunda|Bhatora|Mahishrekha|Mankur|Mellock|Bakshi|Bankura Bo|Birampur|Deul Gram|Khajutti|Kasmali|Orphuli|Pirpur|Agunshi|Harop|Haturia|Joargori|Kalyanpur|Nawpala|Samta|Subsit|Uttar Batora
 711304 Banipur
 711305 Bauria
 711306 Kulgachia
@@ -20590,7 +20588,6 @@
 700100 Vip Nagar
 700105 Dhapa|Chowbaga
 700107 Madurdaha
-900099 2cbpo
 -Malda
 732101
 732102 Jhaljhalia Railway Colony|Bairgachi|Kadamtali|Maliha|Pirganj|Rajadighi|Rajapur|Dakshin Alinagar|Mahakalbona|Sambalpur Tal|Koilabad|Kumarganj RS|Kutubganj|Kutubsahar|Haripur|Katlamari|Maharajpur|Raninagar

@@ -184,7 +184,7 @@ export interface SeoSettingsDoc {
 
 export interface AuditJobDoc {
   _id: string;
-  kind: "audit" | "autofix_all" | "generate_all" | "location_texts";
+  kind: "audit" | "autofix_all" | "generate_all" | "location_texts" | "location_pages";
   state: "waiting" | "active" | "completed" | "failed";
   progress: number;
   step: string | null;

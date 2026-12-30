@@ -15,6 +15,7 @@ import { createSeoAuditExtras } from "./src/secure/seo/extraRoutes.ts";
 import { createSeoLocations, locationIndexes } from "./src/secure/seo/locations.ts";
 import { createSeoPlaces } from "./src/secure/seo/placeRoutes.ts";
 import { createSeoTopicPages } from "./src/secure/seo/topicRoutes.ts";
+import { createSeoAreas } from "./src/secure/seo/areaRoutes.ts";
 import { createSeoRemoval } from "./src/secure/seo/removalRoutes.ts";
 import { createSeoLocationTexts } from "./src/secure/seo/textRoutes.ts";
 import { topicReader } from "./src/secure/seo/topics.ts";
@@ -227,6 +228,7 @@ export function createApp(config, deps = {}) {
   app.use("/api/v1", createSeoAuditExtras(config, auth));
   app.use("/api/v1", createSeoPlaces(config, auth, readTopics));
   app.use("/api/v1", createSeoTopicPages(config, auth, readTopics));
+  app.use("/api/v1", createSeoAreas(auth, readTopics));
   app.use("/api/v1", createSeoRemoval(auth));
   app.use("/api/v1", createSeoLocationTexts(auth, readTopics, seoSource));
   app.use("/api/v1", createSeoLocations(auth));

@@ -8,7 +8,7 @@ import { pagination, text } from "../validation.ts";
 import { pageLook } from "./pageLook.ts";
 import { isPlace, LONG_FIELDS, OWN_TEXT_MIN, places, slugOf } from "./places.ts";
 import type { Auth } from "./routes.ts";
-import { createTopicPages, isTopicPage, ownSubject, publicTopicPage, saveTopicPage, showTopicPages, subjectOf, topicCounts, topicPages, topicRows } from "./topicPages.ts";
+import { createTopicPages, isTopicPage, ownSubject, publicTopicPage, saveTopicPage, showTopicPages, type Subject, subjectOf, topicCounts, topicPages, topicRows } from "./topicPages.ts";
 import { type ReadTopics, TOPIC_GROUPS } from "./topics.ts";
 
 /** One request makes at most this many pages: places times topics */
@@ -17,11 +17,18 @@ const empty = z.strictObject({});
 const slug = z.string().max(120).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const unique = (values: string[]) => [...new Set(values)];
 const ownName = text(2, 60).refine((name) => slugOf(name).length >= 2, "Use English letters or numbers in the name: the page address is made from it.");
-const createBody = z.strictObject({
-  places: z.array(slug).min(1).max(500).transform(unique),
-  topics: z.array(z.string().max(200)).max(300).transform(unique),
-  own: z.array(ownName).max(20).transform(unique),
-});
+/** What pages can be about: addresses of the website, and names of the staff's own */
+export const topicChoice = { topics: z.array(z.string().max(200)).max(300).transform(unique), own: z.array(ownName).max(20).transform(unique) };
+const createBody = z.strictObject({ places: z.array(slug).min(1).max(500).transform(unique), ...topicChoice });
+
+/** Reads the website's own list first, so a page that is gone is refused */
+export async function subjectsOf({ topics, own }: { topics: string[]; own: string[] }, readTopics: ReadTopics): Promise<Subject[]> {
+  if (!topics.length && !own.length) return [];
+  const known = await readTopics("fresh");
+  const chosen = topics.flatMap((path) => known.get(path) ?? []);
+  if (chosen.length !== topics.length) throw new HttpError(400, "One of these pages is no longer on the website. Reload the list.");
+  return [...chosen.map(subjectOf), ...new Map(own.map((name) => [slugOf(name), ownSubject(name)])).values()];
+}
 const editBody = z.strictObject({
   title: z.union([z.literal(""), text(2, 65)]), description: z.union([z.literal(""), text(10, 155)]), content: z.string().trim().max(8000), look: pageLook.optional(),
   published: z.boolean(), revision: z.number().int().min(1).max(1_000_000),
@@ -77,14 +84,11 @@ export function createSeoTopicPages(config: Config, auth: Auth, readTopics: Read
     if (!pages) throw new HttpError(400, "Choose at least one mission, event, donation page or post.");
     if (pages > PAGES_MAX) throw new HttpError(400, `This would make ${pages} pages. Choose fewer places or topics: up to ${PAGES_MAX} pages at a time.`);
     await limit(req, "topic-pages", res.locals.actor._id.toHexString(), 60, 15 * 60_000);
-    const [topics, at] = await Promise.all([readTopics("fresh"), places().find({ ...isPlace, _id: { $in: input.places } }, { projection: { _id: 1 } }).toArray()]);
+    const [subjects, at] = await Promise.all([subjectsOf(input, readTopics), places().find({ ...isPlace, _id: { $in: input.places } }, { projection: { _id: 1 } }).toArray()]);
     if (at.length !== input.places.length) throw new HttpError(400, "One of these places does not exist. Reload the list of places.");
-    const chosen = input.topics.flatMap((path) => topics.get(path) ?? []);
-    if (chosen.length !== input.topics.length) throw new HttpError(400, "One of these pages is no longer on the website. Reload the list.");
-    const own = new Map(input.own.map((name) => [slugOf(name), ownSubject(name)]));
-    const result = await createTopicPages(at, [...chosen.map(subjectOf), ...own.values()]);
+    const result = await createTopicPages(at, subjects);
     await audit(req, "SEO_TOPIC_PAGES_CREATED", "seo_place", at.length === 1 ? at[0]._id : `${at.length} places`, undefined,
-      { created: result.created, existing: result.existing, topics: [...input.topics, ...own.keys()].slice(0, 50) });
+      { created: result.created, existing: result.existing, topics: subjects.map(({ topic }) => topic).slice(0, 50) });
     res.status(result.created ? 201 : 200).json({ success: true, data: result });
   });
 

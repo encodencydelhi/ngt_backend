@@ -20,8 +20,10 @@ import type { SeoCheckupReportData } from "./audit/types.ts";
 import { type Actor, AUTO_PILOT, autoFixAllPages, autoFixPage, type AutoFixOptions, FixError, loadCrawls, MAX_AUTOFIX_PAGES, toCleanPath } from "./fixes.ts";
 import { type AuditJobDoc, auditJobs, auditSnapshots, type AutoPilotItemDoc, type AutoPilotProposalDoc, autoPilotProposals, liveSnapshot, type ProposalItemStatus, type SeoSettingsDoc, seoSettings } from "./store.ts";
 import { recordAuditAlerts } from "./searchTools.ts";
+import { type AreaPlan, makeAreaPages } from "./areaPages.ts";
 import { type CmsSource, type GenerateMode, generateAllPages } from "./generate.ts";
 import { type TextProgress, writeTexts } from "./textWriter.ts";
+import type { Subject } from "./topicPages.ts";
 import type { Topics } from "./topics.ts";
 
 // Keep off-sitemap discovery bounded independently of the sitemap inventory.
@@ -293,6 +295,11 @@ export function triggerGenerateAll(actor: Actor, mode: GenerateMode, source: Cms
 export function triggerLocationTexts(actor: Actor, slugs: string[], topics: Topics, source: CmsSource) {
   return enqueue("location_texts", actor.name, (progress) => writeTexts(slugs, topics, source, (done: TextProgress) =>
     progress((done.done / Math.max(1, done.total)) * 100, `Text ${Math.min(done.done + 1, done.total)} of ${done.total}`, done)));
+}
+
+export function triggerAreaPages(actor: Actor, plan: AreaPlan, home: boolean, subjects: Subject[]) {
+  return enqueue("location_pages", actor.name, (progress) => makeAreaPages(plan, home, subjects, (state) =>
+    progress((state.done / Math.max(1, state.total)) * 100, `${state.at}: ${state.done} of ${state.total} pages`, state)));
 }
 
 /** Runs an audit inside the request (POST /seo-audit/run) while holding the same lock as the queue */

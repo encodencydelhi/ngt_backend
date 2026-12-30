@@ -44,6 +44,14 @@ const inWords = (value: string) => value.toLowerCase().replace(/[\p{L}\p{M}\p{N}
 const cased = (value: string) => /[a-z]/.test(value) ? value.replace(/\p{L}{5,}/gu, (word) => word === word.toUpperCase() ? inWords(word) : word) : inWords(value);
 const stateName = (value: string) => STATES[value.toUpperCase()] ?? inWords(plain(value));
 const districtName = (value: string) => DISTRICTS[value.trim().toUpperCase()] ?? inWords(plain(value));
+/** Offices of the post itself, not named after a place */
+const NO_AREA = /\b(?:nodal delivery|speed post|business post|sorting)\b/i;
+/** "Sector 22 Chandigarh" is Sector 22 when it is in Chandigarh; "Moti Daman" keeps its name */
+function without(name: string, around: string[]) {
+  const end = around.find((place) => name.toLowerCase().endsWith(" " + place.toLowerCase()));
+  const short = end ? name.slice(0, -end.length).trim() : name;
+  return /\d|\S\s+\S/.test(short) ? short : name;
+}
 /** "Mayapur SO Haridwar" and "Lucknow G.P.O." without what the post office adds */
 function officeName(value: string) {
   const name = plain(value.replace(/\s+/g, " ").trim().replace(/(\S)\s+(?:[BSH]\.?\s?O|P\.?\s?O|G\.?\s?P\.?\s?O)\.?(?=\s|$).*$/i, "$1"));
@@ -64,8 +72,9 @@ const states = new Map<string, Map<string, Map<string, Office[]>>>();
 const unused = new Set(Object.keys(DISTRICTS));
 for (const { statename, district, pincode, officename, officetype, delivery } of readCsv(newest, "utf8")) {
   unused.delete(district.trim().toUpperCase());
-  const state = stateName(statename), at = districtName(district), name = officeName(officename);
-  if (!/^[1-9]\d{5}$/.test(pincode) || !isPlaceName(state) || !isPlaceName(at)) continue;
+  const state = stateName(statename), at = districtName(district), name = without(officeName(officename), [at, ...(ALSO[at] ?? []), state]);
+  // PIN codes start with 1 to 8; 9 is the army and a test office
+  if (!/^[1-8]\d{5}$/.test(pincode) || !isPlaceName(state) || !isPlaceName(at)) continue;
   const pins = states.get(state) ?? new Map<string, Map<string, Office[]>>();
   const offices = pins.get(at) ?? new Map<string, Office[]>();
   offices.set(pincode, [...(offices.get(pincode) ?? []), { name, type: officetype, delivers: delivery === "Delivery" }]);
@@ -86,7 +95,7 @@ for (const [state, districts] of byName(states)) {
     const also = ALSO[district] ?? [];
     lines.push("-" + [district, ...also].join("|"));
     counts.districts += 1;
-    const itself = (name: string) => [state, district, ...also].some((other) => nameKey(other) === nameKey(name)) || nearlySame(name, district);
+    const itself = (name: string) => [state, district, ...also].some((other) => nameKey(other) === nameKey(name)) || nearlySame(name, district) || NO_AREA.test(name);
     const covers = new Map<string, number>();
     for (const pin of pins.keys()) for (const key of new Set((taluks.get(pin) ?? []).map(nameKey))) covers.set(key, (covers.get(key) ?? 0) + 1);
     for (const [pin, offices] of byName(pins)) {

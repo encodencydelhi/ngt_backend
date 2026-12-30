@@ -179,7 +179,8 @@ export async function previewArea(area: PinArea) {
   const byName = new Map(known.flatMap((place) => [place.nameKey, place.renamedKey ?? place.nameKey].map((key) => [key, place] as const)));
   return {
     pincode: area.pincode, city: area.city, cities: area.cities, chain,
-    localities: area.localities.map(({ name, suggested }) => ({ ...stateOf({ level: "locality", name }, byName.get(nameKey(name)) ?? null), suggested })),
+    // The name of the directory, also for a renamed place: staff choose an area by it
+    localities: area.localities.map(({ name, suggested }) => ({ ...stateOf({ level: "locality", name }, byName.get(nameKey(name)) ?? null), name, suggested })),
   };
 }
 
@@ -241,16 +242,16 @@ export async function visitAreas(areas: AreaPlace[], parent: Place, home: boolea
       return [newPlace(slug, area, parent, home, area.pincodes)];
     });
     if (!added.length) break;
-    created += await insertNew(added);
+    created += await insertedNew(() => places().insertMany(added, { ordered: false }));
     known = await readKnown();
   }
   return { picked: [...known.values()].map(({ _id }) => _id), created };
 }
 
-/** Adds what is not there yet. Someone else may have added some of them a moment ago. */
-export async function insertNew(records: Place[]): Promise<number> {
+/** How many of the new pages were added. Someone else may have added some of them a moment ago. */
+export async function insertedNew(write: () => Promise<{ insertedCount: number }>): Promise<number> {
   try {
-    return (await places().insertMany(records, { ordered: false })).insertedCount;
+    return (await write()).insertedCount;
   } catch (error) {
     if (!isDuplicate(error)) throw error;
     return error && typeof error === "object" && "insertedCount" in error && typeof error.insertedCount === "number" ? error.insertedCount : 0;
