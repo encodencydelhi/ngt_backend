@@ -75,7 +75,7 @@ export function areasIn(district: DirectoryDistrict, { towns, areas, pins }: { t
   return [...found.values()];
 }
 
-export interface FoundPlace { kind: "state" | "district" | "area"; name: string; state: string; district?: string; pin?: string }
+export interface FoundPlace { kind: "state" | "district" | "town" | "area"; name: string; state: string; district?: string; pins?: string[] }
 
 /** States, districts, towns and areas by name. The start of a name comes before its middle, larger places before smaller ones, and one wrong letter is allowed. */
 export async function searchDirectory(text: string, max: number): Promise<FoundPlace[]> {
@@ -90,17 +90,25 @@ export async function searchDirectory(text: string, max: number): Promise<FoundP
   const found: { rank: number; place: FoundPlace }[] = [];
   const add = (fit: number, size: number, place: FoundPlace) => { if (fit < 9) found.push({ rank: fit * 10 + size, place }); };
   if (/^\d{3,6}$/.test(wanted)) {
-    for (const [pin, at] of byPin) if (pin.startsWith(wanted)) for (const { state, district } of at) add(0, 0, { kind: "district", name: district.name, state: state.name, district: district.name, pin });
+    for (const [pin, at] of byPin) if (pin.startsWith(wanted)) for (const { state, district } of at) add(0, 0, { kind: "district", name: district.name, state: state.name, district: district.name, pins: [pin] });
   } else for (const state of states) {
     add(best([state.name]), 0, { kind: "state", name: state.name, state: state.name });
     for (const district of state.districts) {
       add(best([district.name, ...district.also]), 1, { kind: "district", name: district.name, state: state.name, district: district.name });
+      const areas = new Map<string, FoundPlace & { pins: string[] }>();
       for (const line of district.lines) {
         // Most lines have no such name: they are passed over before their names are read one by one
         if (!nameKey(line).includes(wanted.slice(0, 3))) continue;
-        const { pin, areas } = pinOf(line);
-        for (const area of areas) add(best([area.name]), area.isTown ? 2 : 3, { kind: "area", name: area.name, state: state.name, district: district.name, pin });
+        const { pin, areas: here } = pinOf(line);
+        for (const { name, isTown } of here) {
+          if (fits(name) < 0) continue;
+          const known = areas.get(nameKey(name)) ?? { kind: "area", name, state: state.name, district: district.name, pins: [] };
+          if (isTown) known.kind = "town";
+          known.pins.push(pin);
+          areas.set(nameKey(name), known);
+        }
       }
+      for (const area of areas.values()) add(best([area.name]), area.kind === "town" ? 2 : 3, area);
     }
   }
   return found.sort((a, b) => a.rank - b.rank || a.place.name.localeCompare(b.place.name) || a.place.state.localeCompare(b.place.state)).slice(0, max).map(({ place }) => place);

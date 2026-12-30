@@ -55,19 +55,26 @@ export interface PageGroup { level: Level | null; kind: PageKind; count: number 
 
 /** How many pages there are of each kind at each level, everywhere or inside some places */
 export async function pageGroups(inside?: string[]): Promise<{ groups: PageGroup[]; removed: number }> {
-  const [groups, removed] = await Promise.all([
+  const match = await matching(inside ? { inside } : {});
+  const [own, topics, removed] = await Promise.all([
     places().aggregate<PageGroup>([
-      { $match: await matching(inside ? { inside } : {}) },
-      { $lookup: { from: "ngt_seo_locations", localField: "place", foreignField: "_id", as: "at", pipeline: [{ $project: { level: 1 } }] } },
-      { $group: {
-        _id: { level: { $ifNull: ["$level", { $first: "$at.level" }, null] }, kind: { $cond: [{ $eq: [{ $type: "$level" }, "string"] }, "home", { $ifNull: ["$group", "service"] }] } },
-        count: { $sum: 1 },
-      } },
-      { $project: { _id: 0, level: "$_id.level", kind: "$_id.kind", count: 1 } },
+      { $match: { $and: [match, { topic: { $exists: false } }] } },
+      { $group: { _id: { $ifNull: ["$level", null] }, count: { $sum: 1 } } },
+      { $project: { _id: 0, level: "$_id", kind: { $cond: ["$_id", "home", "service"] }, count: 1 } },
+    ]).toArray(),
+    topicPages().aggregate<PageGroup>([
+      { $match: { $and: [match, isTopicPage] } },
+      { $group: { _id: { place: "$place", kind: "$group" }, count: { $sum: 1 } } },
+      // Each place is looked up once, however many pages it has
+      { $group: { _id: "$_id.place", kinds: { $push: { kind: "$_id.kind", count: "$count" } } } },
+      { $lookup: { from: "ngt_seo_locations", localField: "_id", foreignField: "_id", as: "at", pipeline: [{ $project: { level: 1 } }] } },
+      { $unwind: "$kinds" },
+      { $group: { _id: { level: { $first: "$at.level" }, kind: "$kinds.kind" }, count: { $sum: "$kinds.count" } } },
+      { $project: { _id: 0, level: { $ifNull: ["$_id.level", null] }, kind: "$_id.kind", count: 1 } },
     ]).toArray(),
     places().countDocuments({ deletedAt: { $ne: null } }),
   ]);
-  return { groups: groups.sort((a, b) => LEVELS.indexOf(a.level ?? "locality") - LEVELS.indexOf(b.level ?? "locality") || PAGE_KINDS.indexOf(a.kind) - PAGE_KINDS.indexOf(b.kind)), removed };
+  return { groups: [...own, ...topics].sort((a, b) => LEVELS.indexOf(a.level ?? "locality") - LEVELS.indexOf(b.level ?? "locality") || PAGE_KINDS.indexOf(a.kind) - PAGE_KINDS.indexOf(b.kind)), removed };
 }
 
 /** Places without a page of their own, without a page about a topic and without either below them. A list leaves them out. They are few, however many places there are. */

@@ -765,7 +765,8 @@ test("staff make pages for a whole state, a district or all its PIN codes in one
   const { found } = await data(await areas("?search=Ghazibad"));
   assert.deepEqual([found[0].kind, found[0].name, found[0].state], ["district", "Ghaziabad", "Uttar Pradesh"], "one letter that is left out is no problem");
   assert.equal((await data(await areas("?search=gurgaon"))).found[0].name, "Gurugram", "older names are known");
-  assert.deepEqual((await data(await areas("?search=201007"))).found, [{ kind: "district", name: "Ghaziabad", state: "Uttar Pradesh", district: "Ghaziabad", pin: "201007" }]);
+  assert.deepEqual((await data(await areas("?search=201007"))).found, [{ kind: "district", name: "Ghaziabad", state: "Uttar Pradesh", district: "Ghaziabad", pins: ["201007"] }]);
+  assert.deepEqual((await data(await areas("?search=noida"))).found[0], { kind: "town", name: "Noida", state: "Uttar Pradesh", district: "Gautam Buddha Nagar", pins: ["201301", "201302"] }, "an area with two PIN codes is found once");
   const pradesh = await data(await areas("/uttar%20pradesh"));
   const ghaziabad = pradesh.districts.find(({ name }: { name: string }) => name === "Ghaziabad");
   assert.deepEqual([pradesh.districts.length, pradesh.made, ghaziabad.made], [75, true, true]);
