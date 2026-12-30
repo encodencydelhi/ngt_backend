@@ -179,7 +179,7 @@ export type RefundHandler = (req: Request | SystemAuditContext, refund: { id: st
 // subscription.charged, refund.processed). Donations are matched first; any other paid order goes to `handlers`.
 export function createDonations(config: Config, auth: ReturnType<typeof createAuth>, handlers: PaymentHandler[] = [], refundHandlers: RefundHandler[] = []) {
   if (config.NODE_ENV === "production") {
-    log.info({ event: "donation_turnstile_config", enabled: Boolean(config.TURNSTILE_INVISIBLE_SECRET && config.TURNSTILE_VERIFY_URL) });
+    log.info({ event: "donation_turnstile_config", configured: Boolean(config.TURNSTILE_INVISIBLE_SECRET && config.TURNSTILE_VERIFY_URL) });
   }
   const router = Router(), provider = gateway(config);
   const tokens = config.ACCESS_TOKEN_KEY;
@@ -426,21 +426,27 @@ export function createDonations(config: Config, auth: ReturnType<typeof createAu
       throw new HttpError(400, "Privacy consent is required");
     }
     await limit(req, "donation-create-email", input.email, 5, 15 * minute);
-    if (config.TURNSTILE_INVISIBLE_SECRET && config.TURNSTILE_VERIFY_URL) {
-      if (!input.turnstileToken) {
-        log.warn({ event: "donation_turnstile_missing", ip: ip(req) });
-        throw new HttpError(400, "Verification required");
+    if ((await siteSettings(config)).forms.turnstile) {
+      const turnstileSecret = config.TURNSTILE_INVISIBLE_SECRET;
+      const verifyUrl = config.TURNSTILE_VERIFY_URL;
+      if (!turnstileSecret || !verifyUrl) {
+        if (config.NODE_ENV === "production") throw new HttpError(503, "Donation verification is temporarily unavailable");
+      } else {
+        if (!input.turnstileToken) {
+          log.warn({ event: "donation_turnstile_missing", ip: ip(req) });
+          throw new HttpError(400, "Verification required");
+        }
+        const verifyBody = new URLSearchParams({ secret: turnstileSecret, response: input.turnstileToken, remoteip: ip(req) });
+        let verified = false;
+        try {
+          const reply = await fetch(verifyUrl, { method: "POST", body: verifyBody, redirect: "error", signal: AbortSignal.timeout(10_000) });
+          const payload = z.object({ success: z.boolean() }).parse(await reply.json().catch(() => ({})));
+          verified = payload.success;
+        } catch {
+          throw new HttpError(503, "Verification service temporarily unavailable");
+        }
+        if (!verified) throw new HttpError(400, "Verification failed");
       }
-      const verifyBody = new URLSearchParams({ secret: config.TURNSTILE_INVISIBLE_SECRET, response: input.turnstileToken, remoteip: ip(req) });
-      let verified = false;
-      try {
-        const reply = await fetch(config.TURNSTILE_VERIFY_URL, { method: "POST", body: verifyBody, redirect: "error", signal: AbortSignal.timeout(10_000) });
-        const payload = z.object({ success: z.boolean() }).parse(await reply.json().catch(() => ({})));
-        verified = payload.success;
-      } catch {
-        throw new HttpError(503, "Verification service temporarily unavailable");
-      }
-      if (!verified) throw new HttpError(400, "Verification failed");
     }
     const rules = await policy();
     const { mission, card, suggestions } = activity(input.missionSlug, input.activityId);
