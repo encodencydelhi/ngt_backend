@@ -59,14 +59,14 @@ export const findDistrict = (state: DirectoryState, name: string) => state.distr
 export type AreasWanted = "none" | "main" | "all";
 export interface WantedArea { name: string; isTown: boolean; pincodes: string[] }
 
-/** The towns and areas of a district that a choice stands for, each once with all its PIN codes */
+/** The towns and areas of a district that a choice stands for, each once with all its PIN codes. "main" is one area for each PIN code, and every town. */
 export function areasIn(district: DirectoryDistrict, { towns, areas, pins }: { towns: boolean; areas: AreasWanted; pins?: string[] }): WantedArea[] {
   const found = new Map<string, WantedArea>();
   for (const line of district.lines) {
     const { pin, main, areas: all } = pinOf(line);
     if (pins && !pins.includes(pin)) continue;
     for (const area of all) {
-      if (!(areas === "all" || (areas === "main" && area === main) || (towns && area.isTown))) continue;
+      if (areas !== "all" && !(area.isTown ? towns || areas === "main" : areas === "main" && area === main)) continue;
       const known = found.get(nameKey(area.name));
       if (!known) found.set(nameKey(area.name), { ...area, pincodes: [pin] });
       else { known.isTown ||= area.isTown; known.pincodes.push(pin); }
@@ -126,7 +126,7 @@ export async function officesOf(pin: string): Promise<PostOffice[]> {
     const office = asked.find(({ Name }) => same(Name, area));
     return { Name: area.name, State: state.name, District: district.name, Block: office ? townOf(office, district) : usual, DeliveryStatus: "Delivery" };
   }));
-  const others = asked.filter(({ Name }) => !here.some(({ areas }) => areas.some((area) => same(Name, area)))).map((office): PostOffice => {
+  const others = asked.filter(({ Name }) => !here.some(({ district, areas }) => [...areas, ...district.also.map((name) => ({ name, isTown: false }))].some((area) => same(Name, area)))).map((office): PostOffice => {
     const { state, district } = here.find(({ district }) => [district.name, ...district.also].some((name) => nearlySame(name, office.District ?? ""))) ?? here[0];
     return { ...office, State: state.name, District: district.name, Block: townOf(office, district), DeliveryStatus: "Non-Delivery" };
   });

@@ -75,9 +75,14 @@ export const slugOf = (name: string) => name.normalize("NFKD").toLowerCase().rep
 const called = (name: string) => ({ $or: [{ nameKey: nameKey(name) }, { renamedKey: nameKey(name) }] });
 const inOneState = ({ level }: AreaStep, parent: Place | null) => parent && (level === "district" || level === "city") ? (parent.level === "state" ? parent._id : parent.ancestors[1]) : undefined;
 
+/** The widest place around an area in which a name with the same PIN code is the same place */
+const districtOf = ({ _id, level, ancestors }: Pick<Place, "_id" | "level" | "ancestors">) => level === "city" && ancestors.length > 2 ? ancestors[2] : _id;
+
 /** The record of a place under this parent. A district and its city of the same name are one place when one head office serves both, which the first three digits of a PIN code tell. */
 async function existingPlace(step: AreaStep, parent: Place | null, pincode?: string): Promise<Place | null> {
   const same = await places().findOne({ ...isPlace, parent: parent?._id ?? null, ...called(step.name) });
+  // An area can be in its district or in a town of that district: its PIN code tells that it is one place
+  if (!same && step.level === "locality" && parent && pincode) return places().findOne({ ...isPlace, ancestors: districtOf(parent), pincodes: pincode, ...called(step.name) });
   const state = inOneState(step, parent);
   if (same || !state || !pincode) return same;
   return places().findOne({ ancestors: state, level: step.level === "city" ? "district" : "city", pincodes: new RegExp("^" + pincode.slice(0, 3)), ...called(step.name) });
@@ -119,17 +124,23 @@ export async function listedPlacePages() {
   });
 }
 
-async function addPlace(step: AreaStep & { label?: string }, parent: Place | null, published: boolean, pincode?: string): Promise<{ place: Place; created: boolean }> {
-  const base = slugOf(step.name);
-  const under = parent?._id ?? "country";
-  const slugs = [...(step.level === "locality" ? [] : [base]), `${base}-${under}`, `${base}-${under}-${pincode ?? "page"}`].filter((slug) => base && slug.length <= 120 && !isOwnAddress(slug));
+/** The addresses a new place can get, the shortest first */
+function addressesOf({ level, name }: AreaStep, parent: Place | null, pincode?: string) {
+  const base = slugOf(name), under = parent?._id ?? "country";
+  return [...(level === "locality" ? [] : [base]), `${base}-${under}`, `${base}-${under}-${pincode ?? "page"}`].filter((slug) => base && slug.length <= 120 && !isOwnAddress(slug));
+}
+
+function newPlace(slug: string, { level, name, label }: AreaStep & { label?: string }, parent: Place | null, published: boolean, pincodes: string[]): Place {
   const now = new Date();
-  for (const slug of slugs) {
-    const place: Place = {
-      _id: slug, slug, level: step.level, ...(step.label && { label: step.label }), name: step.name, nameKey: nameKey(step.name), parent: parent?._id ?? null,
-      ancestors: parent ? [...parent.ancestors, parent._id] : [], pincodes: pincode ? [pincode] : [],
-      title: "", description: "", content: "", links: [], published, listed: false, revision: 1, createdAt: now, updatedAt: now, deletedAt: null,
-    };
+  return {
+    _id: slug, slug, level, ...(label && { label }), name, nameKey: nameKey(name), parent: parent?._id ?? null, ancestors: parent ? [...parent.ancestors, parent._id] : [], pincodes,
+    title: "", description: "", content: "", links: [], published, listed: false, revision: 1, createdAt: now, updatedAt: now, deletedAt: null,
+  };
+}
+
+async function addPlace(step: AreaStep & { label?: string }, parent: Place | null, published: boolean, pincode?: string): Promise<{ place: Place; created: boolean }> {
+  for (const slug of addressesOf(step, parent, pincode)) {
+    const place = newPlace(slug, step, parent, published, pincode ? [pincode] : []);
     try {
       await places().insertOne(place);
       return { place, created: true };
@@ -164,7 +175,7 @@ export async function previewArea(area: PinArea) {
     parent = place;
   }
   const keys = area.localities.map(({ name }) => nameKey(name));
-  const known = parent ? await places().find({ ...isPlace, parent: parent._id, $or: [{ nameKey: { $in: keys } }, { renamedKey: { $in: keys } }] }).toArray() : [];
+  const known = parent ? await places().find({ ...isPlace, $and: [{ $or: [{ parent: parent._id }, { ancestors: districtOf(parent), pincodes: area.pincode }] }, { $or: [{ nameKey: { $in: keys } }, { renamedKey: { $in: keys } }] }] }).toArray() : [];
   const byName = new Map(known.flatMap((place) => [place.nameKey, place.renamedKey ?? place.nameKey].map((key) => [key, place] as const)));
   return {
     pincode: area.pincode, city: area.city, cities: area.cities, chain,
@@ -184,7 +195,7 @@ interface PlaceVisit {
 }
 
 /** One place: made, opened again or left as it is. Doing it a second time changes nothing. `made` is filled at once, so a stop halfway can be reported. */
-async function visitPlace(step: AreaStep & { label?: string }, parent: Place | null, { isPicked, home, open, pincode }: PlaceVisit, made: MadePlaces) {
+export async function visitPlace(step: AreaStep & { label?: string }, parent: Place | null, { isPicked, home, open, pincode }: PlaceVisit, made: MadePlaces) {
   const show = isPicked && home;
   const found = await existingPlace(step, parent, pincode);
   const { place, created } = found ? { place: found, created: false } : await addPlace(step, parent, show, pincode);
@@ -196,6 +207,54 @@ async function visitPlace(step: AreaStep & { label?: string }, parent: Place | n
   (created || opened ? made.created : made.existing).push(stateOf(step, opened ? { ...place, published: true, deletedAt: null } : place));
   if (isPicked) made.picked.push(place._id);
   return place;
+}
+
+export interface AreaPlace { level: "city" | "locality"; name: string; pincodes: string[] }
+
+/** The same for all the areas of a district at once: a few reads and writes, however many they are. Areas without an address left are skipped. */
+export async function visitAreas(areas: AreaPlace[], parent: Place, home: boolean): Promise<{ picked: string[]; created: number }> {
+  const keys = areas.map(({ name }) => nameKey(name));
+  const readKnown = async () => {
+    const found = await places().find({ ...isPlace, ancestors: parent._id, $or: [{ nameKey: { $in: keys } }, { renamedKey: { $in: keys } }] },
+      { projection: { nameKey: 1, renamedKey: 1, parent: 1, pincodes: 1, published: 1, revision: 1, deletedAt: 1 } }).toArray();
+    return new Map(areas.flatMap((area, index) => {
+      const called = found.filter((place) => place.nameKey === keys[index] || place.renamedKey === keys[index]);
+      const place = called.find((place) => place.parent === parent._id) ?? called.find(({ pincodes }) => pincodes.some((pin) => area.pincodes.includes(pin)));
+      return place ? [[area, place] as const] : [];
+    }));
+  };
+  let known = await readKnown();
+  const more = [...known].filter(([{ pincodes }, place]) => pincodes.some((pin) => !place.pincodes.includes(pin)));
+  if (more.length) await places().bulkWrite(more.map(([{ pincodes }, { _id }]) => ({ updateOne: { filter: { _id }, update: { $addToSet: { pincodes: { $each: pincodes } } } } })), { ordered: false });
+  const closed = home ? [...known.values()].filter((place) => !place.published && !isMade(place)).map(({ _id }) => _id) : [];
+  let created = closed.length ? await openPages({ _id: { $in: closed } }) : 0;
+  // Again only when someone else took an address or made a place in the same moment
+  for (let turn = 0; turn < 3; turn += 1) {
+    const missing = areas.filter((area) => !known.has(area));
+    if (!missing.length) break;
+    const addresses = missing.map((area) => addressesOf(area, parent, area.pincodes[0]));
+    const taken = new Set((await places().find({ _id: { $in: addresses.flat() } }, { projection: { _id: 1 } }).toArray()).map(({ _id }) => _id));
+    const added = missing.flatMap((area, index) => {
+      const slug = addresses[index].find((address) => !taken.has(address));
+      if (!slug) return [];
+      taken.add(slug);
+      return [newPlace(slug, area, parent, home, area.pincodes)];
+    });
+    if (!added.length) break;
+    created += await insertNew(added);
+    known = await readKnown();
+  }
+  return { picked: [...known.values()].map(({ _id }) => _id), created };
+}
+
+/** Adds what is not there yet. Someone else may have added some of them a moment ago. */
+export async function insertNew(records: Place[]): Promise<number> {
+  try {
+    return (await places().insertMany(records, { ordered: false })).insertedCount;
+  } catch (error) {
+    if (!isDuplicate(error)) throw error;
+    return error && typeof error === "object" && "insertedCount" in error && typeof error.insertedCount === "number" ? error.insertedCount : 0;
+  }
 }
 
 export interface AreaChoice extends Pick<PlaceVisit, "home" | "open"> {

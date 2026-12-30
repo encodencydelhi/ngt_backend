@@ -11,7 +11,9 @@ export interface PinArea {
   localities: { name: string; suggested: boolean }[];
 }
 
-const CURRENT_NAMES: Record<string, string> = { Chattisgarh: "Chhattisgarh", Orissa: "Odisha", Pondicherry: "Puducherry", Uttaranchal: "Uttarakhand" };
+const CURRENT_NAMES: Record<string, string> = {
+  Chattisgarh: "Chhattisgarh", Orissa: "Odisha", Pondicherry: "Puducherry", Uttaranchal: "Uttarakhand", "Jammu & Kashmir": "Jammu and Kashmir", "Andaman & Nicobar": "Andaman and Nicobar Islands", "Andaman & Nicobar Islands": "Andaman and Nicobar Islands",
+};
 const CITY_STATE = "delhi";
 
 const clean = (value: unknown) => (typeof value === "string" ? value : "").replace(/\([^)]*\)?/g, " ").replace(/\s+/g, " ").trim().replace(/[\s.,-]+$/, "");
