@@ -1,4 +1,5 @@
 import { publishedLocations } from "./seo/locations.ts";
+import type { ReadTopics } from "./seo/topics.ts";
 import { Router } from "express";
 import { ObjectId } from "mongodb";
 import { z } from "zod";
@@ -91,7 +92,7 @@ function publicImages(value: unknown) {
   });
 }
 
-export function createPublicContent() {
+export function createPublicContent(readTopics: ReadTopics) {
   const router = Router();
   for (const read of reads) {
     const projection = Object.fromEntries(["_id", "status", "createdAt", "updatedAt", ...read.fields].map(field => [field, 1]));
@@ -138,14 +139,14 @@ export function createPublicContent() {
         { $or: [{ "publish.status": "Draft" }, { "publish.visibility": "Private" }] },
         { projection: { key: 1 } },
       ).toArray(),
-      publishedLocations(),
+      publishedLocations(readTopics),
     ]);
     const hidden = new Set(hiddenPages.map(p => p.key));
     const entries: Array<{ path: string; updatedAt?: string }> = [];
     const push = (path: string, updatedAt?: Date) => {
       entries.push({ path, ...(updatedAt instanceof Date && { updatedAt: updatedAt.toISOString() }) });
     };
-    for (const item of locations) push(`/locations/${item.slug}`, item.updatedAt);
+    for (const item of locations) push(item.path, item.updatedAt);
     for (const item of blogs) if (item.slug) push(`/communication/blog/${item.slug}`, item.updatedAt);
     for (const item of initiatives) if (item.slug && !hidden.has("ini" + String(item._id))) push(`/initiatives/${item.slug}`, item.updatedAt);
     for (const item of objectives) if (item.slug && !hidden.has("obj" + String(item._id))) push(`/objectives/${item.slug}`, item.updatedAt);

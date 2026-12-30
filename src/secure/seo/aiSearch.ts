@@ -87,12 +87,12 @@ const GROUPS: [string, RegExp][] = [
   ["Events", /^\/event\//],
   ["Donate", /^\/donate(?:\/|$)/],
   ["Objectives and initiatives", /^\/(?:objectives|initiatives)\//],
-  ["Work in your city", /^\/locations\//],
   ["Photo albums", /^\/gallery\/photos\//],
   ["Policies", /(?:policy|^\/terms)$/],
 ];
 const MAIN = "Main pages";
-const ORDER = [MAIN, "Missions", "Events", "Donate", "Objectives and initiatives", "Work in your city", "Articles", "Photo albums", "Policies"];
+const LOCATIONS = "Work in your city";
+const ORDER = [MAIN, "Missions", "Events", "Donate", "Objectives and initiatives", LOCATIONS, "Articles", "Photo albums", "Policies"];
 
 const str = (value: unknown) => (typeof value === "string" ? value : "");
 /** One line of plain text that cannot break a markdown link */
@@ -128,7 +128,7 @@ export async function automaticGuide(source: CmsSource): Promise<string> {
     if (page.hidden || !seo.robotsIndex) continue;
     const about = plain(seo.metaDescription) || plain(page.seo.metaDescription);
     if (page.path === "/") summary = about;
-    add(GROUPS.find(([, pattern]) => pattern.test(page.path))?.[0] ?? MAIN, line(page.path === "/" ? "Home" : nameOf(seo.metaTitle, page.title), page.path, about));
+    add(page.key.startsWith("location:") ? LOCATIONS : GROUPS.find(([, pattern]) => pattern.test(page.path))?.[0] ?? MAIN, line(page.path === "/" ? "Home" : nameOf(seo.metaTitle, page.title), page.path, about));
   }
   for (const post of posts) {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(str(post.slug)) || !plain(post.title) || post.seo?.robotsIndex === false) continue;

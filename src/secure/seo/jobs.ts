@@ -21,6 +21,8 @@ import { type Actor, AUTO_PILOT, autoFixAllPages, autoFixPage, type AutoFixOptio
 import { type AuditJobDoc, auditJobs, auditSnapshots, type AutoPilotItemDoc, type AutoPilotProposalDoc, autoPilotProposals, liveSnapshot, type ProposalItemStatus, type SeoSettingsDoc, seoSettings } from "./store.ts";
 import { recordAuditAlerts } from "./searchTools.ts";
 import { type CmsSource, type GenerateMode, generateAllPages } from "./generate.ts";
+import { type TextProgress, writeTexts } from "./textWriter.ts";
+import type { Topics } from "./topics.ts";
 
 // Keep off-sitemap discovery bounded independently of the sitemap inventory.
 const DISCOVERY_BUDGET = 60;
@@ -286,6 +288,11 @@ export function triggerAutoFixAll(actor: Actor, maxPages: number) {
 
 export function triggerGenerateAll(actor: Actor, mode: GenerateMode, source: CmsSource) {
   return enqueue("generate_all", actor.name, (progress) => generateAllPages(source, mode, actor, progress));
+}
+
+export function triggerLocationTexts(actor: Actor, slugs: string[], topics: Topics, source: CmsSource) {
+  return enqueue("location_texts", actor.name, (progress) => writeTexts(slugs, topics, source, (done: TextProgress) =>
+    progress((done.done / Math.max(1, done.total)) * 100, `Text ${Math.min(done.done + 1, done.total)} of ${done.total}`, done)));
 }
 
 /** Runs an audit inside the request (POST /seo-audit/run) while holding the same lock as the queue */

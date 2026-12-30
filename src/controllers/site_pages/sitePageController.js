@@ -7,8 +7,9 @@ import { DONATION_POLICY_KEY } from "../../models/site_pages/sitePageDefaultsLeg
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
-import { getDetailPageBy, getDetailPageDefaults, isDetailPageKey, listDetailPageDefaults, sanitizeDetailHtml } from "../../models/site_pages/detailPageDefaults.js";
+import { getDetailPageBy, getDetailPageDefaults, isDetailPageKey, listDetailPageDefaults, listDetailPageSummaries, sanitizeDetailHtml } from "../../models/site_pages/detailPageDefaults.js";
 import SitePage from "../../models/site_pages/sitePageModel.js";
+import AboutPage from "../../models/about_us/aboutPageModel.js";
 import {
   PUBLISH_PROTECTED_SITE_PAGE_KEYS,
   SITE_PAGE_DEFAULTS,
@@ -546,8 +547,116 @@ function summary(doc) {
   };
 }
 
+function inventoryRow(doc, source, key) {
+  const defaults = source?.seo ?? {};
+  const seo = { ...defaults, ...(doc?.seo ?? {}) };
+  for (const [field, value] of Object.entries(defaults)) {
+    if (seo[field] == null || seo[field] === "") seo[field] = value;
+  }
+  const sectionDefaults = source?.sections ?? {};
+  const sections = Object.keys(sectionDefaults).length ? sectionDefaults : doc?.sections ?? {};
+  const keys = Object.keys(sections);
+  const savedSections = doc?.sections ?? {};
+  return {
+    key, title: source?.title ?? doc?.title ?? key, path: source?.path ?? doc?.path ?? "", seo,
+    publish: doc?.publish ?? {}, updatedAt: doc?.updatedAt ?? null, updatedBy: doc?.updatedBy ?? null,
+    sectionCount: keys.length,
+    activeSectionCount: keys.filter((name) => sections[name]?.isActive !== false && savedSections[name]?.isActive !== false).length,
+  };
+}
+
+async function paginatedSitePageInventory(query) {
+  const [stored, detailSources, about] = await Promise.all([
+    SitePage.aggregate([
+      { $match: { key: { $not: /^ui/ } } },
+      { $project: {
+        key: 1, title: 1, path: 1, seo: 1, publish: 1, updatedAt: 1, updatedBy: 1,
+        sectionCount: { $size: { $objectToArray: { $ifNull: ["$sections", {}] } } },
+        activeSectionCount: { $size: { $filter: {
+          input: { $objectToArray: { $ifNull: ["$sections", {}] } }, as: "section",
+          cond: { $ne: ["$$section.v.isActive", false] },
+        } } },
+      } },
+    ]).exec(),
+    listDetailPageSummaries(),
+    AboutPage.findOne().select("publish status updatedAt updated_by hero whoWeAre chairmansMessage visionMission whatWeDo ourImpact ourJourney leadership mokshaSewa workWithUs").lean(),
+  ]);
+  const saved = new Map(stored.filter((doc) => !RETIRED_SITE_PAGE_KEYS.has(doc.key)).map((doc) => [doc.key, doc]));
+  const sources = new Map(detailSources.map((source) => [source.key, source]));
+  for (const [key, source] of Object.entries(SITE_PAGE_DEFAULTS)) sources.set(key, source);
+  const rows = new Map();
+  for (const [key, doc] of saved) {
+    const source = sources.get(key);
+    if (isDetailPageKey(key) && !source) continue;
+    const row = inventoryRow(doc, source, key);
+    if (!source) row.sectionCount = doc.sectionCount ?? 0;
+    row.activeSectionCount = doc.activeSectionCount ?? row.activeSectionCount;
+    rows.set(key, row);
+  }
+  for (const key of SITE_PAGE_KEYS) {
+    const source = SITE_PAGE_DEFAULTS[key];
+    if (source && !RETIRED_SITE_PAGE_KEYS.has(key) && !rows.has(key)) rows.set(key, inventoryRow(null, source, key));
+  }
+  for (const [key, source] of sources) {
+    if (isDetailPageKey(key) && !rows.has(key)) rows.set(key, inventoryRow(null, source, key));
+  }
+  const aboutSections = ["hero", "whoWeAre", "chairmansMessage", "visionMission", "whatWeDo", "ourImpact", "ourJourney", "leadership", "mokshaSewa", "workWithUs"]
+    .filter((key) => about?.[key] && typeof about[key] === "object");
+  rows.set("aboutUs", {
+    key: "aboutUs", title: "About Namo Gange Trust", path: "/about", seo: {},
+    publish: { ...(about?.publish ?? {}), status: about?.publish?.status ?? (about?.status === "Inactive" ? "Draft" : "Published") },
+    updatedAt: about?.updatedAt ?? null, updatedBy: about?.updated_by ?? null,
+    sectionCount: aboutSections.length, activeSectionCount: aboutSections.length,
+  });
+
+  const allRows = [...rows.values()].sort((a, b) => a.key.localeCompare(b.key));
+  const page = query.page ?? 1;
+  const limit = query.limit ?? 10;
+  const needle = query.search?.toLocaleLowerCase() ?? "";
+  const scoreOf = (row) => {
+    const seo = row.seo ?? {};
+    const checks = [Boolean(seo.metaTitle?.trim()), Boolean(seo.metaDescription?.trim()), Boolean(seo.h1Tag?.trim()),
+      Boolean(seo.schemaMarkup?.trim()), seo.robotsIndex !== false, row.sectionCount > 0, row.activeSectionCount > 0];
+    return Math.round(checks.filter(Boolean).length * 100 / checks.length);
+  };
+  const statusOf = (row) => row.publish?.status ?? "Published";
+  const authorOf = (row) => row.updatedBy?.trim() || "Namo Gange Team";
+  const authors = [...new Set(allRows.map(authorOf))].sort((a, b) => a.localeCompare(b));
+  const filtered = allRows.filter((row) => {
+    const matchesSearch = !needle || `${row.title} ${row.path} ${row.key}`.toLocaleLowerCase().includes(needle);
+    const matchesType = !query.pageType || query.pageType === "all" || (query.pageType === "home" ? row.key === "home" : row.key !== "home");
+    const matchesStatus = !query.status || query.status === "all" || statusOf(row) === query.status;
+    const matchesAuthor = !query.author || query.author === "All Authors" || authorOf(row) === query.author;
+    return matchesSearch && matchesType && matchesStatus && matchesAuthor;
+  });
+  if (query.sort === "title") filtered.sort((a, b) => a.title.localeCompare(b.title));
+  if (query.sort === "updated") filtered.sort((a, b) => String(b.updatedAt ?? "").localeCompare(String(a.updatedAt ?? "")));
+  if (query.sort === "score") filtered.sort((a, b) => scoreOf(a) - scoreOf(b) || a.key.localeCompare(b.key));
+  const published = allRows.filter((row) => statusOf(row) === "Published").length;
+  const aboutScore = rows.has("aboutUs") ? 14 : 0;
+  const seoScoreTotal = allRows.reduce((sum, row) => sum + (row.key === "aboutUs" ? 0 : scoreOf(row)), 0);
+  return {
+    success: true, count: allRows.length, data: filtered.slice((page - 1) * limit, page * limit),
+    pagination: { page, limit, total: filtered.length, pages: Math.max(1, Math.ceil(filtered.length / limit)) },
+    stats: { total: allRows.length, published, drafts: allRows.length - published,
+      totalSections: allRows.reduce((sum, row) => sum + row.sectionCount, 0), seoScoreTotal, aboutScore, authors },
+  };
+}
+
 export const listSitePages = async (req, res, next) => {
   try {
+    const inventoryQuery = z.strictObject({
+      page: z.coerce.number().int().min(1).max(100_000).optional(),
+      limit: z.coerce.number().int().min(1).max(100).optional(),
+      search: z.string().trim().max(120).optional(),
+      pageType: z.enum(["all", "home", "inner"]).optional(),
+      status: z.enum(["all", "Published", "Draft"]).optional(),
+      author: z.string().trim().max(120).optional(),
+      sort: z.enum(["default", "title", "updated", "score"]).optional(),
+    });
+    const query = parse(inventoryQuery, req.query);
+    const paginated = Object.keys(req.query).length > 0;
+    if (paginated) return res.json(await paginatedSitePageInventory(query));
     // Retired pages keep their stored record but are no longer listed or synced
     const [docs, details] = await Promise.all([SitePage.find({ key: { $not: /^ui/ } }).sort({ key: 1 }), listDetailPageDefaults()])
       .then(([all, sources]) => [all.filter((doc) => !RETIRED_SITE_PAGE_KEYS.has(doc.key)), sources]);

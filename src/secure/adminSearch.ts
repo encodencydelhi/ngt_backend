@@ -10,6 +10,8 @@ import type { createAuth, Permission } from "./auth.ts";
 import { HttpError, parse } from "./http.ts";
 import { audit, database, live } from "./store.ts";
 import { text } from "./validation.ts";
+import { locationPath } from "./seo/locationPath.ts";
+import { hasPage } from "./seo/places.ts";
 import { limit } from "./rate.ts";
 import { festivalTopic } from "./festivalIntake.ts";
 import { ihweTopic, ihweInbox } from "./ihweIntake.ts";
@@ -190,6 +192,16 @@ const SOURCES: Source[] = [
     row => record({ ...row, createdAt: row.at }, "system", "Audit history", row.action, direct("/activity-log", idOf(row)), { reference: row.entityId, detail: join(row.entityType, row.actorName) })),
 ];
 
+// Location pages (a place, a topic in a place, or a service in a city) are kept under their address, not an ObjectId
+const locationSource: Source = { id: "ngt_seo_locations", category: "content", permissions: ["seo.read"], run: async (query, count, offset) => {
+  const filter = matchFields(query, { text: ["name", "title", "slug", "service", "city", "topicName", "pincodes"] });
+  if (!filter) return [];
+  const rows = await database().collection<{ _id: string; [key: string]: unknown }>("ngt_seo_locations").find({ $and: [filter, live, { $or: [...hasPage.$or, { level: { $exists: false } }] }] } as Filter<{ _id: string }>,
+    { projection: { name: 1, level: 1, title: 1, service: 1, city: 1, topicName: 1, place: 1, published: 1, updatedAt: 1 }, maxTimeMS: TIMEOUT }).sort({ updatedAt: -1, _id: 1 }).skip(offset).limit(count).toArray();
+  return rows.map(({ _id, ...row }) => ({ id: "content:location:" + _id, category: "content", module: "Location pages", title: str(row.name) || str(row.title) || str(row.topicName), detail: join(row.level, row.service, row.city, row.place),
+    reference: locationPath({ slug: _id, service: row.service }), contact: "", status: row.published ? "Published" : "Draft", href: `/seo?tab=locations&open=${encodeURIComponent(_id)}`, createdAt: date(row.updatedAt) }));
+} };
+
 // The receipt/payment id belongs to a donation. Always join back to a live donation before exposing it.
 const paymentSource: Source = { id: "ngt_donation_payments", category: "donations", permissions: ["donation.read"], run: async (query, count, offset) => {
   const filter = matchFields(query, { text: ["receipt", "_id", "kind"], amount: "amountPaise" });
@@ -276,7 +288,7 @@ export function createAdminSearch(auth: ReturnType<typeof createAuth>) {
     const { query, category, cursor } = parse(body, req.body);
     const permissions = res.locals.permissions as Permission[];
     const intake = formsSource(permissions);
-    const sources = [...(intake ? [intake] : []), ...SOURCES, ...FEE_SOURCES, paymentSource, ...CAREER_SOURCES]
+    const sources = [...(intake ? [intake] : []), ...SOURCES, locationSource, ...FEE_SOURCES, paymentSource, ...CAREER_SOURCES]
       .filter(source => source.permissions.every(permission => permissions.includes(permission)) && (category === "all" || source.category === category));
     if (!sources.length) throw new HttpError(403, "No searchable records are available for this role");
     for (const source of sources) for (const permission of source.permissions) auth.checkPermission(res, permission);

@@ -26,7 +26,7 @@ const FESTIVAL_KEY = "arogyaFilmFestival";
 const ALIASES: Record<string, string> = { home2: "home" };
 
 type Values = Record<string, unknown>;
-type CmsPage = PageContent & { key?: string; title?: string; path?: string };
+export type CmsPage = PageContent & { key?: string; title?: string; path?: string };
 /** What the CMS's JavaScript models provide: the built-in pages, and those of objectives, initiatives and albums */
 export interface CmsSource {
   defaults: Record<string, CmsPage>;
@@ -38,6 +38,8 @@ export interface SeoPage {
   path: string;
   text: string;
   picture?: string;
+  /** A photo of the page besides its hero picture */
+  photo?: string;
   seo: Values;
   /** A draft or private page: visitors cannot open it */
   hidden: boolean;
@@ -84,6 +86,25 @@ export function pageText(value: unknown): string {
   return out.join(". ").replace(/([.!?।])\s*\./g, "$1");
 }
 
+/** The photo beside a page's text about itself, or else the first photo below its hero */
+function pagePhoto(sections: Values = {}, hero = ""): string | undefined {
+  const find = (item: unknown, key: string): string | undefined => {
+    if (typeof item === "string") {
+      const file = item.slice(item.lastIndexOf("/") + 1);
+      return item !== hero && /(?:image|photo)s?$/i.test(key) && !/logo|icon|mobile|hero|banner|empty/i.test(key) && /\.(?:webp|jpe?g|png|avif)$/i.test(file) && !/logo|icon/i.test(file) ? item : undefined;
+    }
+    if (Array.isArray(item)) return firstOf(item.map((child) => [key, child]));
+    return isValues(item) && item.isActive !== false ? firstOf(Object.entries(item)) : undefined;
+  };
+  const firstOf = (entries: [string, unknown][]) => {
+    for (const [key, child] of entries) {
+      const photo = find(child, key);
+      if (photo) return photo;
+    }
+  };
+  return find(sections.about, "about") ?? firstOf(Object.entries(sections).filter(([key]) => key !== "hero"));
+}
+
 // ---------- which pages there are ----------
 
 const sitePages = () => database().collection<CmsPage & { key: string }>("ngt_site_pages");
@@ -93,13 +114,14 @@ const isHidden = (publish?: Values | null) => publish?.status === "Draft" || pub
 
 function fromCms(key: string, defaults: CmsPage, saved?: CmsPage | null, schedules: FestivalSchedules = {}): SeoPage {
   const sections = saved?.sections ?? defaults.sections ?? {};
+  const picture = pageShareImages(saved ?? undefined, defaults).page_image;
   return {
     key,
     title: defaults.title || key,
     path: seoPathOf(defaults.path ?? "/"),
     // The festival page keeps its dates in one place and names them in its texts as {finaleDates}
     text: pageText(key === FESTIVAL_KEY ? fillFestivalSections(sections as Parameters<typeof fillFestivalSections>[0], schedules) : sections),
-    picture: pageShareImages(saved ?? undefined, defaults).page_image,
+    picture, photo: pagePhoto(sections, picture),
     seo: { ...filled(defaults.seo ?? {}), ...filled(currentSearchText(defaults.path, saved?.seo ?? {})) },
     hidden: isHidden(saved?.publish),
   };
@@ -116,14 +138,14 @@ async function aboutPage(): Promise<SeoPage> {
 }
 
 /** Pages that are not a CMS page of their own: objectives, initiatives, albums, other events and city pages */
-async function otherPages(source: CmsSource, known: ReadonlySet<string>): Promise<SeoPage[]> {
+async function otherPages(source: CmsSource, withLocations = true): Promise<SeoPage[]> {
   const [details, locations, eventPage] = await Promise.all([
-    source.detailPages(), publishedLocationPages(), sitePages().findOne({ key: "eventLanding" }, PAGE_FIELDS),
+    source.detailPages(), withLocations ? publishedLocationPages() : [], sitePages().findOne({ key: "eventLanding" }, PAGE_FIELDS),
   ]);
-  const saved = new Map((await sitePages().find({ key: { $in: details.map((page) => str(page.key)) } }, PAGE_FIELDS).toArray()).map((page) => [page.key, page]));
+  const saved = new Map(details.length ? (await sitePages().find({ key: { $in: details.map((page) => str(page.key)) } }, PAGE_FIELDS).toArray()).map((page) => [page.key, page]) : []);
   const pages = details.map((page) => fromCms(str(page.key), page, saved.get(str(page.key))));
-  for (const { slug, title, description, content } of locations) {
-    pages.push({ key: "location:" + slug, title, path: "/locations/" + slug, text: pageText({ title, description, content }), seo: { metaTitle: title, metaDescription: description }, hidden: false });
+  for (const { slug, path, title, description, content } of locations) {
+    pages.push({ key: "location:" + slug, title, path, text: pageText({ title, description, content }), seo: { metaTitle: title, metaDescription: description }, hidden: false });
   }
   const directory = (eventPage?.sections ?? source.defaults.eventLanding?.sections)?.directory;
   const events: unknown[] = isValues(directory) && Array.isArray(directory.items) ? directory.items : [];
@@ -132,15 +154,15 @@ async function otherPages(source: CmsSource, known: ReadonlySet<string>): Promis
     if (!isValues(event) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(str(event.slug)) || ["aviral-ganga", "upcoming", "past"].includes(str(event.slug))) continue;
     pages.push({ key: "event:" + event.slug, title: str(event.title) || str(event.slug), path: "/event/" + event.slug, text: pageText(event), picture: str(event.image) || undefined, seo: {}, hidden: isHidden(event) || event.isActive === false });
   }
-  const seen = new Set(known);
-  return pages.filter(({ path }) => !seen.has(path) && seen.add(path));
+  return pages;
 }
 
 /**
  * Every public page of the website with its content, the home page first. Blog posts are not here: each has its own
  * SEO fields in the blog editor, and an SEO record would silently win over what is written there.
+ * Location pages can be hundreds, so a caller that does not need them leaves them out.
  */
-export async function listSeoPages(source: CmsSource): Promise<SeoPage[]> {
+export async function listSeoPages(source: CmsSource, { withLocations = true } = {}): Promise<SeoPage[]> {
   const byPath = new Map<string, (CmsPage & { key: string })[]>();
   for (const [key, page] of Object.entries(source.defaults)) {
     const path = page.path ?? "";
@@ -148,10 +170,13 @@ export async function listSeoPages(source: CmsSource): Promise<SeoPage[]> {
     byPath.set(path, [...(byPath.get(path) ?? []), { ...page, key }]);
   }
   const main = [...byPath.values()].map((pages) => mainPage(pages)).filter((page) => page !== undefined);
-  const saved = new Map((await sitePages().find({ key: { $in: main.map(({ key }) => key) } }, PAGE_FIELDS).toArray()).map((page) => [page.key, page]));
-  const schedules = await festivalSchedules();
-  const pages = [...main.map((page) => fromCms(page.key, page, saved.get(page.key), schedules)), await aboutPage()];
-  pages.push(...await otherPages(source, new Set(pages.map(({ path }) => path))));
+  const [found, schedules, about, others] = await Promise.all([
+    sitePages().find({ key: { $in: main.map(({ key }) => key) } }, PAGE_FIELDS).toArray(), festivalSchedules(), aboutPage(), otherPages(source, withLocations),
+  ]);
+  const saved = new Map(found.map((page) => [page.key, page]));
+  const pages = [...main.map((page) => fromCms(page.key, page, saved.get(page.key), schedules)), about];
+  const seen = new Set(pages.map(({ path }) => path));
+  pages.push(...others.filter(({ path }) => !seen.has(path) && seen.add(path)));
   return pages.sort((a, b) => Number(b.path === "/") - Number(a.path === "/") || a.path.localeCompare(b.path));
 }
 
@@ -164,7 +189,7 @@ export async function findSeoPage(source: CmsSource, raw: unknown): Promise<SeoP
   const key = ALIASES[name] ?? (Object.hasOwn(source.defaults, name) ? name
     : mainPage(Object.entries(source.defaults).filter(([, page]) => page.path === path).map(([key, page]) => ({ ...page, key })))?.key);
   if (key) return fromCms(key, source.defaults[key], await sitePages().findOne({ key }, PAGE_FIELDS), await festivalSchedules());
-  return (await otherPages(source, new Set())).find((page) => page.key === name || page.path === path) ?? null;
+  return (await otherPages(source)).find((page) => page.key === name || page.path === path) ?? null;
 }
 
 // ---------- the wording ----------
