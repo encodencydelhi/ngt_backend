@@ -185,6 +185,43 @@ test("no list starts out longer than its own limit, which would close adding in 
 
 const awards = "Global Healthcare Excellence Awards";
 
+test("new featured missions join the saved home cards and can be removed by an editor", async () => {
+  const key = "home";
+  const section = "featuredMissions";
+  const current = defaults[key]!.sections[section]!;
+  const cards = current.items as Fields[];
+  const addedLinks = ["/activities/missions/ayush-mitra", "/activities/missions/ngt-farms"];
+  const additions = cards.filter(({ href }) => addedLinks.includes(String(href)));
+  assert.deepEqual(additions.map(({ href }) => href), addedLinks);
+  const previous = cards.filter(({ href }) => !addedLinks.includes(String(href)));
+  const edited = [{ ...previous[0], description: "Local description set by the editor." }, ...previous.slice(1)];
+
+  await storeOldPage(key, (sections) => { sections[section]!.items = edited; });
+  const stored = await pages().findOne({ key });
+  const published = (await read(key)).sections[section]!;
+  assert.deepEqual(published.items, [...edited, ...additions]);
+  assert.deepEqual(await pages().findOne({ key }), stored, "reading the home page leaves storage alone");
+
+  const remaining = [...edited, additions[0]];
+  assert.equal((await put(`${key}/section/${section}`, { ...published, items: remaining })).status, 200);
+  assert.deepEqual((await read(key)).sections[section]!.items, remaining);
+});
+
+test("new featured missions leave a staff-created card for the same mission in place", async () => {
+  const key = "home";
+  const section = "featuredMissions";
+  const current = defaults[key]!.sections[section]!;
+  const cards = current.items as Fields[];
+  const ayush = cards.find(({ title }) => title === "Ayush Mitra")!;
+  const farms = cards.find(({ title }) => title === "NGT Farms")!;
+  const previous = cards.filter((card) => card !== ayush && card !== farms);
+  const localAyush = { ...ayush, title: "Local AYUSH activities", href: `${ayush.href}/` };
+  const edited = [localAyush, ...previous];
+  await storeOldPage(key, (sections) => { sections[section]!.items = edited; });
+  await pages().updateOne({ key }, { $set: { [`defaults.${section}`]: { ...current, items: previous } } });
+  assert.deepEqual((await read(key)).sections[section]!.items, [...edited, farms]);
+});
+
 test("a link new in the defaults joins an edited header once, and the editor's own changes stay", async () => {
   const navigation = defaults.siteLayout!.sections.navigation!;
   const links = navigation.items as Fields[];

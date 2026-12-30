@@ -260,6 +260,8 @@ function addNewHeaderLinks(links, defaults, previous) {
   return result;
 }
 
+const featuredMissionAddress = (item) => normalize(String(item?.href ?? "")).replace(/\/$/, "");
+
 const pageKey = (value) => {
   const result = pageKeySchema.safeParse(value);
   if (!result.success) throw new HttpError(404, "Site page not found");
@@ -412,12 +414,29 @@ export async function syncDocWithDefaults(doc, source = SITE_PAGE_DEFAULTS[doc?.
           }
           continue;
         }
+        const featuredMissionList = doc.key === "home" && sKey === "featuredMissions" && listKey === "items";
+        if (featuredMissionList && merged.items.length) {
+          // Older records without a defaults snapshot predate Ayush Mitra and NGT Farms in this list.
+          const previous = Array.isArray(prevSection?.items) ? prevSection.items : defList.filter(({ href }) =>
+            href !== "/activities/missions/ayush-mitra" && href !== "/activities/missions/ngt-farms");
+          const known = [...previous, ...merged.items];
+          const titles = new Set(known.map((item) => normalize(String(item?.title ?? "")).toLowerCase()));
+          const links = new Set(known.map(featuredMissionAddress));
+          const available = Math.max(0, sectionMeta.items.max - merged.items.length);
+          const additions = defList.filter((item) =>
+            !titles.has(normalize(item.title).toLowerCase()) && !links.has(featuredMissionAddress(item))).slice(0, available);
+          if (additions.length) {
+            merged.items = [...merged.items, ...clone(additions)];
+            fieldAdded = true;
+          }
+        }
         const findDefaultItem = (item, index) =>
           defList.find((d) =>
             (item?.id && d?.id && item.id === d.id) ||
             (item?.slug && d?.slug && item.slug === d.slug) ||
-            (item?.title && d?.title && item.title === d.title),
-          ) || defList[index];
+            (item?.title && d?.title && item.title === d.title) ||
+            (featuredMissionList && d?.href && featuredMissionAddress(item) === featuredMissionAddress(d)),
+          ) || (featuredMissionList ? undefined : defList[index]);
         merged[listKey] = merged[listKey].map((item, index) => {
           if (!item || typeof item !== "object") return item;
           const match = findDefaultItem(item, index);
