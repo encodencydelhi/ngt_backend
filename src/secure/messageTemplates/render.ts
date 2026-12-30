@@ -60,7 +60,9 @@ export function formatted(source: string, vars: Record<string, string>) {
 }
 
 export function applyEmail(letter: Letter, values: Record<string, string> = {}) {
-  const vars = letter.templateVars ?? {};
+  const vars = letter.templateVars ?? {}, { writtenFee } = letter;
+  // Staff wording saved while the usual fee was charged has that amount typed in
+  if (writtenFee && vars.amount) values = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value.replaceAll(writtenFee, vars.amount)]));
   const v = (key: string) => fill(values[key]?.trim() ?? "", vars);
   const subject = (v("subject") || letter.subject).replace(/[\r\n]/g, " ");
   const spec: EmailSpec = { ...letter.spec };

@@ -12,7 +12,8 @@ import { pushNotification } from "./notifications.ts";
 import { siteSettings } from "./siteSettings.ts";
 
 type Recipient = { _id: ObjectId; reference: string; name: string; email: string; mobile?: string; data: Record<string, unknown> };
-type Message = { subject: string; next: string; membership?: boolean; paid?: boolean; statusOnly?: boolean; teamTitle?: string };
+/** `amountPaise`: the fee this message is about; without it the usual one */
+type Message = { amountPaise?: number; subject: string; next: string; membership?: boolean; paid?: boolean; statusOnly?: boolean; teamTitle?: string };
 type IcoaFlowId = keyof typeof copy;
 
 const formToFlow: Record<string, IcoaFlowId> = {
@@ -41,7 +42,8 @@ export function notifyIcoa(config: Config, row: Recipient, message: Message) {
   const membershipId = message.paid ? String(row.data.membershipId) : undefined;
   const receiptNumber = message.paid ? String(row.data.receiptNumber) : undefined;
   const paymentReference = message.paid ? str(row.data.paymentReference) : "";
-  const amount = formatInr(icoaFeePaise);
+  const usualFee = formatInr(icoaFeePaise), amount = formatInr(message.amountPaise ?? icoaFeePaise);
+  const writtenFee = amount === usualFee ? undefined : usualFee;
   const title = message.subject;
   const staffLink = icoaInbox + "?open=" + row._id.toHexString();
   const adminOrigin = config.ADMIN_ORIGIN.replace(/\/$/, "");
@@ -85,6 +87,7 @@ export function notifyIcoa(config: Config, row: Recipient, message: Message) {
         sendLetter(config, row.email, {
           templateKey: visitorEmailKey,
           templateVars,
+          writtenFee,
           subject: visitorSubject || title + " | " + reference,
           spec: {
             title,
@@ -124,7 +127,7 @@ export function notifyIcoa(config: Config, row: Recipient, message: Message) {
     if (notifications.visitorWhatsApp && row.mobile && row.data.whatsappOptIn === true) {
       const fallbackBody = fill(tpl.visitorWhatsApp, templateVars);
       pending.push(
-        sendManaged(config, row.mobile, fallbackBody, "icoa:visitor", visitorWaKey, templateVars, undefined, { optedIn: true }),
+        sendManaged(config, row.mobile, fallbackBody, "icoa:visitor", visitorWaKey, templateVars, undefined, { optedIn: true, writtenFee }),
       );
     }
 
@@ -149,6 +152,7 @@ export function notifyIcoa(config: Config, row: Recipient, message: Message) {
           sendLetter(config, inbox, {
             templateKey: staffEmailKey,
             templateVars,
+            writtenFee,
             subject: staffSubject || message.teamTitle + " | " + reference,
             spec: {
               title,
@@ -170,7 +174,7 @@ export function notifyIcoa(config: Config, row: Recipient, message: Message) {
         const staffWaBody = fill(tpl.staffWhatsApp, templateVars);
         for (const number of teamNumbers(config, "ICOA_TEAM_EMAIL")) {
           pending.push(
-            sendManaged(config, number, staffWaBody, "icoa:team", staffWaKey, templateVars, undefined, { optedIn: true }),
+            sendManaged(config, number, staffWaBody, "icoa:team", staffWaKey, templateVars, undefined, { optedIn: true, writtenFee }),
           );
         }
       }

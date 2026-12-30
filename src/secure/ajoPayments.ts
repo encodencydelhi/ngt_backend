@@ -2,15 +2,16 @@ import { randomUUID } from "node:crypto";
 import { Router, type Request } from "express";
 import { ObjectId } from "mongodb";
 import { z } from "zod";
-import { ajoBookingForms, ajoFeePaise, ajoFeeToken, ajoPhoneKey, ajoTopic, type AjoForm } from "./ajoIntake.ts";
+import { ajoBookingForms, ajoFeePaise, ajoFeeToken, ajoInbox, ajoPhoneKey, ajoTopic, type AjoForm } from "./ajoIntake.ts";
 import { notifyAjo } from "./ajoNotifications.ts";
 import type { createAuth } from "./auth.ts";
 import { compareSecret } from "./crypto.ts";
 import { renderEmail } from "./emailLayout.ts";
 import { formatInr } from "./emailTemplates.ts";
 import type { Config } from "./env.ts";
-import { formStatus } from "./formSettings.ts";
+import { currentFeePaise, formStatus } from "./formSettings.ts";
 import { HttpError, parse } from "./http.ts";
+import { pushNotification } from "./notifications.ts";
 import { ip, limit } from "./rate.ts";
 import { hmac, razorpay, razorpayPayment } from "./razorpay.ts";
 import { audit, auditAny, database, type SystemAuditContext } from "./store.ts";
@@ -21,7 +22,12 @@ type PaymentStatus = "NOT_STARTED" | "PENDING" | "FAILED" | "PAID" | "REFUNDED";
 type AjoRow = {
   _id: ObjectId; reference: string; name: string; email: string; mobile?: string; data: Record<string, unknown>;
   status: "NEW" | "IN_PROGRESS" | "CLOSED"; version: number; updatedAt: Date; updatedBy?: ObjectId; deletedAt: Date | null;
-  ajoFeeVendor?: ObjectId; ajoOrderId?: string; ajoCheckoutLock?: { id: string; expiresAt: Date };
+  /** The order now used for the fee and its amount. A changed fee opens a new one; an earlier checkout may still be open. */
+  ajoFeeVendor?: ObjectId; ajoOrderId?: string; ajoAmountPaise?: number; ajoPastOrders?: { orderId: string; amountPaise: number }[];
+  /** What was really paid, by whichever of these orders */
+  ajoPaidPaise?: number;
+  ajoExtraPayments?: string[];
+  ajoCheckoutLock?: { id: string; expiresAt: Date };
   ajoGatewayPaymentId?: string; ajoPendingNoticeAt?: Date;
 };
 
@@ -30,7 +36,7 @@ type AjoRow = {
  * (order, payment) and makes "one fee record per application" atomic. These live in their own collection because
  * ngt_public_intake is at MongoDB's limit of 64 indexes per collection.
  */
-type FeeLink = { _id: ObjectId; feeId: ObjectId; orderId?: string; paymentId?: string; createdAt: Date };
+type FeeLink = { _id: ObjectId; feeId: ObjectId; orderId?: string; pastOrderIds?: string[]; paymentId?: string; createdAt: Date };
 
 const records = () => database().collection<AjoRow>("ngt_public_intake");
 const links = () => database().collection<FeeLink>("ngt_ajo_fee_links");
@@ -41,6 +47,15 @@ const authBody = { reference: z.string().regex(/^AJO-FEE-\d{4}-\d{6}$/), token: 
 const orderIdSchema = z.string().max(64).regex(/^order_[A-Za-z0-9]+$/);
 const paymentIdSchema = z.string().max(64).regex(/^pay_[A-Za-z0-9]+$/);
 const statusOf = (row: AjoRow) => (row.data.paymentStatus ?? "NOT_STARTED") as PaymentStatus;
+/** Orders from before the fee could change carry no amount: they were for the usual fee */
+const amountOf = (row: AjoRow) => row.ajoAmountPaise ?? ajoFeePaise;
+/** What one of this record's orders was opened for; undefined for any other order */
+const orderAmount = (row: AjoRow, orderId: string) =>
+  orderId === row.ajoOrderId ? amountOf(row) : row.ajoPastOrders?.find(order => order.orderId === orderId)?.amountPaise;
+/** The fee staff have set now; once a payment is on its way, the amount of its order, and then what was paid */
+export async function ajoAmountDue(row: Pick<AjoRow, "data" | "ajoAmountPaise" | "ajoPaidPaise">, status: unknown = row.data.paymentStatus ?? "NOT_STARTED") {
+  return status === "NOT_STARTED" || status === "FAILED" ? currentFeePaise("ajoProvider") : row.ajoPaidPaise ?? row.ajoAmountPaise ?? ajoFeePaise;
+}
 const base = "/acharyaji-online/fee";
 const hour = 60 * 60_000;
 
@@ -53,6 +68,7 @@ export async function ajoPaymentIndexes() {
   await Promise.all([
     links().createIndex({ feeId: 1 }, { unique: true }),
     links().createIndex({ orderId: 1 }, { unique: true, sparse: true }),
+    links().createIndex({ pastOrderIds: 1 }, { sparse: true }),
     links().createIndex({ paymentId: 1 }, { unique: true, sparse: true }),
   ]);
 }
@@ -111,15 +127,15 @@ export function createAjoPayments(config: Config, auth: ReturnType<typeof create
     return row;
   }
 
-  function view(row: AjoRow, status = statusOf(row)) {
+  async function view(row: AjoRow, status = statusOf(row)) {
     return {
-      reference: row.reference, vendorRef: String(row.data.vendorRef ?? ""), status, onlineAvailable, amountPaise: ajoFeePaise,
+      reference: row.reference, vendorRef: String(row.data.vendorRef ?? ""), status, onlineAvailable, amountPaise: await ajoAmountDue(row, status),
       ...(status === "PAID" && { receiptNumber: row.data.receiptNumber, paidOn: row.data.paidOn }),
     };
   }
 
   async function markPaid(ctx: Context, row: AjoRow, paid: z.infer<typeof razorpayPayment>) {
-    if (paid.order_id !== row.ajoOrderId || paid.currency !== "INR" || paid.amount !== ajoFeePaise) {
+    if (!paid.order_id || paid.currency !== "INR" || paid.amount !== orderAmount(row, paid.order_id)) {
       throw new HttpError(400, "Payment does not match this registration fee.");
     }
     if (paid.status !== "captured") return false;
@@ -127,13 +143,13 @@ export function createAjoPayments(config: Config, auth: ReturnType<typeof create
     const receiptNumber = "AJO-RCPT-" + row.reference.slice(8);
     const paidOn = new Date(paid.created_at * 1000).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "long" });
     const updated = await records().findOneAndUpdate(
-      { _id: row._id, ajoOrderId: paid.order_id, "data.paymentStatus": unpaid },
-      { $set: { ajoGatewayPaymentId: paid.id, "data.paymentStatus": "PAID", "data.receiptNumber": receiptNumber, "data.paidOn": paidOn,
+      { _id: row._id, $or: [{ ajoOrderId: paid.order_id }, { "ajoPastOrders.orderId": paid.order_id }], "data.paymentStatus": unpaid },
+      { $set: { ajoGatewayPaymentId: paid.id, ajoPaidPaise: paid.amount, "data.feeAmount": formatInr(paid.amount), "data.paymentStatus": "PAID", "data.receiptNumber": receiptNumber, "data.paidOn": paidOn,
         "data.paymentReference": paid.id, status: "CLOSED", updatedAt: now }, $inc: { version: 1 } },
       { returnDocument: "after" },
     );
-    await links().updateOne({ feeId: row._id }, { $set: { paymentId: paid.id } });
     if (!updated) return true;
+    await links().updateOne({ feeId: row._id }, { $set: { paymentId: paid.id } });
     await auditAny(ctx, "AJO_FEE_PAID", "contact", updated._id.toHexString(), undefined, { receiptNumber });
     if (row.ajoFeeVendor) {
       const vendor = await records().findOne({ _id: row.ajoFeeVendor });
@@ -171,8 +187,8 @@ export function createAjoPayments(config: Config, auth: ReturnType<typeof create
 
   router.get(base, async (req, res) => {
     parse(z.strictObject({}), req.query);
-    const { state, opensAt, closesAt } = await formStatus("ajoProvider");
-    res.json({ amountPaise: ajoFeePaise, onlineAvailable, provider: { state, opensAt, closesAt } });
+    const { state, opensAt, closesAt, feeRupees } = await formStatus("ajoProvider");
+    res.json({ amountPaise: feeRupees * 100, onlineAvailable, provider: { state, opensAt, closesAt } });
   });
 
   router.post(base + "/status", async (req, res) => {
@@ -185,33 +201,36 @@ export function createAjoPayments(config: Config, auth: ReturnType<typeof create
     const current = await reconcile(req, original);
     if (current.status !== "NOT_STARTED" && current.status !== "FAILED") { res.json(current); return; }
     if (!onlineAvailable) throw new HttpError(503, "Online payment is currently unavailable. Your fee review has been saved.");
-    let orderId = original.ajoOrderId;
+    const { amountPaise } = current, earlier = original.ajoOrderId;
+    let orderId = earlier && amountOf(original) === amountPaise ? earlier : undefined;
     const lock = randomUUID(), now = new Date();
     // One checkout at a time per fee record: a second tab waits instead of creating another order
     const claimed = await records().findOneAndUpdate(
       { _id: original._id, deletedAt: null, "data.paymentStatus": unpaid,
-        ...(orderId ? { ajoOrderId: orderId } : { ajoOrderId: { $exists: false } }),
+        ...(earlier ? { ajoOrderId: earlier } : { ajoOrderId: { $exists: false } }),
         $or: [{ ajoCheckoutLock: { $exists: false } }, { "ajoCheckoutLock.expiresAt": { $lt: now } }] },
       { $set: { ajoCheckoutLock: { id: lock, expiresAt: new Date(now.getTime() + 30_000) } } },
     );
     if (!claimed) throw new HttpError(409, "Checkout is already opening. Check the current status before continuing.");
     try {
       if (!orderId) {
-        const order = await gateway.call("/orders", z.object({ id: orderIdSchema, amount: z.literal(ajoFeePaise), currency: z.literal("INR") }), {
-          amount: ajoFeePaise, currency: "INR", receipt: "ajo_" + original._id.toHexString(),
+        const order = await gateway.call("/orders", z.object({ id: orderIdSchema, amount: z.literal(amountPaise), currency: z.literal("INR") }), {
+          amount: amountPaise, currency: "INR", receipt: "ajo_" + original._id.toHexString(),
           notes: { purpose: "AcharyaJiOnline.com provider registration fee", reference: original.reference },
         });
         orderId = order.id;
       }
       // The webhook finds the fee record through this link, so it is written before the checkout opens
-      const linked = await links().updateOne({ feeId: original._id }, { $set: { orderId } });
+      const replaced = earlier && earlier !== orderId ? earlier : undefined;
+      const linked = await links().updateOne({ feeId: original._id }, { $set: { orderId }, ...(replaced && { $addToSet: { pastOrderIds: replaced } }) });
       if (!linked.matchedCount) throw new HttpError(409, "Fee record changed. Check the current status.");
       const updated = await records().updateOne(
         { _id: original._id, deletedAt: null, "ajoCheckoutLock.id": lock, "data.paymentStatus": unpaid },
-        { $set: { ajoOrderId: orderId, "data.paymentStatus": "PENDING", updatedAt: new Date() }, $unset: { ajoCheckoutLock: "" }, $inc: { version: 1 } },
+        { $set: { ajoOrderId: orderId, ajoAmountPaise: amountPaise, "data.paymentStatus": "PENDING", updatedAt: new Date() },
+          ...(replaced && { $push: { ajoPastOrders: { orderId: replaced, amountPaise: amountOf(original) } } }), $unset: { ajoCheckoutLock: "" }, $inc: { version: 1 } },
       );
       if (!updated.modifiedCount) throw new HttpError(409, "Fee record changed. Check the current status.");
-      await auditAny(req, "AJO_FEE_CHECKOUT_OPENED", "contact", original._id.toHexString(), undefined, { orderId });
+      await auditAny(req, "AJO_FEE_CHECKOUT_OPENED", "contact", original._id.toHexString(), undefined, { orderId, amountPaise });
       res.json({ ...current, status: "PENDING", checkout: { key: config.RAZORPAY_KEY_ID, orderId } });
     } finally {
       await records().updateOne({ _id: original._id, "ajoCheckoutLock.id": lock }, { $unset: { ajoCheckoutLock: "" } });
@@ -221,15 +240,15 @@ export function createAjoPayments(config: Config, auth: ReturnType<typeof create
   router.post(base + "/verify", async (req, res) => {
     const body = input(req, z.strictObject({ ...authBody, orderId: orderIdSchema, paymentId: paymentIdSchema, signature: z.string().regex(/^[\da-f]{64}$/) }));
     const row = await feeRecord(req, body);
-    if (!row.ajoOrderId || row.ajoOrderId !== body.orderId || !config.RAZORPAY_KEY_SECRET ||
-        !compareSecret(hmac(config.RAZORPAY_KEY_SECRET, row.ajoOrderId + "|" + body.paymentId), body.signature)) {
+    if (orderAmount(row, body.orderId) === undefined || !config.RAZORPAY_KEY_SECRET ||
+        !compareSecret(hmac(config.RAZORPAY_KEY_SECRET, body.orderId + "|" + body.paymentId), body.signature)) {
       throw new HttpError(400, "Payment confirmation could not be verified.");
     }
     // The browser's signature only says which payment to check: the gateway's own record decides
     if (statusOf(row) !== "PAID" && statusOf(row) !== "REFUNDED") {
       await markPaid(req, row, await gateway.call("/payments/" + encodeURIComponent(body.paymentId), razorpayPayment));
     }
-    res.json(view(await records().findOne({ _id: row._id }) ?? row));
+    res.json(await view(await records().findOne({ _id: row._id }) ?? row));
   });
 
   router.post(base + "/receipt", async (req, res) => {
@@ -243,7 +262,7 @@ export function createAjoPayments(config: Config, auth: ReturnType<typeof create
         "Provider activation follows the approved profile review. Registration does not guarantee leads, income or bookings."],
       reference: { label: "Receipt number", value: receipt, fields: [
         [["Fee reference", row.reference], ["Provider application", String(row.data.vendorRef)]],
-        [["Amount paid", formatInr(ajoFeePaise)], ["Currency", "INR"]],
+        [["Amount paid", formatInr(await ajoAmountDue(row))], ["Currency", "INR"]],
         [["Date paid", String(row.data.paidOn)], ["Payment reference", String(row.data.paymentReference)]],
       ] },
     }, "download");
@@ -290,12 +309,22 @@ export function createAjoPayments(config: Config, auth: ReturnType<typeof create
   });
 
   async function onPayment(ctx: Context, event: { id: string; order_id: string }) {
-    const link = await links().findOne({ orderId: event.order_id });
-    const row = link && await records().findOne({ ...feeFilter, _id: link.feeId, ajoOrderId: event.order_id });
-    if (!row) return false;
+    const link = await links().findOne({ $or: [{ orderId: event.order_id }, { pastOrderIds: event.order_id }] });
+    const row = link && await records().findOne({ ...feeFilter, _id: link.feeId });
+    if (!row || orderAmount(row, event.order_id) === undefined) return false;
     if (statusOf(row) !== "PAID" && statusOf(row) !== "REFUNDED") {
       const paid = await gateway.call("/payments/" + encodeURIComponent(parse(paymentIdSchema, event.id)), razorpayPayment);
       if (!await markPaid(ctx, row, paid)) throw new HttpError(503, "Payment capture pending.");
+    }
+    // Two checkouts were open, one from before the fee changed, and both were paid. Told once, however often the event comes.
+    const second = await records().updateOne(
+      { _id: row._id, ajoGatewayPaymentId: { $exists: true, $ne: event.id }, ajoExtraPayments: { $ne: event.id } },
+      { $push: { ajoExtraPayments: event.id } },
+    );
+    if (second.modifiedCount) {
+      await auditAny(ctx, "AJO_SECOND_PAYMENT", "contact", row._id.toHexString(), undefined, { paymentId: event.id });
+      await pushNotification({ type: "ENQUIRY", title: "AcharyaJiOnline.com fee paid twice: refund one payment", team: ajoTopic, message: row.reference,
+        link: ajoInbox + "?open=" + row._id.toHexString(), permission: "contact.read", entity: { collection: "forms", id: row._id } });
     }
     return true;
   }
@@ -306,7 +335,7 @@ export function createAjoPayments(config: Config, auth: ReturnType<typeof create
     if (!row) return false;
     if (statusOf(row) === "REFUNDED") return true;
     const paid = await gateway.call("/payments/" + encodeURIComponent(event.payment_id), razorpayPayment.extend({ amount_refunded: z.number().int() }));
-    if (paid.amount_refunded === ajoFeePaise) {
+    if (paid.amount_refunded === paid.amount) {
       const changed = await records().updateOne({ _id: row._id, "data.paymentStatus": "PAID" }, { $set: { "data.paymentStatus": "REFUNDED", updatedAt: new Date() }, $inc: { version: 1 } });
       if (changed.modifiedCount) {
         await auditAny(ctx, "AJO_FEE_REFUNDED", "contact", row._id.toHexString());

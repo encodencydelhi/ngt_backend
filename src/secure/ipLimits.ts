@@ -52,6 +52,8 @@ export const PROTECTED_APIS: ProtectedApi[] = [
   { key: "phone-otp", label: "Phone OTP (WhatsApp)", method: "POST", paths: [/^\/otp\/send-mobile-otp$/], display: "/otp/send-mobile-otp", maxAttempts: 8, blockHours: 24 },
   { key: "verify-otp", label: "OTP Verification", method: "POST", paths: [/^\/otp\/verify-otp$/], display: "/otp/verify-otp", maxAttempts: 30, blockHours: 1 },
   { key: "email-otp", label: "Email OTP", method: "POST", paths: [/^\/otp\/send-email-otp$/], display: "/otp/send-email-otp", maxAttempts: 8, blockHours: 24 },
+  // Sent by the page itself when an email is typed in a form with a fee, so it is counted apart and blocks for an hour only
+  { key: "form-email-otp", label: "Form Email Check", method: "POST", paths: [/^\/otp\/send-form-otp$/], display: "/otp/send-form-otp", maxAttempts: 30, blockHours: 1 },
 ];
 
 interface Rule { key: string; enabled: boolean; maxAttempts: number; blockHours: number }

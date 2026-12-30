@@ -1,10 +1,10 @@
 import { clinicInbox, clinicTopic, clinicPath, clinicConsent, clinicFollowUpSchema, parseClinicSubmission } from "./clinicIntake.ts";
 import { clinicEmailJob, notifyClinicWhatsApp } from "./clinicNotifications.ts";
-import { icoaConsent, icoaFeePaise, icoaPaymentToken, icoaPath, icoaSubmission, icoaTopic, icoaWhatsAppConsent } from "./icoaIntake.ts";
+import { icoaConsent, icoaPaymentToken, icoaPath, icoaSubmission, icoaTopic, icoaWhatsAppConsent } from "./icoaIntake.ts";
 import { notifyIcoa } from "./icoaNotifications.ts";
-import { ajoBookingForms, ajoConsent, ajoConsentVersion, ajoFeeConsent, ajoFeePaise, ajoFeeToken, ajoPath, ajoReference, ajoTopic, ajoVendorToken, ajoWhatsAppConsent, parseAjoSubmission } from "./ajoIntake.ts";
+import { ajoBookingForms, ajoConsent, ajoConsentVersion, ajoFeeConsent, ajoFeeToken, ajoPath, ajoReference, ajoTopic, ajoVendorToken, ajoWhatsAppConsent, parseAjoSubmission } from "./ajoIntake.ts";
 import { notifyAjo } from "./ajoNotifications.ts";
-import { ajoClaimFee, ajoVendorForFee } from "./ajoPayments.ts";
+import { ajoAmountDue, ajoClaimFee, ajoVendorForFee } from "./ajoPayments.ts";
 import {
   yogshalaClinicConsent,
   yogshalaClinicPath,
@@ -43,7 +43,7 @@ import { ayushBeforeSave, ayushDetails, ayushFeeForm, ayushProviderSchema } from
 import { continueUnpaid, feeEditToken, type FeeDetails, type FeeForm } from "./feeResume.ts";
 import { icoaDetails, icoaFeeForm, refuseSecondMembership } from "./icoaPayments.ts";
 import { festivalRegistrationSchema, festivalRegistrations, festivalTopic, filmRegistrationState, parseFestivalSubmission } from "./festivalIntake.ts";
-import { ensureFormOpen } from "./formSettings.ts";
+import { currentFeePaise, ensureFormOpen } from "./formSettings.ts";
 import { attendeeDecisions, buildEventMessage, festivalTeamAlert } from "./eventMessages.ts";
 import { buildIhweNotifications, isIhweRow } from "./ihweMessages.ts";
 import { cleanIhweFile, ihweInbox, ihweTopic } from "./ihweIntake.ts";
@@ -349,13 +349,20 @@ export function turnstileAccepted(mode: string, result: { success: boolean; acti
   return result.success && (mode !== "production" || (result.action === kind && result.hostname === hostname));
 }
 
+const OTP_SUBJECT = "NGT verification code";
+const otpText = (code: string) => "Your verification code is " + code + ". It expires in five minutes.";
 export async function deliverPublicOtp(config: Config, kind: "email" | "mobile", address: string, code: string) {
   if (config.NODE_ENV !== "production") {
-    if (config.NODE_ENV === "development") log.info({ event: "dev_otp", channel: kind, developmentCode: code });
+    if (config.NODE_ENV !== "development") return;
+    log.info({ event: "dev_otp", channel: kind, developmentCode: code });
+    // With mail set up in the local .env the code also arrives by email, as on the live site; without it the log has the code
+    if (kind === "email" && config.SMTP_HOST && config.SMTP_FROM) {
+      await mail(config, address, OTP_SUBJECT, otpText(code)).catch(() => log.warn({ event: "dev_otp_not_emailed" }));
+    }
     return;
   }
   if (kind === "email") {
-    try { await mail(config, address, "NGT verification code", "Your verification code is " + code + ". It expires in five minutes."); }
+    try { await mail(config, address, OTP_SUBJECT, otpText(code)); }
     catch { throw new HttpError(503, "Email verification temporarily unavailable"); }
     return;
   }
@@ -623,14 +630,14 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     const { form, idempotencyKey, definition, name, email, mobile, data, whatsappOptIn } = submitted.data;
     const icoaRequest = hmac(key, "icoa:request:" + idempotencyKey);
     const icoaPayload = hmac(key, JSON.stringify([form, name, email, mobile, data, whatsappOptIn]));
-    const membership = form === "membership";
+    const membership = form === "membership", amountPaise = await currentFeePaise("icoaMembership");
     /** Only the browser that sent this very application (also when it repeats the request) may change its details */
     function answer(reference: string, status: 200 | 201, own: boolean) {
       res.status(status).json({
         data: {
           reference, form,
           ...(membership && {
-            token: icoaPaymentToken(config, reference), amountPaise: icoaFeePaise,
+            token: icoaPaymentToken(config, reference), amountPaise,
             onlineAvailable: config.ICOA_PAYMENTS_ENABLED && razorpay(config).configured,
             ...(own && { editToken: feeEditToken(config, reference) }),
           }),
@@ -682,14 +689,14 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
         learning: "Member support request received", trade: "Industry and trade enquiry received", general: "General ICOA enquiry received",
       })[form],
       next: membership ? "Your application has been saved. Membership is activated after verified payment of the one-time lifetime fee." : definition.next,
-      membership, teamTitle: "New " + definition.name,
+      membership, amountPaise, teamTitle: "New " + definition.name,
     });
     respond(row, true);
   });
 
   // AcharyaJiOnline.com (/activities/missions/acharyaji-online): the eight handoff forms (src/secure/ajoIntake.ts).
   // Validated and saved first; only then is the server reference AJO-FLOW-YYYY-NNNNNN given and the messages sent.
-  // The fee form must name a live provider application and its registered mobile; it opens the ₹2,500 fee record
+  // The fee form must name a live provider application and its registered mobile; it opens the fee record
   // that src/secure/ajoPayments.ts takes to the online checkout. One fee record per application.
   router.post("/acharyaji-online/submissions", async (req, res) => {
     parse(empty, req.query);
@@ -702,18 +709,18 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     const ajoRequest = hmac(key, "ajo:request:" + idempotencyKey);
     const ajoPayload = hmac(key, JSON.stringify([form, name, email, mobile, data, whatsappOptIn]));
     const onlineAvailable = config.AJO_PAYMENTS_ENABLED && razorpay(config).configured;
-    function respond(row: FormRow, created: boolean) {
+    async function respond(row: FormRow, created: boolean) {
       if (row.deletedAt) throw new HttpError(409, "Start a new form to submit these details.");
       if (row.ajoRequest === ajoRequest && row.ajoPayload !== ajoPayload) throw new HttpError(409, "Start a new form to submit these details.");
       const fee = row.data.form === "fee";
       res.status(created ? 201 : 200).json({ data: { reference: row.reference, form: row.data.form,
         ...(row.data.form === "vendor" && { vendorToken: ajoVendorToken(config, row.reference) }),
-        ...(fee && { token: ajoFeeToken(config, row.reference), vendorRef: row.data.vendorRef, amountPaise: ajoFeePaise, onlineAvailable,
+        ...(fee && { token: ajoFeeToken(config, row.reference), vendorRef: row.data.vendorRef, amountPaise: await ajoAmountDue(row), onlineAvailable,
           status: row.data.paymentStatus ?? "NOT_STARTED" }),
       } });
     }
     const prior = await forms().findOne({ ajoRequest });
-    if (prior) { respond(prior, false); return; }
+    if (prior) { await respond(prior, false); return; }
 
     await ensureOpen("contact");
     if (form === "vendor") await ensureFormOpen("ajoProvider");
@@ -735,7 +742,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       // The application already has a fee record: the provider continues with it instead of opening a second one
       const owner = await ajoClaimFee(vendor._id, _id);
       const open = owner.equals(_id) ? null : await forms().findOne({ _id: owner, deletedAt: null });
-      if (open) { respond(open, false); return; }
+      if (open) { await respond(open, false); return; }
     }
     const reference = await ajoReference(form, now);
     const { vendor_ref: vendorRef, ...fields } = data;
@@ -745,7 +752,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       data: { ...fields, form, enquiryType: ajoTopic, requestType: definition.title, queue: definition.queue, sourcePage: ajoPath,
         consent: true, consentAt: now.toISOString(), consentVersion: ajoConsentVersion, consentWording: ajoConsent, whatsappOptIn,
         ...(whatsappOptIn && { whatsappConsentAt: now.toISOString(), whatsappConsentWording: ajoWhatsAppConsent }),
-        ...((form === "vendor" || form === "fee") && { feeAcknowledged: true, feeAcknowledgementWording: ajoFeeConsent }),
+        ...((form === "vendor" || form === "fee") && { feeAcknowledged: true, feeAcknowledgementWording: ajoFeeConsent(formatInr(await currentFeePaise("ajoProvider"))) }),
         ...(ajoBookingForms.has(form) && { bookingStage: "REQUESTED" }),
         ...(form === "vendor" && { providerReview: "PENDING", providerStatus: "PENDING", feeStatus: "NOT_PAID" }),
         ...(form === "fee" && { vendorRef, vendorId: vendor!._id.toHexString(), paymentStatus: "NOT_STARTED" }),
@@ -757,13 +764,13 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       if (!duplicate(error)) throw error;
       const existing = await forms().findOne({ ajoRequest });
       if (!existing) throw error;
-      respond(existing, false);
+      await respond(existing, false);
       return;
     }
     if (vendor) await forms().updateOne({ _id: vendor._id }, { $set: { "data.feeReference": reference, updatedAt: now }, $inc: { version: 1 } });
     await audit(req, "AJO_SUBMISSION_CREATED", "contact", _id.toHexString(), undefined, { form, reference });
     void notifyAjo(config, row, { stage: "received" });
-    respond(row, true);
+    await respond(row, true);
   });
 
   router.post("/the-yogshala-clinic/submissions", async (req, res) => {
@@ -1447,18 +1454,22 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   const otpGuardBody = z.strictObject({ guard: bot, email: email.optional(), mobile: otpMobile.optional(), formKind: z.enum(["support", "career", "member", "login",
     // coming back to pay a registration fee (src/secure/feeResume.ts); the film festival and ICOA forms use the "contact" ticket
     "tgmy", "ayushProvider", "contact"]) });
+  // Forms with a registration fee: the website asks for this code by itself once an email address is typed, to verify it.
+  // Every address gets one, so neither the answer nor the email tells whether somebody has applied before.
+  const formOtpBody = z.strictObject({ guard: bot, email, formKind: z.enum(["tgmy", "ayushProvider", "contact"]) });
 
-  async function issueOtp(req: Request, kind: "email" | "mobile"): Promise<boolean> {
+  /** `auto`: a code nobody pressed a button for. It has its own limits, so it never uses up the codes of the other forms. */
+  async function issueOtp(req: Request, kind: "email" | "mobile", auto = false): Promise<boolean> {
     parse(empty, req.query);
     origin(req);
-    const body = parse(otpGuardBody, req.body);
+    const body: z.infer<typeof otpGuardBody> = parse(auto ? formOtpBody : otpGuardBody, req.body);
     const { formKind, guard } = body;
     const address = kind === "email" ? body.email : body.mobile;
     if (!address) throw new HttpError(400, kind === "email" ? "Email is required" : "Mobile is required");
     if (kind === "mobile" && !config.OTP_MOBILE_ALLOWED_COUNTRY_CODES.some(code => address.startsWith(code))) {
       throw new HttpError(400, "Mobile verification is not supported for this country code");
     }
-    await limit(req, "public-otp-ip", ip(req), 10, hour);
+    await limit(req, auto ? "public-form-otp-ip" : "public-otp-ip", ip(req), auto ? 20 : 10, hour);
     if (formKind === "login") {
       if (kind !== "mobile" || body.email || !/^\+91[6-9]\d{9}$/.test(address)) throw new HttpError(400, "Enter an Indian mobile number.");
     } else await ensureOpen(formKind);
@@ -1467,19 +1478,19 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     await limit(req, "public-otp-dest-short", address, 3, 15 * minute);
     await limit(req, "public-otp-dest-day", address, 10, day);
     const otpCap = kind === "email" ? config.OTP_DAILY_EMAIL_CAP : config.OTP_DAILY_MOBILE_CAP;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Date().toISOString().slice(0, 10), budgetKind = auto ? "form-" + kind : kind;
     try {
       const budget = await database().collection<{ _id: string; date: string; kind: string; count: number }>("ngt_otp_budget").findOneAndUpdate(
-        { _id: `${today}:${kind}`, count: { $lt: otpCap } },
-        { $inc: { count: 1 }, $setOnInsert: { date: today, kind } },
+        { _id: `${today}:${budgetKind}`, count: { $lt: otpCap } },
+        { $inc: { count: 1 }, $setOnInsert: { date: today, kind: budgetKind } },
         { upsert: true, returnDocument: "after" }
       );
       if (budget && budget.count >= Math.ceil(otpCap * 0.8)) {
-        log.warn({ event: "otp_daily_cap_warning", kind, count: budget.count, cap: otpCap, date: today });
+        log.warn({ event: "otp_daily_cap_warning", kind: budgetKind, count: budget.count, cap: otpCap, date: today });
       }
     } catch (error) {
       if (duplicate(error)) {
-        log.error({ event: "otp_daily_cap_exceeded", kind, cap: otpCap, date: today });
+        log.error({ event: "otp_daily_cap_exceeded", kind: budgetKind, cap: otpCap, date: today });
         throw new HttpError(429, "Daily verification limit reached. Please try again tomorrow.");
       }
       throw error;
@@ -1497,6 +1508,8 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     } catch (error) {
       if (!duplicate(error)) throw error;
       const previous = await otp().findOne({ _id: id });
+      // The page was reloaded within the minute: the code already in the inbox still works
+      if (auto && previous && !previous.verifiedAt && previous.attempts < 5 && previous.expiresAt > now) return true;
       req.res?.setHeader("Retry-After", Math.max(1, Math.ceil(((previous?.sentAt.getTime() ?? now.getTime()) + minute - Date.now()) / 1000)));
       throw new HttpError(429, "Please wait before sending another code");
     }
@@ -1506,6 +1519,11 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
 
   router.post("/otp/send-email-otp", async (req, res) => {
     const ok = await issueOtp(req, "email");
+    if (!ok) { res.sendStatus(204); return; }
+    res.json({ success: true });
+  });
+  router.post("/otp/send-form-otp", async (req, res) => {
+    const ok = await issueOtp(req, "email", true);
     if (!ok) { res.sendStatus(204); return; }
     res.json({ success: true });
   });

@@ -8,9 +8,10 @@ import { formatInr } from "./emailTemplates.ts";
 import type { Config } from "./env.ts";
 import { HttpError, parse } from "./http.ts";
 import { mountFeeResume, pick, sameName, type FeeDetails, type FeeForm } from "./feeResume.ts";
-import { ensureFormOpen, formStatus } from "./formSettings.ts";
-import { icoaFeePaise, icoaPaymentToken, icoaSubmission, icoaTopic, icoaWhatsAppConsent } from "./icoaIntake.ts";
+import { currentFeePaise, ensureFormOpen, formStatus } from "./formSettings.ts";
+import { icoaFeePaise, icoaInbox, icoaPaymentToken, icoaSubmission, icoaTopic, icoaWhatsAppConsent } from "./icoaIntake.ts";
 import { notifyIcoa } from "./icoaNotifications.ts";
+import { pushNotification } from "./notifications.ts";
 import { ip, limit } from "./rate.ts";
 import { hmac, razorpay, razorpayPayment } from "./razorpay.ts";
 import { auditAny, database, type SystemAuditContext } from "./store.ts";
@@ -19,7 +20,13 @@ type Context = Request | SystemAuditContext;
 type Membership = {
   _id: ObjectId; reference: string; name: string; email: string; mobile?: string;
   data: Record<string, unknown>; deletedAt: Date | null;
-  icoaOrderId?: string; icoaCheckoutLock?: { id: string; expiresAt: Date };
+  /** The order now used for the fee and its amount. A changed fee opens a new one; an earlier checkout may still be open. */
+  icoaOrderId?: string; icoaAmountPaise?: number; icoaPastOrders?: { orderId: string; amountPaise: number }[];
+  /** What was really paid, by whichever of these orders */
+  icoaPaidPaise?: number;
+  icoaCheckoutLock?: { id: string; expiresAt: Date };
+  /** Payments beside the one that settled the fee: staff refund them */
+  icoaExtraPayments?: string[];
   icoaGatewayPaymentId?: string; icoaPendingNoticeAt?: Date; updatedAt: Date; version: number;
 };
 type PaymentStatus = "NOT_STARTED" | "PENDING" | "FAILED" | "PAID" | "REFUNDED";
@@ -31,6 +38,12 @@ const paymentIdSchema = z.string().max(64).regex(/^pay_[A-Za-z0-9]+$/);
 const feeFilter = { $nin: ["PAID", "REFUNDED"] };
 const base = "/icoa/membership";
 const statusOf = (row: Membership) => row.data.paymentStatus as PaymentStatus;
+/** Orders from before the fee could change carry no amount: they were for the usual fee */
+const amountOf = (row: Membership) => row.icoaAmountPaise ?? icoaFeePaise;
+/** What one of this application's orders was opened for; undefined for any other order */
+const orderAmount = (row: Membership, orderId: string) =>
+  orderId === row.icoaOrderId ? amountOf(row) : row.icoaPastOrders?.find(order => order.orderId === orderId)?.amountPaise;
+const paidOf = (row: Membership) => row.icoaPaidPaise ?? amountOf(row);
 const hour = 60 * 60_000;
 
 const whatsAppConsentFields = (agreed: boolean) => ({ whatsappOptIn: agreed,
@@ -93,15 +106,17 @@ export function createIcoaPayments(config: Config) {
     return row;
   }
 
-  function view(row: Membership, status = statusOf(row)) {
+  async function view(row: Membership, status = statusOf(row)) {
     return {
-      reference: row.reference, status, onlineAvailable, amountPaise: icoaFeePaise,
+      reference: row.reference, status, onlineAvailable,
+      // until a payment is on its way, the fee is the one staff have set now
+      amountPaise: status === "NOT_STARTED" || status === "FAILED" ? await currentFeePaise("icoaMembership") : paidOf(row),
       ...(status === "PAID" && { membershipId: row.data.membershipId, receiptNumber: row.data.receiptNumber }),
     };
   }
 
   async function activate(ctx: Context, row: Membership, paid: z.infer<typeof razorpayPayment>) {
-    if (paid.order_id !== row.icoaOrderId || paid.currency !== "INR" || paid.amount !== icoaFeePaise) {
+    if (!paid.order_id || paid.currency !== "INR" || paid.amount !== orderAmount(row, paid.order_id)) {
       throw new HttpError(400, "Payment does not match this application.");
     }
     if (paid.status !== "captured") return false;
@@ -111,9 +126,9 @@ export function createIcoaPayments(config: Config) {
     const receiptNumber = "ICOA-RCPT-" + id;
     const paidOn = new Date(paid.created_at * 1000).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "long" });
     const updated = await records().findOneAndUpdate(
-      { _id: row._id, icoaOrderId: paid.order_id, "data.paymentStatus": feeFilter },
+      { _id: row._id, $or: [{ icoaOrderId: paid.order_id }, { "icoaPastOrders.orderId": paid.order_id }], "data.paymentStatus": feeFilter },
       { $set: {
-        icoaGatewayPaymentId: paid.id, "data.paymentStatus": "PAID", "data.membershipStatus": "ACTIVE",
+        icoaGatewayPaymentId: paid.id, icoaPaidPaise: paid.amount, "data.feeAmount": formatInr(paid.amount), "data.paymentStatus": "PAID", "data.membershipStatus": "ACTIVE",
         "data.membershipId": membershipId, "data.receiptNumber": receiptNumber, "data.paidOn": paidOn,
         "data.paymentReference": paid.id, updatedAt: now,
       }, $inc: { version: 1 } }, { returnDocument: "after" },
@@ -122,7 +137,7 @@ export function createIcoaPayments(config: Config) {
       await auditAny(ctx, "ICOA_MEMBERSHIP_ACTIVATED", "contact", updated._id.toHexString(), undefined, { receiptNumber, membershipId });
       notifyIcoa(config, updated, {
         subject: "ICOA lifetime membership confirmed", next: "Your payment has been verified and your ICOA lifetime membership is active.",
-        membership: true, paid: true, teamTitle: "ICOA lifetime membership activated",
+        membership: true, paid: true, amountPaise: paid.amount, teamTitle: "ICOA lifetime membership activated",
       });
     }
     return true;
@@ -138,7 +153,7 @@ export function createIcoaPayments(config: Config) {
       await activate(ctx, row, captured);
       return view(await records().findOne({ _id: row._id }) ?? row);
     }
-    // An unused order can be opened again. A failed attempt can only retry against that same order.
+    // An unused order can be opened again. A failed attempt can only retry against that same order, unless the fee has changed.
     if (result?.items.length === 0) return view(row, "NOT_STARTED");
     const failed = Boolean(result && result.items.length < 100 && result.items.every(payment => payment.status === "failed"));
     const status = failed ? "FAILED" : "PENDING";
@@ -151,7 +166,7 @@ export function createIcoaPayments(config: Config) {
       await auditAny(ctx, "ICOA_PAYMENT_" + status, "contact", row._id.toHexString());
       if (failed) notifyIcoa(config, updated, {
         subject: "ICOA membership payment not completed", next: "This payment attempt was unsuccessful. You can review the application and retry.",
-        membership: true, teamTitle: "ICOA membership payment failed",
+        membership: true, amountPaise: amountOf(updated), teamTitle: "ICOA membership payment failed",
       });
     }
     if (status === "PENDING") {
@@ -161,7 +176,7 @@ export function createIcoaPayments(config: Config) {
       );
       if (firstPending) notifyIcoa(config, firstPending, {
         subject: "ICOA membership payment verification pending", next: "The payment is being verified. Please check your status before making another payment.",
-        membership: true, statusOnly: true, teamTitle: "ICOA membership payment verification pending",
+        membership: true, statusOnly: true, amountPaise: amountOf(firstPending), teamTitle: "ICOA membership payment verification pending",
       });
     }
     return view(await records().findOne({ _id: row._id }) ?? row);
@@ -169,8 +184,8 @@ export function createIcoaPayments(config: Config) {
 
   router.get(base + "/fee", async (req, res) => {
     parse(z.strictObject({}), req.query);
-    const { state, opensAt, closesAt } = await formStatus("icoaMembership");
-    res.json({ amountPaise: icoaFeePaise, onlineAvailable, state, opensAt, closesAt });
+    const { state, opensAt, closesAt, feeRupees } = await formStatus("icoaMembership");
+    res.json({ amountPaise: feeRupees * 100, onlineAvailable, state, opensAt, closesAt });
   });
 
   router.post(base + "/status", async (req, res) => {
@@ -185,30 +200,32 @@ export function createIcoaPayments(config: Config) {
     await ensureFormOpen("icoaMembership");
     await refuseSecondMembership(original.name, original.email);
     if (!onlineAvailable) throw new HttpError(503, "Online payment is currently unavailable. Your application has been saved.");
-    let orderId = original.icoaOrderId;
+    const { amountPaise } = current, earlier = original.icoaOrderId;
+    let orderId = earlier && amountOf(original) === amountPaise ? earlier : undefined;
     const lock = randomUUID(), now = new Date();
     const claimed = await records().findOneAndUpdate(
       { _id: original._id, deletedAt: null, "data.paymentStatus": feeFilter,
-        ...(orderId ? { icoaOrderId: orderId } : { icoaOrderId: { $exists: false } }),
+        ...(earlier ? { icoaOrderId: earlier } : { icoaOrderId: { $exists: false } }),
         $or: [{ icoaCheckoutLock: { $exists: false } }, { "icoaCheckoutLock.expiresAt": { $lt: now } }],
       }, { $set: { icoaCheckoutLock: { id: lock, expiresAt: new Date(now.getTime() + 30_000) } } },
     );
     if (!claimed) throw new HttpError(409, "Checkout is already opening. Check the current status before continuing.");
     try {
       if (!orderId) {
-        const order = await gateway.call("/orders", z.object({ id: orderIdSchema, amount: z.literal(icoaFeePaise), currency: z.literal("INR") }), {
-          amount: icoaFeePaise, currency: "INR", receipt: "icoa_" + original._id.toHexString(),
+        const order = await gateway.call("/orders", z.object({ id: orderIdSchema, amount: z.literal(amountPaise), currency: z.literal("INR") }), {
+          amount: amountPaise, currency: "INR", receipt: "icoa_" + original._id.toHexString(),
           notes: { purpose: "ICOA lifetime membership", reference: original.reference },
         });
         orderId = order.id;
       }
       const updated = await records().updateOne(
         { _id: original._id, deletedAt: null, "icoaCheckoutLock.id": lock, "data.paymentStatus": feeFilter },
-        { $set: { icoaOrderId: orderId, "data.paymentStatus": "PENDING", updatedAt: new Date() },
+        { $set: { icoaOrderId: orderId, icoaAmountPaise: amountPaise, "data.paymentStatus": "PENDING", updatedAt: new Date() },
+          ...(earlier && earlier !== orderId && { $push: { icoaPastOrders: { orderId: earlier, amountPaise: amountOf(original) } } }),
           $unset: { icoaCheckoutLock: "" }, $inc: { version: 1 } },
       );
       if (!updated.modifiedCount) throw new HttpError(409, "Application changed. Check the current status.");
-      await auditAny(req, "ICOA_CHECKOUT_OPENED", "contact", original._id.toHexString(), undefined, { orderId });
+      await auditAny(req, "ICOA_CHECKOUT_OPENED", "contact", original._id.toHexString(), undefined, { orderId, amountPaise });
       res.json({ ...current, status: "PENDING", checkout: { key: config.RAZORPAY_KEY_ID, orderId } });
     } finally {
       await records().updateOne({ _id: original._id, "icoaCheckoutLock.id": lock }, { $unset: { icoaCheckoutLock: "" } });
@@ -224,15 +241,15 @@ export function createIcoaPayments(config: Config) {
   router.post(base + "/verify", async (req, res) => {
     const body = input(req, z.strictObject({ ...authBody, orderId: orderIdSchema, paymentId: paymentIdSchema, signature: z.string().regex(/^[\da-f]{64}$/) }));
     const row = await application(req, body);
-    if (!row.icoaOrderId || row.icoaOrderId !== body.orderId || !config.RAZORPAY_KEY_SECRET ||
-        !compareSecret(hmac(config.RAZORPAY_KEY_SECRET, row.icoaOrderId + "|" + body.paymentId), body.signature)) {
+    if (orderAmount(row, body.orderId) === undefined || !config.RAZORPAY_KEY_SECRET ||
+        !compareSecret(hmac(config.RAZORPAY_KEY_SECRET, body.orderId + "|" + body.paymentId), body.signature)) {
       throw new HttpError(400, "Payment confirmation could not be verified.");
     }
     if (statusOf(row) !== "PAID" && statusOf(row) !== "REFUNDED") {
       const payment = await gateway.call("/payments/" + encodeURIComponent(body.paymentId), razorpayPayment);
       await activate(req, row, payment);
     }
-    res.json(view(await records().findOne({ _id: row._id }) ?? row));
+    res.json(await view(await records().findOne({ _id: row._id }) ?? row));
   });
 
   router.post(base + "/receipt", async (req, res) => {
@@ -245,7 +262,7 @@ export function createIcoaPayments(config: Config) {
       intro: ["Thank you for joining the International Council of AYUSH."],
       reference: { label: "Receipt number", value: receipt, fields: [
         [["Application", row.reference], ["Membership", String(row.data.membershipId)]],
-        [["Amount paid", formatInr(icoaFeePaise)], ["Currency", "INR"]],
+        [["Amount paid", formatInr(paidOf(row))], ["Currency", "INR"]],
         [["Date paid", String(row.data.paidOn)], ["Payment reference", String(row.data.paymentReference)]],
       ] },
     }, "download");
@@ -253,12 +270,23 @@ export function createIcoaPayments(config: Config) {
   });
 
   async function onPayment(ctx: Context, event: { id: string; order_id: string }) {
-    const row = await records().findOne({ ...membershipFilter, icoaOrderId: event.order_id });
+    const row = await records().findOne({ ...membershipFilter, icoaOrderId: event.order_id })
+      ?? await records().findOne({ ...membershipFilter, "icoaPastOrders.orderId": event.order_id });
     if (!row) return false;
     if (statusOf(row) !== "PAID" && statusOf(row) !== "REFUNDED") {
       const paymentId = parse(paymentIdSchema, event.id);
       const paid = await gateway.call("/payments/" + encodeURIComponent(paymentId), razorpayPayment);
       if (!await activate(ctx, row, paid)) throw new HttpError(503, "Payment capture pending.");
+    }
+    // Two checkouts were open, one from before the fee changed, and both were paid. Told once, however often the event comes.
+    const second = await records().updateOne(
+      { _id: row._id, icoaGatewayPaymentId: { $exists: true, $ne: event.id }, icoaExtraPayments: { $ne: event.id } },
+      { $push: { icoaExtraPayments: event.id } },
+    );
+    if (second.modifiedCount) {
+      await auditAny(ctx, "ICOA_SECOND_PAYMENT", "contact", row._id.toHexString(), undefined, { paymentId: event.id });
+      await pushNotification({ type: "ENQUIRY", title: "ICOA membership fee paid twice: refund one payment", team: icoaTopic, message: row.reference,
+        link: icoaInbox + "?open=" + row._id.toHexString(), permission: "contact.read", entity: { collection: "forms", id: row._id } });
     }
     return true;
   }
@@ -268,7 +296,7 @@ export function createIcoaPayments(config: Config) {
     if (!row) return false;
     if (statusOf(row) === "REFUNDED") return true;
     const paid = await gateway.call("/payments/" + encodeURIComponent(event.payment_id), razorpayPayment.extend({ amount_refunded: z.number().int() }));
-    if (paid.amount_refunded === icoaFeePaise) {
+    if (paid.amount_refunded === paid.amount) {
       const changed = await records().updateOne({ _id: row._id, "data.paymentStatus": "PAID" }, {
         $set: { "data.paymentStatus": "REFUNDED", "data.membershipStatus": "REFUNDED", updatedAt: new Date() }, $inc: { version: 1 },
       });

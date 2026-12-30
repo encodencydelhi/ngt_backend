@@ -8,15 +8,16 @@ import { email, normalize, personName, worldPhone } from "./validation.ts";
 // AcharyaJiOnline.com (/activities/missions/acharyaji-online): Hindu religious services marketplace of Namo Gange Trust.
 // Eight forms from the approved handoff (ajoForms.json, shared byte for byte with the website). Customers request a
 // service; the provider quotes directly and nothing is confirmed until both agree. Providers apply, then pay the
-// ₹2,500 registration fee online (ajoPayments.ts). Donations go through the site's own donation checkout.
+// registration fee online (ajoPayments.ts). Donations go through the site's own donation checkout.
 export const ajoPath = "/activities/missions/acharyaji-online";
 export const ajoInbox = "/acharyaji-online-submissions";
 export const ajoTopic = "AcharyaJiOnline.com";
+/** The usual fee, charged until staff change it (Admin → AcharyaJiOnline.com Form Settings) */
 export const ajoFeePaise = 250_000;
 export const ajoConsentVersion = "ajo-v1";
 export const ajoConsent = "I agree to be contacted by Namo Gange Trust regarding this enquiry.";
 export const ajoWhatsAppConsent = "I would also like to receive WhatsApp updates about this enquiry (optional).";
-export const ajoFeeConsent = "I understand the service-provider registration fee is ₹2,500, separate from service charges.";
+export const ajoFeeConsent = (amount: string) => "I understand the service-provider registration fee is " + amount + ", separate from service charges.";
 
 export const ajoForms = ["booking", "puja", "ritual", "katha", "jyotish", "vendor", "fee", "help"] as const;
 export type AjoForm = (typeof ajoForms)[number];

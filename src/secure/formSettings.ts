@@ -13,8 +13,8 @@ import type { RegistrationState } from "./tgmy/settings.ts";
 
 type Rule = {
   group: string; label: string;
-  /** Rupees until staff change it. `feeFixed`: the amount is written in approved messages, so it is changed only there and in code. */
-  feeRupees?: number; feeFixed?: true;
+  /** Rupees until staff change it */
+  feeRupees?: number;
   /** The section of the festival page that holds the dates until they are saved here */
   section?: keyof FestivalSchedules;
   /** What closing the form does beyond "no new entries" */
@@ -26,8 +26,8 @@ export const FORMS = {
   filmSubmission: { group: "film-festival", label: "Film submission", section: "filmSubmission", note: "Only filmmakers with a paid registration can send a film." },
   filmAttendee: { group: "film-festival", label: "Visitor registration", section: "attendeeRegistration", note: "Free registration for people who want to attend." },
   ayushProvider: { group: "ayush-mitra", label: "Provider registration", feeRupees: 2100, note: noNewFee },
-  icoaMembership: { group: "icoa", label: "Lifetime membership application", feeRupees: icoaFeePaise / 100, feeFixed: true, note: noNewFee },
-  ajoProvider: { group: "acharyaji-online", label: "Service provider application", feeRupees: ajoFeePaise / 100, feeFixed: true,
+  icoaMembership: { group: "icoa", label: "Lifetime membership application", feeRupees: icoaFeePaise / 100, note: noNewFee },
+  ajoProvider: { group: "acharyaji-online", label: "Service provider application", feeRupees: ajoFeePaise / 100,
     note: "While it is not open, nobody can apply as a provider. Providers who have already applied can still pay their fee." },
 } as const satisfies Record<string, Rule>;
 export type FormKey = keyof typeof FORMS;
@@ -89,6 +89,9 @@ export async function formStatus(key: PlainForm) {
   const opensAt = withOffset(saved?.opensAt ?? ""), closesAt = withOffset(saved?.closesAt ?? "");
   return { state: windowState(saved?.mode ?? "auto", opensAt, closesAt), opensAt, closesAt, feeRupees: saved?.feeRupees ?? FORMS[key].feeRupees };
 }
+
+/** The fee charged now */
+export const currentFeePaise = async (key: PlainForm) => (await formStatus(key)).feeRupees * 100;
 
 export async function ensureFormOpen(key: PlainForm) {
   const { state } = await formStatus(key);

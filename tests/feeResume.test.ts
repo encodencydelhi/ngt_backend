@@ -88,11 +88,11 @@ const post = async (path: string, body: unknown) => { await counters().deleteMan
 const guardFor = async (kind: string) => ({ formTicket: (await (await fetch(base + "/forms/" + kind + "/ticket", { headers: { Origin: site } })).json()).formTicket as string, website: "" });
 
 /** The visitor's way: ask for a code, enter it, get a proof. The code itself is only in the email, so the test sets a known one. */
-async function proofFor(email: string, kind: string) {
+async function proofFor(email: string, kind: string, route = "/otp/send-form-otp") {
   const codes = database().collection<{ _id: string; sentAt: Date; codeHash: string }>("ngt_public_otp");
   const _id = hmac(config.ACCESS_TOKEN_KEY, "otp:" + email);
   await codes.updateOne({ _id }, { $set: { sentAt: new Date(Date.now() - 120_000) } });
-  const sent = await post("/otp/send-email-otp", { guard: await guardFor(kind), email, formKind: kind });
+  const sent = await post(route, { guard: await guardFor(kind), email, formKind: kind });
   assert.deepEqual([sent.status, sent.body], [200, { success: true }]);
   await codes.updateOne({ _id }, { $set: { codeHash: hmac(config.ACCESS_TOKEN_KEY, _id + ":123456") } });
   const verified = await post("/otp/verify-otp", { email, otp: "123456" });
@@ -163,7 +163,7 @@ for (const form of forms) {
     const email = emailOf(form);
     assert.equal((await post(form.path + "/resume", { email })).status, 400);
     assert.equal((await post(form.path + "/resume", { email, proof: "a".repeat(43) })).status, 400);
-    const otherProof = await proofFor("somebody.else@example.com", form.kind);
+    const otherProof = await proofFor("somebody.else@example.com", form.kind, "/otp/send-email-otp");
     assert.equal((await post(form.path + "/resume", { email, proof: otherProof })).status, 400);
     const proof = await proofFor(email, form.kind);
     const opening = await post(form.path + "/resume", { email: email.toUpperCase(), proof });
@@ -228,6 +228,51 @@ test("asking for a code says nothing about who is registered, and the routes are
   const details = "/tgmy/registrations/NGT-TGM-2027-ABCDEFGH/details";
   for (let call = 0; call < 30; call++) assert.equal((await send(details, { token: "c".repeat(64), fields: {} })).status, 403);
   assert.equal((await send(details, { token: "c".repeat(64), fields: {} })).status, 429);
+});
+
+test("the code a form asks for by itself: same answer for everybody, own limits, and a reload within the minute keeps it", async () => {
+  const route = "/otp/send-form-otp", codes = database().collection<{ _id: string; codeHash: string; sentAt: Date }>("ngt_public_otp");
+  const body = async (email: string, formKind = "tgmy") => ({ guard: await guardFor(formKind), email, formKind });
+  const codeOf = (email: string) => codes.findOne({ _id: hmac(config.ACCESS_TOKEN_KEY, "otp:" + email) });
+  await intake().insertOne({ kind: "tgmy", form: "register", reference: "NGT-TGM-2027-KN0WNKN0", email: "known.person@example.com", name: "Known Person", version: 0,
+    data: { track: "adult", paymentStatus: "PENDING" }, createdAt: new Date(), updatedAt: new Date(), deletedAt: null });
+  const replies = [];
+  for (const email of ["known.person@example.com", "new.person@example.com"]) replies.push(await post(route, await body(email)));
+  assert.deepEqual(replies.map(reply => [reply.status, reply.body]), [[200, { success: true }], [200, { success: true }]], "nobody can learn who has applied");
+
+  // The page was reloaded: the code from the email still works, and no second email goes out
+  const first = await codeOf("new.person@example.com");
+  assert.deepEqual([(await post(route, await body("new.person@example.com"))).status, await codeOf("new.person@example.com")], [200, first]);
+  // Once that code is used, the usual wait applies
+  await codes.updateOne({ _id: first!._id }, { $set: { codeHash: hmac(config.ACCESS_TOKEN_KEY, first!._id + ":123456") } });
+  assert.equal((await post("/otp/verify-otp", { email: "new.person@example.com", otp: "123456" })).status, 200);
+  const waiting = await post(route, await body("new.person@example.com"));
+  assert.equal(waiting.status, 429);
+  assert.ok(Number(waiting.headers.get("retry-after")) > 0);
+
+  // Only the forms with a fee, only an email address, and only with a real ticket
+  for (const [formKind, extra] of [["career", {}], ["support", {}], ["login", {}], ["tgmy", { mobile: "9812345671" }], ["tgmy", { email: "not-an-email" }]] as const) {
+    assert.equal((await post(route, { guard: await guardFor("tgmy"), email: "x@example.com", formKind, ...extra })).status, 400);
+  }
+  assert.equal((await post(route, { ...await body("x@example.com"), guard: { ...await guardFor("tgmy"), website: "filled by a bot" } })).status, 204);
+  assert.equal(await codeOf("x@example.com"), null);
+
+  // One visitor: 20 an hour, and the codes that people ask for in the other forms stay available
+  await counters().deleteMany({});
+  const guard = await guardFor("tgmy");
+  const statuses: number[] = [];
+  for (let call = 0; call < 21; call++) statuses.push((await send(route, { guard: { ...guard, formTicket: "0" }, email: `visitor${call}@example.com`, formKind: "tgmy" })).status);
+  assert.ok(statuses.slice(0, 20).every(status => status !== 429), statuses.join());
+  assert.equal(statuses[20], 429);
+  assert.equal((await send("/otp/send-email-otp", { guard: await guardFor("support"), email: "helper@example.com", formKind: "support" })).status, 200);
+  const today = new Date().toISOString().slice(0, 10);
+  const budgets = await database().collection<{ _id: string; count: number }>("ngt_otp_budget").find({ _id: { $in: [today + ":email", today + ":form-email"] } }).toArray();
+  assert.equal(budgets.length, 2, "each has its own daily limit");
+  // the same address still gets at most three codes in a quarter of an hour, whichever form asks
+  await counters().deleteMany({});
+  const again = [];
+  for (let call = 0; call < 4; call++) again.push((await send(call % 2 ? "/otp/send-email-otp" : route, await body("often@example.com"))).status);
+  assert.equal(again[3], 429);
 });
 
 test("TGMY: an unpaid entry never counts as registered", async () => {

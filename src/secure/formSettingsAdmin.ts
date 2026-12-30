@@ -1,10 +1,11 @@
 // Admin → Form Settings of the Arogya Film Festival, Ayush Mitra, ICOA and AcharyaJiOnline.com: when their registration
-// forms open and close, and the fee where it may change (rules in src/secure/formSettings.ts). Saving needs the
+// forms open and close, and the fee (rules in src/secure/formSettings.ts). Saving needs the
 // authenticator code, like the TGMY event settings.
 import { Router } from "express";
 import { z } from "zod";
 import type { Permission, createAuth } from "./auth.ts";
 import type { Config } from "./env.ts";
+import { pausedFeeMessages } from "./feeWording.ts";
 import { FORMS, clearFormSettingsCache, formModes, formRule, formSettingsCollection, formStatus, savedSchedules, windowState, type FormKey } from "./formSettings.ts";
 import { festivalWindow } from "./festivalIntake.ts";
 import { HttpError, parse } from "./http.ts";
@@ -36,10 +37,11 @@ export function createFormSettings(config: Config, auth: ReturnType<typeof creat
     const opensAt = saved?.opensAt ?? page?.opensAt.slice(0, 16) ?? "", closesAt = saved?.closesAt ?? page?.closesAt.slice(0, 16) ?? "";
     const mode = saved?.mode ?? "auto";
     const switches = (await siteSettings(config)).forms;
+    const feeRupees = rule.feeRupees && (saved?.feeRupees ?? rule.feeRupees);
     return {
       key, label: rule.label, note: rule.note, mode, opensAt, closesAt, version: saved?.version ?? 0,
       state: page ? windowState(mode, page.opensAt, page.closesAt) : (await formStatus(key as Parameters<typeof formStatus>[0])).state,
-      ...(rule.feeRupees && { feeRupees: saved?.feeRupees ?? rule.feeRupees, feeFixed: Boolean(rule.feeFixed) }),
+      ...(feeRupees && { feeRupees, pausedMessages: await pausedFeeMessages(config, key, feeRupees) }),
       // Another switch keeps the form closed whatever is chosen here
       closedBy: page?.off ? "page" : !switches[key === "ayushProvider" ? "ayushProvider" : "contact"] ? "settings" : "",
     };
@@ -60,10 +62,10 @@ export function createFormSettings(config: Config, auth: ReturnType<typeof creat
       const { form } = parse(z.strictObject({ form: z.enum(formsOf(group)) }), req.params);
       const { version, feeRupees, ...schedule } = parse(body, req.body);
       const rule = formRule(form);
-      if (feeRupees !== undefined && (!rule.feeRupees || rule.feeFixed) && feeRupees !== rule.feeRupees) throw new HttpError(400, "The fee of this form cannot be changed here");
+      if (feeRupees !== undefined && !rule.feeRupees) throw new HttpError(400, "This form has no fee");
       clearFormSettingsCache();
       const before = await show(form);
-      const fields = { ...schedule, ...(feeRupees !== undefined && !rule.feeFixed && { feeRupees }) };
+      const fields = { ...schedule, ...(feeRupees !== undefined && { feeRupees }) };
       try {
         const result = await formSettingsCollection().updateOne({ _id: form, version },
           { $set: { ...fields, version: version + 1, updatedAt: new Date(), updatedBy: res.locals.actor._id } }, { upsert: version === 0 });

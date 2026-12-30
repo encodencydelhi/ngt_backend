@@ -1,5 +1,5 @@
 // Admin → Form Settings (src/secure/formSettings.ts, formSettingsAdmin.ts): staff choose when the festival, Ayush Mitra,
-// ICOA and AcharyaJi registration forms open and close, and the fee where it may change. The server enforces it on every
+// ICOA and AcharyaJi registration forms open and close, and the fee. The server enforces it on every
 // submission and again before a payment. Until something is saved, every form works as it did before.
 import { after, before, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
@@ -16,7 +16,7 @@ import { counters, database, roles, secureIndexes, sessions, staff } from "../sr
 import { createApp } from "../server.js";
 
 type Values = Record<string, unknown>;
-type FormView = { key: string; mode: string; opensAt: string; closesAt: string; version: number; state: string; feeRupees?: number; feeFixed?: boolean; closedBy: string };
+type FormView = { key: string; mode: string; opensAt: string; closesAt: string; version: number; state: string; feeRupees?: number; pausedMessages?: string[]; closedBy: string };
 const site = "http://localhost:3002", gatewayOrigin = "https://payments.example.invalid";
 const raw = () => randomBytes(32).toString("hex");
 const config = loadConfig({
@@ -133,7 +133,6 @@ test("only staff with the permission and a fresh code can change a form, and eve
     assert.equal((await admin("PUT", path + "/ayushProvider", { ...change, ...bad })).status, 400, JSON.stringify(bad));
   }
   assert.equal((await admin("PUT", path + "/filmRegistration", change)).status, 400, "a form of another page");
-  assert.equal((await admin("PUT", settings + "icoa/icoaMembership", { ...change, feeRupees: 1 })).status, 400, "a fixed fee");
   assert.equal((await admin("PUT", settings + "film-festival/filmAttendee", { ...change, feeRupees: 1 })).status, 400, "a form without a fee");
   assert.equal(await formSettingsCollection().countDocuments(), 0);
 
@@ -246,7 +245,7 @@ test("ICOA membership: closed for new applications and payments; the other ICOA 
   const general = { form: "general", idempotencyKey: randomUUID(), consent: true, whatsappOptIn: false, values: { name: "Tara Sen", email: "tara@example.com" } };
   assert.notEqual((await submit("/icoa/submissions", "contact", general)).status, 403);
   const view = await save("icoa", "icoaMembership", { closesAt: "" });
-  assert.deepEqual([view.state, view.feeRupees, view.feeFixed], ["open", 2000, true]);
+  assert.deepEqual([view.state, view.feeRupees, view.pausedMessages], ["open", 2000, []]);
   assert.equal((await post("/icoa/membership/order", { reference, token })).body.checkout.orderId, "order_set" + orders.length);
 });
 
