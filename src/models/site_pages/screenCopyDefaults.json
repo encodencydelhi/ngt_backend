@@ -386,6 +386,8 @@
         "values": {
           "openingMessage": "Opening secure payment…",
           "confirmingMessage": "Confirming your payment…",
+          "checkingMessage": "Checking your payment…",
+          "unconfirmedMessage": "Razorpay accepted your payment, but we could not confirm it yet. Please do not pay again. Check the status in a minute.",
           "retryMessage": "You can try again.",
           "incompletePaymentMessage": "The payment was not completed. You can try again.",
           "paymentStartErrorMessage": "The payment could not start.",
@@ -398,6 +400,7 @@
         "values": {
           "beforeAmountLabel": "Pay",
           "afterAmountLabel": "& Register",
+          "checkStatusLabel": "Check Payment Status",
           "downloadReceiptLabel": "Download Receipt"
         }
       },
