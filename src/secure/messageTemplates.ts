@@ -7,7 +7,7 @@ import { z } from "zod";
 import type { Config } from "./env.ts";
 import type { createAuth } from "./auth.ts";
 import { EMAIL_DIYA_URL, EMAIL_LOGO_URL, renderEmail } from "./emailLayout.ts";
-import { teamLetter, visitorLetter, type FormKind } from "./emailTemplates.ts";
+import { formatInr, teamLetter, visitorLetter, type FormKind } from "./emailTemplates.ts";
 import { isEventMessageId, festivalMessages, eventMessageList, sampleEventMessage } from "./eventMessages.ts";
 import { HttpError, parse } from "./http.ts";
 import { mail } from "./mail.ts";
@@ -33,6 +33,8 @@ import { createMedia360Template, listMedia360Templates, media360Configured, what
 import { AVIRAL_GANGA_MEDIA360_TEMPLATES } from "./aviralGangaMetaTemplates.ts";
 import { IHEX_MEDIA360_TEMPLATES } from "./ihexMetaTemplates.ts";
 import { ICOA_MEDIA360_TEMPLATES } from "./icoaMetaTemplates.ts";
+import { icoaFeePaise } from "./icoaIntake.ts";
+import { ajoFeePaise } from "./ajoIntake.ts";
 import { PHWE_MEDIA360_TEMPLATES } from "./phweMetaTemplates.ts";
 
 export { clearMessageTemplateCache, resolveMessageTemplateOverride };
@@ -1154,6 +1156,17 @@ function extractVariablesFromTexts(texts: string[]): TemplateVariable[] {
   }));
 }
 
+/** The usual fee, typed in the approved WhatsApp wording of these pages. Staff may put {{amount}} there: the fee charged. */
+const WRITTEN_FEES: Record<string, string> = { ICOA: formatInr(icoaFeePaise), AJO: formatInr(ajoFeePaise) };
+function copyVariables(prefix: string, texts: string[]): TemplateVariable[] {
+  const fee = WRITTEN_FEES[prefix], amount = { name: "amount", label: "Registration fee", sample: fee };
+  return extractVariablesFromTexts(texts).map((variable) => fee && variable.name === "amount" ? amount : variable);
+}
+function whatsappVariables(prefix: string, text: string): TemplateVariable[] {
+  const vars = copyVariables(prefix, [text]), fee = WRITTEN_FEES[prefix];
+  return fee && text.includes(fee) && !vars.some((variable) => variable.name === "amount") ? [...vars, { name: "amount", label: "Registration fee", sample: fee }] : vars;
+}
+
 type MessageCopySource = { file: string; servicePath: string; serviceLabel: string; prefix: string };
 
 /**
@@ -1218,7 +1231,7 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
       const clinicRequestEmail = !["donation-confirmed", "payment-pending"].includes(code);
       const clinicRequest = ["appointment", "free", "enquiry"].includes(code);
       if (entry.visitorEmail && entry.visitorEmailSubject) {
-        const vars = extractVariablesFromTexts([entry.visitorEmailSubject, entry.visitorEmail]);
+        const vars = copyVariables(src.prefix, [entry.visitorEmailSubject, entry.visitorEmail]);
         emails.push({
           key: `copy.${pfx}.${keyCode}.visitor.email`,
           channel: "email",
@@ -1239,7 +1252,7 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
         });
       }
       if (entry.staffEmail && entry.staffEmailSubject) {
-        const vars = extractVariablesFromTexts([entry.staffEmailSubject, entry.staffEmail]);
+        const vars = copyVariables(src.prefix, [entry.staffEmailSubject, entry.staffEmail]);
         emails.push({
           key: `copy.${pfx}.${keyCode}.staff.email`,
           channel: "email",
@@ -1259,7 +1272,7 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
         });
       }
       if (entry.visitorWhatsApp) {
-        const vars = extractVariablesFromTexts([entry.visitorWhatsApp]);
+        const vars = copyVariables(src.prefix, [entry.visitorWhatsApp]);
         const campaignSlug = `${pfx}_${code.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`;
         whatsapps.push({
           key: `wa.${pfx}.${keyCode}.visitor`,
@@ -1284,11 +1297,11 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
           defaultParams: vars.map((v) => `{{${v.name}}}`),
           bodyDefault: entry.visitorWhatsApp,
           opusBodyDefault: entry.visitorWhatsApp,
-          variables: vars,
+          variables: whatsappVariables(src.prefix, entry.visitorWhatsApp),
         });
       }
       if (entry.staffWhatsApp) {
-        const vars = extractVariablesFromTexts([entry.staffWhatsApp]);
+        const vars = copyVariables(src.prefix, [entry.staffWhatsApp]);
         const campaignSlug = `${pfx}_${code.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`;
         whatsapps.push({
           key: `wa.${pfx}.${keyCode}.staff`,
@@ -1309,7 +1322,7 @@ function loadJsonMessageTemplates(): { emails: EmailTemplateDef[]; whatsapps: Wh
           defaultParams: vars.map((v) => `{{${v.name}}}`),
           bodyDefault: entry.staffWhatsApp,
           opusBodyDefault: entry.staffWhatsApp,
-          variables: vars,
+          variables: whatsappVariables(src.prefix, entry.staffWhatsApp),
         });
       }
     }

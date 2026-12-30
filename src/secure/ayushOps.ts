@@ -24,7 +24,9 @@ import { contactPhone, siteSettings } from "./siteSettings.ts";
 import { teamInbox } from "./teamInbox.ts";
 import { sendManaged } from "./messageTemplates/delivery.ts";
 import { alertTeam } from "./whatsapp.ts";
-import { objectId, text } from "./validation.ts";
+import { email as emailAddress, mobile, name, objectId, text } from "./validation.ts";
+import { mountFeeResume, pick, sameName, type FeeDetails, type FeeForm } from "./feeResume.ts";
+import { ensureFormOpen, formStatus } from "./formSettings.ts";
 import * as message from "./ayushMessages.ts";
 
 export const requestStages = ["NEW", "SHARED", "NO_PROVIDER", "CONFIRMED", "NOT_BOOKED"] as const;
@@ -55,10 +57,53 @@ export async function ayushIndexes() {
   ]);
 }
 
-/** The provider registration fee (₹2,100). The page shows it from the CMS; the amount charged is this one. */
-export const AYUSH_PROVIDER_FEE_PAISE = 210_000;
+/** The provider registration fee charged now (Admin → Ayush Mitra Form Settings) */
+const providerFeePaise = async () => (await formStatus("ayushProvider")).feeRupees * 100;
 /** Lets the browser that submitted an application pay its fee and see the payment status. */
 export const ayushPayToken = (config: Pick<Config, "DATA_ENCRYPTION_KEY">, reference: string) => hmac(config.DATA_ENCRYPTION_KEY, "ayush-pay:" + reference);
+const PAID_STAGES = ["PAYMENT_VERIFIED", "ACTIVE"];
+
+/** The provider application on the Ayush Mitra page. The registration fee is paid right after it. */
+export const ayushProviderSchema = z.strictObject({
+  fullName: name, mobile, email: emailAddress, area: text(2, 90), services: text(2, 160),
+  qualifications: text(2, 160), whatsappOptIn: z.boolean().optional(), consent: z.literal(true)
+});
+
+/** A provider pays the registration fee once: refuses the same name and email when an application is paid and not refunded */
+async function refusePaidTwice(provider: string, address: string) {
+  const paid = (await intake().find({ kind: "ayushProvider", email: address, deletedAt: null, "ayush.stage": { $in: PAID_STAGES } }).limit(20).toArray())
+    .filter(row => sameName(row.name, provider));
+  if (!paid.length) return;
+  const refunded = await payments().find({ applicationId: { $in: paid.map(row => row._id) }, refundedAt: { $exists: true } }).toArray();
+  if (paid.some(row => !refunded.some(payment => payment.applicationId.equals(row._id)))) {
+    throw new HttpError(409, "This provider is already registered and the fee is paid. The receipt was sent to this email address.");
+  }
+}
+
+/** Checked before a provider application is saved */
+export async function ayushBeforeSave(kind: string, data: Record<string, unknown>) {
+  if (kind !== "ayushProvider") return;
+  await ensureFormOpen("ayushProvider");
+  await refusePaidTwice(String(data.fullName), String(data.email));
+}
+
+export const ayushDetails = (data: Record<string, unknown>): FeeDetails =>
+  ({ name: String(data.fullName), email: String(data.email), mobile: String(data.mobile), data });
+
+/** Coming back to an unpaid application (src/secure/feeResume.ts) */
+export const ayushFeeForm: FeeForm = {
+  path: "/ayush-mitra/providers", entity: "ayushProvider", reference: /^NGT-AYP-\d{4}-[A-Z0-9]{8}$/, history: "ayush.history",
+  match: { kind: "ayushProvider" }, unpaid: { "ayush.stage": { $nin: PAID_STAGES } },
+  payToken: ayushPayToken,
+  same: (a, b) => sameName(a.name, b.name),
+  fields: ({ data }) => pick(data, ["fullName", "mobile", "email", "area", "services", "qualifications", "whatsappOptIn"]),
+  detail: ({ data }) => str(data.services),
+  async parse(input) {
+    const data = parse(ayushProviderSchema, input);
+    await ayushBeforeSave("ayushProvider", data);
+    return ayushDetails(data);
+  },
+};
 const PAYMENT_METHODS = ["UPI", "Bank transfer", "Card", "Cheque", "Cash", "Other"] as const;
 const india = (days = 0) => new Date(Date.now() + 330 * 60_000 + days * 86_400_000).toISOString().slice(0, 10);
 const note = text(0, 500).optional();
@@ -369,6 +414,13 @@ export function createAyushOps(config: Config, auth: ReturnType<typeof createAut
   // with Registration.
 
   const tokenFor = (reference: string) => ayushPayToken(config, reference);
+
+  // Registration window and fee for the website (Admin → Ayush Mitra Form Settings)
+  router.get("/ayush-mitra/registration-status", async (req, res) => {
+    parse(z.strictObject({}), req.query);
+    res.set("Cache-Control", "public, max-age=30").json({ ...await formStatus("ayushProvider"), onlinePayment: gateway.configured });
+  });
+
   const publicInput = z.strictObject({ reference: z.string().regex(/^NGT-AYP-\d{4}-[A-Z0-9]{8}$/) });
 
   async function applicant(req: Request, token: unknown) {
@@ -408,13 +460,13 @@ export function createAyushOps(config: Config, auth: ReturnType<typeof createAut
         record = await payments().findOne({ applicationId: row._id });
       }
       if (record?.status !== "VERIFIED" && list?.items.some(item => item.status === "failed") && !list.items.some(item => ["created", "authorized", "captured"].includes(item.status))) {
-        return { status: "FAILED" as const, ...summary(row, record) };
+        return { status: "FAILED" as const, ...summary(row, record, await providerFeePaise()) };
       }
     }
-    return { status: record?.status === "VERIFIED" ? "PAID" as const : record?.orderId ? "PENDING" as const : "NOT_STARTED" as const, ...summary(row, record) };
+    return { status: record?.status === "VERIFIED" ? "PAID" as const : record?.orderId ? "PENDING" as const : "NOT_STARTED" as const, ...summary(row, record, await providerFeePaise()) };
   }
-  const summary = (row: Row, record: Payment | null) => ({
-    reference: row.reference, amountPaise: record?.amountPaise ?? AYUSH_PROVIDER_FEE_PAISE, receiptNumber: record?.status === "VERIFIED" ? record.receiptNumber : undefined,
+  const summary = (row: Row, record: Payment | null, feePaise: number) => ({
+    reference: row.reference, amountPaise: record?.status === "VERIFIED" ? record.amountPaise : feePaise, receiptNumber: record?.status === "VERIFIED" ? record.receiptNumber : undefined,
     paidOn: record?.status === "VERIFIED" ? record.paidOn : undefined, receiptEmailed: Boolean(record?.receiptEmailedAt), active: stageOf(row) === "ACTIVE",
     onlineAvailable: gateway.configured,
   });
@@ -425,22 +477,32 @@ export function createAyushOps(config: Config, auth: ReturnType<typeof createAut
     if (!gateway.configured) throw new HttpError(503, "Online payment is not available right now. Our team will contact you about the fee.");
     const record = await payments().findOne({ applicationId: row._id });
     if (record?.status === "VERIFIED") { res.json({ ...await paymentState(req, row) }); return; }
-    let orderId = record?.orderId && record.amountPaise === AYUSH_PROVIDER_FEE_PAISE ? record.orderId : undefined;
+    // coming back after a payment that went through but was never confirmed here: settle it, never charge again
+    if (record?.orderId) {
+      const state = await paymentState(req, row);
+      if (state.status === "PAID") { res.json(state); return; }
+    }
+    await ensureFormOpen("ayushProvider");
+    await refusePaidTwice(row.name, row.email);
+    const feePaise = await providerFeePaise();
+    let orderId = record?.orderId && record.amountPaise === feePaise ? record.orderId : undefined;
     if (!orderId) {
       const order = await gateway.call("/orders", z.object({ id: z.string(), amount: z.number(), currency: z.string() }),
-        { amount: AYUSH_PROVIDER_FEE_PAISE, currency: "INR", receipt: "ayp_" + row._id.toHexString(), notes: { application: row.reference, purpose: "Ayush Mitra provider registration" } });
-      if (order.amount !== AYUSH_PROVIDER_FEE_PAISE || order.currency !== "INR") throw new HttpError(503, "Payment provider temporarily unavailable");
+        { amount: feePaise, currency: "INR", receipt: "ayp_" + row._id.toHexString(), notes: { application: row.reference, purpose: "Ayush Mitra provider registration" } });
+      if (order.amount !== feePaise || order.currency !== "INR") throw new HttpError(503, "Payment provider temporarily unavailable");
       orderId = order.id;
       const now = new Date();
       await payments().updateOne({ applicationId: row._id, status: { $ne: "VERIFIED" } }, {
-        $set: { orderId, amountPaise: AYUSH_PROVIDER_FEE_PAISE, method: "Online (Razorpay)", updatedAt: now },
+        $set: { orderId, amountPaise: feePaise, method: "Online (Razorpay)", updatedAt: now },
         $setOnInsert: { _id: new ObjectId(), applicationId: row._id, applicationReference: row.reference, status: "PENDING", transactionRef: "", paidOn: "", createdAt: now },
       }, { upsert: true });
       await audit(req, "AYUSH_PAYMENT_ORDER", "ayushProvider", row._id.toHexString(), undefined, { orderId });
     }
-    res.json({ ...await paymentState(req, row), checkout: { key: config.RAZORPAY_KEY_ID, orderId, amountPaise: AYUSH_PROVIDER_FEE_PAISE,
+    res.json({ ...await paymentState(req, row), checkout: { key: config.RAZORPAY_KEY_ID, orderId, amountPaise: feePaise,
       name: row.name, email: row.email, contact: row.mobile } });
   });
+
+  mountFeeResume(router, config, ayushFeeForm, async (req, _id) => (await paymentState(req, await load("ayushProvider", _id))).status);
 
   router.post("/ayush-mitra/providers/:reference/payment/verify", async (req, res) => {
     const body = parse(z.strictObject({ token: z.string().max(80), orderId: z.string().regex(/^order_[A-Za-z0-9]+$/).max(64),

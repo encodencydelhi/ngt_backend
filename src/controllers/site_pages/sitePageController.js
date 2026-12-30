@@ -1,7 +1,8 @@
 import { currentSearchText } from "../../secure/seo/searchText.ts";
 import { ihweDates } from "../../secure/ihweSchedule.ts";
 import { boeEventProblem, expoHeroProblem } from "../../secure/boeEvent.ts";
-import { festivalSectionProblem, publicFestivalSections } from "../../secure/festivalDetails.ts";
+import { editorFestivalSections, festivalSectionProblem, publicFestivalSections } from "../../secure/festivalDetails.ts";
+import { festivalSchedules, followPageDates } from "../../secure/formSettings.ts";
 import { DONATION_POLICY_KEY } from "../../models/site_pages/sitePageDefaultsLegal.js";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -570,7 +571,7 @@ export const listSitePages = async (req, res, next) => {
   }
 };
 
-function sendPage(doc, res, editor = false) {
+async function sendPage(doc, res, editor = false) {
   const data = doc.toObject();
   delete data.defaults;
   delete data.saved;
@@ -582,8 +583,10 @@ function sendPage(doc, res, editor = false) {
     }
     if (section) sanitizeSectionRichText(section, meta);
   }
+  if (data.key === AROGYA_FILM_FESTIVAL_PAGE_KEY) {
+    data.sections = (editor ? editorFestivalSections : publicFestivalSections)(data.sections, await festivalSchedules());
+  }
   if (!editor) {
-    if (data.key === AROGYA_FILM_FESTIVAL_PAGE_KEY) data.sections = publicFestivalSections(data.sections);
     if (data.key.startsWith("ui")) delete data.definition;
     delete data.updatedBy;
     delete data.__v;
@@ -610,7 +613,7 @@ export const getSitePage = async (req, res, next) => {
         data: { key, path: doc.path, publish: { status: doc.publish.status, visibility: doc.publish.visibility }, sections: {} },
       });
     }
-    sendPage(doc, res, editor);
+    await sendPage(doc, res, editor);
   } catch (error) {
     next(error);
   }
@@ -620,7 +623,7 @@ export const getDetailEditorPage = async (req, res, next) => {
   try {
     const key = pageKey(req.params.key);
     if (!isDetailPageKey(key)) throw new HttpError(404, "Site page not found");
-    sendPage(await findPage(key, { sync: true }), res, true);
+    await sendPage(await findPage(key, { sync: true }), res, true);
   } catch (error) {
     next(error);
   }
@@ -745,6 +748,7 @@ export const updateSection = async (req, res, next) => {
       [`defaults.${sectionKey}`]: clone(doc.defaults?.[sectionKey]),
       [`saved.${sectionKey}`]: valueHash(after),
     }, res);
+    if (key === AROGYA_FILM_FESTIVAL_PAGE_KEY) await followPageDates(sectionKey, after, res.locals.actor._id);
     await audit(req, "SITE_PAGE_SECTION_UPDATE", "SitePage", key, before, after);
     res.json({ success: true, data: validated });
   } catch (error) {

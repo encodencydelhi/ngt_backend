@@ -819,6 +819,7 @@ const SITE_DEFS: Array<Omit<CheckDef, "scope">> = [
     measure: (_c, ctx) => {
       const c = ctx.siteChecks?.canonicalization;
       if (!c) return null;
+      if (c.wwwStatus === null && c.wwwNeeded === false) return pass("This site is on a subdomain, so it needs no www address.");
       if (c.wwwStatus === null) return pass("The www address does not answer at all; this is reported by the URL Canonicalization (DNS) check.");
       return c.wwwRedirectsToApex ? pass("The www address redirects to the main address.") : warn("The www address answers but does not redirect to the main address.", "Redirect the www address to the main address with a 301.");
     },

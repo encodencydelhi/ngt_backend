@@ -1048,7 +1048,7 @@ function buildSpeedGroup(crawl: CrawlResult, siteChecks: SiteChecks): CheckupGro
   };
 }
 
-function buildCanonicalizationTest(siteChecks: SiteChecks, cleanHost: string): CheckupTest {
+export function buildCanonicalizationTest(siteChecks: SiteChecks, cleanHost: string): CheckupTest {
   const c = siteChecks.canonicalization;
   const apex = `https://${cleanHost}/`;
   const www = `https://www.${cleanHost}/`;
@@ -1060,6 +1060,9 @@ function buildCanonicalizationTest(siteChecks: SiteChecks, cleanHost: string): C
       summary: `${apex} did not answer with 200 (got ${c.apexStatus ?? "no response"}).`,
       fix: "Make the main address answer 200.",
     };
+  }
+  if (c.wwwStatus === null && c.wwwNeeded === false) {
+    return { ...base, status: "passed", summary: `${apex} responded 200. It is a subdomain, so it needs no www address.` };
   }
   if (c.wwwStatus === null) {
     return {

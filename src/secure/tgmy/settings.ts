@@ -5,10 +5,10 @@
 import { z } from "zod";
 import { HttpError } from "../http.ts";
 import { database } from "../store.ts";
-import { text } from "../validation.ts";
+import { email, mobile, name, text } from "../validation.ts";
 
 /** Date and time in India, as typed in the admin: "2027-01-01T00:00" */
-const istDateTime = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Use date and time");
+export const istDateTime = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Use date and time");
 const link = z.literal("").or(z.url({ protocol: /^https$/ }).max(500)).or(z.string().regex(/^mailto:[^\s]+$/).max(300));
 
 export const tgmySettingsSchema = z.strictObject({
@@ -76,6 +76,16 @@ export function ageOn(dob: string, cutoff: string) {
   const [y, m, d] = dob.split("-").map(Number), [cy, cm, cd] = cutoff.split("-").map(Number);
   return cy - y - Number(m > cm || (m === cm && d > cd));
 }
+
+export const tgmyEntrySchema = z.strictObject({
+  track: z.enum(["adult", "junior"]), dob: z.iso.date(), certificate: z.boolean().optional(), guardianConsent: z.boolean().optional(),
+  guardianName: name.optional(), participantName: name, email, mobile, cityState: text(2, 120), reviewed: z.literal(true)
+}).superRefine((data, ctx) => {
+  if (data.track === "adult" && data.certificate !== true) ctx.addIssue({ code: "custom", path: ["certificate"], message: "Required for the Adult track" });
+  if (data.track === "junior" && data.guardianConsent !== true) ctx.addIssue({ code: "custom", path: ["guardianConsent"], message: "Required for the Junior track" });
+  if (data.track === "junior" && !data.guardianName) ctx.addIssue({ code: "custom", path: ["guardianName"], message: "Required for the Junior track" });
+  if (data.track === "adult" && (data.guardianConsent || data.guardianName)) ctx.addIssue({ code: "custom", path: ["guardianName"], message: "Not used for the Adult track" });
+});
 
 export const TRACKS = { adult: "Adult · The Grand Master of Yoga", junior: "Junior · The Little Master of Yoga" } as const;
 export type Track = keyof typeof TRACKS;

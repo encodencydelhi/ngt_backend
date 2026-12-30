@@ -14,6 +14,8 @@ export interface Letter {
   replyTo?: string;
   templateKey?: string;
   templateVars?: Record<string, string>;
+  /** Set when the fee is another one than the usual: that usual amount, which staff wording may have typed in */
+  writtenFee?: string;
 }
 
 const blessingVisitor = "May Maa Ganga’s grace guide our efforts to serve with compassion and dignity.";

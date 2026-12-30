@@ -67,6 +67,7 @@ import { ip, isWebsiteRead, limit } from "./src/secure/rate.ts";
 import { createPincode } from "./src/secure/pincode.ts";
 import { ayushIndexes, createAyushOps } from "./src/secure/ayushOps.ts";
 import { createTgmyOps, tgmyIndexes } from "./src/secure/tgmy/ops.ts";
+import { createFormSettings } from "./src/secure/formSettingsAdmin.ts";
 import { createFestivalPayments, festivalPaymentIndexes } from "./src/secure/festivalPayments.ts";
 import { createKathaOps, kathaIndexes } from "./src/secure/katha/ops.ts";
 import { secureIndexes } from "./src/secure/store.ts";
@@ -191,6 +192,7 @@ export function createApp(config, deps = {}) {
   app.use("/api/v1", festival.router);
   app.use("/api/v1", icoa.router);
   app.use("/api/v1", ajo.router);
+  app.use("/api/v1", createFormSettings(config, auth));
   // The Yogshala Jobs: staff follow-ups, failed-message retries and the restricted concern text (Admin → The Yogshala Jobs Requests)
   app.use("/api/v1", createYogshalaJobsOps(config, auth));
   app.use("/api/v1", katha.router);

@@ -84,6 +84,8 @@ export interface SiteChecks {
     apexStatus: number | null;
     wwwStatus: number | null;
     wwwRedirectsToApex: boolean;
+    /** False on a subdomain such as web.example.org, which nobody opens with www in front. Absent on older audits. */
+    wwwNeeded?: boolean;
     /** Why the www address did not answer (for example ENOTFOUND = no DNS record). Absent on older audits. */
     wwwError?: string | null;
   };
@@ -376,11 +378,18 @@ export async function checkCustom404(origin: string): Promise<{ status: number |
 
 const bare = (host: string) => host.toLowerCase().replace(/^www\./, "");
 
+/** True for web.example.org; false for example.org and example.co.in, whose www address visitors do type. */
+export function isSubdomain(host: string): boolean {
+  const labels = bare(host).split(".");
+  const suffix = /^(?:ac|co|com|edu|firm|gen|gov|ind|net|nic|org|res)\.[a-z]{2}$/.test(labels.slice(-2).join(".")) ? 2 : 1;
+  return labels.length > suffix + 1;
+}
+
 /**
  * Compares the apex and the www address. "www does not answer" is reported as exactly that (with the reason);
  * it is never counted as "redirects to the apex".
  */
-export async function checkCanonicalization(host: string): Promise<{ apexStatus: number | null; wwwStatus: number | null; wwwRedirectsToApex: boolean; wwwError: string | null }> {
+export async function checkCanonicalization(host: string): Promise<Required<SiteChecks["canonicalization"]>> {
   const cleanHost = bare(host);
   const apex = `https://${cleanHost}/`;
   const www = `https://www.${cleanHost}/`;
@@ -400,7 +409,7 @@ export async function checkCanonicalization(host: string): Promise<{ apexStatus:
   } catch (err) {
     wwwError = (err as NodeJS.ErrnoException)?.code || (err instanceof Error ? err.message : String(err));
   }
-  return { apexStatus, wwwStatus, wwwRedirectsToApex, wwwError };
+  return { apexStatus, wwwStatus, wwwRedirectsToApex, wwwNeeded: !isSubdomain(cleanHost), wwwError };
 }
 
 /** Asks http://host/ once and reports the answer without following it, to see how the insecure address is handled. */

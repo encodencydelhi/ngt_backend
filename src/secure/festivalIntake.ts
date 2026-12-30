@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ObjectId } from "mongodb";
-import { FILM_REGISTRATION_FEE_RUPEES, festivalFilmLength, fillFestivalSections } from "./festivalDetails.ts";
+import { FILM_REGISTRATION_FEE_RUPEES, festivalFilmLength, fillFestivalSections, type FestivalSchedules } from "./festivalDetails.ts";
+import { festivalSchedules, windowState, type FormMode } from "./formSettings.ts";
 import { HttpError, parse } from "./http.ts";
 import { database } from "./store.ts";
 import { email, name, normalize, text, worldPhone } from "./validation.ts";
@@ -49,7 +50,7 @@ const fields = z.discriminatedUnion("submissionType", [
   }),
 ]);
 
-type Availability = { isActive?: boolean; opensAt?: string; closesAt?: string };
+type Availability = { isActive?: boolean; opensAt?: string; closesAt?: string; formMode?: FormMode };
 type ChoiceSection = Availability & { items: { title: string; sessionId?: string }[] };
 type FestivalPage = {
   key: string;
@@ -57,7 +58,7 @@ type FestivalPage = {
   sections?: Record<string, Record<string, unknown>>;
 };
 type FestivalSections = {
-  upcoming: { registrationOpensAt?: string; registrationClosesAt?: string };
+  upcoming: { registrationOpensAt?: string; registrationClosesAt?: string; formMode?: FormMode };
   categories: ChoiceSection;
   filmSubmission: Availability & Record<string, unknown>;
   attendeeRegistration: ChoiceSection;
@@ -65,24 +66,27 @@ type FestivalSections = {
 
 /** The page as the website shows it. Until staff save a section, its original dates and choices apply here too. */
 async function festivalPage() {
-  const page = await database().collection<FestivalPage>("ngt_site_pages").findOne(
+  const [page, schedules] = await Promise.all([database().collection<FestivalPage>("ngt_site_pages").findOne(
     { key: "arogyaFilmFestival" },
     { projection: { publish: 1, "sections.upcoming": 1, "sections.categories": 1, "sections.filmSubmission": 1, "sections.attendeeRegistration": 1 } },
-  );
-  return { hidden: unpublished(page), sections: fillFestivalSections(page?.sections) as FestivalSections };
+  ), festivalSchedules()]);
+  return { hidden: unpublished(page), sections: fillFestivalSections(page?.sections, schedules) as FestivalSections, feeRupees: schedules.upcoming?.feeRupees ?? FILM_REGISTRATION_FEE_RUPEES };
 }
-const outside = (opensAt: string | undefined, closesAt: string | undefined, now = Date.now()) =>
-  Boolean((opensAt && now < Date.parse(opensAt)) || (closesAt && now >= Date.parse(closesAt)));
 const unpublished = (page: FestivalPage | null) => page?.publish?.status === "Draft" || page?.publish?.visibility === "Private";
 
-/** Filmmaker registration window (CMS: Upcoming Festival → registrationOpensAt / registrationClosesAt, India time) */
+/** Filmmaker registration window and fee (Admin → Film Festival Form Settings; until saved there, the page's own dates) */
 export async function filmRegistrationState() {
-  const { hidden, sections: { upcoming: window } } = await festivalPage();
-  const now = Date.now();
-  const state = hidden ? "closed" as const
-    : window.registrationOpensAt && now < Date.parse(window.registrationOpensAt) ? "pre" as const
-    : window.registrationClosesAt && now >= Date.parse(window.registrationClosesAt) ? "closed" as const : "open" as const;
-  return { state, opensAt: window.registrationOpensAt ?? "", closesAt: window.registrationClosesAt ?? "", feeRupees: FILM_REGISTRATION_FEE_RUPEES };
+  const { hidden, sections: { upcoming: window }, feeRupees } = await festivalPage();
+  const state = hidden ? "closed" as const : windowState(window.formMode ?? "auto", window.registrationOpensAt, window.registrationClosesAt);
+  return { state, opensAt: window.registrationOpensAt ?? "", closesAt: window.registrationClosesAt ?? "", feeRupees };
+}
+
+/** The dates in force for one of the festival's forms, and whether the page itself keeps it closed */
+export async function festivalWindow(section: keyof FestivalSchedules) {
+  const { hidden, sections } = await festivalPage();
+  if (section === "upcoming") return { opensAt: sections.upcoming.registrationOpensAt ?? "", closesAt: sections.upcoming.registrationClosesAt ?? "", off: hidden };
+  const { opensAt = "", closesAt = "", isActive } = sections[section];
+  return { opensAt, closesAt, off: hidden || isActive === false };
 }
 
 export async function parseFestivalSubmission(input: unknown) {
@@ -100,7 +104,7 @@ export async function parseFestivalSubmission(input: unknown) {
 
   const { hidden, sections } = await festivalPage();
   const section = data.submissionType === "film" ? sections.filmSubmission : sections.attendeeRegistration;
-  if (hidden || section.isActive === false || outside(section.opensAt, section.closesAt)) {
+  if (hidden || section.isActive === false || windowState(section.formMode ?? "auto", section.opensAt, section.closesAt) !== "open") {
     throw new HttpError(403, "This festival form is currently closed.");
   }
 

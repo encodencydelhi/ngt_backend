@@ -200,7 +200,7 @@ test("the registration fee is paid online once: signed checkout, status check an
   const open = (method: string, path: string, body?: unknown) => fetch(api + path, { method, headers: { "Content-Type": "application/json", Origin: "http://localhost:3002" }, body: body === undefined ? undefined : JSON.stringify(body) });
   try {
     const applications = ["NGT-AYP-2026-PAYAAAA1", "NGT-AYP-2026-PAYAAAA2", "NGT-AYP-2026-PAYAAAA3"].map((reference, index) =>
-      record("ayushProvider", reference, ["Kavita Rao", "Meera Iyer", "Dev Mehta"][index], { services: "Yoga", area: "Noida", qualifications: "RYT 200", whatsappOptIn: true, consent: true }));
+      record("ayushProvider", reference, ["Kiran Rao", "Meera Iyer", "Dev Mehta"][index], { services: "Yoga", area: "Noida", qualifications: "RYT 200", whatsappOptIn: true, consent: true }));
     await intake().insertMany(applications);
     const [first, second, third] = applications;
     const token = (row: typeof first) => ayushPayToken(enabled, row.reference);

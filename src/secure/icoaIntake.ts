@@ -7,6 +7,7 @@ import { email, normalize, personName, worldPhone } from "./validation.ts";
 export const icoaPath = "/activities/missions/icoa";
 export const icoaInbox = "/icoa-submissions";
 export const icoaTopic = "International Council of AYUSH (ICOA)";
+/** The usual fee, charged until staff change it (Admin → ICOA Form Settings) */
 export const icoaFeePaise = 200_000;
 export const icoaConsent = "I agree to be contacted by ICOA regarding this application or request. Submission alone does not confirm membership, payment, employment or certification.";
 export const icoaWhatsAppConsent = "I agree to receive updates on WhatsApp for this application or request (optional).";
@@ -54,7 +55,7 @@ export const icoaSubmission = z.strictObject({
   return { ...input, name, email, mobile: phone, data, definition: definitions[input.form] };
 });
 
-export function icoaPaymentToken(config: Config, reference: string) {
+export function icoaPaymentToken(config: Pick<Config, "DATA_ENCRYPTION_KEY">, reference: string) {
   return hmac(config.DATA_ENCRYPTION_KEY, "icoa:membership:" + reference);
 }
 

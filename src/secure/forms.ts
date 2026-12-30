@@ -1,10 +1,10 @@
 import { clinicInbox, clinicTopic, clinicPath, clinicConsent, clinicFollowUpSchema, parseClinicSubmission } from "./clinicIntake.ts";
 import { clinicEmailJob, notifyClinicWhatsApp } from "./clinicNotifications.ts";
-import { icoaConsent, icoaFeePaise, icoaPaymentToken, icoaPath, icoaSubmission, icoaTopic, icoaWhatsAppConsent } from "./icoaIntake.ts";
+import { icoaConsent, icoaPaymentToken, icoaPath, icoaSubmission, icoaTopic, icoaWhatsAppConsent } from "./icoaIntake.ts";
 import { notifyIcoa } from "./icoaNotifications.ts";
-import { ajoBookingForms, ajoConsent, ajoConsentVersion, ajoFeeConsent, ajoFeePaise, ajoFeeToken, ajoPath, ajoReference, ajoTopic, ajoVendorToken, ajoWhatsAppConsent, parseAjoSubmission } from "./ajoIntake.ts";
+import { ajoBookingForms, ajoConsent, ajoConsentVersion, ajoFeeConsent, ajoFeeToken, ajoPath, ajoReference, ajoTopic, ajoVendorToken, ajoWhatsAppConsent, parseAjoSubmission } from "./ajoIntake.ts";
 import { notifyAjo } from "./ajoNotifications.ts";
-import { ajoClaimFee, ajoVendorForFee } from "./ajoPayments.ts";
+import { ajoAmountDue, ajoClaimFee, ajoVendorForFee } from "./ajoPayments.ts";
 import {
   yogshalaClinicConsent,
   yogshalaClinicPath,
@@ -39,14 +39,17 @@ import { alertTeam, whatsappConfigured } from "./whatsapp.ts";
 import { formTeamWhatsApp, formVisitorWhatsApp, otpWhatsApp } from "./whatsappMessages.ts";
 import { contactPhone, siteSettings } from "./siteSettings.ts";
 import { pushNotification, type NotificationType } from "./notifications.ts";
-import { ayushPayToken } from "./ayushOps.ts";
-import { FILM_REGISTRATION_FEE_RUPEES } from "./festivalDetails.ts";
-import { festivalRegistrationSchema, festivalRegistrations, festivalTopic, parseFestivalSubmission } from "./festivalIntake.ts";
+import { ayushBeforeSave, ayushDetails, ayushFeeForm, ayushProviderSchema } from "./ayushOps.ts";
+import { continueUnpaid, feeEditToken, type FeeDetails, type FeeForm } from "./feeResume.ts";
+import { icoaDetails, icoaFeeForm, refuseSecondMembership } from "./icoaPayments.ts";
+import { festivalRegistrationSchema, festivalRegistrations, festivalTopic, filmRegistrationState, parseFestivalSubmission } from "./festivalIntake.ts";
+import { currentFeePaise, ensureFormOpen } from "./formSettings.ts";
 import { attendeeDecisions, buildEventMessage, festivalTeamAlert } from "./eventMessages.ts";
 import { buildIhweNotifications, isIhweRow } from "./ihweMessages.ts";
 import { cleanIhweFile, ihweInbox, ihweTopic } from "./ihweIntake.ts";
-import { festivalLinks, festivalPayToken } from "./festivalPayments.ts";
-import { tgmyAfterSubmit, tgmyBeforeSave, tgmyToken } from "./tgmy/ops.ts";
+import { festivalDetails, festivalFeeForm, festivalLinks, parseFilmRegistration } from "./festivalPayments.ts";
+import { tgmyAfterSubmit, tgmyBeforeSave, tgmyDetails, tgmyFeeForm } from "./tgmy/ops.ts";
+import { tgmyEntrySchema } from "./tgmy/settings.ts";
 import { boeConsent, boeConsentVersion, boeInbox, boeTopic, parseBoeSubmission } from "./boeIntake.ts";
 import { loadBoeEvent } from "./boeEvent.ts";
 import { initialBoeDelivery, type BoeDelivery } from "./boeNotifications.ts";
@@ -206,24 +209,10 @@ const schemas = {
     if (!data.preferredTime) ctx.addIssue({ code: "custom", path: ["preferredTime"], message: "Required" });
     else if (data.preferredDate === today && data.preferredTime < now.slice(11, 16)) ctx.addIssue({ code: "custom", path: ["preferredTime"], message: "Choose a later time" });
   }),
-  // Ayush Mitra page: a practitioner asking to join the provider network. No payment is taken online: the team
-  // verifies the qualifications and then shares the registration fee and activation steps.
-  ayushProvider: z.strictObject({
-    fullName: name, mobile, email, area: text(2, 90), services: text(2, 160),
-    qualifications: text(2, 160), whatsappOptIn: z.boolean().optional(), consent: z.literal(true)
-  }),
-  // The Grand Master of Yoga 2027 (src/secure/tgmy): the entry form of "Register to Participate". The age, the window
-  // and duplicates are checked in tgmyBeforeSave; the fee is paid right after, from the same browser.
-  // Junior entries use the parent or guardian's email and mobile (handoff "Registration" 2).
-  tgmy: z.strictObject({
-    track: z.enum(["adult", "junior"]), dob: z.iso.date(), certificate: z.boolean().optional(), guardianConsent: z.boolean().optional(),
-    guardianName: name.optional(), participantName: name, email, mobile, cityState: text(2, 120), reviewed: z.literal(true)
-  }).superRefine((data, ctx) => {
-    if (data.track === "adult" && data.certificate !== true) ctx.addIssue({ code: "custom", path: ["certificate"], message: "Required for the Adult track" });
-    if (data.track === "junior" && data.guardianConsent !== true) ctx.addIssue({ code: "custom", path: ["guardianConsent"], message: "Required for the Junior track" });
-    if (data.track === "junior" && !data.guardianName) ctx.addIssue({ code: "custom", path: ["guardianName"], message: "Required for the Junior track" });
-    if (data.track === "adult" && (data.guardianConsent || data.guardianName)) ctx.addIssue({ code: "custom", path: ["guardianName"], message: "Not used for the Adult track" });
-  }),
+  // Ayush Mitra page: a practitioner asking to join the provider network (src/secure/ayushOps.ts)
+  ayushProvider: ayushProviderSchema,
+  // The Grand Master of Yoga 2027: the entry form (src/secure/tgmy/settings.ts)
+  tgmy: tgmyEntrySchema,
   // TGMY Championship Enquiry Form: never a registration. Email is optional.
   tgmyEnquiry: z.strictObject({
     role: z.enum(["Participant", "Partner", "Coordinator"]), fullName: name, mobile, cityState: text(2, 120),
@@ -360,13 +349,20 @@ export function turnstileAccepted(mode: string, result: { success: boolean; acti
   return result.success && (mode !== "production" || (result.action === kind && result.hostname === hostname));
 }
 
+const OTP_SUBJECT = "NGT verification code";
+const otpText = (code: string) => "Your verification code is " + code + ". It expires in five minutes.";
 export async function deliverPublicOtp(config: Config, kind: "email" | "mobile", address: string, code: string) {
   if (config.NODE_ENV !== "production") {
-    if (config.NODE_ENV === "development") log.info({ event: "dev_otp", channel: kind, developmentCode: code });
+    if (config.NODE_ENV !== "development") return;
+    log.info({ event: "dev_otp", channel: kind, developmentCode: code });
+    // With mail set up in the local .env the code also arrives by email, as on the live site; without it the log has the code
+    if (kind === "email" && config.SMTP_HOST && config.SMTP_FROM) {
+      await mail(config, address, OTP_SUBJECT, otpText(code)).catch(() => log.warn({ event: "dev_otp_not_emailed" }));
+    }
     return;
   }
   if (kind === "email") {
-    try { await mail(config, address, "NGT verification code", "Your verification code is " + code + ". It expires in five minutes."); }
+    try { await mail(config, address, OTP_SUBJECT, otpText(code)); }
     catch { throw new HttpError(503, "Email verification temporarily unavailable"); }
     return;
   }
@@ -634,26 +630,38 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     const { form, idempotencyKey, definition, name, email, mobile, data, whatsappOptIn } = submitted.data;
     const icoaRequest = hmac(key, "icoa:request:" + idempotencyKey);
     const icoaPayload = hmac(key, JSON.stringify([form, name, email, mobile, data, whatsappOptIn]));
-    const membership = form === "membership";
-    function respond(row: FormRow, created: boolean) {
-      if (row.deletedAt || row.icoaPayload !== icoaPayload) throw new HttpError(409, "Start a new form to submit these details.");
-      res.status(created ? 201 : 200).json({
+    const membership = form === "membership", amountPaise = await currentFeePaise("icoaMembership");
+    /** Only the browser that sent this very application (also when it repeats the request) may change its details */
+    function answer(reference: string, status: 200 | 201, own: boolean) {
+      res.status(status).json({
         data: {
-          reference: row.reference, form,
+          reference, form,
           ...(membership && {
-            token: icoaPaymentToken(config, row.reference), amountPaise: icoaFeePaise,
-            onlineAvailable: config.ICOA_PAYMENTS_ENABLED && razorpay(config).configured
+            token: icoaPaymentToken(config, reference), amountPaise,
+            onlineAvailable: config.ICOA_PAYMENTS_ENABLED && razorpay(config).configured,
+            ...(own && { editToken: feeEditToken(config, reference) }),
           }),
         }
       });
+    }
+    function respond(row: FormRow, created: boolean) {
+      if (row.deletedAt || row.icoaPayload !== icoaPayload) throw new HttpError(409, "Start a new form to submit these details.");
+      answer(row.reference, created ? 201 : 200, true);
     }
     const prior = await forms().findOne({ icoaRequest });
     if (prior) { respond(prior, false); return; }
 
     await ensureOpen("contact");
+    if (membership) await ensureFormOpen("icoaMembership");
     await limit(req, "icoa:submission:hour", ip(req), 15, hour);
     await limit(req, "icoa:submission:day", ip(req), 40, day);
     await captcha(req, "contact", body.guard.turnstileToken, body.guard.formTicket);
+    if (membership) {
+      // the same person again: a member is not charged twice, and an unpaid application continues
+      await refuseSecondMembership(name, email);
+      const continued = await continueUnpaid(req, icoaFeeForm, icoaDetails(submitted.data));
+      if (continued) { answer(continued, 200, false); return; }
+    }
     const _id = new ObjectId(), now = new Date();
     const reference = readableReference(definition.prefix, _id.toHexString(), now).slice(4);
     const row: FormRow = {
@@ -681,14 +689,14 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
         learning: "Member support request received", trade: "Industry and trade enquiry received", general: "General ICOA enquiry received",
       })[form],
       next: membership ? "Your application has been saved. Membership is activated after verified payment of the one-time lifetime fee." : definition.next,
-      membership, teamTitle: "New " + definition.name,
+      membership, amountPaise, teamTitle: "New " + definition.name,
     });
     respond(row, true);
   });
 
   // AcharyaJiOnline.com (/activities/missions/acharyaji-online): the eight handoff forms (src/secure/ajoIntake.ts).
   // Validated and saved first; only then is the server reference AJO-FLOW-YYYY-NNNNNN given and the messages sent.
-  // The fee form must name a live provider application and its registered mobile; it opens the ₹2,500 fee record
+  // The fee form must name a live provider application and its registered mobile; it opens the fee record
   // that src/secure/ajoPayments.ts takes to the online checkout. One fee record per application.
   router.post("/acharyaji-online/submissions", async (req, res) => {
     parse(empty, req.query);
@@ -701,20 +709,21 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     const ajoRequest = hmac(key, "ajo:request:" + idempotencyKey);
     const ajoPayload = hmac(key, JSON.stringify([form, name, email, mobile, data, whatsappOptIn]));
     const onlineAvailable = config.AJO_PAYMENTS_ENABLED && razorpay(config).configured;
-    function respond(row: FormRow, created: boolean) {
+    async function respond(row: FormRow, created: boolean) {
       if (row.deletedAt) throw new HttpError(409, "Start a new form to submit these details.");
       if (row.ajoRequest === ajoRequest && row.ajoPayload !== ajoPayload) throw new HttpError(409, "Start a new form to submit these details.");
       const fee = row.data.form === "fee";
       res.status(created ? 201 : 200).json({ data: { reference: row.reference, form: row.data.form,
         ...(row.data.form === "vendor" && { vendorToken: ajoVendorToken(config, row.reference) }),
-        ...(fee && { token: ajoFeeToken(config, row.reference), vendorRef: row.data.vendorRef, amountPaise: ajoFeePaise, onlineAvailable,
+        ...(fee && { token: ajoFeeToken(config, row.reference), vendorRef: row.data.vendorRef, amountPaise: await ajoAmountDue(row), onlineAvailable,
           status: row.data.paymentStatus ?? "NOT_STARTED" }),
       } });
     }
     const prior = await forms().findOne({ ajoRequest });
-    if (prior) { respond(prior, false); return; }
+    if (prior) { await respond(prior, false); return; }
 
     await ensureOpen("contact");
+    if (form === "vendor") await ensureFormOpen("ajoProvider");
     await limit(req, "ajo:submission:hour", ip(req), 15, hour);
     await limit(req, "ajo:submission:day", ip(req), 40, day);
     await captcha(req, "contact", body.guard.turnstileToken, body.guard.formTicket);
@@ -733,7 +742,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       // The application already has a fee record: the provider continues with it instead of opening a second one
       const owner = await ajoClaimFee(vendor._id, _id);
       const open = owner.equals(_id) ? null : await forms().findOne({ _id: owner, deletedAt: null });
-      if (open) { respond(open, false); return; }
+      if (open) { await respond(open, false); return; }
     }
     const reference = await ajoReference(form, now);
     const { vendor_ref: vendorRef, ...fields } = data;
@@ -743,7 +752,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       data: { ...fields, form, enquiryType: ajoTopic, requestType: definition.title, queue: definition.queue, sourcePage: ajoPath,
         consent: true, consentAt: now.toISOString(), consentVersion: ajoConsentVersion, consentWording: ajoConsent, whatsappOptIn,
         ...(whatsappOptIn && { whatsappConsentAt: now.toISOString(), whatsappConsentWording: ajoWhatsAppConsent }),
-        ...((form === "vendor" || form === "fee") && { feeAcknowledged: true, feeAcknowledgementWording: ajoFeeConsent }),
+        ...((form === "vendor" || form === "fee") && { feeAcknowledged: true, feeAcknowledgementWording: ajoFeeConsent(formatInr(await currentFeePaise("ajoProvider"))) }),
         ...(ajoBookingForms.has(form) && { bookingStage: "REQUESTED" }),
         ...(form === "vendor" && { providerReview: "PENDING", providerStatus: "PENDING", feeStatus: "NOT_PAID" }),
         ...(form === "fee" && { vendorRef, vendorId: vendor!._id.toHexString(), paymentStatus: "NOT_STARTED" }),
@@ -755,13 +764,13 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       if (!duplicate(error)) throw error;
       const existing = await forms().findOne({ ajoRequest });
       if (!existing) throw error;
-      respond(existing, false);
+      await respond(existing, false);
       return;
     }
     if (vendor) await forms().updateOne({ _id: vendor._id }, { $set: { "data.feeReference": reference, updatedAt: now }, $inc: { version: 1 } });
     await audit(req, "AJO_SUBMISSION_CREATED", "contact", _id.toHexString(), undefined, { form, reference });
     void notifyAjo(config, row, { stage: "received" });
-    respond(row, true);
+    await respond(row, true);
   });
 
   router.post("/the-yogshala-clinic/submissions", async (req, res) => {
@@ -1442,19 +1451,25 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     if (/^\+[1-9]\d{7,14}$/.test(clean)) return clean;
     return "";
   }).refine(v => v.length > 0, "Invalid mobile number");
-  const otpGuardBody = z.strictObject({ guard: bot, email: email.optional(), mobile: otpMobile.optional(), formKind: z.enum(["support", "career", "member", "login"]) });
+  const otpGuardBody = z.strictObject({ guard: bot, email: email.optional(), mobile: otpMobile.optional(), formKind: z.enum(["support", "career", "member", "login",
+    // coming back to pay a registration fee (src/secure/feeResume.ts); the film festival and ICOA forms use the "contact" ticket
+    "tgmy", "ayushProvider", "contact"]) });
+  // Forms with a registration fee: the website asks for this code by itself once an email address is typed, to verify it.
+  // Every address gets one, so neither the answer nor the email tells whether somebody has applied before.
+  const formOtpBody = z.strictObject({ guard: bot, email, formKind: z.enum(["tgmy", "ayushProvider", "contact"]) });
 
-  async function issueOtp(req: Request, kind: "email" | "mobile"): Promise<boolean> {
+  /** `auto`: a code nobody pressed a button for. It has its own limits, so it never uses up the codes of the other forms. */
+  async function issueOtp(req: Request, kind: "email" | "mobile", auto = false): Promise<boolean> {
     parse(empty, req.query);
     origin(req);
-    const body = parse(otpGuardBody, req.body);
+    const body: z.infer<typeof otpGuardBody> = parse(auto ? formOtpBody : otpGuardBody, req.body);
     const { formKind, guard } = body;
     const address = kind === "email" ? body.email : body.mobile;
     if (!address) throw new HttpError(400, kind === "email" ? "Email is required" : "Mobile is required");
     if (kind === "mobile" && !config.OTP_MOBILE_ALLOWED_COUNTRY_CODES.some(code => address.startsWith(code))) {
       throw new HttpError(400, "Mobile verification is not supported for this country code");
     }
-    await limit(req, "public-otp-ip", ip(req), 10, hour);
+    await limit(req, auto ? "public-form-otp-ip" : "public-otp-ip", ip(req), auto ? 20 : 10, hour);
     if (formKind === "login") {
       if (kind !== "mobile" || body.email || !/^\+91[6-9]\d{9}$/.test(address)) throw new HttpError(400, "Enter an Indian mobile number.");
     } else await ensureOpen(formKind);
@@ -1463,19 +1478,19 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     await limit(req, "public-otp-dest-short", address, 3, 15 * minute);
     await limit(req, "public-otp-dest-day", address, 10, day);
     const otpCap = kind === "email" ? config.OTP_DAILY_EMAIL_CAP : config.OTP_DAILY_MOBILE_CAP;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Date().toISOString().slice(0, 10), budgetKind = auto ? "form-" + kind : kind;
     try {
       const budget = await database().collection<{ _id: string; date: string; kind: string; count: number }>("ngt_otp_budget").findOneAndUpdate(
-        { _id: `${today}:${kind}`, count: { $lt: otpCap } },
-        { $inc: { count: 1 }, $setOnInsert: { date: today, kind } },
+        { _id: `${today}:${budgetKind}`, count: { $lt: otpCap } },
+        { $inc: { count: 1 }, $setOnInsert: { date: today, kind: budgetKind } },
         { upsert: true, returnDocument: "after" }
       );
       if (budget && budget.count >= Math.ceil(otpCap * 0.8)) {
-        log.warn({ event: "otp_daily_cap_warning", kind, count: budget.count, cap: otpCap, date: today });
+        log.warn({ event: "otp_daily_cap_warning", kind: budgetKind, count: budget.count, cap: otpCap, date: today });
       }
     } catch (error) {
       if (duplicate(error)) {
-        log.error({ event: "otp_daily_cap_exceeded", kind, cap: otpCap, date: today });
+        log.error({ event: "otp_daily_cap_exceeded", kind: budgetKind, cap: otpCap, date: today });
         throw new HttpError(429, "Daily verification limit reached. Please try again tomorrow.");
       }
       throw error;
@@ -1493,6 +1508,8 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     } catch (error) {
       if (!duplicate(error)) throw error;
       const previous = await otp().findOne({ _id: id });
+      // The page was reloaded within the minute: the code already in the inbox still works
+      if (auto && previous && !previous.verifiedAt && previous.attempts < 5 && previous.expiresAt > now) return true;
       req.res?.setHeader("Retry-After", Math.max(1, Math.ceil(((previous?.sentAt.getTime() ?? now.getTime()) + minute - Date.now()) / 1000)));
       throw new HttpError(429, "Please wait before sending another code");
     }
@@ -1502,6 +1519,11 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
 
   router.post("/otp/send-email-otp", async (req, res) => {
     const ok = await issueOtp(req, "email");
+    if (!ok) { res.sendStatus(204); return; }
+    res.json({ success: true });
+  });
+  router.post("/otp/send-form-otp", async (req, res) => {
+    const ok = await issueOtp(req, "email", true);
     if (!ok) { res.sendStatus(204); return; }
     res.json({ success: true });
   });
@@ -1551,8 +1573,10 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   router.post("/account/login", verifyOtp(true));
 
   async function submit(req: Request, kind: Kind, {
-    verifiedBot = false, attach, parseFields, bucket = kind, prefix = referencePrefix[kind],
+    verifiedBot = false, attach, parseFields, existing, bucket = kind, prefix = referencePrefix[kind],
   }: {
+    /** Reference of the record these values already belong to: it continues and no new one is saved */
+    existing?: (data: Record<string, unknown>) => Promise<string | null>;
     verifiedBot?: boolean;
     /** Reference prefix when an event form stored as a contact record has its own (IHWE 2027: NGT-IHW-…) */
     prefix?: string;
@@ -1577,6 +1601,10 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       throw new HttpError(400, "Privacy consent is required");
     }
     await tgmyBeforeSave(kind, data);
+    await ayushBeforeSave(kind, data);
+    // Before the daily limit per email and mobile, so trying again to pay is not counted as another submission
+    const continued = await existing?.(data);
+    if (continued) return continued;
     // CSR names its email field workEmail; every other form calls it email
     const given = data.email ?? data.workEmail;
     const address = typeof given === "string" ? given : "";
@@ -1711,7 +1739,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     if (festival && row.data.submissionType === "registration") {
       const pending = buildEventMessage("AFF-05", {
         recipient_name: row.name, enquiry_id: row.reference,
-        fee_amount: formatInr(FILM_REGISTRATION_FEE_RUPEES * 100), payment_link: festivalLinks(config).payment(row.reference)
+        fee_amount: formatInr((await filmRegistrationState()).feeRupees * 100), payment_link: festivalLinks(config).payment(row.reference)
       });
       if (visitorEmail && row.email) sendLetter(config, row.email, pending.letter).catch(() => log.warn({ event: "form_email_unavailable", audience: "visitor", formId: row._id }));
       return;
@@ -1726,7 +1754,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
     }
     // Ayush Mitra providers can pay the registration fee later from their acknowledgement email
     if (row.kind === "ayushProvider" && config.WEBSITE_URL) {
-      const link = config.WEBSITE_URL.replace(/\/$/, "") + "/activities/missions/ayush-mitra?pay=" + encodeURIComponent(row.reference) + "&t=" + ayushPayToken(config, row.reference);
+      const link = config.WEBSITE_URL.replace(/\/$/, "") + "/activities/missions/ayush-mitra?pay=" + encodeURIComponent(row.reference) + "&t=" + ayushFeeForm.payToken(config, row.reference);
       letter.spec.buttons = [{ label: "Pay the registration fee", href: link }];
       letter.spec.note = "If you haven’t paid the ₹2,100 registration fee yet, you can pay it securely online with the button above and see its status there.";
     }
@@ -1753,33 +1781,38 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
   ["/campus-engagement/create", "campus"], ["/ayush-mitra/requests", "ayush"], ["/ayush-mitra/providers", "ayushProvider"],
   ["/tgmy/registrations", "tgmy"], ["/tgmy/enquiries", "tgmyEnquiry"], ["/tgmy/updates", "tgmyUpdate"],
   ["/bhagwat-katha/updates", "kathaUpdate"], ["/bhagwat-katha/hosting", "kathaHosting"], ["/bhagwat-katha/sewa", "kathaSewa"]];
+  /**
+   * A form with a registration fee: paid right after submitting, with the returned token. The same person filling it in
+   * again gets their unpaid application back. Only a new application also gets the token that can change its details.
+   */
+  async function submitWithFee(req: Request, res: import("express").Response, kind: Kind, form: FeeForm, details: (data: Record<string, unknown>) => FeeDetails,
+    options: Pick<NonNullable<Parameters<typeof submit>[2]>, "parseFields" | "bucket"> = {}) {
+    let continued = false;
+    const reference = await submit(req, kind, { ...options, existing: async data => {
+      const found = await continueUnpaid(req, form, details(data));
+      continued = Boolean(found);
+      return found;
+    } });
+    if (!reference) { res.sendStatus(204); return; }
+    res.status(201).json({ success: true, data: { referenceNumber: reference, paymentToken: form.payToken(config, reference),
+      ...(continued ? { continued } : { editToken: feeEditToken(config, reference) }) } });
+  }
+
   for (const [path, kind] of publicRoutes) {
     router.post(path, async (req, res) => {
       parse(empty, req.query);
+      if (kind === "ayushProvider") { await submitWithFee(req, res, kind, ayushFeeForm, ayushDetails); return; }
+      if (kind === "tgmy") { await submitWithFee(req, res, kind, tgmyFeeForm, tgmyDetails); return; }
       const reference = await submit(req, kind);
       if (!reference) { res.sendStatus(204); return; }
-      // Ayush Mitra providers pay the registration fee right after submitting: the token opens that payment
-      res.status(201).json({
-        success: true, data: {
-          referenceNumber: reference, ...(kind === "ayushProvider" && { paymentToken: ayushPayToken(config, reference) }),
-          ...(kind === "tgmy" && { paymentToken: tgmyToken(config, reference) })
-        }
-      });
+      res.status(201).json({ success: true, data: { referenceNumber: reference } });
     });
   }
 
   // Filmmaker registration: stored unpaid; the token lets this browser (and the emailed link) pay the fee
   router.post("/arogya-film-festival/registrations", async (req, res) => {
     parse(empty, req.query);
-    const parseRegistration = async (input: unknown) => {
-      if (!input || typeof input !== "object" || (input as { submissionType?: unknown }).submissionType !== "registration") {
-        throw new HttpError(400, "Invalid filmmaker registration");
-      }
-      return parseFestivalSubmission(input);
-    };
-    const reference = await submit(req, "contact", { parseFields: parseRegistration, bucket: "film-festival" });
-    if (!reference) { res.sendStatus(204); return; }
-    res.status(201).json({ success: true, data: { referenceNumber: reference, paymentToken: festivalPayToken(config, reference) } });
+    await submitWithFee(req, res, "contact", festivalFeeForm, festivalDetails, { parseFields: parseFilmRegistration, bucket: "film-festival" });
   });
 
   router.post("/arogya-film-festival/submissions", async (req, res) => {
