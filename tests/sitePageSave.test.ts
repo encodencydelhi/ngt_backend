@@ -185,6 +185,60 @@ test("no list starts out longer than its own limit, which would close adding in 
 
 const awards = "Global Healthcare Excellence Awards";
 
+test("home impact banners migrate on read and retain uploaded images and descriptions after saving", async () => {
+  const path = "home/section/impactAccountability";
+  const cards = defaults.home!.sections.impactAccountability!.items as Fields[];
+  await storeOldPage("home", (sections) => {
+    for (const item of sections.impactAccountability!.items as Fields[]) {
+      delete item.image;
+      delete item.imageAlt;
+    }
+  });
+  const before = await pages().findOne({ key: "home" });
+  const section = (await read("home")).sections.impactAccountability!;
+  assert.deepEqual(section.items, cards);
+  assert.deepEqual(await pages().findOne({ key: "home" }), before);
+  const items = cards.map((card, i) => ({
+    ...card,
+    image: `https://res.cloudinary.com/demo/image/upload/v1/namo-gange/content/banner-${i}.webp`,
+    imageAlt: `Card ${i + 1} photo`,
+    imageCredit: i === 1 ? "Recreated Artwork" : "",
+  }));
+  assert.equal((await put(path, { ...section, items })).status, 200);
+  for (const invalid of [{ image: "//invalid.test/file" }, { image: null }, { imageAlt: "x".repeat(201) }, { imageCredit: "Other" }]) {
+    assert.equal((await put(path, { ...section, items: [{ ...items[0], ...invalid }] })).status, 400);
+  }
+  assert.deepEqual((await read("home")).sections.impactAccountability!.items, items);
+  const cleared = [{ ...items[0], image: "", imageAlt: "" }, ...items.slice(1)];
+  assert.equal((await put(path, { ...section, items: cleared })).status, 200);
+  assert.deepEqual((await read("home")).sections.impactAccountability!.items, cleared);
+});
+
+test("home activities upgrade the previous expo and keep uploaded banners on the public page", async () => {
+  const path = "home/section/activitiesEvents";
+  await storeOldPage("home", (sections) => {
+    const section = sections.activitiesEvents!;
+    section.highlightTitleLine2 = "2026";
+    section.highlightSecondaryCtaHref = "/event/bharat-organic-expo-2026";
+    section.description = "Custom description";
+    delete section.highlightImage;
+    for (const item of section.items as Fields[]) delete item.image;
+  });
+  const section = (await read("home")).sections.activitiesEvents!;
+  assert.equal(section.highlightTitleLine2, "2027");
+  assert.equal(section.highlightSecondaryCtaHref, "/event/bharat-organic-expo-2027?register=1");
+  assert.equal(section.description, "Custom description");
+  assert.equal(section.highlightImage, "/home/activities-organic-expo.webp");
+  const base = "https://res.cloudinary.com/demo/image/upload/v1/namo-gange/content/";
+  const items = (section.items as Fields[]).map((item, index) => ({
+    ...item, image: base + index + ".webp", imageAlt: "Recent activity " + index,
+  }));
+  const changed = { ...section, items, highlightImage: base + "event.webp", highlightImageAlt: "Exhibition hall" };
+  assert.equal((await put(path, changed)).status, 200);
+  assert.equal((await put(path, { ...changed, highlightImage: "https://invalid.test/banner" })).status, 400);
+  assert.deepEqual((await read("home")).sections.activitiesEvents, changed);
+});
+
 test("new featured missions join the saved home cards and can be removed by an editor", async () => {
   const key = "home";
   const section = "featuredMissions";
