@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { load } from "cheerio";
 import { parseHtml } from "../src/secure/seo/audit/crawler.service.ts";
 import { rssFeeds } from "../src/secure/media/sources.ts";
 
@@ -45,4 +46,11 @@ test("media RSS ingestion preserves article and podcast fields", async () => {
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("a page with thousands of nested elements does not stop the HTML parser", () => {
+  const $ = load("<a>" + "<div>".repeat(20_000) + "river" + "</div>".repeat(20_000) + "</a>", { xml: true });
+  assert.equal($("a:contains('river')").length, 1);
+  assert.equal($("a:has(p)").length, 0);
+  assert.equal($("a").prop("textContent"), "river");
 });

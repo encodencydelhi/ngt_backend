@@ -12,10 +12,12 @@ import { loadConfig } from "../src/secure/env.ts";
 import { type PostOffice, postOffices } from "../src/secure/pincode.ts";
 import { auditedLocations, locationIndexes } from "../src/secure/seo/locations.ts";
 import { nameKey, nearlySame, pinArea } from "../src/secure/seo/pinArea.ts";
-import { problemWith } from "../src/secure/seo/textWriter.ts";
+import { problemWith, searchTexts, withoutBadSentences } from "../src/secure/seo/textWriter.ts";
 import { places } from "../src/secure/seo/places.ts";
 import { topicPages, topicSeo } from "../src/secure/seo/topicPages.ts";
-import { seoIndexes } from "../src/secure/seo/store.ts";
+import type { CrawlResult } from "../src/secure/seo/audit/crawler.service.ts";
+import { computePendingState } from "../src/secure/seo/pending.ts";
+import { type AuditSnapshotDoc, auditSnapshots, seoIndexes } from "../src/secure/seo/store.ts";
 import { audits, counters, database, roles, secureIndexes, sessions, staff } from "../src/secure/store.ts";
 // @ts-expect-error The Express entry point is JavaScript.
 import { createApp } from "../server.js";
@@ -606,9 +608,24 @@ test("a text of AI is refused when it copies, invents a number or gives contact 
   assert.match(problemWith(good, { ...subject, others: [{ text: good.replaceAll("Luton", "Leeds"), names: ["Leeds", "Ann Sewa"] }] }), /Another page already has these sentences/);
 });
 
+test("one bad sentence of AI does not cost the text, and a bad title leaves the automatic one", () => {
+  const subject = { home: false, title: "Ann Sewa in Luton", place: "Luton", names: ["Ann Sewa", "Luton"], facts: "Name: Luton", source: "Ann Sewa serves 350 families.",
+    others: [{ text: "Volunteers of the Trust pack rice and flour for homes in Leeds.", names: ["Leeds"] }] };
+  const reply = { ...aiText("Luton", "rations"), title: "", description: "" };
+  const intro = [...reply.intro, "It serves 900 families. It serves 350 families.", "Volunteers of the Trust pack rice and flour for homes in Luton."];
+  const questions = [...reply.questions, { question: "How many", answer: "Yes. It serves 900 families." }];
+  assert.deepEqual(withoutBadSentences({ ...reply, intro, questions }, subject), { ...reply, intro: [...reply.intro, "It serves 350 families."] });
+  assert.equal(withoutBadSentences({ ...reply, intro: ["It serves 900 families."] }, subject), null, "a text needs its opening");
+  const title = "Ann Sewa Dry Ration Help in Luton", description = "Join Ann Sewa from Luton: give your time, donate online or ask the team of the Trust how dry ration help reaches families who need it.";
+  assert.deepEqual(searchTexts({ title, description }, subject), { title, description });
+  assert.deepEqual(searchTexts({ title: "Ann Sewa Dry Ration Help in Leeds", description: "Short, in Luton." }, subject), { title: "", description: "" });
+  assert.deepEqual(searchTexts({ title: title + " 2031", description: description + " " + description }, subject), { title: "", description: "" });
+});
+
 test("AI writes drafts that visitors do not see until staff approve them", async () => {
   await freshLimits();
   const match = { slugs: ["luton", "dunstable", "mission-ann-sewa-in-ghaziabad"] };
+  const seoTitle = (place: string) => "Take Part in Our Community Work in " + place;
   for (const [path, body] of [["count", { match, only: "all" }], ["draft", { slug: "luton" }], ["run", { match, only: "all", expected: 3 }], ["approve", { slugs: ["luton"] }], ["discard", { slugs: ["luton"] }]] as const) {
     assert.equal((await aiCall(path, body, null)).status, 401, path);
     assert.equal((await aiCall(path, body, outsider)).status, 403, path);
@@ -633,7 +650,7 @@ test("AI writes drafts that visitors do not see until staff approve them", async
 
     // Many at once
     assert.equal((await aiCall("run", { match, only: "empty", expected: 2 })).status, 409);
-    aiAnswer = (prompt) => placeIn(prompt) === "Dunstable" ? { intro: "wrong" } : aiText(placeIn(prompt), "clean " + placeIn(prompt).split("").join(" "));
+    aiAnswer = (prompt) => placeIn(prompt) === "Dunstable" ? { intro: "wrong" } : { title: seoTitle(placeIn(prompt)), ...aiText(placeIn(prompt), "clean " + placeIn(prompt).split("").join(" ")) };
     const started = await aiCall("run", { match, only: "empty", expected: 3 });
     assert.equal(started.status, 202);
     const { jobId } = await data(started);
@@ -646,6 +663,8 @@ test("AI writes drafts that visitors do not see until staff approve them", async
   assert.equal((await data(await visit("/public/locations/luton"))).content, "");
   assert.ok(!JSON.stringify(await data(await visit("/public/locations/luton"))).includes("clean L u t o n"));
   assert.equal(await inSitemap("luton"), false);
+  assert.notEqual((await data(await visit("/public/locations/luton"))).title, seoTitle("Luton"));
+  assert.equal((await data(await call("/seo-audit/places/luton"))).draftSeo.title, seoTitle("Luton"));
   const waiting = await data(await call("/seo-audit/places?status=draft"));
   assert.deepEqual([slugs(waiting.rows), waiting.counts.drafts], [["luton"], 1]);
   assert.deepEqual(slugs((await data(await call("/seo-audit/topic-pages?status=draft"))).rows), ["mission-ann-sewa-in-ghaziabad"]);
@@ -653,6 +672,8 @@ test("AI writes drafts that visitors do not see until staff approve them", async
   assert.deepEqual(await data(await aiCall("discard", { slugs: ["mission-ann-sewa-in-ghaziabad"] })), { discarded: 1 });
   assert.deepEqual(await data(await aiCall("approve", { slugs: ["luton", "dunstable", "mission-ann-sewa-in-ghaziabad"] })), { approved: 1, failed: [] });
   assert.match((await data(await visit("/public/locations/luton"))).content, /^People in Luton/);
+  assert.equal((await data(await visit("/public/locations/luton"))).title, seoTitle("Luton"));
+  assert.equal((await places().findOne({ _id: "luton" }))?.draftSeo, undefined);
   assert.equal(await inSitemap("luton"), true);
   assert.equal((await places().findOne({ _id: "luton" }))?.draft, undefined);
   assert.deepEqual((await audits().findOne({ action: "SEO_LOCATION_TEXTS_APPROVED" }))?.after, { slugs: ["luton"] });
@@ -738,6 +759,21 @@ test("staff take pages off the website, one, many or all of a kind, and bring th
   assert.ok(!slugs((await data(await call("/seo-audit/topic-pages?place=ghaziabad&limit=100"))).rows).includes(topic));
   assert.equal((await data(await topicCall({ topics: [DONATE] }))).created, 1);
   assert.equal((await visit("/public/locations/" + topic)).status, 200);
+
+  // Everything that a list shows with its filters, however many pages it has
+  const topicKinds = ["mission", "event", "donate", "blog", "page", "own"];
+  for (const query of ["status=text", "status=listed", "search=ghaziabad", "status=text&search=ann", "group=donate"]) {
+    const { status, search, group } = Object.fromEntries(new URLSearchParams(query)) as Record<string, string | undefined>;
+    const { total } = await data(await call("/seo-audit/topic-pages?" + query));
+    assert.equal(await count({ kinds: group ? [group] : topicKinds, ...(status && { status }), ...(search && { search }) }), total, query);
+  }
+  assert.equal(await count({ kinds: ["home"], search: "luton" }), (await data(await call("/seo-audit/places?search=luton"))).total);
+  for (const wrong of [{ status: "removed" }, { search: "a" }, { search: { $ne: 1 } }]) assert.equal((await page("/count", wrong)).status, 400);
+  const own = await count({ status: "listed" });
+  const thin = await remove({ status: "text" });
+  assert.ok(thin.count > 0 && own > 0);
+  assert.equal(await count({ status: "listed" }), own, "pages with a text of their own stay");
+  assert.deepEqual(await data(await page("/restore", { removal: thin.removal })), { restored: thin.count });
 
   // Everything at once
   const all = await remove({});
@@ -834,4 +870,14 @@ test("a PIN code finds the places that a whole district made", async () => {
   const again = await make("201204", city, delivered.map(({ name }: { name: string }) => name));
   assert.equal(again.status, 200, await again.clone().text());
   assert.deepEqual((await data(again)).created, []);
+});
+
+test("the issues of a page that staff deleted leave the list at once", async () => {
+  const page = (requestedPath: string) => ({ requestedPath, ok: true, httpStatus: 200, title: "", h1: [], images: [] }) as unknown as CrawlResult;
+  await auditSnapshots().insertOne({ _id: new ObjectId(), origin: "https://site.example.test", reportRoute: "/", report: {}, crawls: [page("/about"), page("/luton")], linkChecks: null, createdAt: new Date(), deletedAt: null } as unknown as AuditSnapshotDoc);
+  const routes = async () => new Set((await computePendingState()).pending.map(({ route }) => route));
+  await places().updateOne({ _id: "luton" }, { $set: { deletedAt: null } });
+  assert.deepEqual(await routes(), new Set(["/about", "/luton"]));
+  await places().updateOne({ _id: "luton" }, { $set: { deletedAt: new Date() } });
+  assert.deepEqual(await routes(), new Set(["/about"]));
 });

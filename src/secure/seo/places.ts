@@ -11,6 +11,8 @@ export const LINKS_MAX = 12;
 export const TITLE_MAX = 65;
 export const DESCRIPTION_MAX = 155;
 
+export interface DraftSeo { title: string; description: string }
+
 export interface Place {
   _id: string;
   slug: string;
@@ -34,6 +36,8 @@ export interface Place {
   contentKey?: string;
   /** Written by AI and not read by a person yet. Visitors never see it. */
   draft?: string;
+  /** The title and description that AI wrote with the draft. Empty means that the automatic one is better. */
+  draftSeo?: DraftSeo;
   look?: PageLook;
   /** Missions, events and donation pages shown here and on every place below */
   links: string[];
@@ -55,7 +59,7 @@ export const hasPage = { ...live, $or: [{ published: true }, { revision: { $gt: 
 export const isMade = ({ deletedAt, published, revision }: Pick<Place, "deletedAt" | "published" | "revision">) => !deletedAt && (published || revision > 1);
 
 /** What a list leaves out: it can be a hundred times longer than the rest of a page */
-export const LONG_FIELDS = { content: 0, draft: 0, look: 0 } as const;
+export const LONG_FIELDS = { content: 0, draft: 0, draftSeo: 0, look: 0 } as const;
 /** For the counts of a list: whether a page was removed, and whether a text of AI waits to be read */
 export const STATE_FLAGS = { removed: { $gt: ["$deletedAt", null] }, draft: { $ne: [{ $type: "$draft" }, "missing"] } } as const;
 
@@ -71,6 +75,10 @@ export async function placeIndexes() {
 
 export const isDuplicate = (error: unknown) => Boolean(error && typeof error === "object" && "code" in error && error.code === 11000);
 export const slugOf = (name: string) => name.normalize("NFKD").toLowerCase().replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+/** Finds places by a part of the name or by a whole PIN code */
+export const placeWords = (search: string) => ({ $or: [{ name: new RegExp(escapeRegex(search), "i") }, { pincodes: search }] });
+export const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const called = (name: string) => ({ $or: [{ nameKey: nameKey(name) }, { renamedKey: nameKey(name) }] });
 const inOneState = ({ level }: AreaStep, parent: Place | null) => parent && (level === "district" || level === "city") ? (parent.level === "state" ? parent._id : parent.ancestors[1]) : undefined;
@@ -347,7 +355,7 @@ export async function savePlace(slug: string, revision: number, { look, ...edit 
   const contentKey = await ownTextKey(slug, edit.content, [edit.name, before.name, ...above.map(({ name }) => name)]);
   const set = { ...edit, listed: edit.published && edit.content.length >= OWN_TEXT_MIN, revision: revision + 1, updatedAt: new Date(),
     ...(look && { look }), ...(contentKey && { contentKey }), ...(key !== before.nameKey && { renamedKey: key }) };
-  const unset = { draft: "" as const, ...(!contentKey && { contentKey: "" as const }), ...(key === before.nameKey && { renamedKey: "" as const }) };
+  const unset = { draft: "" as const, draftSeo: "" as const, ...(!contentKey && { contentKey: "" as const }), ...(key === before.nameKey && { renamedKey: "" as const }) };
   const after = await savedOnce(() => places().findOneAndUpdate({ ...isPlace, ...live, _id: slug, revision }, { $set: set, $unset: unset }, { returnDocument: "after" }));
   if (!after) throw new HttpError(409, "This page has changed. Reload before editing.");
   return { before, after };

@@ -8,7 +8,7 @@ import { pagination, text } from "../validation.ts";
 import { pageLook } from "./pageLook.ts";
 import { isPlace, LONG_FIELDS, OWN_TEXT_MIN, places, slugOf } from "./places.ts";
 import type { Auth } from "./routes.ts";
-import { createTopicPages, isTopicPage, ownSubject, publicTopicPage, saveTopicPage, showTopicPages, type Subject, subjectOf, topicCounts, topicPages, topicRows } from "./topicPages.ts";
+import { createTopicPages, isTopicPage, ownSubject, publicTopicPage, saveTopicPage, showTopicPages, type Subject, subjectOf, topicCounts, topicPages, topicRows, topicWords } from "./topicPages.ts";
 import { type ReadTopics, TOPIC_GROUPS } from "./topics.ts";
 
 /** One request makes at most this many pages: places times topics */
@@ -36,7 +36,6 @@ const editBody = z.strictObject({
 const showBody = z.strictObject({ slugs: z.array(slug).min(1).max(100).transform(unique), published: z.boolean() });
 const STATUS = { listed: { published: true, listed: true }, text: { published: true, listed: false }, hidden: { ...live, published: false }, draft: { ...live, draft: { $exists: true } }, removed: { deletedAt: { $ne: null } } } as const;
 const listQuery = z.strictObject({ ...pagination, place: slug.optional(), group: z.enum([...TOPIC_GROUPS, "own"]).optional(), search: text(2, 60).optional(), status: z.enum(["listed", "text", "hidden", "draft", "removed"]).optional() });
-const PLACES_FOUND_MAX = 500;
 
 export function createSeoTopicPages(config: Config, auth: Auth, readTopics: ReadTopics) {
   const router = Router();
@@ -54,18 +53,16 @@ export function createSeoTopicPages(config: Config, auth: Auth, readTopics: Read
 
   router.get("/seo-audit/topic-pages", ...auth.requirePermission("seo.read"), async (req, res) => {
     const { page, limit: size, place, group, search, status } = parse(listQuery, req.query);
-    const words = search && new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
-    const named = words ? (await places().find({ ...isPlace, name: words }, { projection: { _id: 1 } }).limit(PLACES_FOUND_MAX).toArray()).map(({ _id }) => _id) : [];
     const filter = {
       ...isTopicPage, ...(status ? STATUS[status] : live), ...(group && { group }), ...(place && { place }),
-      ...(words && { $or: [{ topicName: words }, { place: { $in: named } }] }),
+      ...(search && await topicWords(search)),
     };
     const [found, total, counts, topics] = await Promise.all([
       topicPages().find(filter, { projection: LONG_FIELDS }).sort({ topicName: 1, group: 1, place: 1 }).skip((page - 1) * size).limit(size).toArray(),
       topicPages().countDocuments(filter), topicCounts(), readTopics("known"),
     ]);
     // The texts come with one page, when staff open it
-    const rows = (await topicRows(found, topics)).map(({ content: _content, draft: _draft, look: _look, ...row }) => row);
+    const rows = (await topicRows(found, topics)).map(({ content: _content, draft: _draft, draftSeo: _seo, look: _look, ...row }) => row);
     res.json({ success: true, data: { rows, total, counts } });
   });
 

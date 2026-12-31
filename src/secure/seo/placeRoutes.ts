@@ -9,7 +9,7 @@ import { pagination, text } from "../validation.ts";
 import { lookOf, pageLook, publicLook } from "./pageLook.ts";
 import { isPlaceName, LEVELS, pinArea } from "./pinArea.ts";
 import { officesOf } from "./pinDirectory.ts";
-import { createArea, createNamed, isMade, isPlace, LINKS_MAX, LONG_FIELDS, type MadePlaces, OWN_TEXT_MIN, openPlaces, parentNames, type Place, placeSeo, places, previewArea, STATE_FLAGS, savePlace, slugOf } from "./places.ts";
+import { createArea, createNamed, isMade, isPlace, LINKS_MAX, LONG_FIELDS, type MadePlaces, OWN_TEXT_MIN, openPlaces, parentNames, type Place, placeSeo, places, placeWords, previewArea, STATE_FLAGS, savePlace, slugOf } from "./places.ts";
 import { placesUnused } from "./removal.ts";
 import type { Auth } from "./routes.ts";
 import { pagesInPlace, topicPlaces } from "./topicPages.ts";
@@ -55,7 +55,6 @@ const MISSIONS_MAX = 15;
 /** The group of words in websiteText.json */
 const STRIP_WORDS = "Stripattheendofotherpages";
 const pagePath = z.string().max(200).regex(/^\/[A-Za-z0-9/_-]*$/);
-const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 async function adminRows(found: Place[], unused: string[]) {
   const [names, counts] = await Promise.all([
@@ -66,8 +65,8 @@ async function adminRows(found: Place[], unused: string[]) {
   ]);
   const children = new Map(counts.map(({ _id, count }) => [_id, count]));
   return found.map((place) => {
-    const { slug, level, label = "", name, parent, pincodes, title, description, content, draft = "", links, published, listed, revision, deletedAt } = place;
-    return { slug, level, label, name, parent, parentName: names.get(parent ?? "") ?? null, pincodes: [...pincodes].sort(), title, description, content, draft, look: lookOf(place), links, published, listed, revision,
+    const { slug, level, label = "", name, parent, pincodes, title, description, content, draft = "", draftSeo = { title: "", description: "" }, links, published, listed, revision, deletedAt } = place;
+    return { slug, level, label, name, parent, parentName: names.get(parent ?? "") ?? null, pincodes: [...pincodes].sort(), title, description, content, draft, draftSeo, look: lookOf(place), links, published, listed, revision,
       made: isMade(place), removed: Boolean(deletedAt),
       automatic: placeSeo(place, names.get(parent ?? "")).automatic, children: children.get(slug) ?? 0 };
   });
@@ -216,7 +215,7 @@ export function createSeoPlaces(config: Config, auth: Auth, readTopics: ReadTopi
     const { page, limit: size, parent, search, status, level } = parse(listQuery, req.query);
     // A search, a type or a status looks through every place; without them the list goes from a place to the places in it
     const everywhere = Boolean(search || status || level);
-    const words = search && { $or: [{ name: new RegExp(escapeRegex(search), "i") }, { pincodes: search }] };
+    const words = search && placeWords(search);
     // A place without a page is in the list only as the way to the pages inside it
     const inList = async () => {
       const unused = await placesUnused();
@@ -225,7 +224,7 @@ export function createSeoPlaces(config: Config, auth: Auth, readTopics: ReadTopi
         places().find(filter, { projection: LONG_FIELDS }).sort({ name: 1, _id: 1 }).skip((page - 1) * size).limit(size).toArray(), places().countDocuments(filter),
       ]);
       // The texts come with one page, when staff open it
-      return { rows: (await adminRows(found as Place[], unused)).map(({ content: _content, draft: _draft, look: _look, ...row }) => row), total };
+      return { rows: (await adminRows(found as Place[], unused)).map(({ content: _content, draft: _draft, draftSeo: _seo, look: _look, ...row }) => row), total };
     };
     const wayTo = async (slug: string) => {
       const current = await places().findOne({ ...isPlace, _id: slug }, { projection: LONG_FIELDS }) as Place | null;

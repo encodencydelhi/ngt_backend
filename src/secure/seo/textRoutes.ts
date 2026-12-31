@@ -36,12 +36,14 @@ const needsKey = () => {
 async function approve(slug: string, topics: Topics) {
   const topic = await topicPages().findOne({ ...isTopicPage, ...live, _id: slug });
   if (topic) {
-    if (topic.draft) await saveTopicPage(slug, topic.revision, { title: topic.title, description: topic.description, content: topic.draft, published: topic.published }, topics);
+    // What staff wrote themselves stays
+    if (topic.draft) await saveTopicPage(slug, topic.revision, { title: topic.title || topic.draftSeo?.title || "", description: topic.description || topic.draftSeo?.description || "", content: topic.draft, published: topic.published }, topics);
     return Boolean(topic.draft);
   }
   const place = await places().findOne({ ...live, _id: slug });
   if (!place?.draft) return false;
-  const { name, title, description, draft, links, published } = place;
+  const { name, draft, draftSeo, links, published } = place;
+  const title = place.title || draftSeo?.title || "", description = place.description || draftSeo?.description || "";
   await savePlace(slug, place.revision, { name, title, description, content: draft, links, published });
   return true;
 }
@@ -62,7 +64,7 @@ export function createSeoLocationTexts(auth: Auth, readTopics: ReadTopics, sourc
     needsKey();
     await limit(req, "location-text", res.locals.actor._id.toHexString(), 60, 60 * 60_000);
     try {
-      res.json({ success: true, data: { content: await draftText(slug, notes, await readTopics(), source) } });
+      res.json({ success: true, data: await draftText(slug, notes, await readTopics(), source) });
     } catch (error) {
       if (error instanceof TextProblem) throw new HttpError(422, error.message);
       throw error;
@@ -105,7 +107,7 @@ export function createSeoLocationTexts(auth: Auth, readTopics: ReadTopics, sourc
   router.post("/seo-audit/location-texts/discard", ...auth.requirePermission("seo.manage"), async (req, res) => {
     parse(empty, req.query);
     const { slugs } = parse(z.strictObject({ slugs: locationSlugs }), req.body);
-    const { modifiedCount } = await places().updateMany({ _id: { $in: slugs }, ...live, draft: { $exists: true } }, { $unset: { draft: "" } });
+    const { modifiedCount } = await places().updateMany({ _id: { $in: slugs }, ...live, draft: { $exists: true } }, { $unset: { draft: "", draftSeo: "" } });
     if (modifiedCount) await audit(req, "SEO_LOCATION_TEXTS_DISCARDED", "seo_place", slugs.length === 1 ? slugs[0] : `${slugs.length} pages`, undefined, { slugs });
     res.json({ success: true, data: { discarded: modifiedCount } });
   });

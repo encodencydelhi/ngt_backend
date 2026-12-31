@@ -2,33 +2,38 @@ import { ObjectId } from "mongodb";
 import { HttpError } from "../http.ts";
 import { live } from "../store.ts";
 import { LEVELS, type Level } from "./pinArea.ts";
-import { hasPage, isPlace, openPages, places } from "./places.ts";
-import { isTopicPage, topicPages } from "./topicPages.ts";
+import { hasPage, isPlace, openPages, places, placeWords } from "./places.ts";
+import { isTopicPage, topicPages, topicWords } from "./topicPages.ts";
 import { TOPIC_GROUPS } from "./topics.ts";
 
 /** What a location page is about: "home" is the page of the place itself, "service" an older page written by hand */
 export const PAGE_KINDS = ["home", ...TOPIC_GROUPS, "own", "service"] as const;
 export type PageKind = (typeof PAGE_KINDS)[number];
 /** Which pages. What is left out does not narrow the choice, so an empty match means every location page. */
-export interface PageMatch { slugs?: string[]; inside?: string[]; levels?: Level[]; kinds?: PageKind[] }
+export interface PageMatch { slugs?: string[]; inside?: string[]; levels?: Level[]; kinds?: PageKind[]; status?: PageStatus; search?: string }
+
+/** The filters of the staff's lists. Removed pages are never in a match. */
+const STATUS = { listed: { published: true, listed: true }, text: { published: true, listed: false }, hidden: { published: false }, draft: { draft: { $exists: true } } } as const;
+export type PageStatus = keyof typeof STATUS;
+export const PAGE_STATUSES = Object.keys(STATUS) as PageStatus[];
 
 const isService = { level: { $exists: false }, topic: { $exists: false } };
 const homePage = { ...isPlace, ...hasPage };
 
 /** Records of three kinds share the collection, and only a place knows its level and where it is */
-export async function matching({ slugs, inside, levels, kinds = [...PAGE_KINDS] }: PageMatch): Promise<object> {
+export async function matching({ slugs, inside, levels, kinds = [...PAGE_KINDS], status, search }: PageMatch): Promise<object> {
   const byPlace = inside || levels;
   const at = byPlace && await places().distinct("_id", {
     ...isPlace, ...(levels && { level: { $in: levels } }), ...(inside && { $or: [{ _id: { $in: inside } }, { ancestors: { $in: inside } }] }),
   });
   const topics = kinds.filter((kind) => kind !== "home" && kind !== "service");
   const parts: object[] = [
-    ...(kinds.includes("home") ? [{ $and: [homePage, at ? { _id: { $in: at } } : {}] }] : []),
-    ...(topics.length ? [{ ...isTopicPage, ...live, group: { $in: topics }, ...(at && { place: { $in: at } }) }] : []),
-    ...(kinds.includes("service") && !byPlace ? [{ ...isService, ...live }] : []),
+    ...(kinds.includes("home") ? [{ $and: [homePage, at ? { _id: { $in: at } } : {}, search ? placeWords(search) : {}] }] : []),
+    ...(topics.length ? [{ ...isTopicPage, ...live, group: { $in: topics }, $and: [at ? { place: { $in: at } } : {}, search ? await topicWords(search) : {}] }] : []),
+    ...(kinds.includes("service") && !byPlace && !status && !search ? [{ ...isService, ...live }] : []),
   ];
   if (!parts.length) throw new HttpError(400, "Choose at least one kind of page.");
-  return { $and: [{ $or: parts }, slugs ? { _id: { $in: slugs } } : {}] };
+  return { $and: [{ $or: parts }, slugs ? { _id: { $in: slugs } } : {}, status ? STATUS[status] : {}] };
 }
 
 export const countPages = async (match: PageMatch) => places().countDocuments(await matching(match));
