@@ -1,0 +1,17 @@
+{
+  "name": "domutils",
+  "version": "4.1.2",
+  "private": true,
+  "description": "domutils 4.1.2 with the node checks that cheerio 1.2.0 still imports from domutils 3. Remove it when cheerio itself uses domutils 4.",
+  "license": "BSD-2-Clause",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "dependencies": {
+    "domhandler": "^5.0.3"
+  }
+}

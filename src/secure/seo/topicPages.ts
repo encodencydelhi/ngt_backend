@@ -3,7 +3,7 @@ import { HttpError } from "../http.ts";
 import { database, live } from "../store.ts";
 import { lookOf, type PageLook, publicLook } from "./pageLook.ts";
 import type { Level } from "./pinArea.ts";
-import { DESCRIPTION_MAX, insertedNew, isPlace, openPages, OWN_TEXT_MIN, ownTextKey, parentNames, type Place, places, STATE_FLAGS, savedOnce, slugOf, TITLE_MAX } from "./places.ts";
+import { DESCRIPTION_MAX, type DraftSeo, escapeRegex, insertedNew, isPlace, openPages, OWN_TEXT_MIN, ownTextKey, parentNames, type Place, places, STATE_FLAGS, savedOnce, slugOf, TITLE_MAX } from "./places.ts";
 import type { Topic, TopicGroup, Topics } from "./topics.ts";
 
 /** One mission, event, donation page, blog post, other page or name of the staff's own, in one place */
@@ -23,6 +23,8 @@ export interface TopicPage {
   contentKey?: string;
   /** Written by AI and not read by a person yet. Visitors never see it. */
   draft?: string;
+  /** The title and description that AI wrote with the draft. Empty means that the automatic one is better. */
+  draftSeo?: DraftSeo;
   look?: PageLook;
   published: boolean;
   /** Published with enough text of its own: in the sitemap and open to search engines */
@@ -41,6 +43,14 @@ const RELATED_MAX = 24;
 const IN_PLACE_MAX = 500;
 export const isTopicPage = { topic: { $exists: true } } as const;
 export const topicPages = () => database().collection<TopicPage>("ngt_seo_locations");
+
+const PLACES_FOUND_MAX = 500;
+/** Finds pages by a part of the topic's name or of the place's name */
+export async function topicWords(search: string) {
+  const words = new RegExp(escapeRegex(search), "i");
+  const named = await places().find({ ...isPlace, name: words }, { projection: { _id: 1 } }).sort({ _id: 1 }).limit(PLACES_FOUND_MAX).toArray();
+  return { $or: [{ topicName: words }, { place: { $in: named.map(({ _id }) => _id) } }] };
+}
 
 export async function topicPageIndexes() {
   await Promise.all([
@@ -162,7 +172,7 @@ export async function saveTopicPage(slug: string, revision: number, { look, ...e
   const contentKey = await ownTextKey(slug, edit.content, names);
   const next = { ...edit, ...(look && { look }), listed: edit.published && edit.content.length >= OWN_TEXT_MIN, revision: revision + 1, updatedAt: new Date() };
   const after = await savedOnce(() => topicPages().findOneAndUpdate({ ...isTopicPage, ...live, _id: slug, revision },
-    contentKey ? { $set: { ...next, contentKey }, $unset: { draft: "" } } : { $set: next, $unset: { contentKey: "", draft: "" } }, { returnDocument: "after" }));
+    contentKey ? { $set: { ...next, contentKey }, $unset: { draft: "", draftSeo: "" } } : { $set: next, $unset: { contentKey: "", draft: "", draftSeo: "" } }, { returnDocument: "after" }));
   if (!after) throw new HttpError(409, "This page has changed. Reload before editing.");
   return { before, after };
 }
@@ -187,10 +197,10 @@ export async function topicRows(pages: TopicPage[], topics: Topics) {
   return pages.flatMap((page) => {
     const place = at.get(page.place);
     if (!place) return [];
-    const { slug, topic, group, title, description, content, draft, published, listed, revision, deletedAt } = page;
+    const { slug, topic, group, title, description, content, draft, draftSeo, published, listed, revision, deletedAt } = page;
     const shown = isLive(page, topics);
     return [{ slug, topic, group, name: nameOf(page, topics), live: shown, place: place._id, placeName: place.name, level: place.level, parentName: place.parentName ?? null,
-      title, description, content, draft: draft ?? "", look: lookOf(page), published, listed: listed && shown, removed: Boolean(deletedAt), revision, automatic: topicSeo(page, nameOf(page, topics), place).automatic }];
+      title, description, content, draft: draft ?? "", draftSeo: draftSeo ?? { title: "", description: "" }, look: lookOf(page), published, listed: listed && shown, removed: Boolean(deletedAt), revision, automatic: topicSeo(page, nameOf(page, topics), place).automatic }];
   });
 }
 

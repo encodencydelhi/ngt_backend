@@ -8,7 +8,9 @@ import { isBrokenLink, linkStatusesFromList } from "./audit/linkCheck.service.ts
 import { normalizeFromPath } from "./audit/redirectsExport.ts";
 import { getSiteOrigin } from "./audit/seoSite.ts";
 import { DESC_MAX, DESC_MIN, TITLE_MAX, TITLE_MIN, toCleanPath } from "./fixes.ts";
+import { locationSlug } from "./locationPath.ts";
 import { allPageSeo, type PageSeo } from "./pageSeo.ts";
+import { places } from "./places.ts";
 import { auditSnapshots, fixLogs, imageAlts, liveSnapshot, seoRedirects } from "./store.ts";
 
 export type PendingIssueType = "title" | "description" | "canonical" | "h1" | "og" | "schema" | "image_alt" | "redirect" | "robots";
@@ -53,6 +55,13 @@ function pathOfUrl(href: string): string | null {
   }
 }
 
+/** Which of these addresses are location pages that staff removed */
+async function removedPages(paths: string[]): Promise<Set<string>> {
+  const bySlug = new Map(paths.flatMap((path) => { const at = locationSlug(path); return at ? [[at.slug, path] as const] : []; }));
+  const removed = await places().find({ _id: { $in: [...bySlug.keys()] }, deletedAt: { $ne: null } }, { projection: { _id: 1 } }).toArray();
+  return new Set(removed.flatMap(({ _id }) => bySlug.get(_id) ?? []));
+}
+
 export async function computePendingState(): Promise<PendingState> {
   const snap = await auditSnapshots().findOne(liveSnapshot, {
     sort: { createdAt: -1 },
@@ -67,6 +76,8 @@ export async function computePendingState(): Promise<PendingState> {
     imageAlts().find({}).limit(5000).toArray(),
     seoRedirects().find({ isActive: true, deletedAt: null }, { projection: { fromUrl: 1 } }).limit(5000).toArray(),
   ]);
+  // Pages that staff removed after the audit have nothing left to fix
+  const gone = await removedPages(crawls.map((crawl) => toCleanPath(crawl.requestedPath || "/")));
   const seoOf = new Map<string, PageSeo>();
   for (const [path, seo] of seoByPath) seoOf.set(routeKey(path), seo);
   const fixed = new Set<string>();
@@ -103,6 +114,7 @@ export async function computePendingState(): Promise<PendingState> {
 
   for (const c of crawls) {
     const route = toCleanPath(c.requestedPath || "/");
+    if (gone.has(route)) continue;
     const db = seoOf.get(routeKey(route));
     if (c.httpStatus === 404 || c.httpStatus === 410 || (c.httpStatus ?? 0) >= 500) {
       possible += WEIGHT.redirect;

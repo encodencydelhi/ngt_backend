@@ -6,7 +6,7 @@ import { database, live } from "../store.ts";
 import { asData, generateAiJson } from "./ai.ts";
 import { FixError } from "./fixes.ts";
 import { type CmsPage, type CmsSource, listSeoPages, pageText } from "./generate.ts";
-import { isPlace, type Place, places } from "./places.ts";
+import { DESCRIPTION_MAX, type DraftSeo, isPlace, type Place, places, TITLE_MAX } from "./places.ts";
 import { isTopicPage, type TopicPage, topicPages, topicRows } from "./topicPages.ts";
 import type { Topics } from "./topics.ts";
 
@@ -20,8 +20,17 @@ const COMPARED_MAX = 60;
 /** A sentence of fewer words can be the same on two pages without being a copy */
 const SENTENCE_WORDS = 8;
 
+/** Shorter search texts than these are weaker than the automatic ones */
+const TITLE_MIN = 30;
+const DESCRIPTION_MIN = 110;
+/** First sentences of other pages that the model is told to avoid */
+const OPENINGS_MAX = 6;
+
 const line = z.string().max(1500);
 const answer = z.object({
+  // A bad title or description never costs the text: the automatic one is used
+  title: z.string().max(300).catch(""),
+  description: z.string().max(600).catch(""),
   intro: z.array(line).min(1).max(4),
   sections: z.array(z.object({ heading: z.string().max(120), text: line, points: z.array(z.string().max(300)).max(8).default([]) })).min(2).max(5),
   questions: z.array(z.object({ question: z.string().max(200), answer: line })).min(2).max(6),
@@ -31,7 +40,7 @@ type Answer = z.infer<typeof answer>;
 const plain = (value: string) => value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").replace(/^[#\-*\s]+/, "").trim();
 
 /** The text as staff see it in the editor: a line with ## is a heading, one with - a list item, and a heading that ends with ? a question */
-function asText({ intro, sections, questions }: Answer): string {
+function asText({ intro, sections, questions }: Omit<Answer, "title" | "description">): string {
   const block = (heading: string, ...rest: string[]) => [`## ${plain(heading)}`, ...rest].filter(Boolean).join("\n\n");
   return [
     ...intro.map(plain),
@@ -61,18 +70,48 @@ interface Subject {
   others: { text: string; names: string[] }[];
 }
 
+const CONTACT = /https?:|www\.|[\w.]+@[\w.]+|\+?\d[\d\s-]{7,}\d/i;
+const ABOUT_PAGE = /\b(?:data|information) (?:does|do|describes?|gives?|says?|lists?|shows?)\b|\b(?:available|provided|given) (?:data|information)\b|\b(?:this|its|the) (?:\w+ )?page (?:shares?|gives?|lists?|says?|describes?|shows?|explains?)\b/i;
+const knownNumbers = ({ facts, source }: Subject) => new Set(numbersIn(facts + " " + source));
+const takenSentences = ({ others }: Subject) => new Set(others.flatMap((other) => sentencesOf(other.text, other.names).map(({ key }) => key)));
+
+/** The answer without the sentences that break a rule; null when a needed part is gone. One bad sentence does not cost the whole text. */
+export function withoutBadSentences(reply: Answer, subject: Subject): Answer | null {
+  const known = knownNumbers(subject), taken = takenSentences(subject);
+  const isGood = (sentence: string) => !CONTACT.test(sentence) && !ABOUT_PAGE.test(sentence) && numbersIn(sentence).every((number) => known.has(number))
+    && sentencesOf(sentence, subject.names).every(({ key }) => !taken.has(key));
+  const keep = (text: string) => plain(text).split(/(?<=[.!?])\s+/).filter(isGood).join(" ");
+  const intro = reply.intro.map(keep).filter(Boolean);
+  const sections = reply.sections.map(({ heading, text, points }) => ({ heading, text: keep(text), points: points.filter((point) => isGood(plain(point))) }))
+    .filter(({ heading, text }) => text && isGood(plain(heading)));
+  // Half an answer can say something else than the whole one, so the question goes too
+  const questions = reply.questions.filter(({ question, answer: said }) => isGood(plain(question)) && keep(said) === plain(said));
+  return intro.length && sections.length ? { ...reply, intro, sections, questions } : null;
+}
+
+/** The title and description for search results. One that breaks a rule is left empty, and the page keeps its automatic one. */
+export function searchTexts({ title, description }: DraftSeo, subject: Subject): DraftSeo {
+  const known = knownNumbers(subject);
+  const usable = (value: string, min: number, max: number) => {
+    const text = plain(value);
+    return text.length >= min && text.length <= max && text.includes(subject.place) && !CONTACT.test(text) && !ABOUT_PAGE.test(text) && numbersIn(text).every((number) => known.has(number)) ? text : "";
+  };
+  return { title: usable(title, TITLE_MIN, TITLE_MAX), description: usable(description, DESCRIPTION_MIN, DESCRIPTION_MAX) };
+}
+
 /** What is wrong with a text, in words the model can act on; "" when a person can read it */
-export function problemWith(text: string, { place, names, facts, source, others }: Subject): string {
+export function problemWith(text: string, subject: Subject): string {
+  const { place, names } = subject;
   if (text.length < TEXT_MIN || text.length > TEXT_MAX) return `The whole text had ${text.length} characters. It must have ${TEXT_MIN + 300} to 4000.`;
-  if (/https?:|www\.|[\w.]+@[\w.]+|\+?\d[\d\s-]{7,}\d/i.test(text)) return "It has a link, an email address or a phone number. Leave them out.";
-  if (/\b(?:data|information) (?:does|do|describes?|gives?|says?|lists?|shows?)\b|\b(?:available|provided|given) (?:data|information)\b|\b(?:this|its|the) (?:\w+ )?page (?:shares?|gives?|lists?|says?|describes?|shows?|explains?)\b/i.test(text)) {
+  if (CONTACT.test(text)) return "It has a link, an email address or a phone number. Leave them out.";
+  if (ABOUT_PAGE.test(text)) {
     return "It talks about the page or about the data. Speak to the reader about the Trust and its work instead.";
   }
-  const known = new Set(numbersIn(facts + " " + source));
+  const known = knownNumbers(subject);
   const invented = numbersIn(text).filter((number) => !known.has(number));
   if (invented.length) return `It has numbers that are not in the data: ${[...new Set(invented)].slice(0, 5).join(", ")}. Leave them out.`;
   if (text.split(place).length < 3) return `It must name ${place} at least twice.`;
-  const taken = new Set(others.flatMap((other) => sentencesOf(other.text, other.names).map(({ key }) => key)));
+  const taken = takenSentences(subject);
   const repeated = sentencesOf(text, names).filter(({ key }) => taken.has(key)).map(({ sentence }) => sentence);
   if (repeated.length) return `Another page already has these sentences. Say something else instead: ${repeated.slice(0, 4).join(" / ")}`;
   return "";
@@ -93,26 +132,44 @@ const promptFor = (subject: Subject, notes: string) => [
     "sections: 3, each with a heading of 3-7 words, a text of 2-4 sentences and, where a list helps, 3-5 short points. For example what the programme does, how to take part from here, and what to know before you write or donate.",
   ]),
   "questions: 3 that people here would ask, each with an answer of 1-3 sentences. A question whose answer is not in the data is not asked.",
-  'Return JSON only: {"intro":[""],"sections":[{"heading":"","text":"","points":[""]}],"questions":[{"question":"","answer":""}]}',
+  `title: ${TITLE_MIN + 5} to 60 characters for search results, with the topic and ${subject.place}. Do not add the name of the Trust.`,
+  `description: ${DESCRIPTION_MIN + 15} to 150 characters for search results, with ${subject.place} and the main words of the title: what people can do here. The main words of the title are also in one heading.`,
+  'Return JSON only: {"title":"","description":"","intro":[""],"sections":[{"heading":"","text":"","points":[""]}],"questions":[{"question":"","answer":""}]}',
   asData("place", subject.facts),
   ...(subject.source ? [asData("website", subject.source.slice(0, SOURCE_MAX))] : []),
   ...(notes ? [asData("notes_of_our_staff", notes)] : []),
+  ...(subject.others.length ? ["Other pages open with the sentences below. Open in another way, and choose other facts and examples first.",
+    asData("used_openings", subject.others.slice(0, OPENINGS_MAX).map(({ text }) => text.split(/(?<=[.!?])\s+|\n+/)[0]?.slice(0, 300) ?? "").join("\n"))] : []),
 ].join("\n");
 
-/** Null when no answer can be used, undefined when OpenAI did not answer at all */
-async function writeText(subject: Subject, notes = ""): Promise<string | null | undefined> {
+export interface WrittenText extends DraftSeo { content: string }
+/** A text, or the last thing that was wrong with it; undefined when OpenAI did not answer at all */
+async function writeText(slug: string, subject: Subject, notes = ""): Promise<WrittenText | { problem: string } | undefined> {
   const known = notes ? { ...subject, source: `${subject.source} ${notes}` } : subject;
   const prompt = promptFor(subject, notes);
-  let note = "";
+  let note = "", problem = "", silent = 0;
   for (let turn = 0; turn < TRIES; turn += 1) {
     const reply = await generateAiJson(prompt + note, answer, 90_000, ["openai"], 3000);
-    if (!reply) return turn ? null : undefined;
-    const text = asText(reply);
-    const problem = problemWith(text, known);
-    if (!problem) return text;
+    if (!reply) {
+      // One lost or broken answer is asked again; two in a run mean that OpenAI is not there
+      silent += 1;
+      if (silent > 1) break;
+      continue;
+    }
+    problem = problemWith(asText(reply), known);
+    const repaired = problem ? withoutBadSentences(reply, known) : reply;
+    const content = repaired ? asText(repaired) : "";
+    if (repaired && !problemWith(content, known)) return { content, ...await freeSearchTexts(slug, searchTexts(repaired, known)) };
     note = `\n\nYour previous answer cannot be used. ${problem} Answer again with the full JSON.`;
   }
-  return null;
+  return problem ? { problem } : undefined;
+}
+
+/** Two pages never share a title or a description, also not with a draft */
+async function freeSearchTexts(slug: string, { title, description }: DraftSeo): Promise<DraftSeo> {
+  const isUsed = async (field: keyof DraftSeo, value: string) => Boolean(value && await places().findOne({ _id: { $ne: slug }, $or: [{ [field]: value }, { [`draftSeo.${field}`]: value }] }, { projection: { _id: 1 } }));
+  const [titleUsed, descriptionUsed] = await Promise.all([isUsed("title", title), isUsed("description", description)]);
+  return { title: titleUsed ? "" : title, description: descriptionUsed ? "" : description };
 }
 
 // ---------- what a text can be written from ----------
@@ -175,16 +232,16 @@ async function subjectOf(slug: string, topics: Topics, website: Map<string, stri
 
 export class TextProblem extends Error {}
 const NO_SOURCE = "The website says nothing about this. Write a few lines about it first, then AI can write the rest.";
-const NOT_USABLE = "OpenAI's text broke the rules three times (length, a number that is not on the website, or sentences of another page), so it was not used.";
+const notUsable = (problem: string) => `OpenAI's text broke the rules three times, so it was not used. The last problem: ${problem}`;
 const NO_ANSWER = "OpenAI did not answer. Check the key in Settings → Keys & integrations and its credit.";
 
 /** A text for one page, from the website and what staff noted. Nothing is saved. */
-export async function draftText(slug: string, notes: string, topics: Topics, source: CmsSource): Promise<string> {
+export async function draftText(slug: string, notes: string, topics: Topics, source: CmsSource): Promise<WrittenText> {
   const subject = await subjectOf(slug, topics, await websiteTexts(source));
   if (!subject) throw new TextProblem("Page not found");
   if (!subject.source && notes.length < 40) throw new TextProblem(NO_SOURCE);
-  const text = await writeText(subject, notes);
-  if (!text) throw new TextProblem(text === null ? NOT_USABLE : NO_ANSWER);
+  const text = await writeText(slug, subject, notes);
+  if (!text || "problem" in text) throw new TextProblem(text ? notUsable(text.problem) : NO_ANSWER);
   return text;
 }
 
@@ -205,14 +262,17 @@ export async function writeTexts(slugs: string[], topics: Topics, source: CmsSou
     try {
       const subject = await subjectOf(slug, topics, website);
       title = subject?.title ?? slug;
-      const text = !subject ? null : subject.source ? await writeText(subject) : "";
-      if (text === undefined) misses += 1;
+      if (!subject) note = "This page was removed.";
+      else if (!subject.source) note = NO_SOURCE;
+      const text = subject?.source ? await writeText(slug, subject) : undefined;
+      if (subject?.source && !text) misses += 1;
       else misses = 0;
-      if (text) {
+      if (text && "content" in text) {
+        const { content, ...draftSeo } = text;
         // Read the count after the save: other texts are saved in the same moment
-        const { modifiedCount } = await places().updateOne({ _id: slug, ...live }, { $set: { draft: text } });
+        const { modifiedCount } = await places().updateOne({ _id: slug, ...live }, { $set: { draft: content, draftSeo } });
         state.written += modifiedCount;
-      } else note = !subject ? "This page was removed." : text === "" ? NO_SOURCE : text === null ? NOT_USABLE : NO_ANSWER;
+      } else note ||= text ? notUsable(text.problem) : NO_ANSWER;
     } catch (error) {
       log.warn({ event: "seo_location_text_failed", slug, reason: error instanceof Error ? error.name : "error" });
       note = "The text of this page could not be saved.";

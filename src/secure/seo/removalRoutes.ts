@@ -2,15 +2,16 @@ import { Router } from "express";
 import { z } from "zod";
 import { HttpError, parse } from "../http.ts";
 import { audit } from "../store.ts";
-import { objectId } from "../validation.ts";
+import { objectId, text } from "../validation.ts";
 import { LEVELS } from "./pinArea.ts";
-import { countPages, PAGE_KINDS, pageGroups, removePages, restorePages } from "./removal.ts";
+import { countPages, PAGE_KINDS, PAGE_STATUSES, pageGroups, removePages, restorePages } from "./removal.ts";
 import type { Auth } from "./routes.ts";
 
 export const locationSlug = z.string().max(120).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 export const locationSlugs = z.array(locationSlug).min(1).max(500).transform((slugs) => [...new Set(slugs)]);
 export const pageMatch = z.strictObject({
   slugs: locationSlugs.optional(), inside: locationSlugs.optional(), levels: z.array(z.enum(LEVELS)).min(1).optional(), kinds: z.array(z.enum(PAGE_KINDS)).min(1).optional(),
+  status: z.enum(PAGE_STATUSES).optional(), search: text(2, 60).optional(),
 });
 const empty = z.strictObject({});
 const expected = z.number().int().min(1).max(1_000_000);
