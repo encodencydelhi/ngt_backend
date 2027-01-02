@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node scripts/dev.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.chatbot.json",
     "test": "node --test --test-concurrency=4 tests/*.test.ts tests/*.test.mjs",
     "bootstrap:super-admin": "node scripts/bootstrap-super-admin.ts",
     "seed:blog": "node scripts/seed-blog-content.ts",
@@ -15,7 +15,7 @@
     "seed:ann-sewa": "node scripts/migrate-ann-sewa-images-to-cloudinary.js",
     "seed:ayush-bkr": "node scripts/migrate-ayush-bkr-images-to-cloudinary.js",
     "seed:acharyaji-online": "node scripts/migrate-acharyaji-online-images-to-cloudinary.js",
-    "build": "tsc --noEmit",
+    "build": "tsc --noEmit && tsc -p tsconfig.chatbot.json",
     "lint": "node scripts/biome.ts lint",
     "format": "node scripts/biome.ts format",
     "check": "npm run typecheck && npm run lint && npm test"
@@ -43,12 +43,14 @@
     "mongoose": "^9.13.7",
     "multer": "^2.5.0",
     "nodemailer": "^10.6.6",
+    "openai": "^6.49.0",
     "parse5": "8.1.1",
     "pdf-parse": "^2.4.5",
     "pino": "^10.4.0",
     "sharp": "^0.35.6",
     "slugify": "^1.6.6",
     "undici": "^8.14.1",
+    "ws": "^8.23.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -59,6 +61,7 @@
     "@types/multer": "^2.3.0",
     "@types/node": "^26.6.11",
     "@types/nodemailer": "^8.0.2",
+    "@types/ws": "^8.18.2",
     "mongodb-memory-server": "^12.0.0",
     "typescript": "^7.0.2"
   },

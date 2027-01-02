@@ -77,6 +77,7 @@ import { createFormSettings } from "./src/secure/formSettingsAdmin.ts";
 import { createFestivalPayments, festivalPaymentIndexes } from "./src/secure/festivalPayments.ts";
 import { createKathaOps, kathaIndexes } from "./src/secure/katha/ops.ts";
 import { secureIndexes } from "./src/secure/store.ts";
+import { createChatbot, isPublicChatPath, startChatbot } from "./src/chatbot/index.ts";
 import { rejectUnsafeKeys, reportError, requestId, HttpError, parse } from "./src/secure/http.ts";
 import express from "express";
 import cors from "cors";
@@ -168,7 +169,8 @@ export function createApp(config, deps = {}) {
   const deliveryWebhooks = createDeliveryWebhooks(config);
   app.use("/api/v1", deliveryWebhooks.webhookRouter);
   app.use("/api/v1", async (req, _res, next) => {
-    if (!await auth.loadIdentity(req, req.res)) {
+    // The website chatbot's public routes have their own limits per visitor (its window asks for updates every few seconds)
+    if (!await auth.loadIdentity(req, req.res) && !isPublicChatPath(req.originalUrl.split("?")[0])) {
       if (isWebsiteRead(req, config.NGT_SSR_READ_KEY)) {
         noteWebsiteRead(config);
         await limit(req, "website_read", ip(req), 1500, 60_000);
@@ -212,6 +214,8 @@ export function createApp(config, deps = {}) {
   app.use("/api/v1", createAgritech(config, auth, intake));
   // PIN code → city for the public forms (Ayush Mitra "City or PIN code")
   app.use("/api/v1", createPincode());
+  // Website chatbot (Ganga)
+  app.use("/api/v1", createChatbot(config));
   app.use("/api/v1", createBlogCategories(auth));
   app.use("/api/v1", createBlogPublic());
   app.use("/api/v1", createBlogCommunity(config, auth, intake));
@@ -333,6 +337,7 @@ export async function start() {
     startRuntimeSettingsRefresh(config.DATA_ENCRYPTION_KEY),
   ];
   const server = app.listen(config.PORT, config.HOST, () => log.info({ event: "server_ready", port: config.PORT }));
+  startChatbot(server);
   registerShutdown({ server, markNotReady: health.markShuttingDown, stopTimers, disconnect: () => mongoose.disconnect(), timeoutMs: config.SHUTDOWN_TIMEOUT_MS });
   return server;
 }

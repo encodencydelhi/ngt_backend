@@ -1,0 +1,7 @@
+{
+  // The website chatbot (src/chatbot): run by Node as it is, so only erasable TypeScript and type-only imports marked as such.
+  // It imports two legacy JS modules (Cloudinary, Trust Bodies), hence allowJs without checking them.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "verbatimModuleSyntax": true, "erasableSyntaxOnly": true, "allowJs": true, "checkJs": false },
+  "include": ["src/chatbot/**/*.ts"]
+}
