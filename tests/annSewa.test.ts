@@ -18,6 +18,7 @@ import { formIndexes } from "../src/secure/forms.ts";
 import { audits, database, secureIndexes, sessions, staff } from "../src/secure/store.ts";
 // @ts-expect-error The Express entry point is JavaScript.
 import { createApp } from "../server.js";
+import { withHeroBanner } from "./withHeroBanner.ts";
 
 const origin = "http://localhost:3003";
 const key = "annSewa";
@@ -94,7 +95,7 @@ test("Ann Sewa is listed in Pages & CMS, its defaults match the website copy and
   const { data: page } = await response.json();
   const defaults = JSON.parse(readFileSync(new URL("../src/models/site_pages/annSewaContent.json", import.meta.url), "utf8"));
   assert.equal(page.path, pagePath);
-  assert.deepEqual(page.sections, defaults);
+  assert.deepEqual(page.sections, withHeroBanner("annSewa", defaults));
   assert.equal(page.definition.sections.length, Object.keys(defaults).length);
   assert.equal(page.updatedBy, undefined);
   const list = await request("/site-pages", editorToken);

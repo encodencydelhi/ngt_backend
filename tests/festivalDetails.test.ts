@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { festivalFilmLength, festivalSectionProblem, isFestivalVideo, publicFestivalSections } from "../src/secure/festivalDetails.ts";
 // @ts-expect-error The page defaults are JavaScript.
 import { SITE_PAGE_DEFAULTS } from "../src/models/site_pages/sitePageDefaults.js";
+import { withHeroBanner } from "./withHeroBanner.ts";
 
 const defaults = SITE_PAGE_DEFAULTS.arogyaFilmFestival.sections as Record<string, Record<string, unknown>>;
 type Filled = Record<string, Record<string, string> & { items: Record<string, string>[]; attendeeFaqs: { answer: string }[] }>;
@@ -18,8 +19,8 @@ test("the original page has every placeholder filled and saves without changes",
   assert.equal(sections.upcoming?.registrationFee, "₹2,500 per filmmaker");
   assert.equal(sections.attendeeRegistration?.notOpenMessage, "Attendee registration opens on 1 January 2027.");
   for (const [key, section] of Object.entries(defaults)) assert.equal(festivalSectionProblem(key, section), "", key);
-  // Nothing saved yet reads the same as the saved original
-  assert.deepEqual(publicFestivalSections({}), sections);
+  // Nothing saved yet reads the same as the saved original. The hero banner is added when the page is read.
+  assert.deepEqual(withHeroBanner("arogyaFilmFestival", publicFestivalSections({}) as unknown as { hero: object }), sections);
 });
 
 test("a date, venue or film length changed once changes everywhere", () => {

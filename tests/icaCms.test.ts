@@ -14,6 +14,7 @@ import forms from "../src/secure/icaForms.json" with { type: "json" };
 import { audits, database, secureIndexes, sessions, staff } from "../src/secure/store.ts";
 // @ts-expect-error The Express entry point is JavaScript.
 import { createApp } from "../server.js";
+import { withHeroBanner } from "./withHeroBanner.ts";
 
 const origin = "http://localhost:3003";
 const key = "indianFolkTribalArt";
@@ -98,7 +99,7 @@ test("ICA is listed in Pages & CMS and public defaults are read-only", async () 
   const { data: page } = await response.json();
   const defaults = JSON.parse(readFileSync(new URL("../src/models/site_pages/indianFolkTribalArtContent.json", import.meta.url), "utf8"));
   assert.equal(page.path, pagePath);
-  assert.deepEqual(page.sections, defaults);
+  assert.deepEqual(page.sections, withHeroBanner("indianFolkTribalArt", defaults));
   assert.equal(page.definition.sections.length, 18);
   assert.equal(page.updatedBy, undefined);
   assert.equal(page.defaults, undefined);

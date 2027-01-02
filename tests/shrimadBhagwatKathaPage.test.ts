@@ -14,6 +14,7 @@ import { sessions, staff } from "../src/secure/store.ts";
 // @ts-expect-error The Express entry point is JavaScript.
 import { createApp } from "../server.js";
 import approved from "../src/models/site_pages/shrimadBhagwatKathaContent.json" with { type: "json" };
+import { withHeroBanner } from "./withHeroBanner.ts";
 
 const key = "shrimadBhagwatKatha";
 const endpoint = "/site-pages/" + key;
@@ -77,7 +78,7 @@ test("seeds the approved text and every section saves its approved content uncha
   assert.equal(seeded.status, 200);
   const { data } = await seeded.json();
   assert.equal(data.definition.sections.length, Object.keys(approved).length);
-  for (const [section, content] of Object.entries(approved)) {
+  for (const [section, content] of Object.entries(withHeroBanner("shrimadBhagwatKatha", approved))) {
     assert.deepEqual(data.sections[section], { ...content, ...(data.sections[section].isActive !== undefined && { isActive: data.sections[section].isActive }) }, section);
     const saved = await admin(`${endpoint}/section/${section}`, "PUT", data.sections[section]);
     assert.equal(saved.status, 200, `${section}: ${await saved.text()}`);

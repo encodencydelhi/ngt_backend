@@ -14,18 +14,27 @@ const imageUrl = (value: unknown) => (/^(?:https?:\/)?\//i.test(text(value)) ? t
 /** A picture of the page itself: not its phone version, a logo, an icon or a map */
 const isPagePhoto = ({ key }: Field) => /image$|photo$/i.test(key) && !/mobile|logo|icon|map/i.test(key);
 
+/**
+ * The pictures a page can be shared with. The full-width hero banner is left out: its left half is kept empty for the
+ * page's text. It is the `bannerImage` that has a phone version; an album's own `bannerImage` has none and stays.
+ */
+function pagePhotos(fields: Field[] | null | undefined) {
+  const hasFullBanner = fields?.some(({ key }) => key === "bannerMobileImage");
+  return (fields ?? []).filter((field) => isPagePhoto(field) && !(hasFullBanner && field.key === "bannerImage"));
+}
+
 /** The first photo of the first visible section that has one: on almost every page, the hero */
 function mainPhoto(page: PageContent | undefined, defaults: PageContent | undefined) {
   for (const meta of (defaults ?? page)?.definition?.sections ?? []) {
     const fallback = defaults?.sections?.[meta.key];
     const section = page?.sections?.[meta.key] ?? fallback;
     if (!section || section.isActive === false) continue;
-    for (const { key } of (meta.fields ?? []).filter(isPagePhoto)) {
+    for (const { key } of pagePhotos(meta.fields)) {
       const photo = imageUrl(section[key] ?? fallback?.[key]);
       if (photo) return photo;
     }
     const items: unknown[] = Array.isArray(section.items) ? section.items : [];
-    for (const { key } of (meta.items?.fields ?? []).filter(isPagePhoto)) {
+    for (const { key } of pagePhotos(meta.items?.fields)) {
       for (const item of items) {
         const photo = item && typeof item === "object" ? imageUrl((item as Values)[key]) : "";
         if (photo) return photo;
