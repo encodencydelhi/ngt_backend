@@ -1,6 +1,6 @@
 Route template,Source,Proposed policy,Test URL,Expected HTTP,Actual HTTP,Expected robots,Actual robots,Expected canonical,Actual canonical,Expected sitemap,Actual sitemap,Admin and API,Title description H1,OG and Twitter,Schema,Links and images,Mobile,Status,Owner,Evidence,Issue and retest,Reviewer
 /about,ngt_frontend/app/about/page.tsx,Review public indexability,,,,,,,,,,,,,,,,Pending,,,,
-/activities/events,ngt_frontend/app/activities/events/page.tsx,Review public indexability,,,,,,,,,,,,,,,,Pending,,,,
+/activities/events,ngt_frontend/next.config.js,Permanent redirect to /event,/activities/events,308,,,,/event,,No,,,,,,,,Pending live verification,,,,
 /activities/missions/aviral-ganga,ngt_frontend/app/activities/missions/aviral-ganga/page.tsx,Review public indexability,,,,,,,,,,,,,,,,Pending,,,,
 /activities/missions/ayush-mitra,ngt_frontend/app/activities/missions/ayush-mitra/page.tsx,Review public indexability,,,,,,,,,,,,,,,,Pending,,,,
 /activities/missions/icoa,ngt_frontend/app/activities/missions/icoa/page.tsx,Review public indexability,,,,,,,,,,,,,,,,Pending,,,,
@@ -73,3 +73,5 @@ Route template,Source,Proposed policy,Test URL,Expected HTTP,Actual HTTP,Expecte
 /[slug],ngt_frontend/app/[slug]/page.tsx,"Location pages: index when the page has its own text, otherwise noindex",,,,,,,,,,,,,,,,Pending,,,,
 /locations/[slug],ngt_frontend/app/locations/[slug]/page.tsx,Index service pages; other location pages redirect to /[slug],,,,,,,,,,,,,,,,Pending,,,,
 /support,ngt_frontend/app/support/page.tsx,Review public indexability,/support,200,,index allowed,,Self,,Yes,,,,,,,,Pending,,,,
+/policies,ngt_frontend/app/policies/page.tsx,Review public indexability,/policies,200,,index allowed,,Self,,Yes,,,,,,,,Pending live verification,,,,
+/blog/search,ngt_frontend/app/blog/search/page.tsx,Exclude from index and sitemap,/blog/search,200,,noindex follow,,Self,,No,,,,,,,,Pending live verification,,,,

@@ -218,7 +218,7 @@ test("dashboard tools answer honestly without an audit, Google or AI keys", asyn
   assert.equal(insights.data.totals, null);
   const site = await (await call("/seo/recommendations/site", editorToken, "POST", {})).json();
   assert.equal(site.data.status, "no_data");
-  const page = await (await call("/seo/recommendations/pages/activities/events", editorToken, "POST", { provider: "openai" })).json();
+  const page = await (await call("/seo/recommendations/pages/event", editorToken, "POST", { provider: "openai" })).json();
   assert.equal(page.data.status, "no_data");
   assert.equal((await call("/seo/keyword-planner", editorToken, "POST", { seedKeyword: "x" })).status, 400);
   const plan = await (await call("/seo/keyword-planner", editorToken, "POST", { seedKeyword: "ganga cleaning" })).json();

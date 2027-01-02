@@ -3,7 +3,6 @@
 export const publicPages: ReadonlySet<string> = new Set([
   "/",
   "/about",
-  "/activities/events",
   "/activities/missions",
   "/activities/missions/acharyaji-online",
   "/activities/missions/ann-sewa",
@@ -45,6 +44,7 @@ export const publicPages: ReadonlySet<string> = new Set([
   "/join/memberForm",
   "/join/volunteer",
   "/media-press",
+  "/policies",
   "/privacy-policy",
   "/refund-policy",
   "/student-campus-engagement",
