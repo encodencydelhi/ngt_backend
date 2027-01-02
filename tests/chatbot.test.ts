@@ -36,8 +36,9 @@ const call = (path: string, body: unknown, from = visitor(), headers: Record<str
   });
 
 before(async () => {
-  // The chatbot reads its settings when it is loaded. Blank service keys: no test may reach OpenAI or a voice service.
-  Object.assign(process.env, values, { ALLOWED_ORIGINS: origin, OPENAI_API_KEY: "", SARVAM_API_KEY: "", ELEVENLABS_API_KEY: "", CARTESIA_API_KEY: "", DEEPGRAM_API_KEY: "" });
+  // The chatbot reads its settings when it is loaded. No test may reach OpenAI or a voice service: the AI is off unless
+  // CHATBOT_AI says so, even with a key set (as here), and the voice keys are blank.
+  Object.assign(process.env, values, { ALLOWED_ORIGINS: origin, CHATBOT_AI: "", OPENAI_API_KEY: "sk-not-a-real-key", SARVAM_API_KEY: "", ELEVENLABS_API_KEY: "", CARTESIA_API_KEY: "", DEEPGRAM_API_KEY: "" });
   memory = await MongoMemoryServer.create({ binary: { version: process.env.MONGOMS_VERSION || "8.0.10" } });
   await mongoose.connect(memory.getUri("ngt_chatbot_test"));
   await secureIndexes();
@@ -62,13 +63,59 @@ test("the chat's public settings are served, and only to the website's own origi
   assert.equal((await call("/chat/config", undefined, visitor(), { Origin: "https://elsewhere.example" })).status, 403);
 });
 
-test("without an AI key the chat answers with the Trust's own contacts", async () => {
+const replyOf = async (response: Response) =>
+  (await response.text()).split("\n").filter(line => line.startsWith("data: ")).map(line => JSON.parse(line.slice(6))).map(event => event.delta || event.error || "").join("");
+
+test("with the AI off the chat answers in the website's fixed words, and nothing goes to OpenAI", async () => {
   const from = visitor(), sessionId = randomUUID();
-  const response = await call("/chat", { sessionId, message: "What is Ann Sewa?" }, from);
-  assert.equal(response.status, 200);
-  const text = await response.text();
-  assert.match(text, /96549 00525/);
-  assert.doesNotMatch(text, /mokshavoyage/i);
+  const real = globalThis.fetch;
+  const outside: string[] = [];
+  globalThis.fetch = (input, init) => {
+    const url = String(input instanceof Request ? input.url : input);
+    if (/openai\.com/.test(url)) outside.push(url);
+    return real(input, init);
+  };
+  try {
+    const ask = async (message: string) => replyOf(await call("/chat", { sessionId, message }, from));
+    assert.match(await ask("What is Ann Sewa?"), /dry ration.*activities\/missions\/ann-sewa/s);
+    assert.match(await ask("IHWE kab hai?"), /19–21 August 2027/);
+    assert.match(await ask("80G की रसीद कैसे मिलेगी?"), /पैन/);
+    // Nothing on the website about it: said so, with the office's number
+    const unknown = await ask("Who won the cricket match?");
+    assert.match(unknown, /96549 00525/);
+    assert.doesNotMatch(unknown, /NO_ANSWER|mokshavoyage/i);
+    // No WhatsApp here: the callback is never said to be noted
+    await ask("mujhe call karo");
+    assert.match(await ask("9654120837"), /note nahi hua/);
+  } finally {
+    globalThis.fetch = real;
+  }
+  assert.deepEqual(outside, []);
+  assert.deepEqual((await (await call("/chat/config", undefined, from)).json()).data.voice, { call: false, message: false });
+  assert.equal((await call("/chat/call", { engine: "pipeline", sessionId }, from)).status, 200);
+});
+
+test("the fixed answers find the right subject", async () => {
+  // (by a name held apart: the chatbot has its own, looser type-check, tsconfig.chatbot.json)
+  const answers: string = "../src/chatbot/modules/chat/chat.siteAnswers.ts";
+  const { siteAnswer, plainCallbackReply } = await import(answers);
+  const now = new Date("2027-01-02T06:00:00Z");
+  const about = (message: string, earlier: string[] = []) => siteAnswer(message, "hinglish", earlier, now)?.id ?? null;
+  for (const [message, id] of [
+    ["ann sewa ke liye donate karna hai", "donate"], ["paise kat gaye", "payment-problem"], ["volunteer kaise bane", "volunteer"], ["grand master of yoga ki fees", "grand-master"],
+    ["mere papa ka dehant ho gaya", "bereaved"], ["ambulance chahiye", "emergency"], ["main marna chahta hoon", "distress"], ["कथा कब है", "katha"], ["what services do you provide", "missions"],
+    ["trust kya kya karta hai", "missions"], ["office ka address", "contact"], ["Ganga", null], ["pizza recipe", null],
+  ] as const) assert.equal(about(message), id, message);
+  assert.equal(about("kab hai?", ["IHWE ke baare mein batao"]), "ihwe");
+  assert.equal(about("pizza kaise banta hai", ["IHWE ke baare mein batao"]), null);
+  // Past its last day an event is said to be over, and leaves the list
+  const later = new Date("2027-12-01T06:00:00Z");
+  assert.match(siteAnswer("ihwe", "en", [], later).text, /edition is over/);
+  assert.doesNotMatch(siteAnswer("events", "en", [], later).text, /2027/);
+  assert.deepEqual(plainCallbackReply("Aapko call kis samay karna theek rahega?", "kal subah 10 baje", false), { preferredTime: "kal subah 10 baje" });
+  assert.deepEqual(plainCallbackReply("Hamari team aapse kis bhasha mein baat kare?", "hindi", false), { language: "Hindi" });
+  assert.deepEqual(plainCallbackReply("", "OTP nahi dunga", true), { declinesOtp: true });
+  assert.deepEqual(plainCallbackReply("", "OTP nahi aaya", true), { resendOtp: true });
 });
 
 test("bad input is refused", async () => {

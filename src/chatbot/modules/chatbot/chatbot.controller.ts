@@ -1,5 +1,6 @@
 import { type Request, type Response } from "express";
 import asyncHandler from "../../utils/asyncHandler.ts";
+import { env } from "../../config/env.ts";
 import { ApiResponse } from "../../utils/ApiResponse.ts";
 import { getSettings as getTrainingSettings } from "../chat/chat.training.ts";
 import { withBotName } from "../chat/chat.prompt.ts";
@@ -25,5 +26,7 @@ export const getPublicChatConfig = asyncHandler(async (_req: Request, res: Respo
   // visitor's name). Only the words: the website and the server still count the warnings and block the chat.
   const site = (lines: WarningLines) => ({ first: lines.first, second: lines.second, third: lines.third, blocked: lines.blocked, blockedForever: lines.blockedForever });
   const warnings = training?.warnings ? { en: site(training.warnings.en), hi: site(training.warnings.hi) } : undefined;
-  res.status(200).json(ApiResponse.ok("Chat config", { ...publicSettings, greeting, helpline, warnings }));
+  // What the microphone can be used for now: a spoken call needs the AI, a voice message a speech-to-text service
+  const voice = { call: Boolean(env.OPENAI_API_KEY), message: Boolean(env.OPENAI_API_KEY || env.SARVAM_API_KEY) };
+  res.status(200).json(ApiResponse.ok("Chat config", { ...publicSettings, greeting, helpline, warnings, voice }));
 });

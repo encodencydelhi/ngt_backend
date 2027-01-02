@@ -7,6 +7,7 @@ import { env } from "../../config/env.ts";
 import { logger } from "../../utils/logger.ts";
 import { withDigits } from "./chat.turns.ts";
 import { getBotNames, getOpenAI } from "../chatbot/chatbot.service.ts";
+import { plainCallbackReply } from "./chat.siteAnswers.ts";
 import { callbackSettings } from "../chatbot/chatbot.runtime.ts";
 import { sendPhoneOtpService, verifyPhoneOtpService } from "../contact/verify.service.ts";
 import { sendWhatsAppTemplate } from "../../services/whatsapp.service.ts";
@@ -415,7 +416,7 @@ export const readCallbackReply = async (lastReply: string, message: string, wait
   const only = withDigits(message).replace(/[\s,.\-–।]/g, "");
   if (waitingForOtp && /^\d{1,12}$/.test(only)) return { digits: only };
   const client = getOpenAI();
-  if (!client) return {};
+  if (!client) return plainCallbackReply(lastReply, message, waitingForOtp);
   try {
     const res = await client.chat.completions.create(
       {

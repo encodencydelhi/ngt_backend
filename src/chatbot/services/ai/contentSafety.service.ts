@@ -1,3 +1,4 @@
+import { env } from "../../config/env.ts";
 import { logger } from "../../utils/logger.ts";
 import dotenv from "dotenv";
 dotenv.config();
@@ -33,7 +34,7 @@ export async function moderateTextContent(text: string): Promise<ContentSafetyRe
   }
 
   // OpenAI Moderation API for deeper text analysis
-  const apiKey = process.env.OPENAI_API_KEY;
+  const apiKey = env.OPENAI_API_KEY;
   if (!apiKey) return { safe: true };
 
   try {
@@ -101,7 +102,7 @@ export async function moderateUploadedImage(
     return { safe: true }; // non-image files handled by magic byte signatures
   }
 
-  const apiKey = process.env.OPENAI_API_KEY;
+  const apiKey = env.OPENAI_API_KEY;
   if (apiKey) {
     try {
       const base64 = buffer.toString("base64");

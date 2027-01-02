@@ -1,3 +1,4 @@
+import { env } from "../../config/env.ts";
 import { archive } from "../../models/softDelete.ts";
 import crypto from "crypto";
 import { ChatWebPassage } from "../../models/chat/ChatWebPassage.model.ts";
@@ -94,7 +95,7 @@ let building = false;
 /** Reads the website and refreshes what Ganga knows from it. Only one runs at a time. */
 export const rebuildWebsite = async () => {
   if (building) return { skipped: "A website read is already running" };
-  if (!process.env.OPENAI_API_KEY) return { skipped: "No OpenAI key configured" };
+  if (!env.OPENAI_API_KEY) return { skipped: "No OpenAI key configured" };
   building = true;
   const base = siteUrl();
   try {

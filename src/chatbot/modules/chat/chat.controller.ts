@@ -49,6 +49,7 @@ import { dateFacts, festivalFacts, markPastDates } from "./chat.calendar.ts";
 import { activeCallback, applyCallback, finalizeCallback, isUrgent, readCallbackReply, startCallback, type CallbackReply } from "./chat.callback.ts";
 import { asksForDetailsWhatsApp, asksForPackagesOnWhatsApp, notePackageOffer, packageStep, typedPackageTurn } from "./chat.packages.ts";
 import { getBotContext, getBotNames, getOpenAI, routingFor } from "../chatbot/chatbot.service.ts";
+import { callbackLine, contactSavedLine, languageWritten, noSiteAnswer, noWhatsAppLine, siteAnswer } from "./chat.siteAnswers.ts";
 import { answerIn, exactAnswer, findApprovedAnswer, useApprovedAnswers, withApprovedNotes } from "../chatbot/chatbot.answers.ts";
 import { notifyAssignment, routeEnquiry } from "./enquiryRouting.service.ts";
 import ChatbotConfig from "../../models/chat/ChatbotConfig.model.ts";
@@ -951,7 +952,8 @@ export const sendChatMessage = asyncHandler(async (req: Request, res: Response) 
 
   // A visitor who gave their name (asked first in the chat) chats freely. Older chats without a
   // name get a few free questions; after that the website asks for name + mobile (OTP) first.
-  if (!chat?.lead?.phone && !chat?.lead?.name && (chat?.aiQuestions || 0) >= FREE_AI_QUESTIONS) {
+  // (only while the AI answers: the fixed answers cost nothing)
+  if (env.OPENAI_API_KEY && !chat?.lead?.phone && !chat?.lead?.name && (chat?.aiQuestions || 0) >= FREE_AI_QUESTIONS) {
     res.status(403).json({ success: false, code: "DETAILS_REQUIRED", message: "Please share your name and mobile number to continue the chat." });
     return;
   }
@@ -1288,7 +1290,8 @@ export const sendChatMessage = asyncHandler(async (req: Request, res: Response) 
             : undefined;
   if (offStep) logger.info(`Chatbot: off-topic (${offTopic || (generalNow ? "general question" : "nonsense")}), ${offBefore} before it in this chat: ${offStep} (${sessionId})`);
   const willAsk = !closingWords && !wrongNumber && !callTurn && !reviewWords && !approvedWords && !offTopicWords;
-  const limitWords = willAsk ? gate.words : undefined;
+  // (the limits are for what the AI costs: the website's fixed answers have none)
+  const limitWords = willAsk && env.OPENAI_API_KEY ? gate.words : undefined;
 
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-cache");
@@ -1386,6 +1389,17 @@ export const sendChatMessage = asyncHandler(async (req: Request, res: Response) 
     } else if (limitWords) {
       reply = limitWords;
       logger.info(`Chatbot: fair use / budget (Module 31): ${gate.why} — answered in fixed words, no OpenAI reply (${sessionId})`);
+    } else if (!env.OPENAI_API_KEY) {
+      // The AI is off: the website's own answers, in fixed words (chat.siteAnswers)
+      // (a bare number or OTP: in the language of their last words)
+      const lang = languageWritten([message, ...[...earlierSaid].reverse()].find((t) => /\p{L}/u.test(t)) || "", typedLang);
+      const found = siteAnswer(message, lang, earlierSaid);
+      const step = flow ? callbackLine(flow, lang) : contact.saved.length ? contactSavedLine(lang) : packages ? noWhatsAppLine(lang) : "";
+      // (while a callback waits for its OTP or time, a question about the website is answered first)
+      const asked = found && !(flow || contact.saved.length || packages) ? found : flow && found && /^(?:otp_waiting|details)$/.test(flow.event) && !/^(?:hello|thanks|contact|callback)$/.test(found.id) ? found : null;
+      reply = [asked?.text, step].filter(Boolean).join("\n\n") || found?.text || `${noSiteAnswer(lang)}${NO_ANSWER_MARKER}`;
+      traceStep(sessionId, "chat", "reply", `website answer: ${asked?.id || flow?.event || "none"}`);
+      logger.info(`Chatbot: answered from the website's fixed answers (${asked?.id || flow?.event || "none"}), no OpenAI (${sessionId})`);
     } else {
       const client = getOpenAI();
       if (!client) throw new Error("OPENAI_API_KEY is not configured");

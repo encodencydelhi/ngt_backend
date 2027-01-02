@@ -18,6 +18,9 @@ const schema = z.object({
   ACCESS_TOKEN_SECRET: z.string().default(process.env.DATA_ENCRYPTION_KEY || ""),
 
   // OpenAI: the chat's answers, AI Training search, translations and (optionally) the spoken call
+  // Off (the default): nothing is sent to OpenAI, even with a key set; the chat answers in the website's fixed words
+  // (modules/chat/chat.siteAnswers.ts). "on" with OPENAI_API_KEY: the AI answers, and the spoken call is possible
+  CHATBOT_AI: z.preprocess(blank, z.enum(["on", "off"]).default("off")),
   OPENAI_API_KEY: text(),
   OPENAI_MODEL: z.preprocess(blank, z.string().default("gpt-4o-mini")),
   OPENAI_TTS_MODEL: z.preprocess(blank, z.string().default("gpt-4o-mini-tts")),
@@ -94,4 +97,4 @@ if (!parsed.success) {
   throw new Error("Invalid chatbot environment: " + parsed.error.issues.map((issue) => issue.path.join(".")).join(", "));
 }
 
-export const env = parsed.data;
+export const env = { ...parsed.data, OPENAI_API_KEY: parsed.data.CHATBOT_AI === "on" ? parsed.data.OPENAI_API_KEY : undefined };
