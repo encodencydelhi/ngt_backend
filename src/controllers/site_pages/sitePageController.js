@@ -15,6 +15,7 @@ import {
   SITE_PAGE_DEFAULTS,
   SITE_PAGE_KEYS,
 } from "../../models/site_pages/sitePageDefaults.js";
+import { originalSlide } from "../../models/site_pages/heroBannerFields.js";
 import { AROGYA_FILM_FESTIVAL_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsArogyaFilmFestival.js";
 import { AROGYA_SANGOSHTHI_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsArogyaSangoshthi.js";
 import { THE_YOGSHALA_EXPO_PAGE_KEY } from "../../models/site_pages/sitePageDefaultsTheYogshalaExpo.js";
@@ -238,6 +239,16 @@ const normalizeLegacyPageLinks = (value) => {
 };
 
 /**
+ * Header links taken out of the website's own menu. A saved menu drops them too, until an editor saves the menu again:
+ * from then on a link the editor adds back stays.
+ */
+const RETIRED_HEADER_LINKS = new Set(["/support", "/join/memberForm"]);
+const withoutRetiredHeaderLinks = (links, previous) => {
+  const retired = (link) => link?.dropdownMenu === "GET INVOLVED" && RETIRED_HEADER_LINKS.has(link.href);
+  return previous && !previous.some(retired) ? links : links.filter((link) => !retired(link));
+};
+
+/**
  * Header links added to the defaults since this page was last saved join an edited list, each at its place in its menu.
  * A link the editor removed was in those earlier defaults (`previous`), so it stays removed.
  */
@@ -407,8 +418,10 @@ export async function syncDocWithDefaults(doc, source = SITE_PAGE_DEFAULTS[doc?.
         const defList = defSection[listKey];
         if (doc.key === "siteLayout" && sKey === "navigation" && listKey === "items") {
           // Links have no id: matching them to the defaults by position, as below, would mix up an edited menu
-          const links = Array.isArray(prevSection?.items) ? addNewHeaderLinks(merged.items, defList, prevSection.items) : merged.items;
-          if (links.length !== merged.items.length) {
+          const previous = Array.isArray(prevSection?.items) ? prevSection.items : undefined;
+          const current = withoutRetiredHeaderLinks(merged.items, previous);
+          const links = previous ? addNewHeaderLinks(current, defList, previous) : current;
+          if (!same(links, merged.items)) {
             merged.items = links;
             fieldAdded = true;
           }
@@ -439,7 +452,12 @@ export async function syncDocWithDefaults(doc, source = SITE_PAGE_DEFAULTS[doc?.
           ) || (featuredMissionList ? undefined : defList[index]);
         merged[listKey] = merged[listKey].map((item, index) => {
           if (!item || typeof item !== "object") return item;
-          const match = findDefaultItem(item, index);
+          let match = findDefaultItem(item, index);
+          if (match && doc.key === "home" && sKey === "heroSlider") {
+            // A slide gets the banner made for its own subject, not the one of the place it stands in
+            const original = originalSlide(item, defList);
+            match = { ...match, bannerImage: original?.bannerImage ?? "", bannerMobileImage: original?.bannerMobileImage ?? "", bannerImageAlt: original?.bannerImageAlt ?? "" };
+          }
           if (!match) return item;
           let updatedItem = item;
           for (const [ik, iv] of Object.entries(match)) {

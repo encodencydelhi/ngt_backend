@@ -1,0 +1,374 @@
+{
+  "home:humanitarian-services": {
+    "image": "/banners/home-humanitarian-services.webp",
+    "mobileImage": "/banners/home-humanitarian-services-mobile.webp",
+    "alt": "Volunteers handing a dry ration kit to an elderly man"
+  },
+  "home:womens-empowerment": {
+    "image": "/banners/home-womens-empowerment.webp",
+    "mobileImage": "/banners/home-womens-empowerment-mobile.webp",
+    "alt": "A mentor and two girls studying together"
+  },
+  "home:health-holistic-wellness": {
+    "image": "/banners/home-health-holistic-wellness.webp",
+    "mobileImage": "/banners/home-health-holistic-wellness-mobile.webp",
+    "alt": "People practising yoga in a garden at sunrise"
+  },
+  "home:nature-environment": {
+    "image": "/banners/home-nature-environment.webp",
+    "mobileImage": "/banners/home-nature-environment-mobile.webp",
+    "alt": "Volunteers planting a tree beside a river"
+  },
+  "home:kala-sanskriti": {
+    "image": "/banners/home-kala-sanskriti.webp",
+    "mobileImage": "/banners/home-kala-sanskriti-mobile.webp",
+    "alt": "Children painting folk art with their teacher"
+  },
+  "home:moksha-sewa": {
+    "image": "/banners/home-moksha-sewa.webp",
+    "mobileImage": "/banners/home-moksha-sewa-mobile.webp",
+    "alt": "A volunteer comforting a family beside the river at dusk"
+  },
+  "aboutUs": {
+    "image": "/banners/about.webp",
+    "mobileImage": "/banners/about-mobile.webp",
+    "alt": "Women from the community reading a document together",
+    "path": "/about"
+  },
+  "missions": {
+    "image": "/banners/missions.webp",
+    "mobileImage": "/banners/missions-mobile.webp",
+    "alt": "Community volunteers of all ages standing together",
+    "path": "/activities/missions"
+  },
+  "acharyajiOnline": {
+    "image": "/banners/acharyaji-online.webp",
+    "mobileImage": "/banners/acharyaji-online-mobile.webp",
+    "alt": "A pandit guiding a couple through a puja at home",
+    "path": "/activities/missions/acharyaji-online"
+  },
+  "annSewa": {
+    "image": "/banners/ann-sewa.webp",
+    "mobileImage": "/banners/ann-sewa-mobile.webp",
+    "alt": "Volunteers giving dry ration bags to families",
+    "path": "/activities/missions/ann-sewa"
+  },
+  "donateAnnSewa": {
+    "image": "/banners/ann-sewa.webp",
+    "mobileImage": "/banners/ann-sewa-mobile.webp",
+    "alt": "Volunteers giving dry ration bags to families",
+    "path": "/donate/ann-sewa"
+  },
+  "arogyaMantra": {
+    "image": "/banners/arogya-mantra.webp",
+    "mobileImage": "/banners/arogya-mantra-mobile.webp",
+    "alt": "A host and a wellness expert talking at a podcast table",
+    "path": "/activities/missions/arogya-mantra"
+  },
+  "aviralGanga": {
+    "image": "/banners/aviral-ganga.webp",
+    "mobileImage": "/banners/aviral-ganga-mobile.webp",
+    "alt": "A mother and daughter praying beside the Ganga at sunrise",
+    "path": "/activities/missions/aviral-ganga"
+  },
+  "donateAviralGanga": {
+    "image": "/banners/aviral-ganga.webp",
+    "mobileImage": "/banners/aviral-ganga-mobile.webp",
+    "alt": "A mother and daughter praying beside the Ganga at sunrise",
+    "path": "/donate/aviral-ganga"
+  },
+  "ayushMitra": {
+    "image": "/banners/ayush-mitra.webp",
+    "mobileImage": "/banners/ayush-mitra-mobile.webp",
+    "alt": "A wellness volunteer speaking with an older woman",
+    "path": "/activities/missions/ayush-mitra"
+  },
+  "donateAyushMitra": {
+    "image": "/banners/ayush-mitra.webp",
+    "mobileImage": "/banners/ayush-mitra-mobile.webp",
+    "alt": "A wellness volunteer speaking with an older woman",
+    "path": "/donate/ayush-mitra"
+  },
+  "bachchonKiRangshala": {
+    "image": "/banners/bachchon-ki-rangshala.webp",
+    "mobileImage": "/banners/bachchon-ki-rangshala-mobile.webp",
+    "alt": "School children taking part in a painting competition",
+    "path": "/activities/missions/bachchon-ki-rangshala"
+  },
+  "donateRangshala": {
+    "image": "/banners/bachchon-ki-rangshala.webp",
+    "mobileImage": "/banners/bachchon-ki-rangshala-mobile.webp",
+    "alt": "School children taking part in a painting competition",
+    "path": "/donate/bachchon-ki-rangshala"
+  },
+  "icoa": {
+    "image": "/banners/icoa.webp",
+    "mobileImage": "/banners/icoa-mobile.webp",
+    "alt": "AYUSH doctors and professionals talking around a table",
+    "path": "/activities/missions/icoa"
+  },
+  "indianFolkTribalArt": {
+    "image": "/banners/indian-folk-tribal-art.webp",
+    "mobileImage": "/banners/indian-folk-tribal-art-mobile.webp",
+    "alt": "A tribal artist painting a traditional design",
+    "path": "/activities/missions/indian-folk-tribal-art"
+  },
+  "donateFolkTribalArt": {
+    "image": "/banners/indian-folk-tribal-art.webp",
+    "mobileImage": "/banners/indian-folk-tribal-art-mobile.webp",
+    "alt": "A tribal artist painting a traditional design",
+    "path": "/donate/indian-folk-tribal-art"
+  },
+  "meriBetiMeraAbhiman": {
+    "image": "/banners/meri-beti-mera-abhiman.webp",
+    "mobileImage": "/banners/meri-beti-mera-abhiman-mobile.webp",
+    "alt": "A mother standing proudly with her school-going daughter",
+    "path": "/activities/missions/meri-beti-mera-abhiman"
+  },
+  "donateMeriBetiMeraAbhiman": {
+    "image": "/banners/meri-beti-mera-abhiman.webp",
+    "mobileImage": "/banners/meri-beti-mera-abhiman-mobile.webp",
+    "alt": "A mother standing proudly with her school-going daughter",
+    "path": "/donate/meri-beti-mera-abhiman"
+  },
+  "mokshaSewa": {
+    "image": "/banners/moksha-sewa.webp",
+    "mobileImage": "/banners/moksha-sewa-mobile.webp",
+    "alt": "A volunteer listening to an elderly woman on the river ghats",
+    "path": "/activities/missions/moksha-sewa"
+  },
+  "donateMokshaSewa": {
+    "image": "/banners/moksha-sewa.webp",
+    "mobileImage": "/banners/moksha-sewa-mobile.webp",
+    "alt": "A volunteer listening to an elderly woman on the river ghats",
+    "path": "/donate/moksha-sewa"
+  },
+  "ngtFarms": {
+    "image": "/banners/ngt-farms.webp",
+    "mobileImage": "/banners/ngt-farms-mobile.webp",
+    "alt": "Two farmers harvesting leafy vegetables at sunrise",
+    "path": "/activities/missions/ngt-farms"
+  },
+  "swachhSwasthBharat": {
+    "image": "/banners/swachh-swasth-bharat.webp",
+    "mobileImage": "/banners/swachh-swasth-bharat-mobile.webp",
+    "alt": "Two women planting a sapling in a clean park by a lake",
+    "path": "/activities/missions/swachh-swasth-bharat-sankalp"
+  },
+  "donateSwachhSwasthBharat": {
+    "image": "/banners/swachh-swasth-bharat.webp",
+    "mobileImage": "/banners/swachh-swasth-bharat-mobile.webp",
+    "alt": "Two women planting a sapling in a clean park by a lake",
+    "path": "/donate/swachh-swasth-bharat-sankalp"
+  },
+  "theYogshalaClinic": {
+    "image": "/banners/the-yogshala-clinic.webp",
+    "mobileImage": "/banners/the-yogshala-clinic-mobile.webp",
+    "alt": "An Ayurveda doctor checking the pulse of a patient",
+    "path": "/activities/missions/the-yogshala-clinic"
+  },
+  "vaidhyashalaClinic": {
+    "image": "/banners/vaidhyashala-clinic.webp",
+    "mobileImage": "/banners/vaidhyashala-clinic-mobile.webp",
+    "alt": "A woman Ayurveda doctor talking with a couple",
+    "path": "/activities/missions/vaidhyashala-clinic"
+  },
+  "yogshalaJobs": {
+    "image": "/banners/yogshala-jobs.webp",
+    "mobileImage": "/banners/yogshala-jobs-mobile.webp",
+    "alt": "Yoga and AYUSH professionals talking in a wellness studio",
+    "path": "/activities/missions/yogshala-jobs"
+  },
+  "blog": {
+    "image": "/banners/blog.webp",
+    "mobileImage": "/banners/blog-mobile.webp",
+    "alt": "A family reading together under a tree",
+    "path": "/blog"
+  },
+  "career": {
+    "image": "/banners/career.webp",
+    "mobileImage": "/banners/career-mobile.webp",
+    "alt": "A team planning a community programme",
+    "path": "/career"
+  },
+  "contactUs": {
+    "image": "/banners/contact.webp",
+    "mobileImage": "/banners/contact-mobile.webp",
+    "alt": "Historic river ghats at sunset",
+    "path": "/contact"
+  },
+  "csr": {
+    "image": "/banners/csr-partnerships.webp",
+    "mobileImage": "/banners/csr-partnerships-mobile.webp",
+    "alt": "A CSR partner visiting a women’s skills workshop",
+    "path": "/csr-partnerships"
+  },
+  "donate": {
+    "image": "/banners/donate.webp",
+    "mobileImage": "/banners/donate-mobile.webp",
+    "alt": "A volunteer giving food supplies to a mother and child",
+    "path": "/donate"
+  },
+  "eventLanding": {
+    "image": "/banners/events.webp",
+    "mobileImage": "/banners/events-mobile.webp",
+    "alt": "Visitors talking at a cultural exhibition",
+    "path": "/event"
+  },
+  "agritechInnovateIndia": {
+    "image": "/banners/agritech-innovate-india.webp",
+    "mobileImage": "/banners/agritech-innovate-india-mobile.webp",
+    "alt": "Farmers and experts looking at modern farm technology",
+    "path": "/event/agritech-innovate-india"
+  },
+  "arogyaFilmFestival": {
+    "image": "/banners/arogya-film-festival.webp",
+    "mobileImage": "/banners/arogya-film-festival-mobile.webp",
+    "alt": "A filmmaker filming in a green village",
+    "path": "/event/arogya-film-festival"
+  },
+  "donateArogyaFilmFestival": {
+    "image": "/banners/arogya-film-festival.webp",
+    "mobileImage": "/banners/arogya-film-festival-mobile.webp",
+    "alt": "A filmmaker filming in a green village",
+    "path": "/donate/arogya-film-festival"
+  },
+  "arogyaSangoshthi": {
+    "image": "/banners/arogya-sangoshthi.webp",
+    "mobileImage": "/banners/arogya-sangoshthi-mobile.webp",
+    "alt": "Doctors speaking at a healthcare conference",
+    "path": "/event/arogya-sangoshthi"
+  },
+  "donateArogyaSangoshthi": {
+    "image": "/banners/arogya-sangoshthi.webp",
+    "mobileImage": "/banners/arogya-sangoshthi-mobile.webp",
+    "alt": "Doctors speaking at a healthcare conference",
+    "path": "/donate/arogya-sangoshthi"
+  },
+  "bharatDevelopmentWelfareExpo": {
+    "image": "/banners/bharat-development-expo.webp",
+    "mobileImage": "/banners/bharat-development-expo-mobile.webp",
+    "alt": "An exhibitor explaining a welfare scheme to visitors",
+    "path": "/event/bharat-development-welfare-schemes-expo"
+  },
+  "bharatOrganicExpo": {
+    "image": "/banners/bharat-organic-expo.webp",
+    "mobileImage": "/banners/bharat-organic-expo-mobile.webp",
+    "alt": "Fresh organic produce at an exhibition stall",
+    "path": "/event/bharat-organic-expo-2027"
+  },
+  "globalHealthcareAwards": {
+    "image": "/banners/global-healthcare-awards.webp",
+    "mobileImage": "/banners/global-healthcare-awards-mobile.webp",
+    "alt": "A golden award trophy on a stage",
+    "path": "/event/global-healthcare-excellence-awards"
+  },
+  "grandMasterOfYoga": {
+    "image": "/banners/grand-master-of-yoga.webp",
+    "mobileImage": "/banners/grand-master-of-yoga-mobile.webp",
+    "alt": "A yoga champion holding a dancer pose",
+    "path": "/event/grand-master-of-yoga"
+  },
+  "donateGrandMasterYoga": {
+    "image": "/banners/grand-master-of-yoga.webp",
+    "mobileImage": "/banners/grand-master-of-yoga-mobile.webp",
+    "alt": "A yoga champion holding a dancer pose",
+    "path": "/donate/grand-master-of-yoga"
+  },
+  "indoHimalayanExpo": {
+    "image": "/banners/indo-himalayan-expo.webp",
+    "mobileImage": "/banners/indo-himalayan-expo-mobile.webp",
+    "alt": "Himalayan herbs and crafts at an exhibition",
+    "path": "/event/indo-himalayan-expo"
+  },
+  "healthWellnessExpo": {
+    "image": "/banners/health-wellness-expo.webp",
+    "mobileImage": "/banners/health-wellness-expo-mobile.webp",
+    "alt": "Visitors at a health and wellness exhibition",
+    "path": "/event/international-health-wellness-expo"
+  },
+  "punjabHealthWellnessExpo": {
+    "image": "/banners/punjab-health-wellness-expo.webp",
+    "mobileImage": "/banners/punjab-health-wellness-expo-mobile.webp",
+    "alt": "Visitors at a wellness stall on a university campus",
+    "path": "/event/punjab-health-wellness-expo"
+  },
+  "shrimadBhagwatKatha": {
+    "image": "/banners/shrimad-bhagwat-katha.webp",
+    "mobileImage": "/banners/shrimad-bhagwat-katha-mobile.webp",
+    "alt": "Devotees listening to a katha at a decorated stage",
+    "path": "/event/shrimad-bhagwat-katha"
+  },
+  "donateBhagwatKatha": {
+    "image": "/banners/shrimad-bhagwat-katha.webp",
+    "mobileImage": "/banners/shrimad-bhagwat-katha-mobile.webp",
+    "alt": "Devotees listening to a katha at a decorated stage",
+    "path": "/donate/shrimad-bhagwat-katha"
+  },
+  "theYogshalaExpo": {
+    "image": "/banners/the-yogshala-expo.webp",
+    "mobileImage": "/banners/the-yogshala-expo-mobile.webp",
+    "alt": "Visitors at a yoga and Ayurveda exhibition",
+    "path": "/event/the-yogshala-expo"
+  },
+  "volunteer": {
+    "image": "/banners/volunteer.webp",
+    "mobileImage": "/banners/volunteer-mobile.webp",
+    "alt": "Volunteers setting up a community programme",
+    "path": "/join/volunteer"
+  },
+  "media": {
+    "image": "/banners/media-press.webp",
+    "mobileImage": "/banners/media-press-mobile.webp",
+    "alt": "A journalist interviewing a community worker",
+    "path": "/media-press"
+  },
+  "studentCampus": {
+    "image": "/banners/student-campus.webp",
+    "mobileImage": "/banners/student-campus-mobile.webp",
+    "alt": "Students planting saplings on campus",
+    "path": "/student-campus-engagement"
+  },
+  "support": {
+    "image": "/banners/support.webp",
+    "mobileImage": "/banners/support-mobile.webp",
+    "alt": "A family planting a tree together",
+    "path": "/support"
+  },
+  "locations": {
+    "image": "/banners/locations.webp",
+    "mobileImage": "/banners/locations-mobile.webp",
+    "alt": "A volunteer talking with an elderly woman in a neighbourhood",
+    "path": "/locations"
+  },
+  "donateAyuryujam": {
+    "image": "/banners/donate-ayuryujam.webp",
+    "mobileImage": "/banners/donate-ayuryujam-mobile.webp",
+    "alt": "Ayurvedic herbs being prepared by hand",
+    "path": "/donate/ayuryujam"
+  },
+  "donateDisasterRelief": {
+    "image": "/banners/donate-disaster-relief.webp",
+    "mobileImage": "/banners/donate-disaster-relief-mobile.webp",
+    "alt": "Relief workers giving supplies to families after a flood",
+    "path": "/donate/disaster-relief"
+  },
+  "donateHealthCamps": {
+    "image": "/banners/donate-health-camps.webp",
+    "mobileImage": "/banners/donate-health-camps-mobile.webp",
+    "alt": "A doctor checking blood pressure at a free health camp",
+    "path": "/donate/health-camps"
+  },
+  "donatePlantation": {
+    "image": "/banners/donate-plantation.webp",
+    "mobileImage": "/banners/donate-plantation-mobile.webp",
+    "alt": "Young trees being planted in a large green field",
+    "path": "/donate/plantation-conservation"
+  },
+  "donateWomensSkills": {
+    "image": "/banners/donate-womens-skills.webp",
+    "mobileImage": "/banners/donate-womens-skills-mobile.webp",
+    "alt": "Women learning to sew in a skills centre",
+    "path": "/donate/womens-skills-participation"
+  }
+}

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import HERO_BANNERS from "../site_pages/heroBanners.json" with { type: "json" };
 
 const yearEntrySchema = new mongoose.Schema(
   {
@@ -64,6 +65,10 @@ const heroSchema = new mongoose.Schema(
     },
     backgroundImage: { type: String, default: "" },
     backgroundImageAlt: { type: String, default: "" },
+    // The full-width banner; an empty bannerImage brings back backgroundImage
+    bannerImage: { type: String, default: HERO_BANNERS.aboutUs.image },
+    bannerMobileImage: { type: String, default: HERO_BANNERS.aboutUs.mobileImage },
+    bannerImageAlt: { type: String, default: HERO_BANNERS.aboutUs.alt },
     stickySubNav: {
       type: [navItemSchema], default: [
         { label: "Who We Are", href: "#who-we-are" },

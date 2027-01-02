@@ -1,5 +1,6 @@
 import WEBSITE_TEXT from "./websiteText.json" with { type: "json" };
 import { applySearchText } from "../../secure/seo/searchText.ts";
+import { addHeroBanners } from "./heroBannerFields.js";
 import SCREEN_COPY_DEFAULTS from "./screenCopyDefaults.json" with { type: "json" };
 import {
   DONATE_CATEGORY_CALLOUT_ICONS,
@@ -5561,8 +5562,6 @@ export const SITE_PAGE_DEFAULTS = {
           { label: "Blog", href: "/blog", dropdownMenu: "GET INVOLVED" },
           { label: "Career", href: "/career", dropdownMenu: "GET INVOLVED" },
           { label: "Volunteer", href: "/join/volunteer", dropdownMenu: "GET INVOLVED" },
-          { label: "Support the Trust", href: "/support", dropdownMenu: "GET INVOLVED" },
-          { label: "Apply for Membership", href: "/join/memberForm", dropdownMenu: "GET INVOLVED" },
           { label: "Student & Campus Engagement", href: "/student-campus-engagement", dropdownMenu: "GET INVOLVED" },
           { label: "CONTACT", href: "/contact", dropdownMenu: "" },
         ],
@@ -6447,6 +6446,7 @@ for (const [key, { title, path, sections }] of Object.entries(SCREEN_COPY_DEFAUL
 }
 
 applySearchText(SITE_PAGE_DEFAULTS);
+addHeroBanners(SITE_PAGE_DEFAULTS);
 
 // The website editor uses the same section API as page content. These records
 // hold presentation text only. They never carry a URL, SEO record or form data.
