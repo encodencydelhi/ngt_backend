@@ -218,6 +218,28 @@ test("all six forms persist into admin, support needs both OTP proofs and privat
       assert.equal(asset.headers.get("content-type"), "image/webp");
     }
   }
+  await context.test("membership needs consent and accepts an application without private files or address", async () => {
+    const applicant = {
+      firstName: "Riya", lastName: "Verma", email: "membership-qa@example.com", mobile: "9123456784", membership: "1year",
+    };
+    const submitMembership = async (consent: boolean) => {
+      const form = new FormData();
+      form.set("fields", JSON.stringify({ ...applicant, consent }));
+      return fetch(base + "/members/create", {
+        method: "POST", body: form, headers: { Origin: admin, "X-Form-Ticket": await ticket("member") },
+      });
+    };
+    assert.equal((await submitMembership(false)).status, 400);
+    const submitted = await submitMembership(true);
+    assert.equal(submitted.status, 201);
+    const { data: { referenceNumber } } = await submitted.json();
+    const record = await database().collection("ngt_public_intake").findOne({ reference: referenceNumber });
+    assert.ok(record?.consentAt instanceof Date);
+    assert.equal(record.data.address, undefined);
+    assert.equal(record.data.pinCode, undefined);
+    assert.equal(record.fileIds, undefined);
+  });
+
   // a student needs a programme; a chapter enquiry needs a faculty contact and no programme field
   assert.equal((await post("/campus-engagement/create", { guard: guard("campus"), fields: {
     formType: "student", fullName: "Rahul Verma", city: "Delhi", email: "rahul@example.com", consent: true,

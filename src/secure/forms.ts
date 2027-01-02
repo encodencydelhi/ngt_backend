@@ -170,13 +170,13 @@ const schemas = {
   member: z.strictObject({
     firstName: name, lastName: name, email, mobile, title: optional(20), parentName: name.optional(),
     gender: optional(30), qualification: optional(150), occupation: optional(100), organisationType: optional(100), designation: optional(100),
-    dob: z.iso.date().optional(), alternateMobile: mobile.optional(), address: text(5, 250), state: optional(100), country: optional(100), city: optional(100),
-    pinCode: pincode, bloodGroup: optional(5), emergencyRelation: optional(80), emergencyContact: mobile.optional(),
+    dob: z.iso.date().optional(), alternateMobile: mobile.optional(), address: text(5, 250).optional(), state: optional(100), country: optional(100), city: optional(100),
+    pinCode: pincode.optional(), bloodGroup: optional(8), emergencyRelation: optional(80), emergencyContact: mobile.optional(),
     membership: z.enum(["1year", "3year", "lifetime"]), initiatives: z.array(text(1, 120)).max(30).optional(),
     volunteering: optional(100), networking: optional(100), interest: optional(100), monetarySupport: optional(100),
     referenceOneName: name.optional(), referenceOneMobile: mobile.optional(), referenceOneEmail: email.optional(),
     referenceTwoName: name.optional(), referenceTwoMobile: mobile.optional(), referenceTwoEmail: email.optional(),
-    consent: z.boolean().optional(),
+    consent: z.literal(true),
   }),
   // one form, three ways to join: an institution registers, a student joins, or a campus asks to start a chapter
   campus: z.discriminatedUnion("formType", [
@@ -1597,7 +1597,7 @@ export function createForms(config: Config, auth: ReturnType<typeof createAuth>)
       await limit(req, "form-ip-day:" + bucket, ip(req), 20, day);
     }
     const data = parseFields ? await parseFields(body.fields) : parse(schemas[kind] as z.ZodType<Record<string, unknown>>, body.fields);
-    if (config.CONSENT_REQUIRED && (kind === "contact" || kind === "support" || kind === "member") && data.consent !== true) {
+    if (config.CONSENT_REQUIRED && (kind === "contact" || kind === "support") && data.consent !== true) {
       throw new HttpError(400, "Privacy consent is required");
     }
     await tgmyBeforeSave(kind, data);

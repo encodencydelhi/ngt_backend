@@ -98,7 +98,6 @@ export function createUploads(config: Config, auth: ReturnType<typeof createAuth
       const fileMap = req.files as Record<string, Express.Multer.File[]> | undefined;
       let decoded: unknown;
       try { decoded = JSON.parse(fields); } catch { throw new HttpError(400, "Invalid form fields"); }
-      if (kind === "member" && !fileMap?.profileImage?.length) throw new HttpError(400, "A profile photo is required");
       req.body = { guard: { formTicket: res.locals.ingestTicket, website: "" }, fields: decoded };
       const reference = await intake.submit(req, kind, { verifiedBot: true, attach: async () => {
         const validated = await Promise.all(Object.values(fileMap ?? {}).flat().map(async file => {
